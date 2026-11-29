@@ -1,7 +1,7 @@
 {
   "v": 1,
   "provider": "sasta",
-  "observed_at": "2026-11-29T16:33:18.737Z",
+  "observed_at": "2026-11-29T22:56:04.067Z",
   "results": [
     {
       "origin": "KHI",
@@ -24,7 +24,7 @@
     {
       "origin": "KHI",
       "destination": "JED",
-      "amount": 67896,
+      "amount": 67140,
       "file": "data/sasta/khi-jed.json"
     },
     {
