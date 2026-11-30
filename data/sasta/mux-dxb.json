@@ -4,11 +4,11 @@
   "origin": "MUX",
   "destination": "DXB",
   "currency": "PKR",
-  "amount": 82998,
+  "amount": 80022,
   "price_basis": "per_person",
   "taxes_included": null,
   "fare_breakdown": null,
   "source_url": "https://www.sastaticket.pk/flights/cheap-flights-from-multan-to-dubai",
-  "observed_at": "2026-11-29T22:55:23.168Z",
-  "headline": "Cheap Flights from Multan (MUX) to Dubai (DXB) (PKR 82,998)"
+  "observed_at": "2026-11-30T04:17:28.712Z",
+  "headline": "Cheap Flights from Multan (MUX) to Dubai (DXB) (PKR 80,022)"
 }
