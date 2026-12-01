@@ -63,10 +63,10 @@
   nav#tabs{width:240px; flex:0 0 240px; position:sticky; top:var(--header-h); height:calc(100vh - var(--header-h)); overflow-y:auto; background:#0f172a; padding:12px 10px 26px; z-index:20;}
   nav#tabs::-webkit-scrollbar{width:8px;}
   nav#tabs::-webkit-scrollbar-thumb{background:#1e293b; border-radius:8px;}
-  .nav-head{display:none; align-items:center; padding:2px 10px 10px; color:#64748b; font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase;}
+  .nav-head{display:none; align-items:center; padding:2px 10px 10px; color:#64748b; font-size:11px; font-weight:800;}
   nav#tabs #navClose{display:none; margin-left:auto; border:none; background:#1e293b; color:#cbd5e1; width:28px; height:28px; border-radius:8px; font-size:13px; cursor:pointer;}
   .nav-group{margin-bottom:14px;}
-  .nav-group-title{padding:8px 12px 6px; font-size:10.5px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:#64748b;}
+  .nav-group-title{padding:8px 12px 6px; font-size:11px; font-weight:800; color:#64748b;}
   nav#tabs button{display:flex; align-items:center; gap:10px; width:100%; text-align:left; border:none; background:transparent; color:#cbd5e1; padding:10px 12px; border-radius:10px; font-size:14.5px; font-weight:600; cursor:pointer; margin-bottom:2px; transition:background .15s,color .15s;}
   nav#tabs button:hover{background:#1e293b; color:#fff;}
   nav#tabs button.active{background:#1e293b; color:#fff; box-shadow:inset 3px 0 0 var(--gold);}
@@ -106,7 +106,7 @@
   .row.dt-row .hint{margin-top:2px; font-size:11px; line-height:1.4;}
   .inv-arrow{align-self:flex-end; padding-bottom:10px;}
   /* Invoice form ke section headings — lamba form parhne mein asaan */
-  .sec-head{font-size:11px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); margin:16px 0 6px; padding-top:12px; border-top:1px solid var(--line-soft);}
+  .sec-head{font-size:11px; font-weight:800; color:var(--muted); margin:16px 0 6px; padding-top:12px; border-top:1px solid var(--line-soft);}
   .sec-head:first-of-type{margin-top:4px; padding-top:0; border-top:0;}
   /* Return / connecting flight ka dabba thora dark — card se alag nazar aata hai */
   .inv-sub{background:var(--stat-b);}
@@ -226,7 +226,7 @@
   }
   table.sheet-grid{width:auto; min-width:100%; border-collapse:separate; border-spacing:0; font-size:12.5px; line-height:1.25;}
   .sheet-grid th, .sheet-grid td{padding:5px 8px; height:31px; white-space:nowrap; vertical-align:middle; text-align:left; border-right:1px solid var(--line-soft); border-bottom:1px solid var(--line-soft);}
-  .sheet-grid thead th{position:sticky; top:0; z-index:3; background:var(--stat-b); color:var(--muted); font-size:10px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; border-bottom:1px solid var(--line);}
+  .sheet-grid thead th{position:sticky; top:0; z-index:3; background:var(--stat-b); color:var(--muted); font-size:11px; font-weight:800; border-bottom:1px solid var(--line);}
   .sheet-grid td{max-width:200px; overflow:hidden; text-overflow:ellipsis;}
   .sheet-grid tbody tr:nth-child(even) td{background:var(--stat-a);}
   .sheet-grid tbody tr:hover td{background:var(--blue-bg);}
@@ -484,15 +484,14 @@
   body.dark .btn[style*="var(--green)"]{background:#047857 !important; color:#fff !important;}
   body.dark .btn[style*="var(--red)"]{background:#b91c1c !important; color:#fff !important;}
   body.dark .ok-msg{background:#0d2a22; color:#6ee7b7;}
-  body.dark .btn.primary{background:linear-gradient(180deg,#6d6ef2,#4f46e5); box-shadow:0 2px 10px rgba(99,102,241,.4), inset 0 1px 0 rgba(255,255,255,.2); color:#fff;}
-  body.dark .btn.primary:hover{background:linear-gradient(180deg,#7d7ef7,#5b52ee); box-shadow:0 4px 14px rgba(99,102,241,.5), inset 0 1px 0 rgba(255,255,255,.26);}
-  body.dark .btn.primary:active{background:linear-gradient(180deg,#5b52ee,#4338ca); transform:translateY(1px);}
-  body.dark .btn.green{background:linear-gradient(180deg,#10b981,#059669); box-shadow:0 2px 10px rgba(5,150,105,.35), inset 0 1px 0 rgba(255,255,255,.18); color:#fff;}
+  body.dark .btn.primary{background:#2563eb; box-shadow:0 1px 3px rgba(0,0,0,.35); color:#fff;}
+  body.dark .btn.primary:hover{background:#1d4ed8; box-shadow:0 2px 6px rgba(0,0,0,.4);}
+  body.dark .btn.primary:active{background:#1e40af; transform:translateY(1px);}
   body.dark .card{border-color:#20304c; transition:border-color .15s;}
   body.dark .card:hover{border-color:#31456b;}
   body.dark .stat{border-color:#20304c;}
   body.dark input:focus, body.dark select:focus, body.dark textarea:focus{outline-color:#5b8def; box-shadow:0 0 0 3px rgba(91,141,239,.14);}
-  body.dark .btn.primary{text-shadow:0 1px 2px rgba(15,23,42,.4);}
+  body.dark .btn.primary{text-shadow:none;}
 
   /* ---------- OLED theme (true black) ---------- */
   body.oled{
@@ -510,8 +509,8 @@
   body.oled .card:hover{border-color:#2a2a33;}
   body.oled .stat{border-color:#191920;}
   body.oled .ayat{background:#0a0803; border-color:#332a10;}
-  body.oled .btn.primary{background:#3b3bd8; box-shadow:none; text-shadow:none;}
-  body.oled .btn.primary:hover{background:#4545e0; box-shadow:none;}
+  body.oled .btn.primary{background:#2563eb; box-shadow:none; text-shadow:none;}
+  body.oled .btn.primary:hover{background:#1d4ed8; box-shadow:none;}
   body.oled .btn.green{background:#047857; box-shadow:none;}
   body.oled input, body.oled select, body.oled textarea{background-color:var(--field); border-color:#2a2a33;}
   body.oled input:focus, body.oled select:focus, body.oled textarea:focus{border-color:#5c5c6e; outline:1px solid #3d3d4a;}
@@ -673,11 +672,12 @@
   /* Buttons */
   .btn{border-radius:var(--radius-sm);}
   .btn.small{border-radius:10px;}
-  .btn.primary{box-shadow:0 1px 2px rgba(37,99,235,.3), 0 8px 18px -10px rgba(37,99,235,.65);}
-  .btn.green{box-shadow:0 1px 2px rgba(5,150,105,.28), 0 8px 18px -10px rgba(5,150,105,.6);}
+  .btn .ib, .del .ib{width:15px; height:15px; display:block; margin:0 auto; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round;}
+  .btn.primary{box-shadow:0 1px 2px rgba(15,23,42,.18), 0 2px 6px rgba(15,23,42,.12);}
+  .btn.green{box-shadow:0 1px 2px rgba(15,23,42,.18), 0 2px 6px rgba(15,23,42,.12);}
   .btn:active{transform:translateY(1px) scale(.995);}
-  body.dark .btn.primary, body.oled .btn.primary{box-shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 22px -12px rgba(99,102,241,.8);}
-  body.dark .btn.green, body.oled .btn.green{box-shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 22px -12px rgba(16,185,129,.7);}
+  body.dark .btn.primary, body.oled .btn.primary{box-shadow:0 1px 2px rgba(0,0,0,.45);}
+  body.dark .btn.green, body.oled .btn.green{box-shadow:0 1px 2px rgba(0,0,0,.45);}
   body.oled .btn.primary, body.oled .btn.green{box-shadow:none;}
 
   /* Fields — focus par outline ki jagah narm ring */
@@ -2614,7 +2614,7 @@ function undoToast(){
   var el = document.createElement("div");
   el.id = "undoToast";
   el.style.cssText = "position:fixed; left:12px; right:12px; bottom:14px; z-index:9999; background:#0f172a; color:#fff; border-radius:12px; padding:10px 14px; display:flex; gap:10px; align-items:center; box-shadow:0 8px 24px rgba(0,0,0,.28); font-size:13px;";
-  el.innerHTML = '<span style="flex:1;">🗄 Backup liya gaya — ' + esc(undoInfo.label) + (undoInfo.canUndo ? '' : ' (backup file download hui hai)') + '</span>'
+  el.innerHTML = '<span style="flex:1;">Backup liya gaya — ' + esc(undoInfo.label) + (undoInfo.canUndo ? '' : ' (backup file download hui hai)') + '</span>'
     + (undoInfo.canUndo ? '<button class="btn small" id="undoToastBtn" style="background:#fff; color:#0f172a; font-weight:700; padding:5px 10px; flex:0 0 auto;">↩ Undo</button>' : '');
   document.body.appendChild(el);
   var b = el.querySelector("#undoToastBtn");
@@ -2705,7 +2705,7 @@ function receiptOffer(msg, text, phone){
   a.target = "_blank";
   a.rel = "noopener";
   a.className = "btn small";
-  a.textContent = "💬 Receipt";
+  a.textContent = "Receipt";
   a.style.cssText = "background:#fff; color:#0f172a; font-weight:700; padding:5px 10px; flex:0 0 auto; margin-top:0; text-decoration:none;";
   a.onclick = function(){ setTimeout(close, 300); };
   var x = document.createElement("button");
@@ -2736,7 +2736,7 @@ function askPayDate(msg){
 function refundStart(t){
   if(!t) return;
   if(ticketRefund(t)){ appToast("Is sale par refund pehle se darj he.", true); return; }
-  if(!ticketProfitReady(t)){ appToast("Refund ke liye cost aur sale price dono likhi honi chahiye — pehle ✏ Edit.", true); return; }
+  if(!ticketProfitReady(t)){ appToast("Refund ke liye cost aur sale price dono likhi honi chahiye — pehle Edit.", true); return; }
   var cost = Math.max(0, Number(t.cost) || 0), billed = ticketBilled(t), got = ticketReceived(t);
   var head = (t.client || "") + " — " + dmy(t.date || "") + (t.detail ? " — " + t.detail : "") + "\n\n";
   var sup = askRupees(head + "Airline / supplier se kitni raqam wapas aayegi? (Rs)\nCost price: " + money(cost) + ". Kuch nahi aana to 0.", "");
@@ -2894,16 +2894,16 @@ function openRowSheet(tr){
   }
   if(t.paid === false) add("✔ Paid", "green", ".tk-toggle");
   else if(!ticketRefund(t)) add("↩ Unpaid", "", function(){ markTicketUnpaid(t); });
-  add("💵 Payment", "", function(){ receiveTicketPayment(t); });
+  add("Payment", "", function(){ receiveTicketPayment(t); });
   if(!ticketRefund(t)) add("↩ Refund", "", function(){ refundStart(t); });
   else {
-    if(refundSupDue(t) > 0) add("💰 Airline se mila", "", function(){ refundSupReceive(t); });
-    if(refundCliDue(t) > 0) add("💸 Client ko diya", "", function(){ refundCliGive(t); });
+    if(refundSupDue(t) > 0) add("Airline se mila", "", function(){ refundSupReceive(t); });
+    if(refundCliDue(t) > 0) add("Client ko diya", "", function(){ refundCliGive(t); });
     add("✕ Refund hatao", "", function(){ refundRemove(t); });
   }
-  add("🧾 Invoice", "", ".tk-inv");
-  add("✏ Edit", "", ".tk-edit");
-  add("📝 Detail", "", function(){
+  add("Invoice", "", ".tk-inv");
+  add("Edit", "", ".tk-edit");
+  add("Detail", "", function(){
     var v = prompt("Detail (route / PNR / note)\n\nKhali chhod dein to purana detail rahega.\nMitana ho to sirf - likhein.", t.detail || "");
     if(v === null) return;
     var txt = v.trim();
@@ -2913,7 +2913,7 @@ function openRowSheet(tr){
     save(); render();
     appToast(txt ? "✓ Detail save ho gaya." : "Detail hata diya.");
   });
-  add("📅 Date", "", ".tk-datedit");
+  add("Date", "", ".tk-datedit");
   add("✕ Delete", "btn-del", "[data-type='ticket']");
 
   document.body.appendChild(back);
@@ -2943,7 +2943,7 @@ function appToast(msg, isErr){
 function undoBanner(){
   if(!undoInfo) return "";
   return '<div class="hint" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px;">'
-       + '<span>🗄 Auto-backup: '+esc(undoInfo.label)+' — ghalti hui ho to</span>'
+       + '<span>Auto-backup: '+esc(undoInfo.label)+' — ghalti hui ho to</span>'
        + (undoInfo.canUndo ? '<button class="btn small" id="undoLast" style="flex:0 0 auto; padding:5px 10px;">↩ Undo</button>' : '<span>(backup file download hui hai)</span>')+'</div>';
 }
 function restoreLastSnapshot(){
@@ -3162,7 +3162,7 @@ var AB_COUNTRY_ALIAS = { "uae":"AE", "u.a.e":"AE", "u.a.e.":"AE", "emirates":"AE
   "usa":"US", "us":"US", "america":"US", "united states":"US", "united states of america":"US",
   "turkiye":"TR", "türkiye":"TR", "saudi":"SA", "saudi arabia":"SA", "k.s.a":"SA", "ksa":"SA",
   "holland":"NL", "uae.":"AE", "korea":"KR" };
-/* Typed text se country dhoondein — dropdown ki "🌍 <country>" row aur country search
+/* Typed text se country dhoondein — dropdown ki "<country>" row aur country search
    dono yahi list use karte hain. Pehle poora naam / chhota naam, phir shuru se match,
    phir andar kahin bhi match. */
 function countryCandidates(q, limit){
@@ -3388,12 +3388,12 @@ function bindAirportField(inputId){
       countries.forEach(function(c){
         var row = document.createElement("div");
         row.style.cssText = "padding:8px 10px; cursor:pointer; border-bottom:1px solid var(--line-soft); font-size:13px; background:rgba(251,191,36,.07);";
-        row.innerHTML = "🌍 <b>"+esc(c.name)+"</b> <span style='color:#94a3b8;'>— poore mulk ke fares ("
+        row.innerHTML = "<b>"+esc(c.name)+"</b> <span style='color:#94a3b8;'>— poore mulk ke fares ("
           + airportCountInCountry(list, c.name) + " airports)</span>";
         row.onmousedown = function(){
           inp.value = c.name;
           var info = inp.parentNode.querySelector(".airport-info");
-          if(info) info.textContent = "🌍 " + c.name + " — sab se saste fares us mulk ke airports se";
+          if(info) info.textContent = c.name + " — sab se saste fares us mulk ke airports se";
           closeDrop();
         };
         drop.appendChild(row);
@@ -3478,7 +3478,7 @@ function invRowRaw(k, v){
 function totalsPinOk(){
   var pin = String(S.settings.totalsPin || "");
   if(!pin){
-    var p1 = prompt("🔒 Show totals ke liye pehle passcode set karein (kam az kam 4 characters):");
+    var p1 = prompt("Show totals ke liye pehle passcode set karein (kam az kam 4 characters):");
     if(p1 == null) return false;
     p1 = String(p1).trim();
     if(p1.length < 4){ alert("Passcode kam az kam 4 characters ka hona chahiye."); return false; }
@@ -3489,7 +3489,7 @@ function totalsPinOk(){
     save();
     return true;
   }
-  var got = prompt("🔒 Passcode likhein (Show totals):");
+  var got = prompt("Passcode likhein (Show totals):");
   if(got == null) return false;
   if(String(got).trim() !== pin){ alert("Ghalat passcode."); return false; }
   return true;
@@ -3508,7 +3508,7 @@ function applyStatPrivacy(){
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "sum-btn";
-    btn.innerHTML = '<span>👁</span> Show totals';
+    btn.innerHTML = 'Show totals';
     wrap.appendChild(btn);
     wrap.appendChild(g);
     g.style.display = "none";
@@ -3516,13 +3516,13 @@ function applyStatPrivacy(){
       var open = g.style.display !== "none";
       if(!open && !totalsPinOk()) return;
       g.style.display = open ? "none" : "";
-      btn.innerHTML = open ? '<span>👁</span> Show totals' : '<span>🙈</span> Hide totals';
+      btn.innerHTML = open ? 'Show totals' : 'Hide totals';
       // Khulte hue 20 second baad khud chhup jaye (privacy)
       if(btn._hideTimer){ clearTimeout(btn._hideTimer); btn._hideTimer = null; }
       if(!open){
         btn._hideTimer = setTimeout(function(){
           g.style.display = "none";
-          btn.innerHTML = '<span>👁</span> Show totals';
+          btn.innerHTML = 'Show totals';
           btn._hideTimer = null;
         }, 20000);
       }
@@ -3892,7 +3892,7 @@ function invHtml(d, bw){
        + '</div>';
   }
   if(d.nr && d.docType !== "umrah") h += '<div style="margin-top:8px; font-size:11.3px; line-height:1.5; color:#334155;">⚠ Non-refundable — refund and change charges depend solely on the airline&rsquo;s policy.</div>';
-  if(d.tmp && d.docType !== "umrah") h += '<div style="margin-top:4px; font-size:11.3px; line-height:1.5; color:#334155;">⏳ Temporary booking only — this booking can be cancelled at any time.</div>';
+  if(d.tmp && d.docType !== "umrah") h += '<div style="margin-top:4px; font-size:11.3px; line-height:1.5; color:#334155;">Temporary booking only — this booking can be cancelled at any time.</div>';
   if(d.docType !== "umrah"){
     h += '<div style="margin-top:12px; border:1px solid #e5e7eb; border-radius:12px; padding:10px 14px; background:#f8fafc;">'
        + '<div style="font-size:10.5px; font-weight:800; letter-spacing:2px; color:#94a3b8; margin-bottom:6px;">TRAVEL GUIDELINES</div>'
@@ -3974,7 +3974,7 @@ function viewInvoice(){
         + '<div class="hint" id="invLinkStatus">'+(invLinkId?'This invoice will be saved with the selected sale.':'Not every client needs an invoice — leave this empty if not needed.')+'</div></div></div>';
   html += '<label style="display:flex; gap:8px; align-items:center; margin-top:8px;"><input type="checkbox" id="invSaveIt" style="width:auto" checked> Save this invoice (default) — uncheck karein to sirf generate hogi, save nahi hogi</label>';
   html += '<div id="invUmrahWrap" style="display:none; border:1px dashed var(--line); border-radius:12px; padding:10px; margin-top:10px;">'
-        + '<div style="font-weight:800; font-size:13px; margin-bottom:6px;">🕋 Umrah package details</div>'
+        + '<div style="font-weight:800; font-size:13px; margin-bottom:6px;">Umrah package details</div>'
         + '<div class="row"><div><label for="invBed">Bed type</label><select id="invBed"><option>Single</option><option>Double</option><option>Triple</option><option>Quad</option><option>Sharing</option></select></div>'
         + '<div><label for="invBeds">Beds (quantity)</label><input type="number" id="invBeds" min="0" value="1" inputmode="numeric"></div>'
         + '<div><label for="invFlightType">Flight</label><select id="invFlightType"><option>Direct</option><option>Connecting</option></select></div></div>'
@@ -4026,7 +4026,7 @@ function viewInvoice(){
         + '</div></div>';
   html += '</div>';
   html += '<div id="invRetWrap" class="inv-sub" style="display:none; border:1px dashed var(--line); border-radius:12px; padding:10px; margin-top:10px;">'
-        + '<div style="font-weight:800; font-size:13px; margin-bottom:6px;">🔁 Return flight</div>'
+        + '<div style="font-weight:800; font-size:13px; margin-bottom:6px;">Return flight</div>'
         + '<div class="row"><div><label for="invRetFrom">From (airport)</label><input id="invRetFrom" placeholder="Country / city / code" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '<div class="inv-arrow" style="flex:0 0 auto; text-align:center; color:var(--muted);">→</div>'
         + '<div><label for="invRetTo">To (airport)</label><input id="invRetTo" placeholder="Country / city / code" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div></div>'
@@ -4051,25 +4051,25 @@ function viewInvoice(){
         + '</div>';
   html += '<div class="hint umrah-hide" id="nrHint" style="margin-top:2px;"></div>';
   html += '<button class="btn primary" id="genInv">Generate Invoice</button>';
-  html += '<div class="hint" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">📝 Jo likhte hain wo is device par khud mehfooz rehta he — WhatsApp dekh kar wapas aayein to form wahin se milega.'
-        + '<button type="button" class="btn small" id="invDraftReset" style="margin-top:0;">🧹 Form khali karein</button></div>';
-  html += '<button class="btn" id="invPrintBtn" style="display:none; background:var(--gold); color:#fff;">🖨 Print / Save as PDF (A4)</button>';
+  html += '<div class="hint" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">Jo likhte hain wo is device par khud mehfooz rehta he — WhatsApp dekh kar wapas aayein to form wahin se milega.'
+        + '<button type="button" class="btn small" id="invDraftReset" style="margin-top:0;">Form khali karein</button></div>';
+  html += '<button class="btn" id="invPrintBtn" style="display:none; background:var(--gold); color:#fff;">Print / Save as PDF (A4)</button>';
   html += '<div id="invShareRow" style="display:none; gap:6px; margin-top:8px; flex-wrap:nowrap;">'
         + '<button class="btn small" id="invShareWa" data-label="WhatsApp" style="flex:1 1 0; min-width:0; margin-top:0; background:#25D366; color:#fff; padding:8px 3px; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">WhatsApp</button>'
         + '<button class="btn small" id="invShareEmail" data-label="Email" style="flex:1 1 0; min-width:0; margin-top:0; background:#2563eb; color:#fff; padding:8px 3px; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Email</button>'
-        + '<button class="btn small" id="invShareFile" data-label="Files" title="Save this invoice to the shared Ticket Files" style="flex:1 1 0; min-width:0; margin-top:0; background:#0f766e; color:#fff; padding:8px 3px; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">📁 Files</button>'
+        + '<button class="btn small" id="invShareFile" data-label="Files" title="Save this invoice to the shared Ticket Files" style="flex:1 1 0; min-width:0; margin-top:0; background:#0f766e; color:#fff; padding:8px 3px; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Files</button>'
         + '<button class="btn small" id="invShareBlip" data-label="Blip" style="flex:1 1 0; min-width:0; margin-top:0; background:#7c3aed; color:#fff; padding:8px 3px; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Blip</button>'
         + '</div>';
   html += '<button class="btn" id="invCloseBtn" style="display:none; background:var(--red); color:#fff;">✕ Close invoice — naya banayein</button>';
   html += '<div class="hint" id="invShareStatus" style="color:var(--green);"></div>';
-  html += '<div class="hint" id="invShareHint" style="display:none;">Phone par PDF share sheet khulti hai — WhatsApp / Email / Blip choose karein. Computer par PDF download hoti hai. <b>📁 Files</b> button invoice ko shared Ticket Files mein save karta hai — phir mobile, Sarmad ya staff kisi bhi device se WhatsApp/Share kar sakta hai (LocalSend ki zaroorat nahi). <b>Email</b> button Gmail compose kholta hai (PDF manually attach karni hoti hai — browser auto-attach allow nahi karta). Blip ko browser direct nahi khol sakta; PDF download karke app mein file select karein.</div>';
+  html += '<div class="hint" id="invShareHint" style="display:none;">Phone par PDF share sheet khulti hai — WhatsApp / Email / Blip choose karein. Computer par PDF download hoti hai. <b>Files</b> button invoice ko shared Ticket Files mein save karta hai — phir mobile, Sarmad ya staff kisi bhi device se WhatsApp/Share kar sakta hai (LocalSend ki zaroorat nahi). <b>Email</b> button Gmail compose kholta hai (PDF manually attach karni hoti hai — browser auto-attach allow nahi karta). Blip ko browser direct nahi khol sakta; PDF download karke app mein file select karein.</div>';
   html += '<div class="hint">To send it to the client: press Generate, then use the share buttons or Print / Save as PDF. The non-refundable stamp is manual — tick it only when needed.</div>';
   html += '</div>';
   html += '<div id="invOut"></div>';
   var invs = (S.invoices||[]).slice().sort(function(a,b){ return (b.savedAt||0)-(a.savedAt||0); });
   if(invs.length){
     html += '<div class="card" data-collapse="invlist"><h2>Saved invoices ('+invs.length+')</h2>';
-    html += '<div class="hint" style="margin-top:0;">Sale se link ki gayi invoices us sale ke sath save hoti hain (Tickets tab ka 🧾). Ye list un invoices ki hai jo kisi sale se link nahi thin.</div>';
+    html += '<div class="hint" style="margin-top:0;">Sale se link ki gayi invoices us sale ke sath save hoti hain (Tickets tab ka Invoice button). Ye list un invoices ki hai jo kisi sale se link nahi thin.</div>';
     invs.slice(0, 80).forEach(function(x){
       var ix = x.d || {};
       html += '<div style="display:flex; gap:8px; align-items:center; border-bottom:1px solid var(--line); padding:7px 0;">'
@@ -4105,7 +4105,7 @@ function airNameOpts(){
 }
 function viewAirIds(){
   if(!S.settings.airPw){
-    return '<div class="card" style="max-width:560px; margin:0 auto;"><h2>🔐 Airline IDs — set a password</h2>'
+    return '<div class="card" style="max-width:560px; margin:0 auto;"><h2>Airline IDs — set a password</h2>'
       + '<div class="hint">Save your airline login IDs and passwords here. Set a password now — it will be asked every time this section is opened. The data is saved with your backup and Google Sheet like the rest of the app.</div>'
       + '<label for="airPw1">New password</label><input type="password" id="airPw1" autocomplete="new-password">'
       + '<label for="airPw2" style="margin-top:8px;">Confirm password</label><input type="password" id="airPw2" autocomplete="new-password">'
@@ -4113,7 +4113,7 @@ function viewAirIds(){
       + '</div>';
   }
   if(!airUnlocked){
-    return '<div class="card" style="max-width:560px; margin:0 auto;"><h2>🔐 Airline IDs — locked</h2>'
+    return '<div class="card" style="max-width:560px; margin:0 auto;"><h2>Airline IDs — locked</h2>'
       + '<div class="hint">Enter the password to open your airline IDs.</div>'
       + '<label for="airPwIn">Password</label><input type="password" id="airPwIn" autocomplete="current-password">'
       + '<button class="btn primary" id="airPwGo" style="margin-top:10px; width:100%;">Unlock</button>'
@@ -4123,7 +4123,7 @@ function viewAirIds(){
       + '</div>';
   }
   var list = S.airlineIds || [];
-  var html = '<div class="card"><h2>🔐 Airline IDs &amp; passwords</h2>';
+  var html = '<div class="card"><h2>Airline IDs &amp; passwords</h2>';
   html += '<div class="hint">Office use only. This section locks again as soon as you switch to another tab.</div>';
   html += '<div class="row" style="margin-top:8px;"><div><label for="airName">Airline</label><select id="airName">'+airNameOpts()+'</select></div>'
         + '<div><label for="airLogin">Login / ID</label><input id="airLogin" placeholder="Agent ID / email" autocomplete="off"></div></div>';
@@ -4140,7 +4140,7 @@ function viewAirIds(){
             + '<td style="font-family:monospace; word-break:break-all;">'+esc(a.login)+' <button class="del air-copy" data-id="'+a.id+'" data-f="login" style="background:var(--blue-bg); color:var(--blue);" title="Copy">⧉</button></td>'
             + '<td style="font-family:monospace; word-break:break-all;">'+(shown?esc(a.pass):'••••••••')+' <button class="del air-copy" data-id="'+a.id+'" data-f="pass" style="background:var(--blue-bg); color:var(--blue);" title="Copy">⧉</button>'
             + '<button class="del air-show" data-id="'+a.id+'" style="background:#64748b; color:#fff; margin-left:4px;">'+(shown?'Hide':'Show')+'</button></td>'
-            + '<td><button class="del air-edit" data-id="'+a.id+'" style="background:var(--blue-bg); color:var(--blue); margin-right:4px;">✏</button><button class="del air-del" data-id="'+a.id+'">✕</button></td></tr>';
+            + '<td><button class="del air-edit" data-id="'+a.id+'" style="background:var(--blue-bg); color:var(--blue); margin-right:4px;"><svg class="ib" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button class="del air-del" data-id="'+a.id+'">✕</button></td></tr>';
     });
     html += '</table><button class="btn small" id="airPwChange" style="margin-top:10px;">Change password</button></div>';
   } else {
@@ -4533,11 +4533,11 @@ function invSaveToFiles(){
         [d.name || (d.paxNames || [])[0] || "", d.pnr ? ("PNR " + d.pnr) : ""]
           .filter(Boolean).join(" · "), { priority:"high", tags:"receipt" });
     }catch(e){}
-    if(btn){ btn.disabled = false; btn.textContent = "📁 Files"; }
+    if(btn){ btn.disabled = false; btn.textContent = "Files"; }
     notify("✓ Ticket Files mein save ho gayi — ab mobile/staff se WhatsApp bhej dein.");
     fileSetFlash("✓ Invoice Ticket Files mein save ho gayi.");
   }).catch(function(e){
-    if(btn){ btn.disabled = false; btn.textContent = "📁 Files"; }
+    if(btn){ btn.disabled = false; btn.textContent = "Files"; }
     notify("Save nahi hua — " + ((e && e.message) || e));
   });
 }
@@ -5286,7 +5286,7 @@ function revenueInsights(mid){
 function revenueCard(mid){
   var r = revenueInsights(mid);
   if(!r.count) return "";
-  var html = '<div class="card"><h2>💡 Kamai kahan se' + (mid === "all" ? "" : " — " + esc(monthLabel(mid))) + '</h2>';
+  var html = '<div class="card"><h2>Kamai kahan se' + (mid === "all" ? "" : " — " + esc(monthLabel(mid))) + '</h2>';
   html += '<div class="grid2">'
         + '<div class="stat"><div class="t">Sales</div><div class="v">' + r.count + '</div></div>'
         + '<div class="stat"><div class="t">Avg profit / sale</div><div class="v ' + (r.avg >= 0 ? "pos" : "neg") + '">' + money(r.avg) + '</div></div>'
@@ -5571,7 +5571,7 @@ function viewTickets(){
         + '<div class="sheet-title"><span class="sheet-dot">▦</span><span>Sales register'+(ticketFilter==="all"?"":' <span class="sheet-sub-title">— '+esc(monthLabel(ticketFilter))+'</span>')+'</span><span class="sheet-count">'+list.length+'</span></div>'
         + '<div class="sheet-tools">'
         + '<button class="btn small green" id="tkNewBtn">＋ New sale</button>'
-        + '<button class="btn small" id="tkCsv" title="Download these rows as a CSV file (opens in Google Sheets / Excel)">⬇ CSV</button>'
+        + '<button class="btn small" id="tkCsv" title="Download these rows as a CSV file (opens in Google Sheets / Excel)">CSV</button>'
         + '</div></div>';
 
   if(!list.length){
@@ -5635,7 +5635,7 @@ function viewTickets(){
             + '<td class="num">'+Math.max(1, Number(t.persons)||1)+'</td>'
             + '<td class="c-phone">'+(phone
                 ? (/\d/.test(phone)
-                    ? '<a href="tel:'+esc(phone)+'">☎ '+esc(phone)+'</a>'
+                    ? '<a href="tel:'+esc(phone)+'">'+esc(phone)+'</a>'
                     : '<span class="cell-clip" title="Contact: '+esc(phone)+'">'+esc(phone)+'</span>')
                 : '<span class="cell-muted">—</span>')+'</td>'
             + '<td class="c-act">'
@@ -5643,9 +5643,9 @@ function viewTickets(){
             + '<span class="row-actions" hidden>'
             + (t.paid === false ? '<button class="del ia ia-gold tk-toggle" data-id="'+t.id+'" title="Mark as paid">✔</button>' : '')
             + (t.doubleEntry ? '<button class="del ia ia-green" data-unflagTk="'+t.id+'" title="Remove duplicate flag">✓</button>' : '')
-            + '<button class="del ia '+(t.inv?'ia-green':'ia-blue')+' tk-inv" data-id="'+t.id+'" title="'+(t.inv?'View invoice':'Create invoice')+'">🧾</button>'
-            + '<button class="del ia ia-blue tk-edit" data-id="'+t.id+'" title="Edit sale">✏</button>'
-            + '<button class="del ia ia-gray tk-datedit" data-id="'+t.id+'" title="Change date">📅</button>'
+            + '<button class="del ia '+(t.inv?'ia-green':'ia-blue')+' tk-inv" data-id="'+t.id+'" title="'+(t.inv?'View invoice':'Create invoice')+'"><svg class="ib" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></button>'
+            + '<button class="del ia ia-blue tk-edit" data-id="'+t.id+'" title="Edit sale"><svg class="ib" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>'
+            + '<button class="del ia ia-gray tk-datedit" data-id="'+t.id+'" title="Change date"><svg class="ib" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg></button>'
             + '<button class="del ia ia-red" data-type="ticket" data-id="'+t.id+'" title="Delete">✕</button>'
             + '</span>'
             + '</td></tr>';
@@ -5712,7 +5712,7 @@ function viewTickets(){
   if(months.length){
     var shiftMids = Object.keys(S.months || {}).concat(months).filter(function(m,i,a){ return /^\d{4}-\d{2}$/.test(m) && a.indexOf(m) === i; }).sort();
     html += '<div class="card" data-collapse="tkmove" data-open="0"><h2>Move sales to another month</h2>';
-    html += '<div class="hint" style="margin-top:0;">If an import brought sales with the wrong month, move all sales of one month to another month here (the day stays the same). To change a single sale&rsquo;s date, press 📅 in the table.</div>';
+    html += '<div class="hint" style="margin-top:0;">If an import brought sales with the wrong month, move all sales of one month to another month here (the day stays the same). To change a single sale&rsquo;s date, press the date button in the table.</div>';
     html += '<div class="row"><select id="tkFrom" aria-label="Move sales — from month">'+shiftMids.map(function(m){ return '<option value="'+m+'"'+(m===ticketFilter?" selected":"")+'>'+monthLabel(m)+' — from</option>'; }).join("")+'</select>'
           + '<select id="tkTo" aria-label="Move sales — to month">'+shiftMids.map(function(m){ return '<option value="'+m+'">'+monthLabel(m)+' — to</option>'; }).join("")+'</select></div>';
     html += '<button class="btn small" id="tkShift" style="width:100%;">Move sales</button>';
@@ -5811,8 +5811,8 @@ function viewPartner(which){
   html += '</div>';
 
   html += '<div class="card"><h2>'+esc(T("nikrec"))+'</h2>';
-  html += '<div class="row"><input id="drawAmt" type="number" min="0" inputmode="decimal" placeholder="'+esc(T("raqamph"))+'"><input id="drawDate" type="date" aria-label="Withdrawal date" value="'+today()+'" style="max-width:160px;"></div>';
-  html += '<input id="drawNote" placeholder="'+esc(T("noteph"))+'" style="margin-top:8px;">';
+  html += '<div class="row"><div><label for="drawAmt">Amount (Rs)</label><input id="drawAmt" type="number" min="0" inputmode="decimal" placeholder="'+esc(T("raqamph"))+'"></div><div><label for="drawDate">Withdrawal date</label><input id="drawDate" type="date" aria-label="Withdrawal date" value="'+today()+'" style="max-width:160px;"></div></div>';
+  html += '<div style="margin-top:8px;"><label for="drawNote">Reason / note</label><input id="drawNote" placeholder="'+esc(T("noteph"))+'"></div>';
   html += '<button class="btn primary" id="addDraw" data-p="'+key+'">'+esc(T("savek"))+'</button></div>';
 
   var mine = S.draws.filter(function(d){ return d.partner===key; });
@@ -5866,8 +5866,8 @@ function viewAbbu(){
   html += '</div>';
 
   html += '<div class="card"><h2>'+esc(T("abbunik"))+'</h2>';
-  html += '<div class="row"><input id="abbuAmt" type="number" min="0" inputmode="decimal" placeholder="Amount (Rs)"><input id="abbuDate" type="date" aria-label="Withdrawal date" value="'+today()+'" style="max-width:160px;"></div>';
-  html += '<input id="abbuNote" placeholder="Reason / note" style="margin-top:8px;">';
+  html += '<div class="row"><div><label for="abbuAmt">Amount (Rs)</label><input id="abbuAmt" type="number" min="0" inputmode="decimal" placeholder="Amount (Rs)"></div><div><label for="abbuDate">Withdrawal date</label><input id="abbuDate" type="date" aria-label="Withdrawal date" value="'+today()+'" style="max-width:160px;"></div></div>';
+  html += '<div style="margin-top:8px;"><label for="abbuNote">Reason / note</label><input id="abbuNote" placeholder="Reason / note"></div>';
   html += '<button class="btn primary" id="addAbbu">Save</button></div>';
 
   var mine = (mf.cur==="all") ? all.slice() : all.filter(function(d){ return String(d.date||"").slice(0,7)===mf.cur; });
@@ -5939,8 +5939,8 @@ function viewWaseem(){
   html += '</div>';
 
   html += '<div class="card"><h2>'+esc(T("payrec"))+'</h2>';
-  html += '<div class="row"><select id="wsKind" aria-label="Payment type" style="max-width:200px;"><option value="commission">'+esc(T("kcomm"))+'</option><option value="salary">'+esc(T("ksal"))+'</option></select><input id="wsAmt" type="number" min="0" inputmode="decimal" placeholder="'+esc(T("raqamph"))+'"><input id="wsDate" type="date" aria-label="Payment date" value="'+today()+'" style="max-width:160px;"></div>';
-  html += '<input id="wsNote" placeholder="'+esc(T("wsnote"))+'" style="margin-top:8px;">';
+  html += '<div class="row"><div><label for="wsKind">Payment type</label><select id="wsKind" aria-label="Payment type" style="max-width:200px;"><option value="commission">'+esc(T("kcomm"))+'</option><option value="salary">'+esc(T("ksal"))+'</option></select></div><div><label for="wsAmt">Amount (Rs)</label><input id="wsAmt" type="number" min="0" inputmode="decimal" placeholder="'+esc(T("raqamph"))+'"></div><div><label for="wsDate">Payment date</label><input id="wsDate" type="date" aria-label="Payment date" value="'+today()+'" style="max-width:160px;"></div></div>';
+  html += '<div style="margin-top:8px;"><label for="wsNote">Note</label><input id="wsNote" placeholder="'+esc(T("wsnote"))+'"></div>';
   html += '<button class="btn primary" id="addWs">'+esc(T("savek"))+'</button></div>';
 
   if(mine.length){
@@ -5967,8 +5967,8 @@ function viewQarza(){
   html += '</div></div>';
 
   html += '<div class="card"><h2>'+esc(T("qzadd"))+'</h2>';
-  html += '<div class="row"><input id="qzAmt" type="number" min="0" inputmode="decimal" placeholder="'+esc(T("raqamph"))+'"><input id="qzDate" type="date" aria-label="Loan entry date" value="'+today()+'" style="max-width:160px;"></div>';
-  html += '<input id="qzNote" placeholder="'+esc(T("qznote"))+'" style="margin-top:8px;">';
+  html += '<div class="row"><div><label for="qzAmt">Amount (Rs)</label><input id="qzAmt" type="number" min="0" inputmode="decimal" placeholder="'+esc(T("raqamph"))+'"></div><div><label for="qzDate">Date</label><input id="qzDate" type="date" aria-label="Loan entry date" value="'+today()+'" style="max-width:160px;"></div></div>';
+  html += '<div style="margin-top:8px;"><label for="qzNote">Note</label><input id="qzNote" placeholder="'+esc(T("qznote"))+'"></div>';
   html += '<button class="btn primary" id="addQz">'+esc(T("savek"))+'</button></div>';
 
   if(mine.length){
@@ -5982,7 +5982,7 @@ function viewQarza(){
     });
     html += '</table>';
     if(mine.some(function(x){ return x.auto; })){
-      html += '<div class="hint">🔒 <b>auto</b> entries mahine ki taqseem (split) ke saath khud banti hain. Inhein hatane ke liye Monthly Accounts mein us mahine ki <b>Re-apply split</b> karein ya mahina delete karein — warna loan balance ghalat ho jayega.</div>';
+      html += '<div class="hint"><b>auto</b> entries mahine ki taqseem (split) ke saath khud banti hain. Inhein hatane ke liye Monthly Accounts mein us mahine ki <b>Re-apply split</b> karein ya mahina delete karein — warna loan balance ghalat ho jayega.</div>';
     }
     html += '</div>';
   } else {
@@ -6710,16 +6710,16 @@ async function pwBuildExactDocx(result){
   return zip.generateAsync({ type: "blob", compression: "DEFLATE" });
 }
 function viewPdfToWord(){
-  var html = '<div class="card"><h2>📄 PDF to Word — iLovePDF style</h2>';
+  var html = '<div class="card"><h2>PDF to Word — iLovePDF style</h2>';
   html += '<div class="hint">PDF upload karein — andar likha hua text ho to bilkul sahi nikaalegi (structure, tables, images, header/footer sab PDF jaisa, editable Word mein). Scanned/tasveer wali PDF ho to har page OCR hoga. Kuch bhi save nahi hota — sab kuch aapke device par. <b>Behtar scanned result ke liye Settings me free AI OCR key (OCR.space) dalein.</b> Pehli dafa engine internet se download hota he.</div>';
   html += '<div class="row" style="margin-top:8px;"><div><label for="pwMode">Convert mode</label><select id="pwMode"><option value="structured">iLovePDF style — layout + tables + images + header/footer</option><option value="exact">Exact look — image background + editable text (PDF jaisa)</option><option value="text">Simple text only</option></select></div>'
         + '<div><label for="pwLang">OCR ki zubaan (sirf scanned PDF ke liye)</label><select id="pwLang"><option value="eng">English</option><option value="eng+urd">English + Urdu (dheema, bara download)</option></select></div></div>';
-  html += '<div style="display:flex; gap:8px; margin-top:8px; align-items:center;"><button class="btn primary small" id="pwPickBtn">📄 PDF chunein</button><input type="file" id="pwFile" accept="application/pdf,.pdf" style="display:none;"></div>';
+  html += '<div style="display:flex; gap:8px; margin-top:8px; align-items:center;"><button class="btn primary small" id="pwPickBtn">PDF chunein</button><input type="file" id="pwFile" accept="application/pdf,.pdf" style="display:none;"></div>';
   html += '<div class="hint" id="pwStatus" style="font-weight:600;"></div>';
   html += '<div id="pwBarWrap" style="height:8px; background:var(--line-soft); border-radius:99px; overflow:hidden; margin-top:8px; display:none;"><div id="pwBar" style="height:100%; width:0%; background:var(--blue);"></div></div>';
   html += '<div id="pwOutWrap" style="display:' + (pwText ? "block" : "none") + '; margin-top:10px;">'
         + '<textarea id="pwOut" aria-label="Converted text" rows="12" spellcheck="false" style="font-size:13px; white-space:pre; overflow:auto;"></textarea>'
-        + '<div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;"><button class="btn green small" id="pwDocBtn">⬇ Download Word (.docx)</button><button class="btn small" id="pwCopyBtn">📋 Copy text</button></div>'
+        + '<div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;"><button class="btn green small" id="pwDocBtn">Download Word (.docx)</button><button class="btn small" id="pwCopyBtn">Copy text</button></div>'
         + '</div>';
   html += '</div>';
   return html;
@@ -7185,13 +7185,13 @@ function trackerRow(t){
         + (delta ? '<span class="trk-delta ' + (delta < 0 ? "down" : "up") + '">' + esc(pct.trim()) + '</span>' : '')
         + '</div></div>';
   html += '<div class="trk-meta">';
-  if(t.flight) html += '<span class="trk-chip">✈ ' + esc(String(t.flight).toUpperCase()) + '</span>';
-  if(last && last.flight && !t.flight) html += '<span class="trk-chip">✈ ' + esc(String(last.flight).toUpperCase()) + '</span>';
-  html += '<span class="trk-chip">⏱ har ' + esc(trkEveryLabel(Math.max(TRK.min, Number(t.every) || TRK.def))) + '</span>';
-  if(target > 0) html += '<span class="trk-chip' + (hit ? ' ok' : '') + '">🎯 ' + esc(trkMoney(target, cur)) + (hit ? ' ✓' : '') + '</span>';
-  if(t.until && Number(t.until) > Date.now()) html += '<span class="trk-chip' + (endingSoon ? ' warn' : '') + '">🏁 ' + esc(trkUntilText(t.until)) + ' tak</span>';
-  if(low > 0 && low < amt) html += '<span class="trk-chip" title="Ab tak ki sab se kam price">⬇ low ' + esc(trkMoney(low, cur)) + '</span>';
-  if(t.paused) html += '<span class="trk-chip warn">⏸ paused</span>';
+  if(t.flight) html += '<span class="trk-chip">' + esc(String(t.flight).toUpperCase()) + '</span>';
+  if(last && last.flight && !t.flight) html += '<span class="trk-chip">' + esc(String(last.flight).toUpperCase()) + '</span>';
+  html += '<span class="trk-chip">har ' + esc(trkEveryLabel(Math.max(TRK.min, Number(t.every) || TRK.def))) + '</span>';
+  if(target > 0) html += '<span class="trk-chip' + (hit ? ' ok' : '') + '">' + esc(trkMoney(target, cur)) + (hit ? ' ✓' : '') + '</span>';
+  if(t.until && Number(t.until) > Date.now()) html += '<span class="trk-chip' + (endingSoon ? ' warn' : '') + '">' + esc(trkUntilText(t.until)) + ' tak</span>';
+  if(low > 0 && low < amt) html += '<span class="trk-chip" title="Ab tak ki sab se kam price">low ' + esc(trkMoney(low, cur)) + '</span>';
+  if(t.paused) html += '<span class="trk-chip warn">paused</span>';
   html += '</div>';
   html += '<div class="trk-foot">'
         + '<span>Check: ' + esc(trkAgoText(t.lastCheckAt)) + ' · agla ' + esc(trkNextText(t)) + '</span>'
@@ -7202,7 +7202,7 @@ function trackerRow(t){
   var ln = t.lastNotify;
   if(ln && ln.kind && ln.kind !== "manual"){
     var lnWhat = ln.kind === "down" ? "Price gira" : ln.kind === "target" ? "Target" : ln.kind === "baseline" ? "Tracking on" : ln.kind;
-    var lnTxt = "🔔 " + lnWhat + " alert " + trkAgoText(ln.at) + ": ";
+    var lnTxt = lnWhat + " alert " + trkAgoText(ln.at) + ": ";
     if(Number(ln.failed) > 0){
       lnTxt += (Number(ln.sent) > 0 ? ln.sent + " chat ko gaya, " : "") + ln.failed + " chat tak nahi pohncha"
         + (t.pendingAlert ? " — har minute dobara bhej rahe hain" : "");
@@ -7215,7 +7215,7 @@ function trackerRow(t){
   html += '<div class="trk-actions">'
         + '<button class="btn small" data-trk-check="' + esc(t.id) + '">↻ Check now</button>'
         + '<button class="btn small" data-trk-edit="' + esc(t.id) + '">Edit</button>'
-        + '<button class="btn small" data-trk-pause="' + esc(t.id) + '">' + (t.paused ? '▶ Resume' : '⏸ Pause') + '</button>'
+        + '<button class="btn small" data-trk-pause="' + esc(t.id) + '">' + (t.paused ? 'Resume' : 'Pause') + '</button>'
         + '<button class="btn small btn-del" data-trk-del="' + esc(t.id) + '">✕ Stop</button>'
         + '</div>';
   html += '</div>';
@@ -7225,7 +7225,7 @@ var trkEditId = null;
 function viewTracker(){
   var f = TRK.form || {};
   var list = TRK.list || [];
-  var html = '<div class="trk-grid"><div><div class="card"><h2>📈 Price Tracker</h2>'
+  var html = '<div class="trk-grid"><div><div class="card"><h2>Price Tracker</h2>'
     + '<div class="hint" style="margin-top:0;">Route aur date save karein — aap ke chune hue waqfe par price '
     + 'Meezab se check hota rahega aur price girne (ya target poora hone) par '
     + 'Telegram par alert aayega. App band ho tab bhi tracking chalti rehti he.</div>';
@@ -7239,7 +7239,7 @@ function viewTracker(){
 
   /* Form */
   html += '<div class="trk-form">';
-  html += '<div style="font-weight:800; font-size:13.5px; margin-bottom:6px;">' + (trkEditId ? "✏ Tracker edit" : "＋ Naya tracker") + '</div>';
+  html += '<div style="font-weight:800; font-size:13.5px; margin-bottom:6px;">' + (trkEditId ? "Tracker edit" : "＋ Naya tracker") + '</div>';
   html += '<div class="row" style="align-items:flex-start;">'
         + '<div><label for="trkFrom">From *</label><input id="trkFrom" value="' + esc(f.origin || "") + '" placeholder="KHI" autocomplete="off" style="text-transform:uppercase; font-weight:700; letter-spacing:.1em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '<div><label for="trkTo">To *</label><input id="trkTo" value="' + esc(f.destination || "") + '" placeholder="UET" autocomplete="off" style="text-transform:uppercase; font-weight:700; letter-spacing:.1em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
@@ -7268,7 +7268,7 @@ function viewTracker(){
         + '</div>';
   /* Interval + "kab tak" hamesha saamne — har tracker par ye do sawal poochhe jate hain. */
   var up = String(f.until_preset || "");
-  html += '<div class="trk-sec">⏱ Kitni dafa check karein aur kab tak?</div>';
+  html += '<div class="trk-sec">Kitni dafa check karein aur kab tak?</div>';
   html += '<div id="trkPane1">';
   html += '<div class="row" style="margin-top:6px; align-items:flex-start;">'
         + '<div><label for="trkEvery">Check every</label><select id="trkEvery">'
@@ -7297,7 +7297,7 @@ function viewTracker(){
 
   /* List */
   html += '<div class="card"><div class="trk-list-head"><h2 style="margin:0;">Tracked routes</h2>'
-        + '<button class="btn small" id="trkTest" title="Telegram par test message bhejein" style="margin:0 0 0 auto; padding:5px 9px; font-size:11.5px;">📨 Telegram test</button>'
+        + '<button class="btn small" id="trkTest" title="Telegram par test message bhejein" style="margin:0 0 0 auto; padding:5px 9px; font-size:11.5px;">Telegram test</button>'
         + '<span class="trk-count">' + list.length + (TRK.max ? " / " + TRK.max : "") + '</span></div>';
   if(TRK.busy && !list.length){
     html += '<div class="empty">Load ho raha he…</div>';
@@ -7477,7 +7477,7 @@ function trkBind(){
     trkTestBtn.disabled = true; trkTestBtn.textContent = "bhej rahe…";
     trkFetch({ action:"test" })
       .then(function(j){
-        trkTestBtn.disabled = false; trkTestBtn.textContent = "📨 Telegram test";
+        trkTestBtn.disabled = false; trkTestBtn.textContent = "Telegram test";
         var d = j && j.discord;
         if(j && Number(j.sent) > 0) appToast("✓ Telegram " + j.sent + " chat par test message pahunch gaya." + (d && d.ok ? " Discord bhi ✓" : ""));
         else if(d && d.ok) appToast("✓ Discord par bhej diya (Telegram jawab nahi de raha).");
@@ -7485,7 +7485,7 @@ function trkBind(){
         else appToast("⚠ Koi allowed chat nahi mila (" + ((j && j.chats) || 0) + ") — bot par /start karein." + (d ? "" : " Discord webhook set nahi he (DISCORD_WEBHOOK)."), true);
       })
       .catch(function(e){
-        trkTestBtn.disabled = false; trkTestBtn.textContent = "📨 Telegram test";
+        trkTestBtn.disabled = false; trkTestBtn.textContent = "Telegram test";
         appToast("⚠ " + String((e && e.message) || e), true);
       });
   };
@@ -7549,7 +7549,7 @@ function viewFares(){
   /* Pichhli dafa ka route yaad rakhein — roz wahi sector search hota he. */
   var last = mezLastRead();
   var lastDate = (last.date && last.date >= today()) ? last.date : today();
-  var html = '<div class="card"><h2>🔍 Price Lookup</h2>';
+  var html = '<div class="card"><h2>Price Lookup</h2>';
   /* Lambi hidayat chhup gayi — tab compact rahe, zaroorat par tap kar ke kholein */
   html += '<details class="fa-help"><summary>' + "Setup / help" + '</summary>'
         + '<div class="hint" style="margin-top:6px;">'
@@ -7605,7 +7605,7 @@ function viewFares(){
         + '<div class="hint" style="margin-top:6px;">Tax is already added to every price below - it is never shown as a separate line, so a screenshot does not reveal it.</div>'
         + '</div></details>';
   html += '<button class="btn primary" id="faMeezab" style="width:100%; margin-top:10px; background:#2563eb; color:#fff;">Meezab Air — live PKR fares</button>';
-  if(configured) html += '<button class="btn" id="faSearch" style="width:100%; margin-top:8px; background:#4b5563; color:#fff;">🔍 Ignav search</button>';
+  if(configured) html += '<button class="btn" id="faSearch" style="width:100%; margin-top:8px; background:#4b5563; color:#fff;">Ignav search</button>';
   html += '<div class="hint" style="margin-top:6px;">Meezab: PKR mein <b>saari</b> flights, total poore party ka. Fares portal ke Economy-class ke hote hain.</div>';
   html += '<div id="mezMsg" class="hint" style="margin-top:6px; font-weight:600;"></div>';
   html += '<div id="faStatus" class="hint" style="margin-top:6px; font-weight:600;"></div>';
@@ -7700,7 +7700,7 @@ function faOfferCard(o, curr){
     + '</div>'
     + '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">'
     +   '<button class="btn small fa-copy" data-fa="'+esc(copyTxt)+'" style="margin:0; background:var(--blue-bg); color:var(--blue);">Copy fare</button>'
-    +   '<button class="btn small fa-book" data-id="'+esc(o.ignav_id || "")+'" style="margin:0; background:var(--green); color:#fff;">✈ Book / links</button>'
+    +   '<button class="btn small fa-book" data-id="'+esc(o.ignav_id || "")+'" style="margin:0; background:var(--green); color:#fff;">Book / links</button>'
     +   '<a class="btn small" href="'+esc(sastaUrl)+'" target="_blank" rel="noopener noreferrer" style="margin:0; background:var(--gold-bg); color:var(--gold); text-decoration:none;">Sasta Ticket ↗</a>'
     +   '<a class="btn small" href="'+esc(googleUrl)+'" target="_blank" rel="noopener noreferrer" style="margin:0; background:var(--field); color:var(--ink); text-decoration:none;">Google Flights ↗</a>'
     +   '<a class="btn small" href="'+esc(sky)+'" target="_blank" rel="noopener noreferrer" style="margin:0; background:var(--blue-bg); color:var(--blue); text-decoration:none;">Skyscanner ↗</a>'
@@ -8207,10 +8207,10 @@ function mezCardHtml(f, idx){
   }
   /* Is fare ko tracker mein daal dein — route/date/flight khud bhar jate hain. */
   h += '<div class="mez-card-act">'
-    + '<button type="button" class="btn small" data-mez-inv="' + esc(String(idx == null ? "" : idx)) + '">🧾 Invoice banayein</button>'
+    + '<button type="button" class="btn small" data-mez-inv="' + esc(String(idx == null ? "" : idx)) + '">Invoice banayein</button>'
     /* Tracker sirf one-way / round trip janta he — multi-city par ye button pehli
        leg ka one-way price track karta tha, jo wo fare nahi jo dabaya gaya. */
-    + (f.trip_type === "multi" ? '' : '<button type="button" class="btn small" data-mez-track="' + esc(String(idx == null ? "" : idx)) + '">📈 Track this flight price</button>')
+    + (f.trip_type === "multi" ? '' : '<button type="button" class="btn small" data-mez-track="' + esc(String(idx == null ? "" : idx)) + '">Track this flight price</button>')
     + '</div>';
   return h + '</div>';
 }
@@ -8838,7 +8838,7 @@ function mezPanelHtml(){
       : (MEZ.stageNote || "Search chal rahi he…"));
   }
   var pd = mezPendRead();
-  var resumeBtn = '<button class="btn primary" id="mezResumeBtn" style="margin:0; background:#2563eb; color:#fff;">▶ Dobara search karein</button>';
+  var resumeBtn = '<button class="btn primary" id="mezResumeBtn" style="margin:0; background:#2563eb; color:#fff;">Dobara search karein</button>';
   var dropBtn = '<button class="btn" id="mezResumeDrop" style="margin:0;">Hata dein</button>';
   /* Search beech mein ruk gayi (tab switch / phone sleep / reload) — ek tap se resume. */
   if(pd && !MEZ.fares.length){
@@ -9037,7 +9037,7 @@ function mezRenderCountry(){
     }).join(" · ");
   }
   var h = '<div class="card" id="mezCountryHead"><div style="display:flex; align-items:center; gap:8px;">'
-    + '<h2 style="margin:0; flex:1;">🌍 ' + esc(c.label) + ' — sab se saste fares</h2>'
+    + '<h2 style="margin:0; flex:1;">' + esc(c.label) + ' — sab se saste fares</h2>'
     + '<button class="del" id="mezCountryClose" title="Close country list" style="padding:4px 9px;">✕</button></div>'
     + '<div class="hint" style="margin-top:2px;">' + esc(mezTripLabel(c.trip || "oneway")) + ' · '
     + cWhen + ' · ' + esc(mezPaxText(c.pax)) + ' · ' + c.codes.length + ' airport' + (c.codes.length === 1 ? '' : 's')
@@ -9306,7 +9306,7 @@ function mezRenderFlex(){
   if(!F){ host.innerHTML = ""; return; }
   var best = null;
   F.days.forEach(function(d){ if(d.cheapest != null && (best === null || d.cheapest < best)) best = d.cheapest; });
-  var h = '<div class="card" id="mezFlexCard"><div style="font-weight:800; font-size:13px;">📅 Flexible dates — '
+  var h = '<div class="card" id="mezFlexCard"><div style="font-weight:800; font-size:13px;">Flexible dates — '
     + esc(F.base.origin) + ' → ' + esc(F.base.destination)
     + (F.stay ? ' · ' + F.stay + ' din ka safar' : '') + '</div><div class="mez-flex">';
   F.days.forEach(function(d){
@@ -9748,7 +9748,7 @@ function ignavSearch(){
     if(currentTab === "fares") faSetStatus(IGN_STATE.status, true);
   }).then(function(){
     faBusy = false;
-    if(btn){ btn.textContent = "🔍 Search flights"; btn.disabled = false; }
+    if(btn){ btn.textContent = "Search flights"; btn.disabled = false; }
   });
 }
 
@@ -10130,16 +10130,16 @@ function viewClients(){
   var cs = (S.clients||[]).slice().sort(function(a,b){ return String(a.name||"").localeCompare(String(b.name||"")); });
   var html = "";
   // Add / Edit form
-  html += '<div class="card"><h2>'+(clEditId ? "✏ Edit client" : "＋ New client")+'</h2>'
+  html += '<div class="card"><h2>'+(clEditId ? "Edit client" : "＋ New client")+'</h2>'
         + '<div class="row"><div><label for="clName">Name *</label><input id="clName" placeholder="Client / passenger name" autocomplete="off"></div>'
         + '<div><label for="clPhone">Phone / WhatsApp</label><input id="clPhone" inputmode="tel" placeholder="0300-1234567"></div></div>';
   html += '<div class="row" style="margin-top:8px;"><div><label for="clNic">NIC / Passport no</label><input id="clNic" style="text-transform:uppercase;" placeholder="42101-1234567-1 / AB1234567"></div>'
         + '<div><label for="clPassExp">Passport / NIC expiry</label><input type="date" id="clPassExp"><div class="hint" style="margin-top:2px;">6 mahine se kam baqi ho to warning milegi.</div></div></div>';
   html += '<div class="row" style="margin-top:8px;"><div><label for="clNote">Note</label><input id="clNote" placeholder="e.g. office client, sirf Umrah"></div></div>';
   html += '<div style="margin-top:10px; padding:8px 10px; border:1px dashed var(--line); border-radius:10px;">'
-        + '<div style="font-size:12.5px;"><b>📷 NIC / Passport scan</b> — tasveer sirf parhne ke liye he, save nahi hoti. Passport ki MRZ lines (neeche wali 2 lines) se naam + passport number + expiry, aur NIC se naam + NIC number + expiry khud bhar jata he. Passport ke andar likha CNIC number use nahi hota — passport number hi aata he.</div>'
+        + '<div style="font-size:12.5px;"><b>NIC / Passport scan</b> — tasveer sirf parhne ke liye he, save nahi hoti. Passport ki MRZ lines (neeche wali 2 lines) se naam + passport number + expiry, aur NIC se naam + NIC number + expiry khud bhar jata he. Passport ke andar likha CNIC number use nahi hota — passport number hi aata he.</div>'
         + '<div style="display:flex; gap:8px; margin-top:6px; align-items:center;">'
-        + '<button class="btn small" id="clScanBtn">📷 Scan NIC / Passport</button>'
+        + '<button class="btn small" id="clScanBtn">Scan NIC / Passport</button>'
         + '<input type="file" id="clScan" accept="image/*" style="display:none;">'
         + '</div>'
         + '<div class="hint" id="clScanStatus" style="margin-top:6px; font-weight:600;"></div>'
@@ -10184,8 +10184,8 @@ function viewClients(){
     if(lg.rows.length){
       hist = '<div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:8px;">'
            + '<b style="flex:1 1 150px; font-size:13px;" class="'+(lg.balance > 0 ? "gld" : (lg.balance < 0 ? "neg" : "pos"))+'">'+esc(clientBalanceText(lg.balance))+'</b>'
-           + '<button class="btn small cl-stmt" data-id="'+esc(c.id)+'" style="flex:0 0 auto; margin-top:0;">🖨 Statement</button>'
-           + '<button class="btn small cl-stmt-wa" data-id="'+esc(c.id)+'" style="flex:0 0 auto; margin-top:0;">💬 Statement</button>'
+           + '<button class="btn small cl-stmt" data-id="'+esc(c.id)+'" style="flex:0 0 auto; margin-top:0;">Statement</button>'
+           + '<button class="btn small cl-stmt-wa" data-id="'+esc(c.id)+'" style="flex:0 0 auto; margin-top:0;">Statement</button>'
            + '</div>' + hist;
     }
     /* Dobara rabta (v3.35): aakhri sale ko kitne din hue — 60+ din = wapas bulane ka mauqa */
@@ -10205,12 +10205,12 @@ function viewClients(){
       + (st.bak ? '<div style="font-size:12.5px; color:var(--red); font-weight:700;">Bakaya: '+money(st.bak)+'</div>' : '')
       + (lg.refundDue ? '<div style="font-size:12.5px; color:var(--red); font-weight:700;">↩ Refund dena he: '+money(lg.refundDue)+'</div>' : '')
       + (c.note ? '<div style="font-size:12px; color:var(--muted);">'+esc(c.note)+'</div>' : '')
-      + (idle ? '<div style="font-size:12px; color:var(--gold); font-weight:700;">⏳ '+idleDays+' din se koi sale nahi (aakhri '+esc(dmy(lastDate))+')</div>' : '')
+      + (idle ? '<div style="font-size:12px; color:var(--gold); font-weight:700;">'+idleDays+' din se koi sale nahi (aakhri '+esc(dmy(lastDate))+')</div>' : '')
       + '</div>'
       + '<div style="display:flex; gap:6px; flex:0 0 auto; align-items:center; flex-wrap:wrap; justify-content:flex-end;">'
-      + (c.phone ? '<button class="btn small cl-wa" data-id="'+esc(c.id)+'" title="WhatsApp par message" style="background:var(--green-bg); color:var(--green);">💬</button>' : '')
+      + (c.phone ? '<button class="btn small cl-wa" data-id="'+esc(c.id)+'" title="WhatsApp par message" style="background:var(--green-bg); color:var(--green);"><svg class="ib" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5H7l-4 3v-6.5A8.5 8.5 0 1 1 21 11.5z"/></svg></button>' : '')
       + '<button class="btn small cl-open" data-id="'+esc(c.id)+'">History</button>'
-      + '<button class="btn small cl-edit" data-id="'+esc(c.id)+'">✏</button>'
+      + '<button class="btn small cl-edit" data-id="'+esc(c.id)+'"><svg class="ib" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>'
       + '<button class="del cl-del" data-id="'+esc(c.id)+'">✕</button>'
       + '</div></div>'
       + '<div id="clHist-'+esc(c.id)+'" style="display:none;">'+hist+'</div>'
@@ -10218,15 +10218,15 @@ function viewClients(){
   });
   html += '<div class="card"><h2>All clients ('+cs.length+')</h2>';
   if(cs.length){
-    html += '<input id="clSearch" placeholder="Naam / phone / NIC se dhoondein…" style="margin-bottom:8px;">'
+    html += '<input id="clSearch" aria-label="Client search" placeholder="Naam / phone / NIC se dhoondein…" style="margin-bottom:8px;">'
           + '<div id="clSearchCount" class="hint" style="display:none; margin:0 0 6px;"></div>';
     html += '<div style="display:flex; gap:8px; margin-bottom:10px; align-items:center;">'
           + '<div style="flex:1;"><b>'+money(totalBiz)+'</b><div style="font-size:11.5px; color:var(--muted);">total business (sales)</div></div>'
           + '<div style="flex:1;"><b>'+money(totalBak)+'</b><div style="font-size:11.5px; color:var(--muted);">bakaya (pending)</div></div>'
-          + '<button class="btn small" id="clCsv">⬇ CSV</button></div>';
+          + '<button class="btn small" id="clCsv">CSV</button></div>';
     if(idleCount){
       html += '<div class="sheet-note" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; border-radius:10px; margin-bottom:10px;">'
-            + '<span>⏳ <b>'+idleCount+'</b> client(s) ne '+CL_IDLE_DAYS+'+ din se kuch nahi liya — 💬 se ek message bhej kar wapas bulayein.</span>'
+            + '<span><b>'+idleCount+'</b> client(s) ne '+CL_IDLE_DAYS+'+ din se kuch nahi liya — WhatsApp button se ek message bhej kar wapas bulayein.</span>'
             + '<button class="btn small" id="clIdleOnly" style="margin-top:0;">Sirf ye dikhayein</button></div>';
     }
     html += '<div id="clList">'+rowsHtml+'</div>';
@@ -10540,7 +10540,7 @@ function viewBakaya(){
   var unpaidT = S.tickets.filter(function(x){ return x.paid === false && ticketRemaining(x) > 0; });
   if(mf.cur!=="all") unpaidT = unpaidT.filter(function(x){ return String(x.date||"").slice(0,7) === mf.cur; });
   html += '<div class="card" data-collapse="rvunpaid"><h2>'+esc(T("unpaidtkh"))+(mf.cur==="all"?"":' — '+esc(monthLabel(mf.cur)))+'</h2>';
-  html += '<div class="row" style="margin-top:0; margin-bottom:10px;"><button class="btn small" id="remindAllPending" style="flex:0 0 auto; margin-top:0;">🔔 Remind team: all pending</button><div class="hint" style="flex:1; margin:0 0 0 4px; align-self:center;">Team ko Telegram par poori pending list bhej dein.</div></div>';
+  html += '<div class="row" style="margin-top:0; margin-bottom:10px;"><button class="btn small" id="remindAllPending" style="flex:0 0 auto; margin-top:0;">Remind team: all pending</button><div class="hint" style="flex:1; margin:0 0 0 4px; align-self:center;">Team ko Telegram par poori pending list bhej dein.</div></div>';
   if(!unpaidT.length){
     html += '<div class="empty">'+esc(T("emptyub"))+'</div>';
   } else {
@@ -10556,14 +10556,14 @@ function viewBakaya(){
       if(ticketRefCli(x)) html += '<div class="hint" style="margin-top:5px;">↩ Refund: '+money(ticketBilled(x))+' − refund '+money(ticketRefCli(x))+' = <b>'+money(xNet)+'</b></div>';
       if(paid) html += '<div class="hint" style="margin-top:5px;">Partial payments: '+money(paid)+' received · '+money(rem)+' remaining</div>';
       var xPhone = clientPhoneFor(x.client, x.phone);
-      if(xPhone) html += '<div style="font-size:12.5px; color:var(--muted); margin-top:6px;">'+(/\d/.test(xPhone) ? '☎ ' : '👤 ')+esc(xPhone)+'</div>';
+      if(xPhone) html += '<div style="font-size:12.5px; color:var(--muted); margin-top:6px;">'+esc(xPhone)+'</div>';
       html += '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">';
       if(xPhone && /\d/.test(xPhone)){
-        html += '<a class="btn small" href="tel:'+esc(xPhone)+'" style="flex:0 0 auto; margin-top:0; text-decoration:none;">📞 Call</a>';
-        html += '<button class="btn small pv-wa" data-client="'+esc(x.client)+'" data-phone="'+esc(xPhone)+'" data-amt="'+rem+'" data-date="'+esc(x.date||"")+'" style="flex:0 0 auto; margin-top:0;">💬 WhatsApp</button>';
+        html += '<a class="btn small" href="tel:'+esc(xPhone)+'" style="flex:0 0 auto; margin-top:0; text-decoration:none;">Call</a>';
+        html += '<button class="btn small pv-wa" data-client="'+esc(x.client)+'" data-phone="'+esc(xPhone)+'" data-amt="'+rem+'" data-date="'+esc(x.date||"")+'" style="flex:0 0 auto; margin-top:0;">WhatsApp</button>';
       }
-      html += '<button class="btn small pv-remind" data-client="'+esc(x.client)+'" data-phone="'+esc(xPhone)+'" data-amt="'+rem+'" style="flex:0 0 auto; margin-top:0;">🔔 Remind team</button>';
-      html += '<button class="btn small tk-pay" data-id="'+x.id+'" style="flex:0 0 auto; margin-top:0;">💵 Payment</button>';
+      html += '<button class="btn small pv-remind" data-client="'+esc(x.client)+'" data-phone="'+esc(xPhone)+'" data-amt="'+rem+'" style="flex:0 0 auto; margin-top:0;">Remind team</button>';
+      html += '<button class="btn small tk-pay" data-id="'+x.id+'" style="flex:0 0 auto; margin-top:0;">Payment</button>';
       html += '<button class="btn small green tk-toggle" data-id="'+x.id+'" style="flex:0 0 auto; margin-top:0;">'+esc(T("markpaid"))+'</button>';
       html += '</div>';
       html += '</div>';
@@ -10596,7 +10596,7 @@ function viewBakaya(){
       html += '</div>';
       if(rem > 0){
         html += '<div class="row" style="margin-top:10px;">';
-        html += '<input class="rv-pay" data-id="'+r.id+'" type="number" min="0" inputmode="decimal" placeholder="Payment amount">';
+        html += '<input class="rv-pay" data-id="'+r.id+'" type="number" min="0" inputmode="decimal" aria-label="Payment amount" placeholder="Payment amount">';
         html += '<input class="rv-date" data-id="'+r.id+'" type="date" value="'+today()+'" style="max-width:160px;">';
         html += '<button class="btn small green rv-paybtn" data-id="'+r.id+'" style="flex:0 0 auto; margin-top:0;">Payment received</button>';
         html += '</div>';
@@ -10604,13 +10604,13 @@ function viewBakaya(){
         html += '<div class="ok-msg" style="margin-top:8px;">✓ Fully paid</div>';
       }
       var rPhone = clientPhoneFor(r.client, r.phone);
-      if(rPhone) html += '<div style="font-size:12.5px; color:var(--muted); margin-top:6px;">'+(/\d/.test(rPhone) ? '☎ ' : '👤 ')+esc(rPhone)+'</div>';
+      if(rPhone) html += '<div style="font-size:12.5px; color:var(--muted); margin-top:6px;">'+esc(rPhone)+'</div>';
       html += '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">';
       if(rPhone && /\d/.test(rPhone)){
-        html += '<a class="btn small" href="tel:'+esc(rPhone)+'" style="flex:0 0 auto; margin-top:0; text-decoration:none;">📞 Call</a>';
-        html += '<button class="btn small pv-wa" data-client="'+esc(r.client)+'" data-phone="'+esc(rPhone)+'" data-amt="'+rem+'" data-date="'+esc(r.date||"")+'" style="flex:0 0 auto; margin-top:0;">💬 WhatsApp</button>';
+        html += '<a class="btn small" href="tel:'+esc(rPhone)+'" style="flex:0 0 auto; margin-top:0; text-decoration:none;">Call</a>';
+        html += '<button class="btn small pv-wa" data-client="'+esc(r.client)+'" data-phone="'+esc(rPhone)+'" data-amt="'+rem+'" data-date="'+esc(r.date||"")+'" style="flex:0 0 auto; margin-top:0;">WhatsApp</button>';
       }
-      html += '<button class="btn small pv-remind" data-client="'+esc(r.client)+'" data-phone="'+esc(rPhone)+'" data-amt="'+rem+'" style="flex:0 0 auto; margin-top:0;">🔔 Remind team</button>';
+      html += '<button class="btn small pv-remind" data-client="'+esc(r.client)+'" data-phone="'+esc(rPhone)+'" data-amt="'+rem+'" style="flex:0 0 auto; margin-top:0;">Remind team</button>';
       html += '</div>';
       html += '<button class="del" data-type="receivable" data-id="'+r.id+'" style="margin-top:8px;">Delete</button>';
       html += '</div>';
@@ -10640,8 +10640,8 @@ function viewBakaya(){
             + '<div style="flex:1 1 130px;"><div style="font-size:11.5px; color:var(--muted);">Client ko dena he</div><div style="font-weight:800;" class="'+(cd > 0 ? "neg" : "pos")+'">'+(cd > 0 ? money(cd) : "✓ kuch nahi")+'</div>'
             + '<div style="font-size:11.5px; color:var(--muted);">refund '+money(ticketRefCli(x))+' · diya '+money(payListSum(rf.cliGiven))+'</div></div>'
             + '</div><div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">'
-            + (sd > 0 ? '<button class="btn small rf-sup" data-id="'+esc(x.id)+'" style="flex:0 0 auto; margin-top:0;">💰 Airline se mila</button>' : '')
-            + (cd > 0 ? '<button class="btn small rf-cli" data-id="'+esc(x.id)+'" style="flex:0 0 auto; margin-top:0;">💸 Client ko diya</button>' : '')
+            + (sd > 0 ? '<button class="btn small rf-sup" data-id="'+esc(x.id)+'" style="flex:0 0 auto; margin-top:0;">Airline se mila</button>' : '')
+            + (cd > 0 ? '<button class="btn small rf-cli" data-id="'+esc(x.id)+'" style="flex:0 0 auto; margin-top:0;">Client ko diya</button>' : '')
             + '</div></div>';
     });
     html += '<div class="hint">Refund darj karna: Sales register → row par tap → ↩ Refund.</div></div>';
@@ -10658,8 +10658,8 @@ function viewSettings(){
   html += '<input id="setSearch" placeholder="e.g. telegram, github, backup, invoice" autocomplete="off">';
   /* Ek tap par seedha us hisse tak (v3.35) — lambi page scroll nahi karni parti */
   html += '<div class="set-chips" id="setChips">'
-        + [["telegram","🤖 Telegram"],["github","🐙 GitHub sync"],["backup","💾 Backup"],["appearance","🎨 Theme"],
-           ["invoice","🧾 Invoice"],["flight","✈ Flight prices"],["passcode","🔒 Passcode"],["staff","👔 Staff"],["update","⬆ Update"]]
+        + [["telegram","Telegram"],["github","GitHub sync"],["backup","Backup"],["appearance","Theme"],
+           ["invoice","Invoice"],["flight","Flight prices"],["passcode","Passcode"],["staff","Staff"],["update","Update"]]
             .map(function(c){ return '<button type="button" class="btn small" data-set-q="' + c[0] + '">' + c[1] + '</button>'; }).join("")
         + '<button type="button" class="btn small" data-set-q="">Sab dikhayein</button>'
         + '</div>';
@@ -10694,20 +10694,20 @@ function viewSettings(){
   html += '<div class="hint">These expenses are added automatically when a new month is created. If an amount increases, update it here — the new amount is used from the next month.</div>';
   html += '</div>';
 
-  html += '<div class="card"><h2>👔 Staff portal link</h2>'
+  html += '<div class="card"><h2>Staff portal link</h2>'
         + '<div class="hint" style="margin-top:0;">Waseem jaise staff ke liye alag password-protected portal. Link yahan save karein — Copy link se WhatsApp par bhej dein. Portal ka password yahan nahi rakha jata (wo Cloudflare Worker ke secret me hai).</div>'
         + '<label for="setStaffUrl">Staff portal URL (workers.dev link)</label>'
         + '<input id="setStaffUrl" value="'+esc(st.staffPortalUrl||"")+'" placeholder="https://staff-abtravels.xxx.workers.dev" autocomplete="off" style="font-family:monospace;">'
         + '<div class="row" style="margin-top:8px; align-items:center;">'
-        +   '<button class="btn small green" id="saveStaffUrl" style="flex:1.2; margin-top:0;">💾 Save link</button>'
-        +   '<button class="btn small" id="openStaffPortal" style="flex:1; margin-top:0;">🚀 Open portal</button>'
-        +   '<button class="btn small" id="copyStaffUrl" style="flex:1; margin-top:0;">📋 Copy link</button>'
+        +   '<button class="btn small green" id="saveStaffUrl" style="flex:1.2; margin-top:0;">Save link</button>'
+        +   '<button class="btn small" id="openStaffPortal" style="flex:1; margin-top:0;">Open portal</button>'
+        +   '<button class="btn small" id="copyStaffUrl" style="flex:1; margin-top:0;">Copy link</button>'
         + '</div>'
         + '<div class="hint" id="staffUrlStatus" style="margin-top:8px; font-weight:600;"></div>'
         + '<div class="hint">Agar portal abhi deploy nahi hua: computer par <code>staff-worker</code> folder me <code>npm.cmd install</code>, <code>npx.cmd wrangler login</code>, phir secrets (<code>STAFF_PASSWORD</code>, <code>GITHUB_TOKEN</code>) set kar ke <code>npm.cmd run deploy</code> — URL <code>https://staff-abtravels.xxx.workers.dev</code> ban jayega. Details: staff-worker/README.md</div>'
         + '</div>';
 
-  html += '<div class="card"><h2>🤖 Team notifications (Telegram)</h2>'
+  html += '<div class="card"><h2>Team notifications (Telegram)</h2>'
         + '<div class="hint" style="margin-top:0;">Naya ticket, file ya invoice save hone par team ke sab phones par <b>Telegram</b> notification aayega — koi extra app, battery setting ya ntfy nahi.</div>'
         + '<label for="setTgRelay">Notification relay (Worker URL)</label>'
         + '<input id="setTgRelay" value="'+esc(st.tgRelay||"")+'" placeholder="https://ab-travels-ignav.umair5075.workers.dev" autocomplete="off" style="font-family:monospace;">'
@@ -10719,15 +10719,15 @@ function viewSettings(){
         + '<input type="password" id="setTgToken" value="'+esc(st.tgBotToken||"")+'" placeholder="123456:ABC-DEF…" autocomplete="off" style="font-family:monospace;">'
         + '<div class="hint">v2.42+ relay origin check se verify karta hai — token ki zaroorat nahi. Purane devices ke liye save reh sakta hai; khali chhor dein.</div>'
         + '<div class="row" style="margin-top:8px; align-items:center;">'
-        +   '<button class="btn small primary" id="tgSave" style="flex:1.2; margin-top:0;">💾 Save &amp; send test</button>'
-        +   '<button class="btn small btn-del" id="tgRemove" style="flex:1; margin-top:0;">🚫 Remove</button>'
+        +   '<button class="btn small primary" id="tgSave" style="flex:1.2; margin-top:0;">Save &amp; send test</button>'
+        +   '<button class="btn small btn-del" id="tgRemove" style="flex:1; margin-top:0;">Remove</button>'
         + '</div>'
         + '<label style="display:flex; gap:8px; align-items:center; margin-top:10px;"><input type="checkbox" id="setTgOn" style="width:auto"'+(st.tgNotifyOn!==false?' checked':'')+'> Send notifications for new tickets and files</label>'
         + '<div class="hint" id="tgStatus" style="margin-top:8px; font-weight:600;">'+tgLastHTML()+'</div>'
         + '<div class="hint">Token, chat IDs aur relay URL private GitHub data ke saath sync hote hain — har device par dobara add nahi karna padega. Sirf trusted devices/repo access walon ko dikh sakte hain.</div>'
         + '</div>';
 
-  html += '<div class="card"><h2>🐙 GitHub Sync — replaces Google Sheet sync</h2>'
+  html += '<div class="card"><h2>GitHub Sync — replaces Google Sheet sync</h2>'
         + '<div class="hint" style="margin-top:0;">Aapka main app data ab aapke private repo ke <code>HisabData.json</code> mein sync hota hai. Token aur repo backup wale same hain; backup snapshots alag <code>backups/</code> folder mein safe rahtay hain. Google Sheet ab sirf monthly imports ke liye reh gayi hai.</div>'
         + '<label for="setGhPat">GitHub Token (PAT)</label>'
         + '<input type="password" id="setGhPat" value="'+esc(st.githubPat||"")+'" placeholder="ghp_… ya github_pat_…" autocomplete="off" style="font-family:monospace;">'
@@ -10740,7 +10740,7 @@ function viewSettings(){
         + '</div>'
         + '<div class="hint" id="syncStatus" style="margin-top:8px; font-weight:600;"></div>'
         + '<div class="hint">Naya device: app khol kar same token aur repo paste karein, phir &ldquo;Save token &amp; sync&rdquo; — data khud load ho jayega. Token kisi ko bhi mat bhejein; backup file mein token kabhi nahi jata.</div>'
-        + '<button class="btn small" id="ghSetupLink" style="margin-top:6px; width:100%;">🔐 Create password-protected token setup link</button>'
+        + '<button class="btn small" id="ghSetupLink" style="margin-top:6px; width:100%;">Create password-protected token setup link</button>'
         + '<div id="ghSetupOut" style="display:none; margin-top:8px;">'
         +   '<label for="ghSetupUrl">Setup link — send via WhatsApp / SMS</label>'
         +   '<textarea id="ghSetupUrl" readonly rows="3"></textarea>'
@@ -10751,8 +10751,8 @@ function viewSettings(){
 
   html += '<div class="card"><h2>Google Sheets — only monthly imports</h2>';
   html += '<label for="setSyncUrl">Google link (import + auto GitHub setup — trusted people only)</label><input id="setSyncUrl" value="'+esc(st.syncUrl||"")+'" placeholder="https://script.google.com/.../exec">';
-  html += '<label for="setOcrKey" style="margin-top:8px;">🤖 AI OCR key — OCR.space (free, behtar scanned reading)</label><input id="setOcrKey" value="'+esc(st.ocrApiKey||"")+'" placeholder="K h… (ocr.space/ocrapi se free key lein)" autocomplete="off">';
-  html += '<div class="row" style="margin-top:6px; align-items:center;"><button class="btn small green" id="saveOcrKey" style="flex:0 0 auto; margin-top:0;">💾 Save key</button><span class="hint" id="ocrKeyStatus" style="flex:2; margin-top:0;"></span></div>';
+  html += '<label for="setOcrKey" style="margin-top:8px;">AI OCR key — OCR.space (free, behtar scanned reading)</label><input id="setOcrKey" value="'+esc(st.ocrApiKey||"")+'" placeholder="K h… (ocr.space/ocrapi se free key lein)" autocomplete="off">';
+  html += '<div class="row" style="margin-top:6px; align-items:center;"><button class="btn small green" id="saveOcrKey" style="flex:0 0 auto; margin-top:0;">Save key</button><span class="hint" id="ocrKeyStatus" style="flex:2; margin-top:0;"></span></div>';
   html += '<div class="hint">Ye free key NIC/Passport scan aur scanned PDF ke pages ko AI engine se parhne deti he — offline Tesseract se kafi behtar (Urdu bhi). Free key: <b>ocr.space/ocrapi</b> par email se register karein. Khaali chhorein to offline Tesseract hi chalega.</div>';
   html += '<label for="setImportId" style="margin-top:8px;">Sheet File ID (monthly imports yahan se aate hain)</label><input id="setImportId" value="'+esc(st.importId||"")+'" placeholder="Enter the File ID of the file for each month">';
   html += '<div class="hint">File ID = the long part of the file URL between /d/ and /edit. Enter the <b>January</b> file ID and save, and imports will read from the January file. Main data sync GitHub par hota hai; Google link sirf monthly Google Sheets se ticket/expense/loan import ke liye hai.</div>';
@@ -10776,7 +10776,7 @@ function viewSettings(){
   html += '</div>';
 
   // ===== Ignav — live flight prices (sasta ticket jaisa) =====
-  html += '<div class="card"><h2>✈️ Flight prices — Ignav API (first 1,000 requests free)</h2>';
+  html += '<div class="card"><h2>Flight prices — Ignav API (first 1,000 requests free)</h2>';
   html += '<div class="hint"><b>Setup (ek dafa, ~5 minute, free):</b><br>'
         + '1) <b>ignav.com/signup</b> → free account, email verify → dashboard se <b>API key</b> copy karein<br>'
         + '2) <b>cloudflare.com</b> → free account → <b>Workers &amp; Pages → Create Worker</b> → neeche diya code paste karein → <b>Deploy</b><br>'
@@ -10798,13 +10798,13 @@ function viewSettings(){
             return '<option value="'+p[0]+'"'+((st.ignavMarket||"PK")===p[0]?" selected":"")+'>'+esc(p[1])+'</option>';
           }).join("")
         + '</select></div></div>';
-  html += '<button class="btn small green" id="saveIgnav" style="margin-top:8px; width:100%;">💾 Save &amp; test connection</button>';
+  html += '<button class="btn small green" id="saveIgnav" style="margin-top:8px; width:100%;">Save &amp; test connection</button>';
   html += '<div class="hint" id="ignavStatus" style="margin-top:6px; font-weight:600;"></div>';
   html += '<div class="hint">Prices <b>indicative</b> hain — booking consolidator/airline portal se hoti hai. Har search ek credit use karti hai.</div>';
   html += '</div>';
 
   // ===== Telegram price bot =====
-  html += '<div class="card"><h2>🤖 Telegram price bot (apna, free)</h2>';
+  html += '<div class="card"><h2>Telegram price bot (apna, free)</h2>';
   html += '<div class="hint">Telegram par route bhejein — bot sasta fare wapas bhejta hai. Price girne par khud alert karta hai, aur urgent ticket ke liye <b>har minute</b> check kar sakta hai.<br><br>'
         + '<b>Setup (ek dafa, free):</b><br>'
         + '1) Telegram → <b>@BotFather</b> → <code>/newbot</code> → naam + username → <b>token</b> copy karein<br>'
@@ -10834,10 +10834,10 @@ function viewSettings(){
   html += '<div class="hint">Data is saved on this device, synced to GitHub, and snapshot backups are available. Take a backup every month.</div>';
   html += '</div>';
 
-  html += '<div class="card"><h2>🐙 GitHub backup — manual snapshots</h2>'
+  html += '<div class="card"><h2>GitHub backup — manual snapshots</h2>'
         + '<div class="hint" style="margin-top:0;">Same private repo stores separate timestamped backup snapshots in <code>backups/</code>. Live sync runs automatically into <code>HisabData.json</code>; these snapshots are for a known-good restore point.</div>'
         + '<div class="row" style="margin-top:8px; gap:8px;">'
-        +   '<button class="btn small" id="ghBakNow" style="flex:1.15; background:var(--green); color:#fff; margin-top:0;">☁️ Save backup on GitHub now</button>'
+        +   '<button class="btn small" id="ghBakNow" style="flex:1.15; background:var(--green); color:#fff; margin-top:0;">Save backup on GitHub now</button>'
         +   '<button class="btn small" id="ghBakShow" style="flex:1; margin-top:0;">Show backups…</button>'
         + '</div>'
         + '<select id="ghBakList" aria-label="GitHub backup snapshots" style="margin-top:8px; width:100%; display:none;"></select>'
@@ -10863,20 +10863,20 @@ function viewSettings(){
   html += '<div class="card"><h2>Appearance</h2>';
   var mode = themeMode();
   html += '<div class="row" style="margin-top:8px;">'
-        + '<button class="btn small'+(mode==="light"?' primary':'')+'" id="thLight" style="margin-top:0;">☀️ Light</button>'
-        + '<button class="btn small'+(mode==="dark"?' primary':'')+'" id="thDark" style="margin-top:0;">🌙 Dark</button>'
-        + '<button class="btn small'+(mode==="oled"?' primary':'')+'" id="thOled" style="margin-top:0;">⬛ OLED</button>'
+        + '<button class="btn small'+(mode==="light"?' primary':'')+'" id="thLight" style="margin-top:0;">Light</button>'
+        + '<button class="btn small'+(mode==="dark"?' primary':'')+'" id="thDark" style="margin-top:0;">Dark</button>'
+        + '<button class="btn small'+(mode==="oled"?' primary':'')+'" id="thOled" style="margin-top:0;">OLED</button>'
         + '</div>';
   html += '<div class="hint">Light = din ke liye. Dark = aankhon ke liye asaan. <b>OLED</b> = pure black background (sirf black pixels jalte hain — OLED screen par battery bachti hai aur raat ko sab se araam deh). <b>Har device ka apna theme</b> — mobile par OLED aur PC par Light rakh sakte hain, ek badalne se doosra nahi badalta. Top bar ka button teeno modes ke darmiyan badalta hai.</div>';
   var isSleek = S.settings.btnStyle !== "classic";
   html += '<div class="row" style="margin-top:10px;">'
-        + '<button class="btn small'+(isSleek?' primary':'')+'" id="btnStyleSleek" style="margin-top:0;">✨ Sleek (compact)</button>'
-        + '<button class="btn small'+(!isSleek?' primary':'')+'" id="btnStyleClassic" style="margin-top:0;">🔲 Classic (large)</button>'
+        + '<button class="btn small'+(isSleek?' primary':'')+'" id="btnStyleSleek" style="margin-top:0;">Sleek (compact)</button>'
+        + '<button class="btn small'+(!isSleek?' primary':'')+'" id="btnStyleClassic" style="margin-top:0;">Classic (large)</button>'
         + '</div>';
   html += '<div class="hint">Button size across the whole app — Sleek is compact and modern, Classic is the old large style.</div>';
   html += '</div>';
 
-  html += '<div class="card"><h2>🔒 Privacy — Show totals passcode</h2>';
+  html += '<div class="card"><h2>Privacy — Show totals passcode</h2>';
   html += '<div class="hint" style="margin-top:0;">Profit / paise wale totals sab jagah chhupe rehte hain. <b>Show totals</b> dabane par passcode poocha jata hai.</div>';
   if(st.totalsPin){
     html += '<div class="hint" style="color:var(--green);">✓ Passcode set hai</div>'
@@ -11327,7 +11327,7 @@ function tkExpLeadLabel(csv){
 }
 /* Reminder message — jo Telegram par jata he */
 function tkExpRemindText(e){
-  var bits = ["⏰ Booking expire", e.client || ""];
+  var bits = ["Booking expire", e.client || ""];
   if(e.ref) bits.push(e.ref);
   if(e.note) bits.push(e.note);
   bits.push("expiry " + tkExpLabel(e.expAt));
@@ -11386,7 +11386,7 @@ function bkExpCard(){
   var now = Date.now();
   var soon = list.filter(function(e){ return Date.parse(e.expAt + ":00") > now; });
   var past = list.length - soon.length;
-  var html = '<div class="card" id="bkExpCardEl"><h2>⏰ Booking expiry reminders <span class="trk-count">' + soon.length + '</span></h2>';
+  var html = '<div class="card" id="bkExpCardEl"><h2>Booking expiry reminders <span class="trk-count">' + soon.length + '</span></h2>';
   html += '<div class="hint" style="margin-top:0;">Booking banate waqt PNR ka <b>expire waqt</b> likh dein — due waqt se pehle <b>Telegram</b> par reminder aayega. App band ho tab bhi reminder aata he (Cloudflare Worker ka cron bhejta he).</div>';
 
   var names = {};
@@ -11421,7 +11421,7 @@ function bkExpCard(){
           }).join("")
         + '</div>';
   html += '<div class="hint" id="bkExpHint" style="margin-top:6px;">Waqt likhein — kitna baqi he yahan nazar aayega.</div>';
-  html += '<div class="trk-actions" style="margin-top:10px;"><button class="btn green" id="bkExpAdd" style="flex:2;">⏰ Reminder lagayen</button>'
+  html += '<div class="trk-actions" style="margin-top:10px;"><button class="btn green" id="bkExpAdd" style="flex:2;">Reminder lagayen</button>'
         + '<button class="btn" id="bkExpCancel" style="display:none;">Cancel</button></div>';
   html += '</div>';
 
@@ -11454,7 +11454,7 @@ function bkExpCard(){
   if(past){
     html += '<div class="hint" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">'
           + past + ' purane (guzar chuke) reminder save hain.'
-          + '<button class="btn small" id="bkExpClear" style="margin-top:0; padding:3px 9px; font-size:11.5px;">🧹 Saaf karein</button></div>';
+          + '<button class="btn small" id="bkExpClear" style="margin-top:0; padding:3px 9px; font-size:11.5px;">Saaf karein</button></div>';
   }
   html += '</div>';
   return html;
@@ -11484,7 +11484,7 @@ function bkExpBind(){
     var leads = String((leadEl && leadEl.value) || "").split(",").filter(function(x){ return x !== ""; }).map(Number);
     var ok = leads.filter(function(n){ return n < leftMin; });
     var skip = leads.filter(function(n){ return n >= leftMin; });
-    hintEl.innerHTML = "⏰ <b>" + esc(tkExpLabel(v)) + "</b> (" + esc(tkExpLeft(v)) + ") — remind: "
+    hintEl.innerHTML = "<b>" + esc(tkExpLabel(v)) + "</b> (" + esc(tkExpLeft(v)) + ") — remind: "
       + (ok.length ? esc(tkExpLeadLabel(ok.join(","))) + " pehle" : "expire ke waqt")
       + (skip.length ? ' <span style="color:var(--muted); font-weight:600;">(' + esc(tkExpLeadLabel(skip.join(","))) + ' ka waqt nikal chuka)</span>' : "") + ".";
     hintEl.className = "hint tk-exp-note";
@@ -11590,7 +11590,7 @@ function bkExpBind(){
       var r = document.getElementById("bkExpRef"); if(r) r.value = e.ref || "";
       if(atEl) atEl.value = e.expAt || "";
       leadsSet(e.lead || "60,30");
-      if(addBtn) addBtn.textContent = "💾 Reminder update karein";
+      if(addBtn) addBtn.textContent = "Reminder update karein";
       var cx = document.getElementById("bkExpCancel"); if(cx) cx.style.display = "";
       hint();
       try{ c.scrollIntoView({ behavior:"smooth", block:"center" }); c.focus(); }catch(err){}
@@ -11780,7 +11780,7 @@ function fileRow(f){
     buttons = '<button class="btn small file-wa" data-id="' + esc(f.id) + '" style="background:#25D366; color:#fff;">WhatsApp</button>'
       + '<button class="btn small file-share" data-id="' + esc(f.id) + '">Share</button>'
       + '<button class="btn small file-open" data-id="' + esc(f.id) + '">Open</button>'
-      + '<button class="btn small file-save" data-id="' + esc(f.id) + '" title="Download">⬇</button>'
+      + '<button class="btn small file-save" data-id="' + esc(f.id) + '" title="Download"><svg class="ib" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg></button>'
       + '<button class="del file-del" data-id="' + esc(f.id) + '">✕</button>';
   }
   var detail = kind === "note"
@@ -11809,7 +11809,7 @@ function viewFiles(){
     html += '<div class="card" style="border-color:var(--red);"><b style="color:var(--red);">GitHub sync off hai</b>'
           + '<div class="hint">Files sab devices par share karne ke liye Settings → GitHub Sync mein token save karein.</div></div>';
   }
-  html += '<div class="card" id="fileDrop"><h2>📁 Ticket files — all devices</h2>'
+  html += '<div class="card" id="fileDrop"><h2>Ticket files — all devices</h2>'
         + '<div class="hint">Ticket ki PDF/tasveer yahan upload karein (ya PC se drag kar ke chhorein). File private GitHub repo mein save hoti hai aur aapke mobile, Sarmad aur staff — sab ko list mein khud nazar aati hai. Jis ka client ho wo WhatsApp se bhej de.</div>'
         + '<div class="row" style="margin-top:10px;">'
         + '<div><label for="fileClient">Client / passenger</label><input id="fileClient" list="fileClientNames" placeholder="Client name" autocomplete="off"><datalist id="fileClientNames">'
@@ -11821,7 +11821,7 @@ function viewFiles(){
         + '<div><label for="fileNote">Note (optional)</label><input id="fileNote" placeholder="e.g. Umrah package invoice"></div>'
         + '</div>'
         + '<div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; align-items:center;">'
-        + '<button class="btn primary" id="filePick">⬆ Choose &amp; upload file(s)</button>'
+        + '<button class="btn primary" id="filePick">Choose &amp; upload file(s)</button>'
         + '<button class="btn" id="fileRefresh">↻ Refresh</button>'
         + '<input type="file" id="fileInput" accept="application/pdf,image/*" multiple style="display:none;">'
         + '</div>'
@@ -11830,7 +11830,7 @@ function viewFiles(){
         + (fileFlash ? esc(fileFlash.msg) : '') + '</div>'
         + '<div class="hint">File chunte (ya drag karte) hi upload shuru ho jati he — Client / PNR / Note pehle likh dein (khali hon to file ke naam se khud bhar jate hain). PDF / JPG / PNG, max 20 MB per file. Phone par PDF share karne se WhatsApp mein file khud attach ho jati hai; PC par file download hoti hai aur WhatsApp Web khulta hai.</div>'
         + '</div>';
-  html += '<div class="card" id="pasteCard"><h2>🔗 Paste link / document</h2>'
+  html += '<div class="card" id="pasteCard"><h2>Paste link / document</h2>'
         + '<div class="hint" style="margin-top:0;">Google Drive link, airline booking link, ya document ka text yahan paste karein. Ye entries Ticket Files mein sab ko dikhengi — lekin in par <b>koi notification nahi</b> jayegi.</div>'
         + '<div class="row" style="margin-top:10px;">'
         + '<div><label for="pasteKind">Type</label><select id="pasteKind"><option value="link">Link</option><option value="note">Note / document text</option></select></div>'
@@ -11844,14 +11844,14 @@ function viewFiles(){
         + '<div id="pasteTextWrap" style="display:none; margin-top:8px;"><label for="pasteText">Document text / note</label><textarea id="pasteText" rows="4" placeholder="Yahan document ka text paste karein (max 4000 characters)…" style="width:100%; min-height:90px;"></textarea></div>'
         + '<div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">'
         + '<button class="btn primary" id="pasteSave">＋ Add to Ticket Files</button>'
-        + '<button class="btn" id="pasteClip">📋 Paste from clipboard</button>'
+        + '<button class="btn" id="pasteClip">Paste from clipboard</button>'
         + '</div>'
         + '<div class="hint" id="pasteStatus" style="margin-top:8px; font-weight:600;"></div>'
         + '<div class="hint">Clipboard se PDF/image paste karein to file upload hogi aur team ko Telegram par notification bhi jayegi. (Note ke dabbe ke andar paste karne par notification nahi jati.) Text/URL paste karein to form khud bhar jayega. Bara document ho to Google Drive link paste karein (GitHub storage bachta hai).</div>'
         + '</div>';
   html += '<div class="card"><h2>All ticket files (' + files.length + ')</h2>';
   if(files.length){
-    html += '<input id="fileSearch" placeholder="Client / PNR / file name se dhoondein…" style="margin-bottom:8px;">'
+    html += '<input id="fileSearch" aria-label="File search" placeholder="Client / PNR / file name se dhoondein…" style="margin-bottom:8px;">'
           + '<div id="fileList">';
     files.forEach(function(f){ html += fileRow(f); });
     html += '</div>';
@@ -13558,7 +13558,7 @@ function bind(){
       var amt = Number(b.getAttribute("data-amt")||0);
       var phone = String(b.getAttribute("data-phone")||"").trim();
       tgSend("Payment reminder needed",
-        [client, money(amt), phone ? ("☎ "+phone) : ""].filter(Boolean).join(" · "), { force:true }).then(function(ok){
+        [client, money(amt), phone || ""].filter(Boolean).join(" · "), { force:true }).then(function(ok){
           appToast(ok ? "✓ Team ko reminder bhej diya." : "Reminder nahi gaya - Settings mein Telegram check karein.", !ok);
         });
     };
@@ -14366,7 +14366,7 @@ if(themeB) themeB.onclick = function(){
     save();
   }
   function portalsCard(){
-    var h = '<div class="card"><h2>🔗 Airline portals</h2>'
+    var h = '<div class="card"><h2>Airline portals</h2>'
       + '<div class="hint" style="margin-top:0;">Sab portals ek hi jagah se khul jayen. Apne agent login ka pata badalna ho to ✎ dabayein. '
       + 'Agar koi site mobile par na khule to browser ke menu se <b>Request desktop website</b> karein.</div>'
       + '<div class="lk-ports">';
