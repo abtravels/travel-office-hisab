@@ -58,7 +58,7 @@ mctx.mergeEditedTickets({}, local);
 mctx.mergeEditedTickets({ tickets: [] }, local);
 
 /* ---------- 3. wiring: pull merge mein call ho, edit par foran push ho ---------- */
-assert.ok(/mergeEditedTickets\(data, S\);/.test(html), "mergeEditedTickets runs inside syncPull");
+assert.ok(/mergeEditedTickets\(merged, S\);/.test(html), "mergeEditedTickets runs inside the sync merge");
 assert.ok(/t\.__edited = Date\.now\(\);\s*\n\s*saveNow\(/.test(html), "sale edit pushes immediately");
 
 console.log("Sale edit checks passed (comma amounts, edited sale survives pull, immediate push)");

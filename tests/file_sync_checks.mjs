@@ -13,7 +13,7 @@ function grab(start, end) {
   return html.slice(a, b);
 }
 
-const src = grab("function fileIdMap(", "function doPush(");
+const src = grab("function fileIdMap(", "/* ================= SYNC MERGE (v3.49)");
 const S = { fileTickets: [], fileTombstones: [] };
 const ctx = vm.createContext({ S: S, Date: Date });
 vm.runInContext(src, ctx);
@@ -58,8 +58,8 @@ assert.equal(S.fileTombstones.length, 1);
 assert.equal(S.fileTombstones[0].id, "z");
 
 /* ---- syncPull merge logic maujood he (source level) ---- */
-assert.ok(/fileMergeRemote\(data\.fileTickets\)/.test(html), "syncPull must merge remote ticket files");
-assert.ok(/data\.fileTickets = fileUnionLists\(/.test(html), "pull must union both file lists");
+assert.ok(/out\.fileTickets = fileUnionLists\(remote\.fileTickets, L\.fileTickets, out\.fileTombstones\)/.test(html), "sync merge must union both file lists");
+assert.ok(/out\.fileTombstones = fileTombstoneMerge\(remote\.fileTombstones, L\.fileTombstones\)/.test(html), "sync merge must merge tombstones");
 assert.ok(/fileAddTombstone\(f\.id, f\.file\)/.test(html), "delete must record a tombstone");
 assert.ok(/fileTombstones/.test(html), "state must carry tombstones");
 

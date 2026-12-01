@@ -836,7 +836,7 @@
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v3.48</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v3.49</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu">✈</button>
@@ -906,7 +906,7 @@
 <script>
 /* ================= DATA ================= */
 var KEY = "travelOfficeHisab";
-var APP_VER = "3.48";
+var APP_VER = "3.49";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -1326,48 +1326,239 @@ function fileRefreshList(cb){
     });
   });
 }
-function doPush(after){
+/* ================= SYNC MERGE (v3.49) =================
+   Masla: har device POORA data GitHub par likhta tha, aur jis ka waqt (__ts) naya ho
+   wohi jeet jata tha. Mobile par purana data ho aur wahan kuch bhi save ho jaye
+   (maslan 1 tareekh ko mahine ki taqseem khud chalti he) to us ka purana data PC ki
+   nayi sales, paid marks aur edits ke upar likh diya jata tha — entry "ghaib" ho jati thi.
+   Ab har device yaad rakhta he ke pichhli dafa GitHub par kya tha ("base"), aur sirf
+   apni TABDEELIYAN (nayi entry / badli hui field / delete) GitHub ke taza data par
+   lagata he. Dono devices ka kaam bachta he. */
+var SYNC_BASE_KEY = "ab_sync_base";
+var SYNC_ID_LISTS = ["draws","receivables","tickets","waseem","charityPaid","qarzaPaid","qarzaPayments",
+                     "bills","invoices","airlineIds","clients","bookExps"];
+/* Ye settings har device ki apni hain — sync se nahi badalti */
+var SYNC_DEVICE_SETTINGS = ["githubPat","githubRepo","syncUrl","importId"];
+function syncClone(o){ return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); }
+function syncSame(a, b){ return JSON.stringify(a) === JSON.stringify(b); }
+function syncHasData(st){
+  return !!(st && ((st.months && Object.keys(st.months).length) || (st.tickets && st.tickets.length)
+    || (st.draws && st.draws.length) || (st.receivables && st.receivables.length)));
+}
+/* Do states barabar hain? (waqt aur device ki apni settings ko chhor kar) */
+function syncComparable(st){
+  var c = ghStripSecretsForSave(st) || {};
+  delete c.__ts;
+  if(c.settings) SYNC_DEVICE_SETTINGS.forEach(function(k){ delete c.settings[k]; });
+  return JSON.stringify(c);
+}
+function syncBaseRead(){
+  try{
+    var b = JSON.parse(localStorage.getItem(SYNC_BASE_KEY) || "null");
+    return (b && b.settings) ? b : null;
+  }catch(e){ return null; }
+}
+function syncBaseWrite(clean){
+  try{ localStorage.setItem(SYNC_BASE_KEY, JSON.stringify(clean)); }
+  catch(e){ try{ localStorage.removeItem(SYNC_BASE_KEY); }catch(e2){} }
+}
+/* Ek entry: jo field is device par badli wo yahan ki, baqi GitHub ki */
+function syncMergeItem(b, l, r){
+  var out = syncClone(r), keys = {};
+  Object.keys(l).forEach(function(k){ keys[k] = 1; });
+  Object.keys(b).forEach(function(k){ keys[k] = 1; });
+  Object.keys(keys).forEach(function(k){
+    if(syncSame(l[k], b[k])) return;
+    if(l[k] === undefined) delete out[k]; else out[k] = syncClone(l[k]);
+  });
+  return out;
+}
+/* id wali list. base = pichhli dafa GitHub par jo tha (null = maloom nahi -> kuch delete nahi hota). */
+function syncMergeList(base, local, remote, localNewer){
+  local = Array.isArray(local) ? local : [];
+  remote = Array.isArray(remote) ? remote : [];
+  var hasIds = function(a){ return a.every(function(x){ return x && typeof x === "object" && x.id; }); };
+  if(!hasIds(local) || !hasIds(remote) || (base && !hasIds(base))){
+    if(base) return syncClone(syncSame(local, base) ? remote : local);
+    return syncClone(localNewer ? local : remote);
+  }
+  var bm = {}, lm = {}, rm = {}, out = [];
+  (base || []).forEach(function(x){ bm[x.id] = x; });
+  local.forEach(function(x){ lm[x.id] = x; });
+  remote.forEach(function(x){ rm[x.id] = x; });
+  remote.forEach(function(r){
+    var l = lm[r.id], b = bm[r.id];
+    if(!l){ if(!(base && b)) out.push(syncClone(r)); return; }   // base mein thi, yahan nahi -> yahan delete hui
+    if(syncSame(l, r)){ out.push(syncClone(r)); return; }
+    if(b) out.push(syncMergeItem(b, l, r));
+    else out.push(syncClone(localNewer ? l : r));
+  });
+  local.forEach(function(l){
+    if(rm[l.id]) return;
+    if(base && bm[l.id]) return;      // doosre device ne delete ki
+    out.push(syncClone(l));            // is device par nayi bani
+  });
+  return out;
+}
+function syncMergeMonths(base, local, remote, localNewer){
+  var out = {}, mids = {};
+  [local, remote].forEach(function(o){ Object.keys(o || {}).forEach(function(k){ mids[k] = 1; }); });
+  Object.keys(mids).sort().forEach(function(mid){
+    var l = local ? local[mid] : null, r = remote ? remote[mid] : null, b = base ? base[mid] : null;
+    if(!r){ if(!(base && b)) out[mid] = syncClone(l); return; }
+    if(!l){ if(!(base && b)) out[mid] = syncClone(r); return; }
+    var m = syncClone(r), keys = {};
+    ["incomes","expenses"].forEach(function(k){
+      m[k] = syncMergeList(b ? (b[k] || []) : null, l[k], r[k], localNewer);
+    });
+    Object.keys(l).forEach(function(k){ keys[k] = 1; });
+    if(b) Object.keys(b).forEach(function(k){ keys[k] = 1; });
+    Object.keys(keys).forEach(function(k){
+      if(k === "incomes" || k === "expenses") return;
+      var changed = b ? !syncSame(l[k], b[k]) : (localNewer && !syncSame(l[k], r[k]));
+      if(!changed) return;
+      if(l[k] === undefined) delete m[k]; else m[k] = syncClone(l[k]);
+    });
+    out[mid] = m;
+  });
+  return out;
+}
+function syncMergeSettings(base, local, remote, localNewer){
+  var out = syncClone(remote || {}), keys = {};
+  local = local || {};
+  Object.keys(local).forEach(function(k){ keys[k] = 1; });
+  if(base) Object.keys(base).forEach(function(k){ keys[k] = 1; });
+  Object.keys(keys).forEach(function(k){
+    var changed = base ? !syncSame(local[k], base[k])
+                       : (localNewer ? !syncSame(local[k], out[k]) : out[k] === undefined);
+    if(!changed) return;
+    if(local[k] === undefined) delete out[k]; else out[k] = syncClone(local[k]);
+  });
+  SYNC_DEVICE_SETTINGS.forEach(function(k){ out[k] = local[k] || ""; });
+  return out;
+}
+/* Dono devices ne ek hi mahine ki taqseem alag alag kar di (internet ke baghair) ->
+   GitHub wali rakhein, is device wali wapas — warna qarza do dafa kat-ta he. */
+function syncUndoLocalApply(base, L, remote){
+  if(!base || !L.months || !remote.months) return;
+  Object.keys(L.months).forEach(function(mid){
+    var l = L.months[mid], r = remote.months[mid], b = base.months ? base.months[mid] : null;
+    if(!l || !r || !l.applied || !r.applied || (b && b.applied)) return;
+    if(syncSame(l.appliedInfo, r.appliedInfo)) return;
+    var baseIds = {};
+    (base.qarzaPaid || []).forEach(function(q){ if(q && q.id) baseIds[q.id] = 1; });
+    L.qarzaPaid = (L.qarzaPaid || []).filter(function(q){ return !(q && q.auto && q.mid === mid && !baseIds[q.id]); });
+    var bal = (Number(L.settings && L.settings.loanBalance) || 0) + (Number(l.appliedInfo && l.appliedInfo.loan) || 0);
+    var baseBal = Number(base.settings && base.settings.loanBalance) || 0;
+    if(L.settings) L.settings.loanBalance = Math.abs(bal - baseBal) < 0.01 ? base.settings.loanBalance : bal;
+    l.applied = r.applied; l.appliedInfo = syncClone(r.appliedInfo);
+  });
+}
+/* Ek mahine ka automatic qarza record ek hi rahe (jo us mahine ki taqseem se milta ho) */
+function syncDedupeAutoQarza(st){
+  var list = Array.isArray(st.qarzaPaid) ? st.qarzaPaid : [], best = {}, dup = false;
+  list.forEach(function(q){
+    if(!q || !q.auto || !q.mid) return;
+    if(!best[q.mid]){ best[q.mid] = q; return; }
+    dup = true;
+    var info = st.months && st.months[q.mid] && st.months[q.mid].appliedInfo;
+    var want = Number(info && info.loan) || 0;
+    if(Math.abs(Number(q.amount) - want) < 0.01 && Math.abs(Number(best[q.mid].amount) - want) >= 0.01) best[q.mid] = q;
+  });
+  if(dup) st.qarzaPaid = list.filter(function(q){ return !(q && q.auto && q.mid) || best[q.mid] === q; });
+}
+/* GitHub ka data (remote) + is device ki tabdeeliyan. Koi tabdeeli na ho to nateeja = remote. */
+function syncMergeStates(base, local, remote){
+  var localNewer = (Number(local.__ts) || 0) > (Number(remote.__ts) || 0);
+  var L = syncClone(local);
+  syncUndoLocalApply(base, L, remote);
+  var out = syncClone(remote);
+  SYNC_ID_LISTS.forEach(function(k){
+    if(!Array.isArray(L[k])) return;                                  // is device par ye hissa nahi -> GitHub wala
+    if(!Array.isArray(remote[k])){ out[k] = syncClone(L[k]); return; }  // purani file mein ye hissa nahi
+    out[k] = syncMergeList(base ? (base[k] || []) : null, L[k], remote[k], localNewer);
+  });
+  if(remote.months && typeof remote.months === "object" && !Array.isArray(remote.months)){
+    out.months = syncMergeMonths(base ? (base.months || {}) : null, L.months || {}, remote.months, localNewer);
+  } else {
+    out.months = syncClone(L.months || {});
+  }
+  out.settings = syncMergeSettings(base ? (base.settings || {}) : null, L.settings, remote.settings, localNewer);
+  /* Ticket files: dono lists ka union, delete ka faisla tombstones se (GitHub ki tarteeb pehle) */
+  out.fileTombstones = fileTombstoneMerge(remote.fileTombstones, L.fileTombstones);
+  out.fileTickets = fileUnionLists(remote.fileTickets, L.fileTickets, out.fileTombstones);
+  Object.keys(L).forEach(function(k){ if(out[k] === undefined && k !== "__ts") out[k] = syncClone(L[k]); });
+  syncDedupeAutoQarza(out);
+  out.__ts = Math.max(Number(local.__ts) || 0, Number(remote.__ts) || 0);
+  return out;
+}
+/* GitHub se file la kar is device ke data ke sath milata he (push nahi karta).
+   Wapas: { adopted: is device ka data badla, needPush: GitHub ko is device ki cheezein chahiyen, empty } */
+function syncFetchMerge(){
+  return ghApi("/contents/" + GH_SYNC_PATH).then(function(j){
+    ghSyncSha = j && j.sha ? j.sha : null;
+    var data = JSON.parse(ghSyncBase64Decode((j && j.content) || ""));
+    if(!data || !data.settings) throw new Error("The GitHub sync file is not valid app data");
+    if(!syncHasData(data)) return { adopted:false, needPush:syncHasData(S), empty:true };
+    var base = syncBaseRead();
+    var merged = syncMergeStates(base, S, data);
+    mergeMissingAppData(merged, S);   // purani sync file se naye sections mat mitayein
+    /* Sirf pehli dafa (base nahi): is device par edited sale purani remote copy se na dhake.
+       Base ho to field-wise merge yehi kaam karta he — aur doosre device ka Paid mark nahi urta. */
+    if(!base && typeof mergeEditedTickets === "function") mergeEditedTickets(merged, S);
+    var mergedCmp = syncComparable(merged);
+    var r = { adopted: mergedCmp !== syncComparable(S), needPush: mergedCmp !== syncComparable(data), empty:false };
+    syncBaseWrite(ghStripSecretsForSave(data));
+    if(r.adopted){
+      S = merged;
+      ensureSettings(S);
+      _monthAgg = null;
+      migrateAutoQarza();
+    }
+    if(r.needPush) S.__ts = Date.now();
+    if(r.adopted || r.needPush){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+    return r;
+  });
+}
+/* Push ke dauran GitHub se naya data aa gaya ho to screen bhi taza ho (likhte waqt nahi) */
+function syncAfterAdopt(){
+  try{
+    var el = document.activeElement;
+    var typing = el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT");
+    if(!typing && typeof render === "function" && currentTab !== "invoice") render();
+  }catch(e){}
+}
+function doPush(after, tries){
   var pat = String(S.settings.githubPat || "").trim();
   if(!pat){ if(after) after(false); return; }
   setSyncStatus("Syncing to GitHub…");
-  var clean = ghStripSecretsForSave(S);
-  var content = ghSyncBase64Encode(JSON.stringify(clean, null, 2));
+  tries = tries || 0;
   function notFound(e){
     return /Not Found|404|does not exist|empty/i.test(String((e && e.message) || e));
   }
   function shaMismatch(e){
     return /409|412|422|sha|does not match|conflict|validation failed/i.test(String((e && e.message) || e));
   }
-  function send(sha){
-    var body = { message:"AB Travels sync " + new Date().toISOString(), content:content };
-    if(sha) body.sha = sha;
-    return ghApi("/contents/" + GH_SYNC_PATH, "PUT", body)
-      .then(function(j){
-        ghSyncSha = (j && j.content && j.content.sha) ? j.content.sha : null;
-        setSyncStatus("✓ Saved to GitHub (" + new Date().toLocaleTimeString() + ")");
-        if(after) after(true);
-      })
-      .catch(function(e){
-        if(sha && shaMismatch(e)){
-          ghSyncSha = null;
-          return fetchAndSend().then(function(){ if(after) after(true); });
-        }
-        throw e;
-      });
-  }
-  function fetchAndSend(){
-    return ghApi("/contents/" + GH_SYNC_PATH)
-      .then(function(j){ ghSyncSha = j && j.sha ? j.sha : null; return send(ghSyncSha); })
-      .catch(function(e){
-        if(notFound(e)){ ghSyncSha = null; return send(null); }
-        throw e;
-      });
-  }
-  var promise = ghSyncSha ? send(ghSyncSha).catch(function(e){
-    if(shaMismatch(e) || notFound(e)){ ghSyncSha = null; return fetchAndSend(); }
+  /* GitHub ka haal maloom na ho (ya badal chuka ho) to pehle us ka data mila lein — kabhi andha overwrite nahi */
+  var start = ghSyncSha ? Promise.resolve(null) : syncFetchMerge().catch(function(e){
+    if(notFound(e)){ ghSyncSha = null; return null; }
+    if(ghSyncSha) return null;   // file he magar parhi nahi ja saki -> is device ka data likh dein (purana rawayya)
     throw e;
-  }) : fetchAndSend();
-  return promise.catch(function(e){
+  });
+  return start.then(function(r){
+    if(r && r.adopted) syncAfterAdopt();
+    var clean = ghStripSecretsForSave(S);
+    var body = { message:"AB Travels sync " + new Date().toISOString(), content:ghSyncBase64Encode(JSON.stringify(clean, null, 2)) };
+    if(ghSyncSha) body.sha = ghSyncSha;
+    return ghApi("/contents/" + GH_SYNC_PATH, "PUT", body).then(function(j){
+      ghSyncSha = (j && j.content && j.content.sha) ? j.content.sha : null;
+      syncBaseWrite(clean);   // bilkul wohi jo GitHub par gaya (baad ki tabdeeliyan agli dafa jayengi)
+      setSyncStatus("✓ Saved to GitHub (" + new Date().toLocaleTimeString() + ")");
+      if(after) after(true);
+    });
+  }).catch(function(e){
+    /* GitHub par kisi aur device ne beech mein likh diya -> us ka data mila kar dobara */
+    if(shaMismatch(e) && tries < 3){ ghSyncSha = null; return doPush(after, tries + 1); }
     setSyncStatus("Sync failed — " + ((e && e.message) || e), true);
     if(after) after(false);
   });
@@ -1377,93 +1568,42 @@ function syncPush(){
   if(syncTimer) clearTimeout(syncTimer);
   syncTimer = setTimeout(function(){ doPush(); }, 2000);
 }
+/* cb(ok, info): ok = is device par naya data aaya. info sirf tab jab GitHub se baat ho gayi
+   (info na ho = error). */
 function syncPull(cb){
   var pat = String(S.settings.githubPat || "").trim();
   if(!pat){ if(cb) cb(false); return; }
   setSyncStatus("Loading latest data from GitHub…");
-  return ghApi("/contents/" + GH_SYNC_PATH)
-    .then(function(j){
-      var text = ghSyncBase64Decode(j.content || "");
-      var data = JSON.parse(text);
-      if(!data || !data.settings){
-        setSyncStatus("The GitHub sync file is not valid app data", true);
-        if(cb) cb(false);
-        return;
-      }
-      ghSyncSha = j && j.sha ? j.sha : null;
-      var remoteHas = !!(data.months && Object.keys(data.months).length) || !!(data.tickets && data.tickets.length)
-                    || !!(data.draws && data.draws.length) || !!(data.receivables && data.receivables.length);
-      var localHas = Object.keys(S.months || {}).length > 0 || (S.tickets && S.tickets.length > 0)
-                   || (S.draws && S.draws.length > 0) || (S.receivables && S.receivables.length > 0);
-      var remoteTs = Number(data.__ts) || 0;
-      var localTs = Number(S.__ts) || 0;
-      /* Ticket files additive hain — remote ki nayi files HAR surat mein le lein.
-         Warna is device ka purana push unhe dhak deta he aur file kabhi nahi aati. */
-      S.fileTombstones = fileTombstoneMerge(S.fileTombstones, data.fileTombstones);
-      var filesAdded = fileMergeRemote(data.fileTickets);
-      if(filesAdded){
-        S.__ts = Date.now();
-        localStorage.setItem(KEY, JSON.stringify(S));
-      }
-      if(localTs > remoteTs){
-        setSyncStatus((filesAdded ? "✓ " + filesAdded + " ticket file(s) GitHub se mili. " : "")
-          + "GitHub had older data — your newer data was sent to GitHub");
-        doPush();
-        if(cb) cb(false);
-        return;
-      }
-      if(!remoteHas){
-        if(localHas){
+  return syncFetchMerge()
+    .then(function(r){
+      if(r.empty){
+        if(r.needPush){
           setSyncStatus("GitHub sync is empty — local data kept and sent to GitHub");
           doPush();
         } else {
           setSyncStatus("GitHub sync is empty too");
         }
-        if(cb) cb(false);
+        if(cb) cb(false, r);
         return;
       }
-      if(localHas && remoteTs <= localTs){
-        setSyncStatus((filesAdded ? "✓ " + filesAdded + " ticket file(s) GitHub se mili. " : "")
-          + "✓ Local data is newer — old data from GitHub was not loaded");
-        if(cb) cb(false);
-        return;
-      }
-      data.settings.githubPat = S.settings.githubPat || "";
-      data.settings.githubRepo = S.settings.githubRepo || "";
-      data.settings.syncUrl = S.settings.syncUrl || "";
-      data.settings.importId = S.settings.importId || "";
-      mergeMissingAppData(data, S);   // purani sync file se naye sections mat mitayein
-      mergeRecentFileTickets(data, S);
-      if(typeof mergeEditedTickets === "function") mergeEditedTickets(data, S);   // is device par edited sale purani remote copy se na dhake
-      /* Local-only ticket files remote list mein bhi shamil karein — dono taraf ek list. */
-      data.fileTombstones = fileTombstoneMerge(S.fileTombstones, data.fileTombstones);
-      var remoteFileCount = Array.isArray(data.fileTickets) ? data.fileTickets.length : 0;
-      data.fileTickets = fileUnionLists(S.fileTickets, data.fileTickets, data.fileTombstones);
-      var pushMergedFiles = data.fileTickets.length > remoteFileCount;
-      S = data;
-      ensureSettings(S);
-      _monthAgg = null;
-      migrateAutoQarza();
-      localStorage.setItem(KEY, JSON.stringify(S));
-      selectedMonth = null;
-      setSyncStatus("✓ Data loaded from GitHub"
-        + (pushMergedFiles ? " (" + (data.fileTickets.length - remoteFileCount) + " local ticket file(s) bhi GitHub par bheji ja rahi hain)" : ""));
-      if(cb) cb(true);
-      if(pushMergedFiles) syncPush();
+      if(r.adopted) selectedMonth = null;
+      setSyncStatus(r.adopted
+        ? (r.needPush ? "✓ GitHub ka naya data aa gaya — is device ki nayi cheezein bhi GitHub par ja rahi hain" : "✓ Data loaded from GitHub")
+        : (r.needPush ? "✓ Is device ka naya data GitHub par bheja ja raha he" : "✓ Pehle se latest he — GitHub par koi nayi cheez nahi"));
+      if(cb) cb(r.adopted, r);
+      if(r.needPush) doPush();
     })
     .catch(function(e){
       var msg = String((e && e.message) || e);
       if(/Not Found|404|does not exist|empty/i.test(msg)){
         ghSyncSha = null;
-        var localHas = Object.keys(S.months || {}).length > 0 || (S.tickets && S.tickets.length > 0)
-                     || (S.draws && S.draws.length > 0) || (S.receivables && S.receivables.length > 0);
-        if(localHas){
+        if(syncHasData(S)){
           setSyncStatus("GitHub sync empty — local data upload ho raha hai…");
           doPush();
         } else {
           setSyncStatus("GitHub sync empty — no data on this device yet");
         }
-        if(cb) cb(false);
+        if(cb) cb(false, { empty:true });
         return;
       }
       setSyncStatus("Could not load data from GitHub — " + msg, true);
@@ -10794,6 +10934,7 @@ function ghApi(path, method, body){
   var init = { method: method||"GET",
     headers: { "Authorization":"token "+pat, "Accept":"application/vnd.github+json", "User-Agent":"AB-Travels" } };
   if(body !== undefined && body !== null){ init.headers["Content-Type"]="application/json"; init.body = JSON.stringify(body); }
+  else init.cache = "no-store";   // GitHub GET 60s cache hota he — sync ko hamesha taza file chahiye
   return fetch("https://api.github.com/repos/"+ghRepo()+path, init).then(function(r){
     return r.text().then(function(t){
       var j = null; try{ j = JSON.parse(t); }catch(e){}
@@ -13771,7 +13912,7 @@ function bind(){
   var ghSyncPull = document.getElementById("ghSyncPull");
   if(ghSyncPull) ghSyncPull.onclick = function(){
     if(!githubSyncConfigured()){ alert("Pehle GitHub token save karein."); return; }
-    syncPull(function(ok){ alert(ok ? "✓ GitHub se latest data load ho gaya." : "GitHub se data load nahi hua — token/repo/internet check karein."); render(); });
+    syncPull(function(ok, info){ alert(ok ? "✓ GitHub se latest data load ho gaya." : (info ? syncStatusMsg : "✗ GitHub se data load nahi hua — token/repo/internet check karein.\n\n" + syncStatusMsg)); render(); });
   };
   var ghSetupLink = document.getElementById("ghSetupLink");
   if(ghSetupLink) ghSetupLink.onclick = ghCreateSetupLink;
@@ -14122,9 +14263,12 @@ render();
   try{ appToast("📝 Adhoori invoice wapas aa gayi — jahan chhori thi wahin se likhein."); }catch(e){}
 }());
 cacheAirLogos();
-autoDistribute();
 // Token setup link (?tkcfg=) khola gaya ho to pehle device connect karne ka prompt dikhayein
 var hasTokenSetupLink = !!ghGetTokenSetupParam();
+/* v3.49: sync on ho to mahine ki taqseem GitHub ka data aane ke BAAD chale (neeche pull ke
+   callback mein). Pehle ye pull se pehle chalti thi: purane data par taqseem ho kar us ka
+   waqt "naya" ho jata tha aur wo purana data doosre device ki nayi entries ke upar likh diya jata tha. */
+if(hasTokenSetupLink || !githubSyncConfigured()) autoDistribute();
 ghSetupFromLink();
 // Google sync link hai to us se private GitHub setup bhi auto karo; setup link open hai to hold karo
 if(!hasTokenSetupLink){

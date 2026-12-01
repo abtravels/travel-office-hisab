@@ -1,5 +1,17 @@
 # Travel Office Hisab - AB Travels
 
+## Sync ab data nahi khata: dono devices ka kaam milta he (v3.49)
+- **Masla (1 Dec 2026):** December ki nayi sale save hone ke baad ghaib ho gayi, aur Paid mark ki hui ticket wapas Unpaid ho gayi. GitHub ki history se pata chala ke ek hi din mein teen dafa ek device ne doosre ka data dhak diya.
+- **Wajah:** har device *poora* data GitHub par likhta tha aur jis ka waqt naya ho wohi jeet-ta tha. 1 tareekh ko app khulte hi mahine ki taqseem (`autoDistribute`) GitHub se data lene se *pehle* chal jati thi — purane data ka waqt "naya" ho jata aur wo doosre device ki nayi sales / paid marks ke upar likh diya jata. Push bhi GitHub par kisi aur ki tabdeeli dekh kar andha overwrite kar deta tha.
+- **Ab:**
+  - Har device yaad rakhta he ke pichhli dafa GitHub par kya tha (`localStorage` `ab_sync_base`) aur sirf apni **tabdeeliyan** (nayi entry, badli hui field, delete) GitHub ke taza data par lagata he. Ek device par Paid mark aur doosre par nayi sale — dono rehti hain.
+  - Push se pehle agar GitHub par kisi aur device ne likha ho to pehle us ka data milaya jata he, phir bheja jata he. Andha overwrite khatam.
+  - Mahine ki taqseem ab GitHub ka data aane ke **baad** chalti he. Dono devices ne internet ke baghair ek hi mahina taqseem kar diya ho to ek hi rakhi jati he (qarza do dafa nahi kat-ta).
+  - **Pull now** ab "pehle se latest he" ko error nahi kehta (pehle "GitHub se data load nahi hua" likhta tha jab ke koi masla nahi hota tha).
+- **Zaroori:** ye tab kaam karta he jab **dono devices v3.49 par hon**. Purana version (3.48 ya pehle) ab bhi poora data dhak sakta he — mobile aur PC dono par Settings → Check for Updates.
+- Update ke baad pehli dafa: jo entry ek device par delete hui thi aur doosre par abhi maujood thi wo ek dafa wapas aa sakti he (us waqt tak device ko pata nahi hota ke kya delete hua tha).
+- Ek hi ticket ki ek hi field dono devices par badle to jis device ne baad mein sync kiya us ki rehti he.
+
 ## Sale edit ki raqam ab wapas nahi jati (v3.48)
 - **Masla:** sale ki raqam (maslan 151,000) ✏ Edit se 150,000 ki jaye to kuch dair baad wohi purani 151,000 wapas aa jati thi — ek hi device par, refresh ke baghair bhi.
 - **Wajah:** edit local mein save hota tha, magar us ke baad koi sync pull (app switch, tab wapas, ya pehle bhara hua debounce push) GitHub ki purani file se wohi sale purani raqam par le jata tha. User ko lagta tha ke edit hua hi nahi.
@@ -977,7 +989,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.45** — refund / void, client statement, payment receipt, pending ki umar, invoice print ki gehri lines. (v3.44: wapsi ka bag "jaane jaisa"; v3.43: fare card se invoice + flexible dates; v3.42: Contact mein naam; v3.40: Discord notifications.)
+Current version: **3.49** — sync ab dono devices ka kaam milata he (nayi sale ghaib / paid mark wapas unpaid wala masla). (v3.48: sale edit pull se wapas nahi jata; v3.46: comma wali raqam; v3.45: refund, client statement, payment receipt.)
 
 ## Price bot: KV list limit fix (v2.41)
 - Cloudflare KV free plan mein **1,000 list requests/day** hoti hain. Bot ka cron har minute `KV.list` chalata tha (1,440/day), is liye ~15 ghante mein 90% usage email aa jati thi.
