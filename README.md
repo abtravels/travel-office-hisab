@@ -989,7 +989,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.49** — sync ab dono devices ka kaam milata he (nayi sale ghaib / paid mark wapas unpaid wala masla). (v3.48: sale edit pull se wapas nahi jata; v3.46: comma wali raqam; v3.45: refund, client statement, payment receipt.)
+Current version: **3.50** — staff portal ke password aur search fields ko labels mil gaye (screen reader ke liye). (v3.49: sync ab dono devices ka kaam milata he (nayi sale ghaib / paid mark wapas unpaid wala masla); v3.48: sale edit pull se wapas nahi jata; v3.46: comma wali raqam; v3.45: refund, client statement, payment receipt.)
 
 ## Price bot: KV list limit fix (v2.41)
 - Cloudflare KV free plan mein **1,000 list requests/day** hoti hain. Bot ka cron har minute `KV.list` chalata tha (1,440/day), is liye ~15 ghante mein 90% usage email aa jati thi.
