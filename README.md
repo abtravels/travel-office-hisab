@@ -1,5 +1,12 @@
 # Travel Office Hisab - AB Travels
 
+## Kharche aur partner ki nikasi par notification (v3.53)
+- **Naya kharcha:** Expenses tab se hath se dala gaya kharcha ab Telegram / Discord par jata he — `Chai · Rs 500 · 03/12/26 · Dec 2026`.
+- **Raqam nikali gayi:** Umair ya Sarmad (partner tab) kuch lein to — `Umair ne Rs 20,000 liye · 03/12/26 · note`. Naam Settings wale partner naam se aata he.
+- **Notification nahi jati:** mahine ke fixed kharche (kiraya, tanker …) jo app khud dalta he, Father (Owner) ki nikasi, Google Sheet import, aur kisi entry ke delete par.
+- Settings → Telegram mein notifications off hon to ye bhi nahi jati.
+- Sirf app badla (worker nahi).
+
 ## Fare card se WhatsApp quote (v3.51)
 - Price Lookup ke har Meezab fare card par naya button **WhatsApp quote**. Dabane par client ke liye tayyar message WhatsApp mein khulta he (aap client chunte hain) aur text copy bhi ho jata he.
 - Message mein: route (shehar + code), airline aur flight number, departure / arrival, stops aur via, baggage, refundable ya nahi, price aur passengers, aur daftar ke phone numbers. Round trip / multi-city mein har leg alag.
@@ -997,7 +1004,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.52** — WhatsApp quote se salam wali line hatayi. (v3.51: fare card se WhatsApp quote; v3.50: staff portal fields ke labels; v3.49: sync ab dono devices ka kaam milata he.)
+Current version: **3.53** — hath se dale kharche aur partner (Umair / Sarmad) ki nikasi par notification. (v3.52: quote se salam hataya; v3.51: fare card se WhatsApp quote; v3.49: sync ab dono devices ka kaam milata he.)
 
 ## Price bot: KV list limit fix (v2.41)
 - Cloudflare KV free plan mein **1,000 list requests/day** hoti hain. Bot ka cron har minute `KV.list` chalata tha (1,440/day), is liye ~15 ghante mein 90% usage email aa jati thi.

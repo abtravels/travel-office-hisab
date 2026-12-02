@@ -1,0 +1,54 @@
+/* v3.53: hath se dale gaye kharche aur partner ki nikasi par Telegram / Discord notification.
+   Run: node tests/notify_expense_draw_checks.mjs */
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+
+const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+function grab(start, end) {
+  const a = html.indexOf(start);
+  const b = html.indexOf(end, a + start.length);
+  assert.ok(a > 0 && b > a, "missing block: " + start);
+  return html.slice(a, b);
+}
+/* "\n" se shuru: embedded worker code (ek lambi string) ke andar wale isi naam ke function na pakre jayen */
+const src = "var _moneyFmt = null;"
+  + grab("\nfunction money(n){", "\nfunction today(") + grab("\nfunction dmy(", "\n/* Native date picker")
+  + grab("\nvar MONTH_NAMES = ", "\n", ) + grab("\nfunction monthLabel(", "\nfunction ", )
+  + grab("\nfunction expenseNotifyText(", "/* ---------- filename se client / PNR guess");
+const ctx = vm.createContext({ S: { settings: { partnerA: "Umair", partnerB: "Sarmad" } }, Number, String, Math, Intl, JSON });
+vm.runInContext(src, ctx);
+
+/* ---- kharcha ---- */
+const e = ctx.expenseNotifyText("  Chai  ", 500, "2026-12-03");
+assert.equal(e, "Chai · Rs 500 · 03/12/26 · Dec 2026", "expense: description, amount, date, month");
+assert.equal(ctx.expenseNotifyText("Taxi", 1200, ""), "Taxi · " + ctx.money(1200), "expense: no date -> no date / month parts");
+
+/* ---- nikasi ---- */
+assert.equal(ctx.drawNotifyText("A", 20000, "2026-12-03", "ghar ka kharcha"), "Umair ne Rs 20,000 liye · 03/12/26 · ghar ka kharcha", "draw: partner A by name + note");
+assert.equal(ctx.drawNotifyText("B", 5000, "2026-12-03", "  "), "Sarmad ne " + ctx.money(5000) + " liye · 03/12/26", "draw: partner B, empty note dropped");
+ctx.S.settings.partnerA = "Ali"; ctx.S.settings.partnerB = "";
+assert.ok(ctx.drawNotifyText("A", 1, "2026-12-03", "").startsWith("Ali ne "), "draw: follows the partner name saved in Settings");
+assert.ok(ctx.drawNotifyText("B", 1, "2026-12-03", "").startsWith("Partner 2 ne "), "draw: fallback when the name is empty");
+
+/* ---- wiring ---- */
+const between = (a, b) => grab(a, b);
+const expBlock = between('if(exa) exa.onclick = function(){', 'app.querySelectorAll(".del[data-type=\'ticket\']")');
+assert.ok(/expenses\.push\(\{ id:uid\(\), desc:desc\.trim\(\), amount:amt, added:dd \}\);\s*save\(\); render\(\);\s*try\{ tgSend\("Naya kharcha", expenseNotifyText\(desc, amt, dd\)\); \}catch\(e\)\{\}/.test(expBlock),
+  "manual expense sends a notification after saving");
+const drawBlock = between('if(ad) ad.onclick = function(){', 'var ab = document.getElementById("addAbbu");');
+assert.ok(drawBlock.includes('try{ tgSend("Raqam nikali gayi", drawNotifyText(drP, amt, dd, drNote)); }catch(e){}'), "partner withdrawal sends a notification");
+assert.ok(drawBlock.indexOf("save(); render();") < drawBlock.indexOf("tgSend("), "notification goes after the save");
+/* fixed monthly expenses: app khud dalta he -> koi notification nahi */
+const fixBlock = between("function addFixesToMonth(mid){", "function refreshFixes(mid){");
+assert.ok(fixBlock.includes("fixId:f.id") && !/tgSend/.test(fixBlock), "fixed monthly expenses never notify");
+/* Father (Owner) ki nikasi: user ne sirf partners kaha -> koi notification nahi */
+const abbuBlock = between('if(ab) ab.onclick = function(){', "monthFilter.ABBU = String(dd).slice(0,7);");
+const abbuTail = html.slice(html.indexOf("monthFilter.ABBU = String(dd).slice(0,7);"), html.indexOf("monthFilter.ABBU = String(dd).slice(0,7);") + 120);
+assert.ok(!/tgSend/.test(abbuBlock + abbuTail), "owner withdrawal does not notify");
+/* notifications off ho to kuch nahi jata (tgSend ka apna guard) */
+assert.ok(html.includes("if(!opts.force && !tgNotifyOn()) return Promise.resolve(false);"), "respects the notifications on/off setting");
+assert.equal((html.match(/tgSend\("Naya kharcha"/g) || []).length, 1, "exactly one expense notification site");
+assert.equal((html.match(/tgSend\("Raqam nikali gayi"/g) || []).length, 1, "exactly one withdrawal notification site");
+
+console.log("Expense + withdrawal notification checks passed (texts, partner names, fixed expenses and owner draws stay silent)");
