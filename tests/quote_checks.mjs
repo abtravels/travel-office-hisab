@@ -38,7 +38,8 @@ const settings = { invCompany: "AB Travels", invPhone1: "0310-3311199", invPhone
     departure: "2026-12-10T09:15:00", arrival: "2026-12-10T11:00:00", duration_min: 165, baggage: "30KG",
     refundable: false, platform: "SECRET-SUPPLIER", segments: [seg()] };
   const t = ctx.mezQuoteText(f);
-  assert.ok(t.startsWith("Assalam o Alaikum,\nAB Travels — fare quote (One-way)"), "1: greeting + company + trip");
+  assert.ok(t.startsWith("AB Travels — fare quote (One-way)\n\nKarachi (KHI)"), "1: starts with company + trip, no greeting line");
+  assert.ok(!/salam/i.test(t), "1: no salam in the quote (v3.52)");
   assert.ok(t.includes("Karachi (KHI) → Dubai (DXB)"), "1: route with cities");
   assert.ok(t.includes("Airline: Airblue (PA 110)"), "1: airline + flight number");
   assert.ok(t.includes("Departure: 10 Dec 2026, 9:15 am"), "1: departure");

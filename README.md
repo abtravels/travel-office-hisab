@@ -5,6 +5,7 @@
 - Message mein: route (shehar + code), airline aur flight number, departure / arrival, stops aur via, baggage, refundable ya nahi, price aur passengers, aur daftar ke phone numbers. Round trip / multi-city mein har leg alag.
 - **Price wohi jo card par dikhta he** (fare + "Tax / person"). Asal cost, tax ki raqam aur supplier / platform ka naam message mein kabhi nahi jate.
 - Aakhir mein likha hota he ke rate booking confirm hone tak badal sakta he.
+- v3.52: message ke shuru se salam wali line hata di — ab seedha company ke naam aur quote se shuru hota he.
 - Sirf app badla (worker nahi).
 
 ## Sync ab data nahi khata: dono devices ka kaam milta he (v3.49)
@@ -996,7 +997,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.51** — fare card se WhatsApp quote (card wala price, supplier / cost ke baghair). (v3.50: staff portal fields ke labels; v3.49: sync ab dono devices ka kaam milata he.)
+Current version: **3.52** — WhatsApp quote se salam wali line hatayi. (v3.51: fare card se WhatsApp quote; v3.50: staff portal fields ke labels; v3.49: sync ab dono devices ka kaam milata he.)
 
 ## Price bot: KV list limit fix (v2.41)
 - Cloudflare KV free plan mein **1,000 list requests/day** hoti hain. Bot ka cron har minute `KV.list` chalata tha (1,440/day), is liye ~15 ghante mein 90% usage email aa jati thi.
