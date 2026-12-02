@@ -836,7 +836,7 @@
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v3.50</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v3.51</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu">✈</button>
@@ -906,7 +906,7 @@
 <script>
 /* ================= DATA ================= */
 var KEY = "travelOfficeHisab";
-var APP_VER = "3.50";
+var APP_VER = "3.51";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -8113,6 +8113,60 @@ function mezPaxParty(pax){
 }
 function mezCommTotal(pax){ return mezComm() * mezPaxParty(pax); }
 function mezSellAmount(amount, pax){ return (Number(amount) || 0) + mezCommTotal(pax); }
+/* ---------- WhatsApp quote (v3.51) ----------
+   Fare card se client ko bhejne wala message. Price wohi jo card par dikhta he
+   (tax / munafa shamil). Supplier / platform ka naam aur asal cost kabhi nahi jati. */
+function mezQuoteLegs(f){
+  var segs = f.segments || [];
+  var legs = (f.legs && f.legs.length > 1) ? f.legs : null;
+  if(legs) return legs;
+  var first = segs[0] || {}, last = segs[segs.length - 1] || {};
+  return [{ from:first.from, to:last.to, from_city:first.from_city, to_city:last.to_city,
+    departure:f.departure, arrival:f.arrival, duration_min:f.duration_min,
+    stops:f.stops, stops_at:f.stops_at, segments:segs }];
+}
+function mezQuotePlace(code, city){
+  var c = mezCity(city), k = String(code || "").trim();
+  return c ? (k ? c + " (" + k + ")" : c) : k;
+}
+function mezQuoteText(f){
+  var st = (S && S.settings) || {};
+  var pax = f.pax || (MEZ.info && MEZ.info.pax) || null;
+  var legs = mezQuoteLegs(f);
+  var many = legs.length > 1;
+  var L = ["Assalam o Alaikum,", String(st.invCompany || "AB Travels").trim() + " — fare quote (" + mezTripLabel(f.trip_type) + ")", ""];
+  legs.forEach(function(g, i){
+    var gs = g.segments || [];
+    var flights = gs.map(function(s){ return s.flight; }).filter(Boolean).join(" / ");
+    var via = String(g.stops_at || "").split(",").map(function(v){ return v.trim(); }).filter(Boolean).join(", ");
+    var dur = faDurMins(g.duration_min);
+    L.push((many ? mezLegLabel(f.trip_type, i) + ": " : "") + mezQuotePlace(g.from, g.from_city) + " → " + mezQuotePlace(g.to, g.to_city));
+    if(i === 0 || flights) L.push("Airline: " + (f.airline || f.airline_code || "") + (flights ? " (" + flights + ")" : ""));
+    if(g.departure) L.push("Departure: " + mezDate(g.departure) + ", " + mezTime(g.departure));
+    if(g.arrival) L.push("Arrival: " + mezDate(g.arrival) + ", " + mezTime(g.arrival));
+    L.push(mezStopsText(g) + (via ? " (via " + via + ")" : "") + (dur ? " · " + dur : ""));
+    L.push("");
+  });
+  var bagSum = mezBagSummary(f.baggage, f.legs);
+  var bag = bagSum ? bagSum.text : (mezBaggageLabel(f.baggage, f.legs) || "");
+  if(bag) L.push(bagSum ? "Baggage: " + bag : bag);
+  L.push(f.refundable ? "Refundable" : "Non-refundable");
+  L.push("");
+  var party = mezPaxParty(pax);
+  L.push((party > 1 ? "Total price: " : "Price: ") + faMoney(mezSellAmount(f.amount, pax), f.currency).trim()
+    + " (" + (mezPaxText(pax) || "1 adult") + ")");
+  L.push("", "Ye rate abhi ka he — booking confirm hone tak badal sakta he.");
+  var phones = [st.invPhone1, st.invPhone2].map(function(p){ return String(p || "").trim(); }).filter(Boolean).join(" / ");
+  if(phones) L.push(phones);
+  return L.join("\n");
+}
+/* Number nahi dete — WhatsApp khud poochhta he kis ko bhejna he. Text clipboard mein bhi. */
+function mezQuoteSend(f){
+  var text = mezQuoteText(f);
+  try{ if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(function(){}); }catch(e){}
+  try{ window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener"); }catch(e){}
+  try{ appToast("Quote WhatsApp mein khul raha he — client chunein. (Text copy bhi ho gaya.)"); }catch(e){}
+}
 function mezCardHtml(f, idx){
   var segs = f.segments || [];
   var multi = segs.length > 1;
@@ -8207,6 +8261,7 @@ function mezCardHtml(f, idx){
   }
   /* Is fare ko tracker mein daal dein — route/date/flight khud bhar jate hain. */
   h += '<div class="mez-card-act">'
+    + '<button type="button" class="btn small" data-mez-quote="' + esc(String(idx == null ? "" : idx)) + '">WhatsApp quote</button>'
     + '<button type="button" class="btn small" data-mez-inv="' + esc(String(idx == null ? "" : idx)) + '">Invoice banayein</button>'
     /* Tracker sirf one-way / round trip janta he — multi-city par ye button pehli
        leg ka one-way price track karta tha, jo wo fare nahi jo dabaya gaya. */
@@ -8562,6 +8617,14 @@ function mezRender(){
       var open = !box.hidden;
       box.hidden = open;
       this.classList.toggle("on", !open);
+    };
+  }
+  /* "WhatsApp quote" — card ka fare client ko bhejne wala message. */
+  var qBtns = host.querySelectorAll("[data-mez-quote]");
+  for(var t4 = 0; t4 < qBtns.length; t4++){
+    qBtns[t4].onclick = function(){
+      var f = mezView()[Number(this.getAttribute("data-mez-quote"))];
+      if(f) mezQuoteSend(f);
     };
   }
   /* "Invoice banayein" — card ki flight se invoice form bhar dein. */

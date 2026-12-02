@@ -1,5 +1,12 @@
 # Travel Office Hisab - AB Travels
 
+## Fare card se WhatsApp quote (v3.51)
+- Price Lookup ke har Meezab fare card par naya button **WhatsApp quote**. Dabane par client ke liye tayyar message WhatsApp mein khulta he (aap client chunte hain) aur text copy bhi ho jata he.
+- Message mein: route (shehar + code), airline aur flight number, departure / arrival, stops aur via, baggage, refundable ya nahi, price aur passengers, aur daftar ke phone numbers. Round trip / multi-city mein har leg alag.
+- **Price wohi jo card par dikhta he** (fare + "Tax / person"). Asal cost, tax ki raqam aur supplier / platform ka naam message mein kabhi nahi jate.
+- Aakhir mein likha hota he ke rate booking confirm hone tak badal sakta he.
+- Sirf app badla (worker nahi).
+
 ## Sync ab data nahi khata: dono devices ka kaam milta he (v3.49)
 - **Masla (1 Dec 2026):** December ki nayi sale save hone ke baad ghaib ho gayi, aur Paid mark ki hui ticket wapas Unpaid ho gayi. GitHub ki history se pata chala ke ek hi din mein teen dafa ek device ne doosre ka data dhak diya.
 - **Wajah:** har device *poora* data GitHub par likhta tha aur jis ka waqt naya ho wohi jeet-ta tha. 1 tareekh ko app khulte hi mahine ki taqseem (`autoDistribute`) GitHub se data lene se *pehle* chal jati thi — purane data ka waqt "naya" ho jata aur wo doosre device ki nayi sales / paid marks ke upar likh diya jata. Push bhi GitHub par kisi aur ki tabdeeli dekh kar andha overwrite kar deta tha.
@@ -989,7 +996,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.50** — staff portal ke password aur search fields ko labels mil gaye (screen reader ke liye). (v3.49: sync ab dono devices ka kaam milata he (nayi sale ghaib / paid mark wapas unpaid wala masla); v3.48: sale edit pull se wapas nahi jata; v3.46: comma wali raqam; v3.45: refund, client statement, payment receipt.)
+Current version: **3.51** — fare card se WhatsApp quote (card wala price, supplier / cost ke baghair). (v3.50: staff portal fields ke labels; v3.49: sync ab dono devices ka kaam milata he.)
 
 ## Price bot: KV list limit fix (v2.41)
 - Cloudflare KV free plan mein **1,000 list requests/day** hoti hain. Bot ka cron har minute `KV.list` chalata tha (1,440/day), is liye ~15 ghante mein 90% usage email aa jati thi.

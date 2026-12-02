@@ -60,7 +60,7 @@ class TicketChangeChecks(unittest.TestCase):
         self.assertIn("function receiveTicketPayment(t){", self.html)
         self.assertIn('if(!Array.isArray(t.payments)) t.payments = [];', self.html)
         self.assertIn("t.payments.push({ amount:amt, date:payDt });", self.html)
-        self.assertIn('add("💵 Payment"', self.html)
+        self.assertIn('add("Payment"', self.html)
         self.assertIn('class="btn small tk-pay"', self.html)
 
     def test_advance_received_when_adding_a_sale(self):
