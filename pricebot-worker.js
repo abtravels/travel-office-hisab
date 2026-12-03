@@ -2470,13 +2470,52 @@ async function mezPost(cookie, endpoint, body, timeoutMs) {
    Ab body tukron mein parhi jati he, sirf do chhote nishan dhoonde jate hain
    (search mukammal? kitne options?), aur stream foran band kar di jati he —
    koi bara object banta hi nahi. Poll ek dafa slow ho to ek retry. */
-const MEZ_POLL_DONE = /isSearchCompleted\\?"?\s*:\s*true/;
+const MEZ_POLL_STATUS_KEY = "SearchUpdateResult";
 const MEZ_POLL_TOTAL = /totalResultCount\\?"?\s*:\s*(\d+)/;
-function mezPollScan(text, acc) {
-  const tm = MEZ_POLL_TOTAL.exec(text);
-  if (tm) acc.total = Math.max(acc.total, Number(tm[1]) || 0);
-  if (MEZ_POLL_DONE.test(text)) acc.complete = true;
-  return acc;
+/* JSON string ya object ka aakhri harf dhoondein — adhoora ho to -1. */
+function mezJsonStringEnd(s, start) {
+  for (let i = start + 1; i < s.length; i++) {
+    if (s[i] === "\\") { i++; continue; }
+    if (s[i] === '"') return i;
+  }
+  return -1;
+}
+function mezJsonObjectEnd(s, start) {
+  let depth = 0, inStr = false;
+  for (let i = start; i < s.length; i++) {
+    const c = s[i];
+    if (inStr) {
+      if (c === "\\") i++;
+      else if (c === '"') inStr = false;
+    } else if (c === '"') inStr = true;
+    else if (c === "{") depth++;
+    else if (c === "}") { depth--; if (depth === 0) return i; }
+  }
+  return -1;
+}
+/* SearchUpdateResult ka chhota sa value nikaal kar parse karein — poora 16–40 MB
+   jawab kabhi parse nahi hota. Adhoora ho to null (aur parhna jari). */
+function mezReadStatus(rest) {
+  let i = 0;
+  /* Key ke baad uska band honay wala quote bhi ho sakta he: "Key":{...} ya \"Key\":{...} */
+  while (i < rest.length && (rest[i] === '"' || rest[i] === "\\")) i++;
+  while (i < rest.length && /\s/.test(rest[i])) i++;
+  if (rest[i] !== ":") return null;
+  i++;
+  while (i < rest.length && /\s/.test(rest[i])) i++;
+  if (rest[i] === '"') {
+    const end = mezJsonStringEnd(rest, i);
+    if (end < 0) return null;
+    let inner = "";
+    try { inner = JSON.parse(rest.slice(i, end + 1)); } catch (e) { return { obj: null }; }
+    try { return { obj: JSON.parse(inner) }; } catch (e) { return { obj: null }; }
+  }
+  if (rest[i] === "{") {
+    const end = mezJsonObjectEnd(rest, i);
+    if (end < 0) return null;
+    try { return { obj: JSON.parse(rest.slice(i, end + 1)) }; } catch (e) { return { obj: null }; }
+  }
+  return null;
 }
 async function mezPollStatus(cookie, pageBody) {
   const r = await fetch(MEZ_BASE + "GetFlightListUpdate", {
@@ -2486,27 +2525,58 @@ async function mezPollStatus(cookie, pageBody) {
   });
   if (r.status === 401 || r.status === 403) mezSession = null;
   if (!r.ok) throw new Error("Meezab GetFlightListUpdate: HTTP " + r.status);
-  const acc = { complete: false, total: 0 };
+  const acc = { complete: false, total: 0, totalDone: false };
+  const readText = (text) => {
+    const tm = MEZ_POLL_TOTAL.exec(text);
+    /* Aakhri harf par khatam hone wala number adhoora ho sakta he (chunk
+       boundary) — agle chunk ka intezar karein, warna 592 ki jagah 59 parh lete. */
+    if (tm && tm.index + tm[0].length < text.length) {
+      acc.total = Math.max(acc.total, Number(tm[1]) || 0);
+      acc.totalDone = true;
+    }
+  };
   if (!r.body || typeof r.body.getReader !== "function") {
-    return mezPollScan(await r.text(), acc);
+    const text = await r.text();
+    readText(text);
+    const k = text.indexOf(MEZ_POLL_STATUS_KEY);
+    if (k >= 0) {
+      const got = mezReadStatus(text.slice(k + MEZ_POLL_STATUS_KEY.length));
+      if (got && got.obj) acc.complete = got.obj.isSearchCompleted === true;
+    }
+    return acc;
   }
   const reader = r.body.getReader();
   const decoder = new TextDecoder();
-  let tail = "";
+  let carry = "", statusText = null, statusObj = null;
   try {
     for (;;) {
       const step = await reader.read();
       if (step.done) break;
-      /* Pichle chunk ka aakhri hissa jodte hain — nishan do chunks mein
-         bat sakta he. Sirf 160 harf rakhte hain, poora jawab nahi. */
-      const chunk = tail + decoder.decode(step.value, { stream: true });
-      mezPollScan(chunk, acc);
-      if (acc.complete) break;
-      tail = chunk.slice(-160);
+      const raw = decoder.decode(step.value, { stream: true });
+      const text = carry + raw;
+      /* Nishan do chunks mein bat sakta he — 200 harf ka pul. */
+      carry = text.slice(-200);
+      readText(text);
+      if (!statusObj) {
+        if (statusText === null) {
+          const k = text.indexOf(MEZ_POLL_STATUS_KEY);
+          if (k >= 0) statusText = text.slice(k + MEZ_POLL_STATUS_KEY.length);
+        } else {
+          statusText += raw;
+        }
+        if (statusText !== null) {
+          const got = mezReadStatus(statusText);
+          if (got) statusObj = got.obj || {};
+          else if (statusText.length > 16384) statusText = "";   // bohat bara — chhor dein
+        }
+      }
+      /* Status mil gaya aur total bhi — poora jawab parhne ki zaroorat nahi. */
+      if (statusObj && acc.totalDone) break;
     }
   } finally {
     try { await reader.cancel(); } catch (e) { /* pehle hi band */ }
   }
+  if (statusObj) acc.complete = statusObj.isSearchCompleted === true;
   return acc;
 }
 async function mezPoll(cookie, pageBody) {
@@ -2961,7 +3031,7 @@ async function mezRunSearch(env, q, opts) {
   /* Koi fare chhoot na jaye: portal ke "search complete" ka poora intezar
      (round trip mein 40-70s, 45 polls tak). Ek poll fail ho jaye to search
      khatam na ho — agla poll phir try hota he (v3.01). */
-  let pollFails = 0;
+  let pollFails = 0, zeroDone = 0;
   for (let i = 0; i < 45; i++) {
     await new Promise(resolve => setTimeout(resolve, i < 4 ? 700 : 1000));
     if (Date.now() > deadline) break;   // portal bohat slow — jo mila he wohi de dein
@@ -2969,7 +3039,11 @@ async function mezRunSearch(env, q, opts) {
       const st = await mezPoll(cookie, pageBody(1, 1));
       pollFails = 0;
       total = Math.max(total, st.total || 0);
-      if (st.complete) { complete = true; break; }
+      if (st.complete) {
+        /* Portal kabhi shuru mein hi "complete" keh deta he jabke results aa hi
+           nahi rahe (round trip par dekha gaya, v3.54) — total 0 ho to 3 poll aur. */
+        if (total > 0 || ++zeroDone >= 3) { complete = true; break; }
+      }
     } catch (e) {
       if (++pollFails >= 3) throw e;
       continue;

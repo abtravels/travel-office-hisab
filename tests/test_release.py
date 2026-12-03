@@ -38,10 +38,13 @@ class ReleaseChecks(unittest.TestCase):
         self.assertIn("const wantPages = Math.max(0, Math.min(20, Math.floor(Number(opts && opts.pages) || 0)));", body)
         self.assertIn("for (let p = 1; p <= jobCount; p++)", body)
         self.assertNotIn("PAGE_BATCH", body)
-        # v3.54: polls never JSON.parse the (16-40 MB) reply; only two markers.
+        # v3.54: polls never JSON.parse the (16-40 MB) reply; only the small
+        # SearchUpdateResult value and totalResultCount are read.
         self.assertIn("async function mezPollStatus(cookie, pageBody)", worker)
-        self.assertIn("const MEZ_POLL_DONE =", worker)
-        self.assertIn("if (st.complete) { complete = true; break; }", body)
+        self.assertIn('const MEZ_POLL_STATUS_KEY = "SearchUpdateResult";', worker)
+        self.assertIn("function mezReadStatus(rest)", worker)
+        self.assertIn("if (st.complete) {", body)
+        self.assertIn("zeroDone", body)
         self.assertNotIn("stable >= 5", body)
 
 
