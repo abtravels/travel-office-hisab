@@ -134,10 +134,20 @@ function makeDO() {
   let chain = Promise.resolve();
   const j = (o) => ({ ok: true, json: async () => o });
   const handler = async (body) => {
-    if (body.action === "track-add") { storage.set(body.key, true); return { ok: true }; }
-    if (body.action === "track-remove") { storage.delete(body.key); return { ok: true }; }
+    if (body.action === "track-save") {
+      const t = body.payload && body.payload.tracker;
+      if (t && t.id) storage.set("tracker:tr:" + t.id, t);
+      return { ok: true };
+    }
+    if (body.action === "track-remove") {
+      storage.delete("tracker:tr:" + String((body.payload && body.payload.id) || ""));
+      return { ok: true };
+    }
     if (body.action === "track-list") {
-      return [...storage.keys()].filter(k => k.indexOf("tr:") === 0);
+      return [...storage.entries()].filter(([k]) => k.indexOf("tracker:tr:") === 0).map(([, v]) => v);
+    }
+    if (body.action === "mez-budget") {
+      return { ok: true, used: 0, cap: 4000 };
     }
     if (body.action === "remind-add") {
       const r = body.payload && body.payload.reminder;
@@ -325,8 +335,8 @@ await post({ action: "pause", id: saved.tracker.id, paused: true });
 const pausedList = await json(await post({ action: "list" }));
 assert.equal(pausedList.trackers.filter(x => x.id === saved.tracker.id)[0].paused, true, "paused saved");
 env.__sent.length = 0;
-env.KV.store.set("tr:" + fast.tracker.id, JSON.stringify(Object.assign({}, fast.tracker, { lastCheckAt: 0 })));
-env.KV.store.set("tr:" + saved.tracker.id, JSON.stringify(Object.assign({}, pausedList.trackers.filter(x => x.id === saved.tracker.id)[0], { lastCheckAt: 0 })));
+env.WATCH_INDEX_DO.storage.set("tracker:tr:" + fast.tracker.id, Object.assign({}, fast.tracker, { lastCheckAt: 0 }));
+env.WATCH_INDEX_DO.storage.set("tracker:tr:" + saved.tracker.id, Object.assign({}, pausedList.trackers.filter(x => x.id === saved.tracker.id)[0], { lastCheckAt: 0 }));
 await W.checkTrackers(env);
 const checkedIds = globalThis.__searchCalls.map(q => q.origin);
 assert.ok(checkedIds.indexOf("KHI") >= 0 ? false : true, "paused KHI tracker must not be checked: " + checkedIds.join(","));
@@ -405,12 +415,11 @@ assert.equal(env.__sent.length, 0, "same / higher price stays quiet: " + JSON.st
   globalThis.__failChats = [];
   tr.pendingAlert.at = Date.now() - 60000;
   tr.lastCheckAt = Date.now();          /* abhi due nahi */
-  KV2.store.set("tr:" + tr.id, JSON.stringify(tr));
-  DO2.storage.set("tr:" + tr.id, true);
+DO2.storage.set("tracker:tr:" + tr.id, tr);
   const searchesBefore = globalThis.__searchCalls.length;
   globalThis.__deliveries = [];
   await W.checkTrackers(env2);
-  const saved2 = JSON.parse(KV2.store.get("tr:" + tr.id));
+  const saved2 = DO2.storage.get("tracker:tr:" + tr.id);
   assert.equal(globalThis.__searchCalls.length, searchesBefore, "resend uses no Meezab search");
   assert.ok(globalThis.__deliveries.some(d => d.only && d.only.join() === "2" && d.sent.length === 1), "resent only to failed chat");
   assert.ok(!saved2.pendingAlert, "pending cleared after delivery");
@@ -419,10 +428,9 @@ assert.equal(env.__sent.length, 0, "same / higher price stays quiet: " + JSON.st
   /* hamesha fail ho to 5 dafa ke baad chhor deta he */
   globalThis.__failChats = ["1", "2"];
   const tr3 = Object.assign({}, tr, { id: "retry3", pendingAlert: { html: "x", kind: "down", only: ["1"], tries: 5, at: 0 } });
-  KV2.store.set("tr:" + tr3.id, JSON.stringify(tr3));
-  DO2.storage.set("tr:" + tr3.id, true);
+  DO2.storage.set("tracker:tr:" + tr3.id, tr3);
   await W.checkTrackers(env2);
-  assert.ok(!JSON.parse(KV2.store.get("tr:" + tr3.id)).pendingAlert, "gives up after TRACK_RESEND_TRIES");
+  assert.ok(!DO2.storage.get("tracker:tr:" + tr3.id).pendingAlert, "gives up after TRACK_RESEND_TRIES");
   globalThis.__failChats = [];
 }
 
@@ -438,7 +446,7 @@ const rm = await json(await post({ action: "remove", id: fast.tracker.id }));
 assert.equal(rm.ok, true);
 const after = await json(await post({ action: "list" }));
 assert.equal(after.trackers.length, 1, "one tracker left");
-assert.ok(!env.KV.store.has("tr:" + fast.tracker.id), "KV key deleted");
+assert.ok(!env.WATCH_INDEX_DO.storage.has("tracker:tr:" + fast.tracker.id), "DO record deleted");
 
 /* "Kab tak" — until store, 60 din ka cap, past waqt reject */
 const withUntil = await json(await post({ action: "save", check: false,
@@ -465,11 +473,9 @@ assert.equal(pastUntil.status, 400, "past until rejected");
 {
   const expTrk = { id: "test-exp", origin: "LHE", destination: "DXB", departure: FUT(41),
     every: 30, until: Date.now() - 60000, lastCheckAt: 0, history: [], createdAt: Date.now() };
-  env.KV.store.set("tr:" + expTrk.id, JSON.stringify(expTrk));
-  env.WATCH_INDEX_DO.storage.set("tr:" + expTrk.id, true);
+  env.WATCH_INDEX_DO.storage.set("tracker:tr:" + expTrk.id, expTrk);
   await W.checkTrackers(env).catch(() => assert.fail("checkTrackers must never throw"));
-  assert.ok(!env.KV.store.has("tr:" + expTrk.id), "expired tracker removed from KV");
-  assert.ok(!env.WATCH_INDEX_DO.storage.has("tr:" + expTrk.id), "expired tracker removed from index");
+  assert.ok(!env.WATCH_INDEX_DO.storage.has("tracker:tr:" + expTrk.id), "expired tracker removed from DO");
 }
 
 /* origin gate */
@@ -480,7 +486,9 @@ const blocked = await W.trackApi(new Request("https://worker.test/track", {
 assert.equal(blocked.status, 403, "foreign origin rejected");
 
 /* max trackers */
-env.KV.store.clear();
+for (const k of [...env.WATCH_INDEX_DO.storage.keys()]) {
+  if (k.indexOf("tracker:tr:") === 0) env.WATCH_INDEX_DO.storage.delete(k);
+}
 await W.trackApi(new Request("https://worker.test/track", { method: "POST",
   headers: { "Content-Type": "application/json", Origin: "https://abtravels.github.io" },
   body: JSON.stringify({ action: "save", check: false, tracker: { origin: "KHI", destination: "DXB", departure: FUT(40) } })

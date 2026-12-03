@@ -28,7 +28,7 @@ class ReleaseChecks(unittest.TestCase):
         self.assertIn("if (used >= cap) throw mezBudgetError(cap);", body)
         self.assertNotIn("used >= 60", body)
         # A unit is spent only after the portal accepted the search.
-        self.assertGreater(body.index("await env.KV.put(budgetKey"), body.index("if (!state?.SearchID)"))
+        self.assertGreater(body.index("await mezBudgetDo(env, true)"), body.index("if (!state?.SearchID)"))
         # Pages are capped (10 by default) and fetched one at a time so
         # nothing is dropped and the Worker's memory limit is not crossed.
         self.assertIn("const envCap = Number(env.MEZ_MAX_PAGES) > 0", body)
@@ -46,6 +46,15 @@ class ReleaseChecks(unittest.TestCase):
         self.assertIn("if (st.complete) {", body)
         self.assertIn("zeroDone", body)
         self.assertNotIn("stable >= 5", body)
+
+        self.assertIn("const writeCache = !fresh;", body)
+        self.assertIn("if (output.complete && writeCache) {", body)
+        self.assertNotIn("if (output.complete) {", body)
+        # Tracker state and Meezab budget live in the Durable Object, not KV.
+        self.assertIn('trackDoCall(env, "track-save", "", { tracker: t })', worker)
+        self.assertNotIn('env.KV.put("tr:"', worker)
+        self.assertIn('async function mezBudgetDo(env, consume)', worker)
+        self.assertNotIn("await env.KV.put(budgetKey", worker)
 
     def test_tracker_schedule_from_start(self):
         """v3.55: a 5-minute tracker must not drift to 6 minutes because the

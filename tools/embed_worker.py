@@ -9,7 +9,7 @@ source = (root / "pricebot-worker.js").read_text(encoding="utf-8")
 text = html.read_text(encoding="utf-8")
 text, count = re.subn(
     r'var TELEGRAM_WORKER_CODE = ("(?:\\.|[^"\\])*");',
-    lambda _: "var TELEGRAM_WORKER_CODE = " + json.dumps(source) + ";",
+    lambda _: "var TELEGRAM_WORKER_CODE = " + json.dumps(source, ensure_ascii=False) + ";",
     text,
 )
 assert count == 1

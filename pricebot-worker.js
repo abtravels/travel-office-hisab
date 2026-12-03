@@ -55,6 +55,7 @@ const PERIODIC_MIN_EVERY = 30; // 30+ min watches: send a price update after eve
 /* Meezab price tracker (app se chalta he): route ko har N minute check karta he.
    Har check ek poori Meezab search he (25-60s), is liye ek cron minute mein sirf
    TRACK_PER_TICK checks chalte hain — 5 minute wale tracker ke liye kaafi he. */
+const WORKER_VER = "3.56";
 const TRACK_MAX = 12;
 const TRACK_DEFAULT_EVERY = 5;      // minutes
 const TRACK_MIN_EVERY = 5;          // 1-2 min = rozana budget barbaad
@@ -974,6 +975,7 @@ async function handleNatural(env, chat, text) {
 export class WatchIndex {
   constructor(state, env) {
     this.state = state;
+    this.env = env;
     state.blockConcurrencyWhile(async () => {
       if (await state.storage.get("initialized")) return;
       let cursor;
@@ -1050,16 +1052,54 @@ export class WatchIndex {
       return jres({ ok: true });
     }
     /* Meezab price trackers — alag prefix, taake Ignav watches ke sath mix na hon. */
-    if (b.action === "track-add" || b.action === "track-remove") {
-      const key = String(b.key || "");
-      if (!/^tr:[A-Za-z0-9_-]{2,40}$/.test(key)) return jres({ error: "key" }, 400);
-      if (b.action === "track-add") await this.state.storage.put("track:" + key, true);
-      else await this.state.storage.delete("track:" + key);
-      return jres({ ok: true });
+    if (["track-list", "track-get", "track-save", "track-remove"].includes(b.action)) {
+      if (!await this.state.storage.get("trackerMigrated") && this.env.KV) {
+        const page = await this.env.KV.list({ prefix: "tr:", limit: 1000 });
+        for (const k of page.keys) {
+          const raw = await this.env.KV.get(k.name);
+          if (raw) await this.state.storage.put("tracker:" + k.name, JSON.parse(raw));
+        }
+        await this.state.storage.put("trackerMigrated", true);
+      }
     }
     if (b.action === "track-list") {
-      const items = await this.state.storage.list({ prefix: "track:" });
-      return jres([...items.keys()].map(k => k.slice(6)));
+      const items = await this.state.storage.list({ prefix: "tracker:" });
+      return jres(Array.from(items.values()).filter(t => t && t.id));
+    }
+    if (b.action === "track-get") {
+      const id = String((b.payload && b.payload.id) || b.key || "");
+      return jres(await this.state.storage.get("tracker:tr:" + id) || null);
+    }
+    if (b.action === "track-save") {
+      const t = b.payload && b.payload.tracker;
+      if (!t || !/^[A-Za-z0-9_-]{2,40}$/.test(String(t.id || ""))) return jres({ error: "tracker" }, 400);
+      await this.state.storage.put("tracker:tr:" + t.id, t);
+      return jres({ ok: true, tracker: t });
+    }
+    if (b.action === "track-remove") {
+      const id = String((b.payload && b.payload.id) || b.key || "").replace(/^tr:/, "");
+      if (!/^[A-Za-z0-9_-]{2,40}$/.test(id)) return jres({ error: "id" }, 400);
+      await this.state.storage.delete("tracker:tr:" + id);
+      return jres({ ok: true });
+    }
+    if (b.action === "mez-budget") {
+      const key = "mez-budget:" + String(b.payload && b.payload.key || "");
+      const resetAt = Number(b.payload && b.payload.resetAt) || 0;
+      let state = resetAt ? await this.state.storage.get(key) : null;
+      if (!state || Date.now() >= resetAt) state = { used: 0 };
+      if (!await this.state.storage.get("mezMigrated") && this.env.KV && resetAt) {
+        const dayKey = new Date(resetAt - 1).toISOString().slice(0, 10);
+        const old = Number(await this.env.KV.get("meezab:budget:" + dayKey)) || 0;
+        state.used = Math.max(Number(state.used) || 0, old);
+        await this.state.storage.put("mezMigrated", true);
+      }
+      const cap = Number(b.payload && b.payload.cap) || 4000;
+      if (b.payload && b.payload.consume && state.used >= cap) {
+        return jres({ ok: false, used: state.used, cap: cap });
+      }
+      if (b.payload && b.payload.consume) state.used += 1;
+      await this.state.storage.put(key, state);
+      return jres({ ok: true, used: state.used, cap: cap });
     }
     const keys = await this.state.storage.list({ prefix: "watch:" });
     return jres([...keys.keys()].map(k => k.slice(6)));
@@ -1903,42 +1943,27 @@ function trackNewId() {
   return "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
 
-async function trackDoCall(env, action, key) {
+async function trackDoCall(env, action, key, payload) {
   if (!env.WATCH_INDEX_DO) throw new Error("WATCH_INDEX_DO binding missing");
   const stub = env.WATCH_INDEX_DO.get(env.WATCH_INDEX_DO.idFromName("team-watches"));
   const r = await stub.fetch("https://watch-index/", {
-    method: "POST", body: JSON.stringify({ action: action, key: key || "" })
+    method: "POST", body: JSON.stringify({ action: action, key: key || "", payload: payload || null })
   });
   if (!r.ok) throw new Error("Tracker store unavailable");
   return r.json();
 }
 
-async function trackKeys(env) {
-  try {
-    const r = await trackDoCall(env, "track-list");
-    return Array.isArray(r) ? r : [];
-  } catch (e) { return []; }
-}
-
 async function trackList(env) {
-  const out = [];
-  for (const key of await trackKeys(env)) {
-    const raw = await env.KV.get(key);
-    if (!raw) continue; // KV propagation can lag behind the index.
-    try { out.push(JSON.parse(raw)); } catch (e) { /* skip */ }
-  }
-  out.sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
-  return out;
+  const list = await trackDoCall(env, "track-list");
+  if (!Array.isArray(list)) throw new Error("Tracker store unavailable");
+  list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  return list;
 }
-
 async function trackSave(env, t) {
-  await env.KV.put("tr:" + t.id, JSON.stringify(t), { expirationTtl: TRACK_TTL });
-  try { await trackDoCall(env, "track-add", "tr:" + t.id); } catch (e) { /* index exists */ }
+  await trackDoCall(env, "track-save", "", { tracker: t });
 }
-
 async function trackDelete(env, id) {
-  await env.KV.delete("tr:" + id);
-  try { await trackDoCall(env, "track-remove", "tr:" + id); } catch (e) { /* ignore */ }
+  await trackDoCall(env, "track-remove", "", { id: id });
 }
 
 /* Tracker ka record wohi shape rakhta he jo /meezab/search leta he. */
@@ -2170,7 +2195,7 @@ async function checkTrackers(env) {
   // Manual searches ke liye budget bacha kar rakhein (warna user ka search fail hoga).
   try {
     const cap = mezDailyCap(env);
-    const used = Number(await env.KV.get(mezBudgetKey())) || 0;
+    const used = await mezBudgetRead(env);
     if (cap - used < 25) return;
   } catch (e) { return; }
   due.sort(function (a, b) { return (Number(a.lastCheckAt) || 0) - (Number(b.lastCheckAt) || 0); });
@@ -2197,7 +2222,7 @@ async function checkTrackers(env) {
 async function trackApi(request, env, hdrs) {
   if (request.method !== "POST") return jres({ error: "POST only" }, 405, hdrs);
   if (!notifyOriginOk(env, request)) return jres({ error: "origin" }, 403, hdrs);
-  if (!env.KV) return jres({ error: "KV binding missing" }, 500, hdrs);
+  if (!env.WATCH_INDEX_DO) return jres({ error: "Tracker store binding missing" }, 500, hdrs);
   let b = {};
   try { b = (await request.json()) || {}; } catch (e) { return jres({ error: "bad json" }, 400, hdrs); }
   const action = String(b.action || "list");
@@ -2209,7 +2234,7 @@ async function trackApi(request, env, hdrs) {
     let budget = null;
     try {
       const cap = mezDailyCap(env);
-      const used = Number(await env.KV.get(mezBudgetKey())) || 0;
+      const used = await mezBudgetRead(env);
       budget = { cap: cap, used: used, left: Math.max(0, cap - used), reset_at: mezBudgetReset() };
     } catch (e) { /* ignore */ }
     return jres({ ok: true, trackers: list, budget: budget,
@@ -2955,6 +2980,25 @@ function mezBudgetReset() {
   const d = new Date();
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1)).toISOString();
 }
+function mezBudgetResetAt() { return Date.parse(mezBudgetReset()); }
+async function mezBudgetDo(env, consume) {
+  if (!env.WATCH_INDEX_DO) throw new Error("Meezab budget store unavailable");
+  const stub = env.WATCH_INDEX_DO.get(env.WATCH_INDEX_DO.idFromName("team-watches"));
+  const r = await stub.fetch("https://watch-index/", {
+    method: "POST", body: JSON.stringify({ action: "mez-budget", payload: {
+      key: mezBudgetKey(), cap: mezDailyCap(env), resetAt: mezBudgetResetAt(),
+      consume: !!consume
+    } })
+  });
+  if (!r.ok) throw new Error("Meezab budget store unavailable");
+  const out = await r.json();
+  if (!out || out.ok !== true) throw mezBudgetError(mezDailyCap(env));
+  return Number(out.used) || 0;
+}
+async function mezBudgetRead(env) {
+  const used = await mezBudgetDo(env, false);
+  return used;
+}
 function mezBudgetError(cap) {
   const e = new Error("Aaj ki Meezab search limit (" + cap + ") khatam ho gayi - "
     + "05:00 PKT (00:00 UTC) par reset hoti he.");
@@ -3009,6 +3053,7 @@ async function mezRunSearch(env, q, opts) {
   const deadline = Date.now() + 275000;
   const fresh = !!(opts && opts.fresh);
   const wantCache = !fresh && !!(opts && opts.cache);
+  const writeCache = !fresh;
   const key = "meezab:fare:v3:" + JSON.stringify(q);
   if (wantCache) {
     const cached = await env.KV.get(key, "json");
@@ -3016,8 +3061,7 @@ async function mezRunSearch(env, q, opts) {
   }
   // Best-effort daily budget shared across routes and users (MEZ_DAILY_CAP).
   const cap = mezDailyCap(env);
-  const budgetKey = mezBudgetKey();
-  const used = Number(await env.KV.get(budgetKey)) || 0;
+  const used = await mezBudgetRead(env);
   if (used >= cap) throw mezBudgetError(cap);
   const cookie = await mezLogin(env);
   const query = mezPortalQuery(q, env);
@@ -3029,7 +3073,7 @@ async function mezRunSearch(env, q, opts) {
   if (!state?.SearchID) throw new Error("Meezab did not return a search ID.");
   // The portal search has started, so this is where a budget unit is really
   // spent - a login or HTTP failure above costs nothing.
-  await env.KV.put(budgetKey, String(used + 1), { expirationTtl: 172800 });
+  const usedAfter = await mezBudgetDo(env, true);
   const PAGE = 250;
   /* "Sary results" — koi page chhoda nahi jata: jitne pages portal deta he sab
      (max MEZ_MAX_PAGES, default 10 = 2,500 options; env se 20 tak). */
@@ -3119,12 +3163,10 @@ async function mezRunSearch(env, q, opts) {
   /* Portal ke paas pages ki hadd se zyada options hon to bata dein — pages price ke
      hisab se sorted hain, is liye sirf mehnge wale reh jate hain (v3.44). */
   if (total > jobCount * PAGE) output.capped = true;
-  /* Cache likhi hamesha jati he (fallback ke liye), magar padhi sirf tab jati
-     he jab caller `cache:true` bheje — default jawab hamesha live hota he. */
-  if (output.complete) {
+  if (output.complete && writeCache) {
     try { await env.KV.put(key, JSON.stringify(output), { expirationTtl: MEZ_CACHE_TTL }); } catch (e) { /* KV limit */ }
   }
-  output.budget = { cap, used: used + 1, left: Math.max(0, cap - (used + 1)), reset_at: mezBudgetReset() };
+  output.budget = { cap, used: usedAfter, left: Math.max(0, cap - usedAfter), reset_at: mezBudgetReset() };
   return output;
 }
 async function meezabSearch(request, env, hdrs) {
@@ -3304,7 +3346,7 @@ async function statusPage(env) {
       info = "<li>Webhook: <span style=\"color:var(--gold)\">check slow</span> <small>(Telegram jawab nahi de raha - bot par message bhej kar test karein)</small></li>";
     }
   }
-  return page("AB Travels worker", "<h1>✈️ AB Travels worker <small>v3.44</small></h1><ul>" + rows.join("") + info +
+  return page("AB Travels worker", "<h1>✈️ AB Travels worker <small>v" + WORKER_VER + "</small></h1><ul>" + rows.join("") + info +
     "<li>Today's searches: <b>" + esc(used) + "</b> / " + budgetCap(env) + "</li>" +
     "<li>Owner chat: <code>" + esc(owner) + "</code></li>" +
     "<li>Team alerts: " + (team.length ? team.map(function (c) { return "<code>" + esc(c) + "</code>"; }).join(", ") : "<i>sirf owner</i>") + "</li></ul>" +

@@ -1,5 +1,12 @@
 # Travel Office Hisab - AB Travels
 
+## Tracker aur Meezab budget ab Durable Object mein (v3.56)
+- **Masla:** automatic tracker KV par state, daily budget aur result-cache likhta tha. 5-min interval par ~1,152 KV writes/din — free 1,000 se zyada, is liye Cloudflare ka 50% operation-limit warning aata tha.
+- Tracker ka **poora record** (price, history, settings) aur Meezab ka daily counter ab pehle se bound `WATCH_INDEX_DO` mein hain. Purane KV trackers pehli dafa DO use hone par khud migrate hote hain; budget bhi aaj ka purana count mehfooz rakhta he.
+- Automatic tracker apna result-cache nahi likhta — har check **live Meezab search** hota he. Manual Price Lookup ka 10-minute cache barqarar he (fallback ke liye); cache se jawab sirf tab padha jata he jab caller wazeh `cache: true` bheje. Live search fail par purana fallback available na ho to saaf error aata he.
+- KV ka limit ab trackers ki wajah se nahi bharta; DO ki free limits roz ke is istemaal se kaafi upar hain.
+- **Worker + app dono badle** (Workers Builds `main` push par khud deploy). `APP_VER`/status `3.56`.
+
 ## Tracker har 5 min par (6 nahi) chalta he (v3.55)
 - **Masla:** 5 minute wala price tracker 6 minute par check hota tha, aur card par "6 min pehle · agla aglay minute" likha rehta tha.
 - **Wajah:** worker agla check pichle check ke **khatam hone** ke waqt se ginta tha. Meezab ki search 40–60 second leti he, is liye har dafa ek minute late ho jata tha.
@@ -1018,7 +1025,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.55** - tracker ab har 5 min par chalta he (pehle 6 min par). (v3.54: return flight / flexible dates ka worker fix; v3.53: kharche aur partner ki nikasi par notification; v3.52: quote se salam hataya; v3.51: fare card se WhatsApp quote.)
+Current version: **3.56** - tracker aur Meezab budget ab Durable Object mein, KV writes kam.
 
 ## Price bot: KV list limit fix (v2.41)
 - Cloudflare KV free plan mein **1,000 list requests/day** hoti hain. Bot ka cron har minute `KV.list` chalata tha (1,440/day), is liye ~15 ghante mein 90% usage email aa jati thi.
