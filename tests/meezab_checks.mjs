@@ -3,7 +3,8 @@ import fs from "node:fs";
 import vm from "node:vm";
 const source = fs.readFileSync(new URL("../pricebot-worker.js", import.meta.url), "utf8")
   .replace("export class WatchIndex", "class WatchIndex").replace("export default", "const worker =");
-const context = vm.createContext({ console, Date, URL, Response, Request, AbortSignal, setTimeout, crypto, btoa });
+const context = vm.createContext({ console, Date, URL, Response, Request, AbortSignal, setTimeout, crypto, btoa,
+  TextDecoder, TextEncoder, ReadableStream });
 vm.runInContext(source, context);
 const query = {origin:"KHI",destination:"DXB",departure_date:new Date(Date.now()+7*86400000).toISOString().slice(0,10)};
 context.query = query;
@@ -221,4 +222,47 @@ assert.ok(!/status = await mezPost\(cookie, "GetFlightListUpdate", pageBody\(1, 
 assert.ok(/pollFails >= 3\) throw e;/.test(source), "repeated poll failures are not tolerated");
 /* Budget message: purane cached routes ka jhoota wada na kare (v3.01) */
 assert.ok(!/cached\) routes ab bhi chalte hain/.test(source), "budget error still promises cached results");
+/* v3.54: poll ka poora JSON parse na karein — sirf do nishan, stream foran band.
+   Warna round trip / flexible dates par 1102 (memory limit) aata tha. */
+assert.equal(vm.runInContext("typeof mezPollStatus", context), "function");
+assert.ok(!/status = await mezPoll\(cookie, pageBody\(1, 1\)\)/.test(source), "poll loop still expects the old JSON status object");
+assert.ok(/const st = await mezPoll\(cookie, pageBody\(1, 1\)\);/.test(source), "poll loop does not use the streaming status helper");
+assert.ok(!/Flight_Result\?\.totalResultCount/.test(source), "poll loop still reads totalResultCount from a parsed object");
+
+const plain = JSON.stringify({ SearchUpdateResult: { isSearchCompleted: true },
+  Flight_Result: { totalResultCount: 592 } });
+const escaped = JSON.stringify({ SearchUpdateResult: JSON.stringify({ isSearchCompleted: true }),
+  Flight_Result: { totalResultCount: 592 } });
+for (const [name, text] of [["plain", plain], ["escaped", escaped]]) {
+  context.text = text;
+  const acc = vm.runInContext("mezPollScan(text, {complete:false,total:0})", context);
+  assert.equal(acc.complete, true, name + ": completion marker missed");
+  assert.equal(acc.total, 592, name + ": totalResultCount missed");
+}
+context.text = JSON.stringify({ SearchUpdateResult: { isSearchCompleted: false },
+  Flight_Result: { totalResultCount: 0 } });
+context.accNo = vm.runInContext("mezPollScan(text, {complete:false,total:0})", context);
+assert.equal(context.accNo.complete, false, "unfinished search must not look complete");
+
+/* Asli stream: bhaari jawab (2 MB) do tukron mein, nishan pehle tukre mein.
+   Poora jawab nahi parha jana chahiye — wohi memory limit bachata he. */
+let pulled = 0;
+function streamedResponse(text, chunkSize) {
+  const bytes = new TextEncoder().encode(text);
+  return new Response(new ReadableStream({
+    pull(c) {
+      if (pulled >= bytes.length) return c.close();
+      c.enqueue(bytes.slice(pulled, pulled + chunkSize));
+      pulled += chunkSize;
+    }
+  }), { status: 200, headers: { "content-type": "application/json" } });
+}
+const big = JSON.stringify({ SearchUpdateResult: JSON.stringify({ isSearchCompleted: true }),
+  Flight_Result: { totalResultCount: 1200 } }) + "x".repeat(2 * 1024 * 1024);
+context.fetch = async () => streamedResponse(big, 16384);
+const st = await vm.runInContext("mezPollStatus('cookie', {})", context);
+assert.equal(st.complete, true, "stream: completion marker missed");
+assert.equal(st.total, 1200, "stream: totalResultCount missed");
+assert.ok(pulled < big.length / 2, "stream: whole body was read instead of stopping at the marker (" + pulled + " of " + big.length + ")");
+console.log("Poll streaming checks passed: completion + total found without JSON.parse, body read stops early.");
 console.log("Meezab checks passed: validation, passenger groups (10/10/10), fare currency, zero-price filtering, bus routing, token stripping, nonstop, duplicate fares, paging merge, wild-price filter, rich fields, per-passenger fares, refresh helper.");

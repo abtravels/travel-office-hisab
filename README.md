@@ -1,5 +1,12 @@
 # Travel Office Hisab - AB Travels
 
+## Return flight aur flexible dates ki search ab fail nahi hoti (v3.54)
+- **Masla:** Price Lookup mein round trip (return flight) aur "dates flexible hain" wali search aadhi dafa `fail` dikhati thi. Wajah app nahi, Worker tha: har poll par Meezab ka poora jawab (16–40 MB) JSON parse hota tha, jis se Worker ki 128 MB memory limit toot kar Cloudflare **Error 1102** de deta tha.
+- **Fix (worker):** poll ka jawab ab tukron mein parha jata he aur sirf do nishan dhoonde jate hain — search mukammal hui ya nahi, aur kitne options mile. Jawab parse hi nahi hota, is liye memory limit nahi tootti.
+- **Fix (worker):** pages ab **ek ek kar ke** aati hain (pehle 3 ek saath). Har page ~16 MB ka hota he; teen ek saath rakhna hi limit tor deta tha. Nateeja wohi rehta he — sab pages aate hain, koi fare drop nahi.
+- **Fix (app):** agar phir bhi worker limit par ruk jaye to app khud ek dafa **halki search (sirf pehla page = sab se saste fares)** se dobara koshish karti he, aur fail hone par saaf wajah likhti he.
+- **Worker + app dono badle** (Workers Builds `main` push par khud deploy).
+
 ## Kharche aur partner ki nikasi par notification (v3.53)
 - **Naya kharcha:** Expenses tab se hath se dala gaya kharcha ab Telegram / Discord par jata he — `Chai · Rs 500 · 03/12/26 · Dec 2026`.
 - **Raqam nikali gayi:** Umair ya Sarmad (partner tab) kuch lein to — `Umair ne Rs 20,000 liye · 03/12/26 · note`. Naam Settings wale partner naam se aata he.
@@ -1004,7 +1011,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.53** — hath se dale kharche aur partner (Umair / Sarmad) ki nikasi par notification. (v3.52: quote se salam hataya; v3.51: fare card se WhatsApp quote; v3.49: sync ab dono devices ka kaam milata he.)
+Current version: **3.54** — return flight aur flexible dates ki search ka worker fix (Error 1102). (v3.53: kharche aur partner ki nikasi par notification; v3.52: quote se salam hataya; v3.51: fare card se WhatsApp quote.)
 
 ## Price bot: KV list limit fix (v2.41)
 - Cloudflare KV free plan mein **1,000 list requests/day** hoti hain. Bot ka cron har minute `KV.list` chalata tha (1,440/day), is liye ~15 ghante mein 90% usage email aa jati thi.

@@ -137,4 +137,13 @@ assert.equal(bagRet({ trip: "one", bag: 20 }), "");
 assert.ok(worker.includes("if (total > jobCount * PAGE) output.capped = true;"), "worker flags a capped result");
 assert.ok(html.includes("capped:!!j.capped") && html.includes("sirf sab se saste dekhe gaye"), "app shows the capped note");
 
+/* v3.54: worker 1102 (memory limit) par app khud ek dafa halki search kare —
+   flexible dates / round trip ki "aadhi fail" searches isi se bachti hain. */
+const fetchSrc = grab("async function mezFetchSearch(", "function mezPaxFromPayload(");
+assert.ok(/r\.status === 502 \|\| r\.status === 503 \|\| r\.status === 504/.test(fetchSrc), "app does not detect the worker resource limit");
+assert.ok(/Object\.assign\(\{\}, body, \{ pages:1 \}\)/.test(fetchSrc), "app does not retry with a lighter (page 1) search");
+assert.ok(/Error " \+ \(r\.status === 503 \? "1102"/.test(fetchSrc), "the failure message does not explain the worker limit");
+assert.ok(/const st = await mezPoll\(cookie, pageBody\(1, 1\)\);/.test(worker), "worker poll loop is not streaming");
+assert.ok(!/PAGE_BATCH/.test(worker), "worker still fetches pages in a batch (memory limit)");
+
 console.log("Fare-to-invoice + flexible dates checks passed (legs, connection, baggage, pax; date strip, trip length; Meezab state fixes)");

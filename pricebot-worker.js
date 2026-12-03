@@ -2462,14 +2462,59 @@ async function mezPost(cookie, endpoint, body, timeoutMs) {
   if (!r.ok) throw new Error("Meezab " + endpoint + ": HTTP " + r.status);
   return mezStep(endpoint + "-json", () => r.json());
 }
-/* Poll ek dafa slow ho jaye to poora search na mare — ek retry, thora lamba
-   timeout. Pehle 25s par timeout hone se route 502 de deta tha (v3.01). */
+/* Poll ka poora jawab JSON.parse karna hi asal masla tha (v3.54).
+   Portal har poll par saara data wapas bhejta he — round trip mein 16–40 MB.
+   Usay object banane se Worker ka 128 MB memory limit toot jata tha aur
+   Cloudflare "Error 1102 — Worker exceeded resource limits" de deta tha;
+   is liye return flight / flexible dates ki aadhi searches fail hoti thin.
+   Ab body tukron mein parhi jati he, sirf do chhote nishan dhoonde jate hain
+   (search mukammal? kitne options?), aur stream foran band kar di jati he —
+   koi bara object banta hi nahi. Poll ek dafa slow ho to ek retry. */
+const MEZ_POLL_DONE = /isSearchCompleted\\?"?\s*:\s*true/;
+const MEZ_POLL_TOTAL = /totalResultCount\\?"?\s*:\s*(\d+)/;
+function mezPollScan(text, acc) {
+  const tm = MEZ_POLL_TOTAL.exec(text);
+  if (tm) acc.total = Math.max(acc.total, Number(tm[1]) || 0);
+  if (MEZ_POLL_DONE.test(text)) acc.complete = true;
+  return acc;
+}
+async function mezPollStatus(cookie, pageBody) {
+  const r = await fetch(MEZ_BASE + "GetFlightListUpdate", {
+    method: "POST", redirect: "follow", signal: AbortSignal.timeout(35000),
+    headers: { "Content-Type": "application/json", Cookie: cookie },
+    body: JSON.stringify(pageBody)
+  });
+  if (r.status === 401 || r.status === 403) mezSession = null;
+  if (!r.ok) throw new Error("Meezab GetFlightListUpdate: HTTP " + r.status);
+  const acc = { complete: false, total: 0 };
+  if (!r.body || typeof r.body.getReader !== "function") {
+    return mezPollScan(await r.text(), acc);
+  }
+  const reader = r.body.getReader();
+  const decoder = new TextDecoder();
+  let tail = "";
+  try {
+    for (;;) {
+      const step = await reader.read();
+      if (step.done) break;
+      /* Pichle chunk ka aakhri hissa jodte hain — nishan do chunks mein
+         bat sakta he. Sirf 160 harf rakhte hain, poora jawab nahi. */
+      const chunk = tail + decoder.decode(step.value, { stream: true });
+      mezPollScan(chunk, acc);
+      if (acc.complete) break;
+      tail = chunk.slice(-160);
+    }
+  } finally {
+    try { await reader.cancel(); } catch (e) { /* pehle hi band */ }
+  }
+  return acc;
+}
 async function mezPoll(cookie, pageBody) {
   try {
-    return await mezPost(cookie, "GetFlightListUpdate", pageBody, 35000);
+    return await mezPollStatus(cookie, pageBody);
   } catch (e) {
     await new Promise(resolve => setTimeout(resolve, 800));
-    return mezPost(cookie, "GetFlightListUpdate", pageBody, 35000);
+    return mezPollStatus(cookie, pageBody);
   }
 }
 /* Portal ek search mein poora party leta he (adult + child + infant), jaisa
@@ -2909,10 +2954,10 @@ async function mezRunSearch(env, q, opts) {
     sortBy_ColumnName: "OptionTotal_WithPM_Agent_Currency_Amount", sortBy_Descending: false,
     pageIndex: index, pageSize: size || PAGE, minPrice: 0, maxPrice: 0,
     airlineCodes: [], flightTimeFilter: [], stopsFilter: [] });
-  /* Pehla page aane tak intezar. Poll chhote page (size 1) se — poora 6-10 MB
-     page har 2 second parse karna hi CPU limit tor deta tha (round trip mein
-     16 polls = 80 MB). Chhoti poll ~1s leti he, is liye 1s ka gap. */
-  let status = null, total = 0, complete = false;
+  /* Pehla page aane tak intezar. Poll chhote page (size 1) se, aur ab poora
+     jawab parse nahi hota — sirf "mukammal" ka nishan dhoonda jata he
+     (mezPollStatus). Chhoti poll ~1s leti he, is liye 1s ka gap. */
+  let total = 0, complete = false;
   /* Koi fare chhoot na jaye: portal ke "search complete" ka poora intezar
      (round trip mein 40-70s, 45 polls tak). Ek poll fail ho jaye to search
      khatam na ho — agla poll phir try hota he (v3.01). */
@@ -2921,22 +2966,22 @@ async function mezRunSearch(env, q, opts) {
     await new Promise(resolve => setTimeout(resolve, i < 4 ? 700 : 1000));
     if (Date.now() > deadline) break;   // portal bohat slow — jo mila he wohi de dein
     try {
-      status = await mezPoll(cookie, pageBody(1, 1));
+      const st = await mezPoll(cookie, pageBody(1, 1));
       pollFails = 0;
+      total = Math.max(total, st.total || 0);
+      if (st.complete) { complete = true; break; }
     } catch (e) {
       if (++pollFails >= 3) throw e;
       continue;
     }
-    total = Math.max(total, Number(status?.Flight_Result?.totalResultCount) || 0);
-    if (status.SearchUpdateResult?.isSearchCompleted) { complete = true; break; }
   }
-  status = null;
-  /* Pages 3 ke batch mein: 10 pages ek saath parse karne se memory/CPU limit
-     (503) tootti thi. Har batch normalize ho kar raw JSON chhod di jati he, is
-     liye sab pages aate hain aur koi fare drop nahi hota. */
+  /* Pages ab ek ek kar ke (pehle 3 ek saath thay). Har page ~16 MB ka hota he;
+     teen ek saath rakhne se hi Worker ki 128 MB memory limit toot jati thi aur
+     round trip / flexible dates par 1102 aata tha (v3.54). Page normalize hote
+     hi raw JSON chhod di jati he, is liye sab pages aate hain aur koi fare drop
+     nahi hota — thora waqt zyada lagta he magar search poori hoti he. */
   const jobCount = Math.max(1, Math.min(MAX_PAGES, Math.ceil(total / PAGE) || 1));
   const fares = [];
-  const PAGE_BATCH = 3;
   /* Pages price ke hisab se sorted hain — pehla page hi sab se saste fares rakhta
      he. Koi page do dafa fail ho to jawab "complete" nahi kehlata (v3.43). */
   let lostPages = 0;
@@ -2946,37 +2991,32 @@ async function mezRunSearch(env, q, opts) {
       headers: { "Content-Type": "application/json", Cookie: cookie },
       body: JSON.stringify(pageBody(p, PAGE)) });
     if (!r.ok) { if (r.status === 401 || r.status === 403) mezSession = null; throw new Error("HTTP " + r.status); }
-    return { p, res: await r.json() };
+    return await r.json();
   };
-  for (let first = 1; first <= jobCount; first += PAGE_BATCH) {
+  for (let p = 1; p <= jobCount; p++) {
     /* Deadline ke qareeb: baqi pages chhor dein, jo fares mil chuki hain de dein
        (complete false rahega, app user ko "partial" bata deta he). */
     if (Date.now() > deadline && fares.length) { complete = false; break; }
-    const batch = [];
-    for (let p = first; p < first + PAGE_BATCH && p <= jobCount; p++) batch.push(p);
-    const settled = await Promise.all(batch.map(async (p) => {
-      try {
-        return await fetchPage(p);
-      } catch (e) {
-        console.warn("Meezab page " + p + " failed: " + ((e && e.message) || e));
-        if (Date.now() > deadline) { lostPages++; return null; }
+    let res = null;
+    try {
+      res = await fetchPage(p);
+    } catch (e) {
+      console.warn("Meezab page " + p + " failed: " + ((e && e.message) || e));
+      if (Date.now() <= deadline) {
         try {
           await new Promise(resolve => setTimeout(resolve, 600));
-          return await fetchPage(p);
+          res = await fetchPage(p);
         } catch (e2) {
           console.warn("Meezab page " + p + " failed again: " + ((e2 && e2.message) || e2));
-          lostPages++;
-          return null;
         }
       }
-    }));
-    for (const item of settled) {
-      if (!item) continue;
-      const part = mezPageFares(item.res, q);
-      complete = complete || part.complete;
-      total = Math.max(total, part.total);
-      for (const f of part.fares) fares.push(f);
+      if (!res) { lostPages++; continue; }
     }
+    const part = mezPageFares(res, q);
+    res = null;   // raw page foran chhod dein — agli page ke liye memory khaali
+    complete = complete || part.complete;
+    total = Math.max(total, part.total);
+    for (const f of part.fares) fares.push(f);
   }
   if (lostPages) {
     if (!fares.length) throw new Error("Meezab pages: results load nahi ho sakay, dobara try karein.");

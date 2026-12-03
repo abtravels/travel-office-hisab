@@ -29,14 +29,19 @@ class ReleaseChecks(unittest.TestCase):
         self.assertNotIn("used >= 60", body)
         # A unit is spent only after the portal accepted the search.
         self.assertGreater(body.index("await env.KV.put(budgetKey"), body.index("if (!state?.SearchID)"))
-        # Pages are capped (10 by default) and fetched in small batches so
-        # nothing is dropped and the CPU limit is not crossed.
+        # Pages are capped (10 by default) and fetched one at a time so
+        # nothing is dropped and the Worker's memory limit is not crossed.
         self.assertIn("const envCap = Number(env.MEZ_MAX_PAGES) > 0", body)
         self.assertIn("const MAX_PAGES = wantPages > 0 ? Math.min(wantPages, envCap) : envCap;", body)
         # Country runs may ask for fewer pages (v3.39) to stay inside the
         # Worker's memory limit; the request carries it as `pages`.
         self.assertIn("const wantPages = Math.max(0, Math.min(20, Math.floor(Number(opts && opts.pages) || 0)));", body)
-        self.assertIn("const PAGE_BATCH = 3;", body)
+        self.assertIn("for (let p = 1; p <= jobCount; p++)", body)
+        self.assertNotIn("PAGE_BATCH", body)
+        # v3.54: polls never JSON.parse the (16-40 MB) reply; only two markers.
+        self.assertIn("async function mezPollStatus(cookie, pageBody)", worker)
+        self.assertIn("const MEZ_POLL_DONE =", worker)
+        self.assertIn("if (st.complete) { complete = true; break; }", body)
         self.assertNotIn("stable >= 5", body)
 
 
