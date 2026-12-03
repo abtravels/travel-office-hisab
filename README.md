@@ -1,5 +1,12 @@
 # Travel Office Hisab - AB Travels
 
+## Tracker har 5 min par (6 nahi) chalta he (v3.55)
+- **Masla:** 5 minute wala price tracker 6 minute par check hota tha, aur card par "6 min pehle · agla aglay minute" likha rehta tha.
+- **Wajah:** worker agla check pichle check ke **khatam hone** ke waqt se ginta tha. Meezab ki search 40–60 second leti he, is liye har dafa ek minute late ho jata tha.
+- **Fix:** ab waqt check ke **shuru** hone se ginta he, aur 5 second ki chhoot (slack) he — cron ke 5th minute par hi check chal jata he. "Check now" bhi isi tarah schedule reset karta he.
+- **App:** "Check: X min pehle" ab aakhri check ke mukammal hone ka waqt dikhata he, aur waqt aa jaye to "agla check: abhi" likhta he (pehle "aglay minute" par atka rehta tha).
+- **Worker + app dono badle** (Workers Builds `main` push par khud deploy).
+
 ## Return flight aur flexible dates ki search ab fail nahi hoti (v3.54)
 - **Masla:** Price Lookup mein round trip (return flight) aur "dates flexible hain" wali search aadhi dafa `fail` dikhati thi. Wajah app nahi, Worker tha: har poll par Meezab ka poora jawab (16–40 MB) JSON parse hota tha, jis se Worker ki 128 MB memory limit toot kar Cloudflare **Error 1102** de deta tha.
 - **Fix (worker):** poll ka jawab ab tukron mein parha jata he aur sirf do nishan dhoonde jate hain — search mukammal hui ya nahi, aur kitne options mile. Jawab parse hi nahi hota, is liye memory limit nahi tootti.
@@ -1011,7 +1018,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.54** — return flight aur flexible dates ki search ka worker fix (Error 1102). (v3.53: kharche aur partner ki nikasi par notification; v3.52: quote se salam hataya; v3.51: fare card se WhatsApp quote.)
+Current version: **3.55** - tracker ab har 5 min par chalta he (pehle 6 min par). (v3.54: return flight / flexible dates ka worker fix; v3.53: kharche aur partner ki nikasi par notification; v3.52: quote se salam hataya; v3.51: fare card se WhatsApp quote.)
 
 ## Price bot: KV list limit fix (v2.41)
 - Cloudflare KV free plan mein **1,000 list requests/day** hoti hain. Bot ka cron har minute `KV.list` chalata tha (1,440/day), is liye ~15 ghante mein 90% usage email aa jati thi.

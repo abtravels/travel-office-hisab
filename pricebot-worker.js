@@ -60,6 +60,9 @@ const TRACK_DEFAULT_EVERY = 5;      // minutes
 const TRACK_MIN_EVERY = 5;          // 1-2 min = rozana budget barbaad
 const TRACK_TTL = 60 * 60 * 24 * 60;
 const TRACK_PER_TICK = 2;
+/* Cron har minute chalta he. 5-minute tick thora jaldi/der ho to bhi usi
+   minute pakra jaye — warna 5-min tracker 6 min par chalta tha (v3.55). */
+const TRACK_DUE_SLACK_MS = 5000;
 /* Margin kam hota he — Rs 100 girawat par bhi rebook karte hain, is liye har
    girawat (Rs 1 se zyada) par foran alert, koi cooldown nahi (v3.27). */
 const TRACK_DROP_MIN_RS = 1;
@@ -2022,11 +2025,18 @@ function trackText(t, amount, prev, kind) {
 async function trackCheck(env, t, opts) {
   const notify = !(opts && opts.quiet);
   const manual = !!(opts && opts.manual);
+  /* Schedule check ke SHURU se ginte hain (v3.55). Pehle completion se ginte
+     thay; Meezab search 40-60s leti he, is liye har check 1 min late ho kar
+     5-min tracker 6 min par chalta tha. */
+  t.lastCheckAt = Date.now();
+  /* Foran save — agar yeh search 60s se lambi ho to agla cron isi tracker ko
+     dobara shuru na kare. */
+  try { await trackSave(env, t); } catch (e) { /* ignore */ }
   const res = await mezRunSearch(env, mezQuery(trackQuery(t)), { fresh: true });
   const now = Date.now();
+  t.lastCheckDoneAt = now;
   const prev = (t.last && Number(t.last.amount) > 0) ? Number(t.last.amount) : null;
   const best = trackPick(res.fares, t.flight);
-  t.lastCheckAt = now;
   t.lastError = "";
   t.lastErrorAt = 0;
   t.lastBudget = res.budget || null;
@@ -2131,6 +2141,13 @@ async function trackResendPending(env, list) {
   }
 }
 
+/* Kya is tracker ka check ab due he? (Cron har minute; 5s ki chhoot.) */
+function trackDue(t, now) {
+  if (!t || t.paused) return false;
+  const every = Math.max(TRACK_MIN_EVERY, Number(t.every) || TRACK_DEFAULT_EVERY);
+  return !t.lastCheckAt || now - Number(t.lastCheckAt) >= every * 60000 - TRACK_DUE_SLACK_MS;
+}
+
 /* Cron: sirf due trackers, ek minute mein TRACK_PER_TICK. */
 async function checkTrackers(env) {
   if (!env.KV || !env.WATCH_INDEX_DO) return;
@@ -2148,11 +2165,7 @@ async function checkTrackers(env) {
   /* Fail hue alerts pehle — jo isi tick check hone wale hain unhe chhor kar
      (un ka naya check khud bhejega). */
   try { await trackResendPending(env, list); } catch (e) { /* ignore */ }
-  const due = list.filter(function (t) {
-    if (t.paused) return false;
-    const every = Math.max(TRACK_MIN_EVERY, Number(t.every) || TRACK_DEFAULT_EVERY);
-    return !t.lastCheckAt || now - Number(t.lastCheckAt) >= every * 60000;
-  });
+  const due = list.filter(function (t) { return trackDue(t, now); });
   if (!due.length) return;
   // Manual searches ke liye budget bacha kar rakhein (warna user ka search fail hoga).
   try {
@@ -2168,6 +2181,7 @@ async function checkTrackers(env) {
       const msg = String((e && e.message) || e).slice(0, 120);
       t.lastError = msg;
       t.lastCheckAt = Date.now();
+      t.lastCheckDoneAt = Date.now();
       if (Date.now() - (Number(t.lastErrorAt) || 0) > 1800000) {
         t.lastErrorAt = Date.now();
         try {
@@ -2254,6 +2268,7 @@ async function trackApi(request, env, hdrs) {
       } catch (e) {
         t.lastError = String((e && e.message) || e).slice(0, 120);
         t.lastCheckAt = Date.now();
+        t.lastCheckDoneAt = Date.now();
         await trackSave(env, t);
       }
     }
@@ -2281,6 +2296,10 @@ async function trackApi(request, env, hdrs) {
       const done = await trackCheck(env, t, { manual: true });
       return jres({ ok: true, tracker: done, notify: done.lastNotify || null }, 200, hdrs);
     } catch (e) {
+      t.lastError = String((e && e.message) || e).slice(0, 120);
+      t.lastCheckAt = Date.now();
+      t.lastCheckDoneAt = Date.now();
+      try { await trackSave(env, t); } catch (e2) { /* ignore */ }
       return jres({ error: String((e && e.message) || e).slice(0, 200) }, 502, hdrs);
     }
   }

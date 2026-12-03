@@ -44,13 +44,24 @@ const A = appCtx();
 
 assert.equal(A.trkMoney(27760, "PKR"), "PKR 27,760");
 assert.equal(A.trkNextText({ every: 5, lastCheckAt: Date.now() - 2 * 60000 }), "3 min baad");
-assert.equal(A.trkNextText({ every: 5, lastCheckAt: Date.now() - 9 * 60000 }), "aglay minute");
+assert.equal(A.trkNextText({ every: 5, lastCheckAt: Date.now() - 9 * 60000 }), "abhi");
 assert.equal(A.trkNextText({ paused: true }), "paused");
 assert.equal(A.trkNextText({ every: 5, lastCheckAt: 0 }), "abhi");
 assert.equal(A.trkAgoText(0), "kabhi nahi");
 assert.equal(A.trkAgoText(Date.now() - 30 * 1000), "abhi");
 assert.equal(A.trkAgoText(Date.now() - 5 * 60000), "5 min pehle");
 assert.equal(A.trkAgoText(Date.now() - 3 * 3600 * 1000), "3 ghante pehle");
+/* v3.55: "Check: X pehle" aakhri check ke khatam hone se, aur agla check
+   shuru hone se gina jata he — 5-min tracker 6 min par nahi chalta. */
+{
+  const row = A.trackerRow({
+    id: "t1", origin: "KHI", destination: "DXB", departure: "2026-12-15", every: 5,
+    lastCheckAt: Date.now() - 6 * 60000, lastCheckDoneAt: Date.now() - 60000,
+    last: { amount: 50000, currency: "PKR" }, history: [{ at: 1, amount: 50000 }]
+  });
+  assert.ok(row.indexOf("Check: 1 min pehle") >= 0, "ago must use the finished time: " + row);
+  assert.ok(row.indexOf("agla check:") >= 0, "next-check label missing");
+}
 
 /* sparkline: 2+ points chahiye */
 assert.equal(A.trkSpark({ history: [] }), "");
@@ -199,7 +210,7 @@ async function mezRunSearch(env, q, opts) {
 }
 `;
 
-const EXPORTS = ["trackApi", "trackCheck", "trackList", "trackSave", "trackDelete", "checkTrackers",
+const EXPORTS = ["trackApi", "trackCheck", "trackList", "trackSave", "trackDelete", "checkTrackers", "trackDue",
   "trackPick", "trackQuery", "trackTitle", "trackFlightLabel", "trackText", "remindApi",
   "mezQuery", "notifyAll", "readReminds"];
 const fn = new Function(
@@ -220,6 +231,16 @@ assert.equal(W.trackPick(fares, "NOPE"), null, "unknown flight = null");
 assert.equal(W.trackPick([{ amount: 0 }]), null, "all zero = null");
 assert.equal(W.trackFlightLabel(fares[0]), "PA401");
 assert.equal(W.trackFlightLabel(null), "");
+/* v3.55: due check check ke shuru se ginta he, 5s chhoot ke sath. */
+{
+  const N = Date.now();
+  assert.equal(W.trackDue({ every: 5, lastCheckAt: N - (5 * 60000 - 4000) }, N), true,
+    "5-min tracker must be due a few seconds before the cron tick");
+  assert.equal(W.trackDue({ every: 5, lastCheckAt: N - (5 * 60000 - 6000) }, N), false,
+    "must not be due before the slack window");
+  assert.equal(W.trackDue({ every: 5, lastCheckAt: 0 }, N), true);
+  assert.equal(W.trackDue({ every: 5, lastCheckAt: N - 9 * 60000, paused: true }, N), false);
+}
 
 /* trackQuery shape */
 const tq = W.trackQuery({ origin: "KHI", destination: "UET", departure: FUT(35),
@@ -285,6 +306,8 @@ assert.equal(checked.ok, true, JSON.stringify(checked));
 assert.ok(checked.tracker.last.amount > 0, "price recorded");
 assert.equal(checked.tracker.last.flight, "PA401");
 assert.ok(checked.tracker.history.length === 1, "history appended");
+assert.ok(Number(checked.tracker.lastCheckAt) > 0 && Number(checked.tracker.lastCheckDoneAt) >= Number(checked.tracker.lastCheckAt),
+  "check start and finish times recorded");
 const afterCheck = env.__sent.slice();
 assert.ok(afterCheck.some(m => m.indexOf("Tracking on") > 0 || m.indexOf("Price") > 0 || m.indexOf("✈️") > 0),
   "baseline notification sent: " + JSON.stringify(afterCheck));

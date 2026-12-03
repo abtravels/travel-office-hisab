@@ -47,6 +47,18 @@ class ReleaseChecks(unittest.TestCase):
         self.assertIn("zeroDone", body)
         self.assertNotIn("stable >= 5", body)
 
+    def test_tracker_schedule_from_start(self):
+        """v3.55: a 5-minute tracker must not drift to 6 minutes because the
+        previous search took 40-60 s. The schedule counts from the start."""
+        worker = (ROOT / "pricebot-worker.js").read_text(encoding="utf-8")
+        self.assertIn("const TRACK_DUE_SLACK_MS = 5000;", worker)
+        self.assertIn("function trackDue(t, now)", worker)
+        self.assertIn(">= every * 60000 - TRACK_DUE_SLACK_MS;", worker)
+        body = worker[worker.index("async function trackCheck("):worker.index("/* Alert bhejein")]
+        self.assertLess(body.index("t.lastCheckAt = Date.now();"),
+                        body.index("const res = await mezRunSearch("))
+        self.assertIn("t.lastCheckDoneAt = now;", body)
+
 
 if __name__ == "__main__":
     unittest.main()
