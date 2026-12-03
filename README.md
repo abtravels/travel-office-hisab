@@ -1,5 +1,10 @@
 # Travel Office Hisab - AB Travels
 
+## Neeche ki bar ka overlay saaf (v3.57)
+- Phone par fixed bottom bar translucent thi aur scroll ke kuch positions par tracker / invoice ka text uske peeche se cut hua nazar aata tha.
+- Ab bar **opaque** he (dark aur OLED dono), uske oper **18px ka fade** he jo content ko bar mein mila deta he, aur page ka bottom safe space **92px se 108px + iPhone safe-area** kar diya gaya he — aakhri content bhi bar ke oper tak scroll ho jata he.
+- Sirf app ka visual change — worker same.
+
 ## Tracker aur Meezab budget ab Durable Object mein (v3.56)
 - **Masla:** automatic tracker KV par state, daily budget aur result-cache likhta tha. 5-min interval par ~1,152 KV writes/din — free 1,000 se zyada, is liye Cloudflare ka 50% operation-limit warning aata tha.
 - Tracker ka **poora record** (price, history, settings) aur Meezab ka daily counter ab pehle se bound `WATCH_INDEX_DO` mein hain. Purane KV trackers pehli dafa DO use hone par khud migrate hote hain; budget bhi aaj ka purana count mehfooz rakhta he.
@@ -1025,7 +1030,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.56** - tracker aur Meezab budget ab Durable Object mein, KV writes kam.
+Current version: **3.57** - bottom bar ka overlay saaf, page ka bottom space barha.
 
 ## Price bot: KV list limit fix (v2.41)
 - Cloudflare KV free plan mein **1,000 list requests/day** hoti hain. Bot ka cron har minute `KV.list` chalata tha (1,440/day), is liye ~15 ghante mein 90% usage email aa jati thi.
