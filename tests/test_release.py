@@ -69,7 +69,7 @@ class ReleaseChecks(unittest.TestCase):
         self.assertIn("body.wide-register .sheet-grid{width:100%; table-layout:fixed;}", html)
         self.assertIn("table.sheet-grid{display:block; width:100%; min-width:0", html)
         self.assertIn("navAutoLater(SIDE_HIDE_MS)", html)
-        self.assertIn("sheet-m-sum", html)
+        self.assertNotIn("sheet-m-sum", html)
         staff = (ROOT / "staff-worker/public/index.html").read_text(encoding="utf-8")
         self.assertNotIn("fileCaption", staff)
         self.assertIn("navigator.share({files:[file],title:file.name})", staff)

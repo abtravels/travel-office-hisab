@@ -1,5 +1,10 @@
 # Travel Office Hisab - AB Travels
 
+## Mobile Sales register purani table par (v3.60)
+- v3.59 ka mobile **card-row layout revert** — user pasand nahi kiya. Mobile par Sales register wapas **purani horizontal-sheet table** mein, touch scroll aur frozen `⋯` column ke sath. `sheet-m-sum` hataya.
+- Desktop full-width, desktop auto-minimize, mobile menu auto-hide aur share-text fixes bilkul waisi hi rahenge.
+- Sirf app ka change — worker same.
+
 ## Har tab full-width, mobile register cards (v3.59)
 - Desktop par **har tab** ab poori available width leta he (pehle sirf Sales / Price Lookup). Sidebar band ho to koi khali column nahi rehta.
 - **Mobile Sales register:** 12-column table ki jagah ab **card rows** hain — Client, Date, Cost, Sale, Profit, Status, Type, Detail, Pax aur Phone sab neeche tarteeb se, aur `⋯` actions card ke andar. **Sideways scroll kabhi nahi**; neeche Cost/Sale/Profit/Pax ka chhota total strip bhi he.
@@ -1043,7 +1048,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.59** - har tab full-width, mobile Sales register cards (no sideways scroll), mobile menu auto-hide.
+Current version: **3.60** - mobile Sales register purani table par, baqi full-width/auto-hide/share fixes rahe.
 
 ## Price bot: KV list limit fix (v2.41)
 - Cloudflare KV free plan mein **1,000 list requests/day** hoti hain. Bot ka cron har minute `KV.list` chalata tha (1,440/day), is liye ~15 ghante mein 90% usage email aa jati thi.

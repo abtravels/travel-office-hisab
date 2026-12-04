@@ -270,29 +270,6 @@
   .sheet-grid tfoot .rn{z-index:3;}
   .sheet-grid tbody tr{cursor:pointer;}
   .sheet-grid .c-sale{font-weight:800;}
-  /* Mobile: Sales register card rows — 12 columns kabhi sideways scroll nahi karte */
-  .sheet-m-sum{display:none;}
-  @media (max-width:860px){
-    .sheet-scroll{overflow:visible !important; max-height:none !important;}
-    table.sheet-grid{display:block; width:100%; min-width:0 !important; border-spacing:0; font-size:12.5px;}
-    .sheet-grid thead{display:none;}
-    .sheet-grid tbody{display:block;}
-    .sheet-grid tbody tr{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:5px 12px; margin:0 0 9px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card);}
-    .sheet-grid tbody tr:last-child{margin-bottom:0;}
-    .sheet-grid tbody td{display:block; width:auto; max-width:none; height:auto; min-width:0; padding:2px 0; border:0 !important; white-space:normal; overflow:visible; text-overflow:clip; background:transparent !important;}
-    .sheet-grid tbody td.num{text-align:left;}
-    .sheet-grid tbody td::before{content:attr(data-label); display:block; font-size:9px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); margin-bottom:1px;}
-    .sheet-grid tbody td.rn{display:none;}
-    .sheet-grid tbody .cell-clip{max-width:100%;}
-    .sheet-grid tbody td.c-client{grid-column:1/-1; order:-2; font-size:14.5px;}
-    .sheet-grid tbody td.c-date{order:-1; position:static; box-shadow:none;}
-    .sheet-grid tbody td.c-detail{grid-column:1/-1;}
-    .sheet-grid tbody td.c-act{grid-column:1/-1; position:static; width:auto; min-width:0; display:flex; justify-content:flex-end; box-shadow:none; padding-top:7px; margin-top:2px; border-top:1px solid var(--line-soft) !important;}
-    .sheet-grid tbody td.c-act::before{display:none;}
-    .sheet-grid tfoot{display:none;}
-    .sheet-m-sum{display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; margin-top:10px; padding:9px 11px; border:1px solid var(--line); border-radius:10px; background:var(--stat-a); font-size:11.5px; color:var(--muted);}
-    .sheet-m-sum b{color:var(--ink); font-variant-numeric:tabular-nums;}
-  }
   /* Chhota ⋯ column hamesha daayen freeze — kabhi sideways scroll karne ki zaroorat nahi */
   .sheet-grid .c-act{position:sticky; right:0; z-index:3; width:40px; min-width:40px; text-align:center; padding-left:4px; padding-right:4px; background:var(--card); box-shadow:-2px 0 0 var(--line);}
   .sheet-grid thead .c-act{z-index:6; background:var(--stat-b);}
@@ -884,7 +861,7 @@
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v3.59</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v3.60</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu">✈</button>
@@ -954,7 +931,7 @@
 <script>
 /* ================= DATA ================= */
 var KEY = "travelOfficeHisab";
-var APP_VER = "3.59";
+var APP_VER = "3.60";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -5738,10 +5715,6 @@ function viewTickets(){
           + '<td></td><td></td><td class="c-detail"></td>'
           + '<td class="num">'+personsTotal+'</td><td class="c-phone"></td><td class="c-act"></td>'
           + '</tr></tfoot></table></div>';
-    html += '<div class="sheet-m-sum"><span><b>'+list.length+'</b> sales</span>'
-          + '<span>Cost <b>'+money(tc)+'</b></span><span>Sale <b>'+money(ts)+'</b></span>'
-          + '<span>Profit <b class="'+(tp>=0?"pos":"neg")+'">'+money(tp)+'</b></span>'
-          + '<span>Pax <b>'+personsTotal+'</b></span></div>';
     html += '<div class="sheet-foot-hint">⋯ button (ya row par tap) se Edit / Invoice / Detail / Date / Delete</div>';
     html += '</div>';
   }
