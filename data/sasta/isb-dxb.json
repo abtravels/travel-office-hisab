@@ -4,11 +4,11 @@
   "origin": "ISB",
   "destination": "DXB",
   "currency": "PKR",
-  "amount": 78020,
+  "amount": 74385,
   "price_basis": "per_person",
   "taxes_included": null,
   "fare_breakdown": null,
   "source_url": "https://www.sastaticket.pk/flights/cheap-flights-from-islamabad-to-dubai",
-  "observed_at": "2026-12-03T02:28:19.415Z",
-  "headline": "Cheap Flights from Islamabad (ISB) to Dubai (DXB) (PKR 78,020)"
+  "observed_at": "2026-12-04T13:50:21.867Z",
+  "headline": "Cheap Flights from Islamabad (ISB) to Dubai (DXB) (PKR 74,385)"
 }
