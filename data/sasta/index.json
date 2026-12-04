@@ -1,7 +1,7 @@
 {
   "v": 1,
   "provider": "sasta",
-  "observed_at": "2026-12-04T03:38:10.741Z",
+  "observed_at": "2026-12-04T13:51:16.604Z",
   "results": [
     {
       "origin": "KHI",
@@ -24,13 +24,13 @@
     {
       "origin": "KHI",
       "destination": "JED",
-      "amount": 63650,
+      "amount": 58967,
       "file": "data/sasta/khi-jed.json"
     },
     {
       "origin": "LHE",
       "destination": "JED",
-      "amount": 101566,
+      "amount": 80000,
       "file": "data/sasta/lhe-jed.json"
     },
     {
@@ -66,7 +66,7 @@
     {
       "origin": "KHI",
       "destination": "PEW",
-      "amount": 19499,
+      "amount": 18490,
       "file": "data/sasta/khi-pew.json"
     },
     {
