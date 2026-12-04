@@ -546,7 +546,7 @@
       var file=null;
       try{ file=new File([b],f.name||"ticket.pdf",{type:f.type||"application/pdf"}); }catch(e){}
       if(file && navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
-        return navigator.share({files:[file],title:file.name});
+        return navigator.share({files:[file]});
       }
       var a=document.createElement("a");
       var u=URL.createObjectURL(b); a.href=u; a.download=f.name||"ticket.pdf";

@@ -60,19 +60,24 @@ class ReleaseChecks(unittest.TestCase):
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertNotIn("invCaption", html)
         self.assertNotIn("fileCaption", html)
-        self.assertIn("navigator.share({ files:[file], title:name })", html)
+        self.assertEqual(html.count("navigator.share({ files:[file] })"), 2,
+                         "invoice and ticket file shares must send only the file")
+        self.assertNotIn("title:name", html)
+        self.assertNotIn("title:f.name", html)
         self.assertIn('<body class="side-min">', html)
         self.assertIn("body.side-min nav#tabs", html)
         self.assertIn("var SIDE_HIDE_MS = 5500", html)
         self.assertIn("body.wide-register main{max-width:none;}", html)
         self.assertIn("main{max-width:none;}", html)
         self.assertIn("body.wide-register .sheet-grid{width:100%; table-layout:fixed;}", html)
-        self.assertIn("table.sheet-grid{display:block; width:100%; min-width:0", html)
+        # v3.60 restored the classic horizontal-sheet table on mobile.
+        self.assertIn("table.sheet-grid{width:auto; min-width:100%;", html)
         self.assertIn("navAutoLater(SIDE_HIDE_MS)", html)
         self.assertNotIn("sheet-m-sum", html)
         staff = (ROOT / "staff-worker/public/index.html").read_text(encoding="utf-8")
         self.assertNotIn("fileCaption", staff)
-        self.assertIn("navigator.share({files:[file],title:file.name})", staff)
+        self.assertIn("navigator.share({files:[file]})", staff)
+        self.assertNotIn("title:file.name", staff)
 
     def test_tracker_schedule_from_start(self):
         """v3.55: a 5-minute tracker must not drift to 6 minutes because the

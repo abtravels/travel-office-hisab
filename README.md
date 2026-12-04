@@ -1,5 +1,11 @@
 # Travel Office Hisab - AB Travels
 
+## Share par file ka naam nahi jata (v3.61)
+- **Masla:** PDF share karne par WhatsApp ke message mein file ka naam caption ban kar sath jata tha.
+- **Wajah:** phone ke share sheet ko file ke sath `title` bhi diya ja raha tha; WhatsApp usi ko message bana deta he.
+- **Fix:** invoice PDF aur Ticket Files dono ab sirf **file** share karte hain — koi `title` ya caption nahi. Staff portal ki file share bhi isi tarah saaf ki gayi.
+- Sirf app + staff portal badle — worker same.
+
 ## Mobile Sales register purani table par (v3.60)
 - v3.59 ka mobile **card-row layout revert** — user pasand nahi kiya. Mobile par Sales register wapas **purani horizontal-sheet table** mein, touch scroll aur frozen `⋯` column ke sath. `sheet-m-sum` hataya.
 - Desktop full-width, desktop auto-minimize, mobile menu auto-hide aur share-text fixes bilkul waisi hi rahenge.
@@ -1048,7 +1054,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.60** - mobile Sales register purani table par, baqi full-width/auto-hide/share fixes rahe.
+Current version: **3.61** - file share par ab file ka naam/caption nahi jata. (v3.60: mobile Sales register purani table par; v3.59: full-width tabs aur mobile cards; v3.58: share captions hataye.)
 
 ## Price bot: KV list limit fix (v2.41)
 - Cloudflare KV free plan mein **1,000 list requests/day** hoti hain. Bot ka cron har minute `KV.list` chalata tha (1,440/day), is liye ~15 ghante mein 90% usage email aa jati thi.
