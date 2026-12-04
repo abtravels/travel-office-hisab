@@ -1,7 +1,7 @@
 {
   "v": 1,
   "provider": "sasta",
-  "observed_at": "2026-12-04T13:51:16.604Z",
+  "observed_at": "2026-12-04T22:03:11.205Z",
   "results": [
     {
       "origin": "KHI",
@@ -72,7 +72,7 @@
     {
       "origin": "KHI",
       "destination": "DOH",
-      "amount": 56329,
+      "amount": 56209,
       "file": "data/sasta/khi-doh.json"
     },
     {
