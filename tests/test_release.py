@@ -56,6 +56,19 @@ class ReleaseChecks(unittest.TestCase):
         self.assertIn('async function mezBudgetDo(env, consume)', worker)
         self.assertNotIn("await env.KV.put(budgetKey", worker)
 
+    def test_share_has_no_caption_and_sidebar_autohides(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn("invCaption", html)
+        self.assertNotIn("fileCaption", html)
+        self.assertIn("navigator.share({ files:[file], title:name })", html)
+        self.assertIn('<body class="side-min">', html)
+        self.assertIn("body.side-min nav#tabs", html)
+        self.assertIn("var SIDE_HIDE_MS = 5500", html)
+        self.assertIn("body.wide-register main{max-width:none;}", html)
+        staff = (ROOT / "staff-worker/public/index.html").read_text(encoding="utf-8")
+        self.assertNotIn("fileCaption", staff)
+        self.assertIn("navigator.share({files:[file],title:file.name})", staff)
+
     def test_tracker_schedule_from_start(self):
         """v3.55: a 5-minute tracker must not drift to 6 minutes because the
         previous search took 40-60 s. The schedule counts from the start."""

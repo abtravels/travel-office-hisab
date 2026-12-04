@@ -489,13 +489,6 @@
     else if(d.length===10 && d.charAt(0)==="3") d="92"+d;
     return d;
   }
-  function fileCaption(f){
-    var company=(DATA.business && DATA.business.company)||"AB Travels";
-    var bits=[];
-    if(f.client) bits.push(f.client);
-    if(f.pnr) bits.push("PNR "+f.pnr);
-    return company+(bits.length?" — "+bits.join(" — "):"")+" — ticket attached.";
-  }
   function fetchFile(f){
     return fetch("/api/file?id="+encodeURIComponent(f.id),{credentials:"same-origin",cache:"no-store"}).then(function(r){
       if(!r.ok) throw new Error("File download failed ("+r.status+")");
@@ -552,9 +545,8 @@
     fetchFile(f).then(function(b){
       var file=null;
       try{ file=new File([b],f.name||"ticket.pdf",{type:f.type||"application/pdf"}); }catch(e){}
-      var caption=fileCaption(f);
       if(file && navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
-        return navigator.share({files:[file],title:file.name,text:caption});
+        return navigator.share({files:[file],title:file.name});
       }
       var a=document.createElement("a");
       var u=URL.createObjectURL(b); a.href=u; a.download=f.name||"ticket.pdf";
@@ -567,7 +559,7 @@
           if(typed===null){ msg(""); return; }
           phone=String(typed||"").trim();
         }
-        try{ window.open("https://wa.me/"+waDigits(phone)+"?text="+encodeURIComponent(caption),"_blank","noopener"); }catch(e){}
+        try{ window.open("https://wa.me/"+waDigits(phone),"_blank","noopener"); }catch(e){}
         msg("PDF download ho gayi — WhatsApp Web mein attach kar dein.");
       } else {
         msg("PDF download ho gayi — app mein file select karein.");

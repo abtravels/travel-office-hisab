@@ -61,6 +61,14 @@
   /* ---------- Shell + Sidebar ---------- */
   .shell{display:flex; align-items:flex-start;}
   nav#tabs{width:240px; flex:0 0 240px; position:sticky; top:var(--header-h); height:calc(100vh - var(--header-h)); overflow-y:auto; background:#0f172a; padding:12px 10px 26px; z-index:20;}
+  /* Desktop: sidebar upar minimize hota he; ☰ se neeche aata he aur kuch seconds
+     baad khud wapas upar chala jata he. Sales register ko poori width milti he. */
+  @media (min-width:861px){
+    #menuBtn{display:inline-flex;}
+    nav#tabs{transition:flex-basis .22s ease, width .22s ease, padding .22s ease, opacity .16s ease, transform .22s ease;}
+    body.side-min nav#tabs{width:0; flex:0 0 0; padding-left:0; padding-right:0; opacity:0; transform:translateY(-22px); pointer-events:none; overflow:hidden;}
+    body.side-min #menuBtn{border-color:rgba(251,191,36,.52); color:#fbbf24; background:rgba(251,191,36,.10);}
+  }
   nav#tabs::-webkit-scrollbar{width:8px;}
   nav#tabs::-webkit-scrollbar-thumb{background:#1e293b; border-radius:8px;}
   .nav-head{display:none; align-items:center; padding:2px 10px 10px; color:#94a3b8; font-size:11px; font-weight:800;}
@@ -76,8 +84,8 @@
 
   main{flex:1; min-width:0; padding:16px 16px 90px; max-width:820px; margin:0 auto;}
 /* Laptop/desktop: Sales register ko poori width dein taake koi left-right scroll na rahe */
-@media (min-width: 1000px){
-  body.wide-register main{max-width:1680px;}
+@media (min-width: 861px){
+  body.wide-register main{max-width:none;}
   body.wide-register .sheet-grid th, body.wide-register .sheet-grid td{padding-left:3px; padding-right:3px;}
 }
 /* Price Tracker: laptop par do column — left naya tracker, right list + reminders */
@@ -821,7 +829,7 @@
   }
 </style>
 </head>
-<body>
+<body class="side-min">
 <script>/* Ayat header par tap se poori verse khulti hai (mobile par jagah bachti hai). */
 (function(){try{
   var head=document.getElementById("ayatHead");
@@ -835,11 +843,11 @@
 (function(){try{var t=localStorage.getItem("ab_theme");if(!t){var s=JSON.parse(localStorage.getItem("travelOfficeHisab")||"{}");t=s&&s.settings&&s.settings.theme;}var d=(!t)||t==="dark"||t==="oled";if(d)document.body.classList.add("dark");if((!t)||t==="oled")document.body.classList.add("oled");}catch(e){}})();
 </script>
 <header>
-  <button id="menuBtn" aria-label="Menu">☰</button>
+  <button id="menuBtn" aria-label="Menu" aria-controls="tabs" aria-expanded="false">☰</button>
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v3.57</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v3.58</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu">✈</button>
@@ -909,7 +917,7 @@
 <script>
 /* ================= DATA ================= */
 var KEY = "travelOfficeHisab";
-var APP_VER = "3.57";
+var APP_VER = "3.58";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -4387,15 +4395,6 @@ function invPdfName(d){
     : ((d.pnr && d.pnr !== "UMRAH") ? String(d.pnr) : "");
   return (nm || "invoice") + (pnr ? "-" + pnr : "") + ".pdf";
 }
-function invCaption(d){
-  d = d || {};
-  var nm = d.name || (d.paxNames||[])[0] || "";
-  var company = (S.settings.invCompany || "AB Travels").trim();
-  var bits = [];
-  if(nm) bits.push(nm);
-  if(d.docType === "umrah") bits.push("Umrah package");
-  return company + (bits.length ? " — " + bits.join(" — ") : "") + " — invoice attached.";
-}
 function invPdfBlob(){
   return ensureInvLibs().then(function(){
     var src = document.getElementById("invPrint");
@@ -4434,12 +4433,12 @@ function invShareLabel(target){
   return target === "email" ? "Email" : target === "local" ? "LocalSend" : target === "blip" ? "Blip" : "WhatsApp";
 }
 function invDoShare(blob, d, target){
-  var name = invPdfName(d), text = invCaption(d), file = null;
+  var name = invPdfName(d), file = null;
   try{ file = new File([blob], name, { type:"application/pdf" }); }catch(e){ file = null; }
   var canFiles = !!(file && navigator.canShare && navigator.canShare({ files:[file] }));
   if(navigator.share && canFiles){
-    // Phone share sheet: WhatsApp / Email / LocalSend / Blip choose karein
-    return navigator.share({ files:[file], title:name, text:text });
+    // Phone share sheet: sirf PDF, koi extra caption/text nahi
+    return navigator.share({ files:[file], title:name });
   }
   // Desktop / old browser: PDF download + target-specific action
   var url = URL.createObjectURL(blob);
@@ -4448,11 +4447,10 @@ function invDoShare(blob, d, target){
   document.body.appendChild(a); a.click();
   setTimeout(function(){ URL.revokeObjectURL(url); if(a.parentNode) a.parentNode.removeChild(a); }, 2000);
   if(target === "wa"){
-    try{ window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener"); }catch(e){}
+    try{ window.open("https://wa.me/", "_blank", "noopener"); }catch(e){}
   } else if(target === "email"){
     var who = d && (d.name || (d.paxNames||[])[0]) ? " — " + (d.name || (d.paxNames||[])[0]) : "";
     var subject = (S.settings.invCompany || "AB Travels") + " — invoice" + who;
-    var body = text + "\n\nPDF download ho gayi hai — is Gmail ke saath attach kar dein.";
     var to = "";
     try{ to = window.prompt("Receiver email address (Gmail will open with this address):", "") || ""; }catch(e){}
     to = String(to).trim();
@@ -4462,7 +4460,7 @@ function invDoShare(blob, d, target){
       return Promise.resolve({ downloaded:true, target:target });
     }
     var gmail = "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(to) +
-      "&su=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+      "&su=" + encodeURIComponent(subject);
     var w = null;
     try{ w = window.open(gmail, "_blank", "noopener"); }catch(e){}
     if(!w){ try{ window.location.href = gmail; }catch(e){} }
@@ -4623,6 +4621,22 @@ var invAutoGen = false;
 var airUnlocked = false;
 var airShow = {};
 function closeNav(){ document.body.classList.remove("nav-open"); }
+/* Desktop sidebar: chhupne par upar, kholne par neeche; 5.5s baad khud band. */
+var SIDE_HIDE_MS = 5500, sideHideTimer = null;
+function sideDesktop(){ try{ return window.matchMedia("(min-width:861px)").matches; }catch(e){ return false; } }
+function sideTimer(ms){
+  if(sideHideTimer){ clearTimeout(sideHideTimer); sideHideTimer = null; }
+  if(ms > 0) sideHideTimer = setTimeout(function(){
+    if(sideDesktop()) sidePanelSet(false);
+  }, ms);
+}
+function sidePanelSet(open){
+  if(!sideDesktop()) return;
+  document.body.classList.toggle("side-min", !open);
+  var b = document.getElementById("menuBtn");
+  if(b) b.setAttribute("aria-expanded", open ? "true" : "false");
+  sideTimer(open ? SIDE_HIDE_MS : 0);
+}
 function openNav(){
   document.body.classList.add("nav-open");
   /* Drawer khulte hi jo tab khula hai wo beech mein nazar aaye */
@@ -4694,7 +4708,20 @@ document.getElementById("tabs").addEventListener("click", function(e){
 }());
 (function(){
   var mb = document.getElementById("menuBtn");
-  if(mb) mb.onclick = function(){ document.body.classList.contains("nav-open") ? closeNav() : openNav(); };
+  if(mb) mb.onclick = function(){
+    if(sideDesktop()){
+      sidePanelSet(document.body.classList.contains("side-min"));
+      return;
+    }
+    document.body.classList.contains("nav-open") ? closeNav() : openNav();
+  };
+  var side = document.getElementById("tabs");
+  if(side){
+    side.addEventListener("mouseenter", function(){ if(sideDesktop()) sideTimer(0); });
+    side.addEventListener("mouseleave", function(){ if(sideDesktop() && !document.body.classList.contains("side-min")) sideTimer(1800); });
+    side.addEventListener("focusin", function(){ if(sideDesktop()) sideTimer(0); });
+    side.addEventListener("focusout", function(){ if(sideDesktop() && !document.body.classList.contains("side-min")) sideTimer(1800); });
+  }
   var nc = document.getElementById("navClose");
   if(nc) nc.onclick = closeNav;
   var bd = document.getElementById("navBackdrop");
@@ -11254,13 +11281,6 @@ function fileWaDigits(p){
   else if(d.length === 10 && d.charAt(0) === "3") d = "92" + d;
   return d;
 }
-function fileCaption(f){
-  var company = (S.settings.invCompany || "AB Travels").trim();
-  var bits = [];
-  if(f.client) bits.push(f.client);
-  if(f.pnr) bits.push("PNR " + f.pnr);
-  return company + (bits.length ? " — " + bits.join(" — ") : "") + " — ticket attached.";
-}
 /* ---------- team push notifications (Telegram — free, reliable, no battery drama) ---------- */
 function tgChatIds(){
   return String((S.settings && S.settings.tgChatIds) || "").trim().split(/[,;\s]+/).filter(Boolean);
@@ -12170,15 +12190,14 @@ function fileShareEntry(f, target){
     }
     return;
   }
-  var caption = fileCaption(f);
   fileStatusLive("File tayyar ho rahi hai…");
   fileBlobFor(f).then(function(blob){
     var file = null;
     try{ file = new File([blob], f.name || "ticket.pdf", { type: f.type || blob.type || "application/pdf" }); }catch(e){ file = null; }
     var canFileShare = !!(navigator.share && file && navigator.canShare && navigator.canShare({ files:[file] }));
-    // Phone: share sheet (WhatsApp / Email / LocalSend / Blip) — PDF khud attach hoti hai
+    // Phone: share sheet — sirf file, koi extra caption/text nahi
     if(canFileShare){
-      return navigator.share({ files:[file], title:f.name || "ticket.pdf", text:caption }).then(function(){
+      return navigator.share({ files:[file], title:f.name || "ticket.pdf" }).then(function(){
         fileStatusLive("");
       });
     }
@@ -12200,7 +12219,7 @@ function fileShareEntry(f, target){
     }
     fileDownloadBlob(blob, f.name);
     if(target === "wa"){
-      var url = "https://wa.me/" + fileWaDigits(phone) + "?text=" + encodeURIComponent(caption);
+      var url = "https://wa.me/" + fileWaDigits(phone);
       try{ window.open(url, "_blank", "noopener"); }catch(e){}
       fileStatusLive("PDF download ho gayi — WhatsApp Web mein attach kar dein.");
     } else {
@@ -12213,7 +12232,7 @@ function fileShareEntry(f, target){
       fileBlobFor(f).then(function(b){
         fileDownloadBlob(b, f.name);
         if(target === "wa"){
-          try{ window.open("https://wa.me/" + fileWaDigits(fileClientPhone(f.client)) + "?text=" + encodeURIComponent(caption), "_blank", "noopener"); }catch(x){}
+          try{ window.open("https://wa.me/" + fileWaDigits(fileClientPhone(f.client)), "_blank", "noopener"); }catch(x){}
           fileStatusLive("PDF download ho gayi — WhatsApp Web mein attach kar dein.");
         } else {
           fileStatusLive("PDF download ho gayi.");

@@ -1,5 +1,12 @@
 # Travel Office Hisab - AB Travels
 
+## Share text hataya, Sales register full-width (v3.58)
+- **Invoice share:** PDF ke sath jo "AB Travels — … — invoice attached" caption jata tha wo hata diya — share sheet par sirf PDF jati he.
+- **Ticket Files share:** PDF ke sath client/PNR wala extra text nahi jata; sirf file share hoti he. Link/note ka apna content waisa hi he.
+- **Desktop sidebar:** Sales tab par sidebar upar minimize rehta he, is liye register ko poori screen milti he. Header ke **☰** se sidebar neeche aata he; mouse us par ho to khula rehta he, warna **5.5 second** baad khud upar chala jata he. Mobile drawer pehle jaisa he.
+- Sales register ka max-width cap hataya; 12 columns ab available width mein phailte hain.
+- Sirf app ka change — worker same.
+
 ## Neeche ki bar ka overlay saaf (v3.57)
 - Phone par fixed bottom bar translucent thi aur scroll ke kuch positions par tracker / invoice ka text uske peeche se cut hua nazar aata tha.
 - Ab bar **opaque** he (dark aur OLED dono), uske oper **18px ka fade** he jo content ko bar mein mila deta he, aur page ka bottom safe space **92px se 108px + iPhone safe-area** kar diya gaya he — aakhri content bhi bar ke oper tak scroll ho jata he.
@@ -1030,7 +1037,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.57** - bottom bar ka overlay saaf, page ka bottom space barha.
+Current version: **3.58** - share captions hataye, Sales register full-width, desktop sidebar auto-hide.
 
 ## Price bot: KV list limit fix (v2.41)
 - Cloudflare KV free plan mein **1,000 list requests/day** hoti hain. Bot ka cron har minute `KV.list` chalata tha (1,440/day), is liye ~15 ghante mein 90% usage email aa jati thi.
