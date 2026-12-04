@@ -1,5 +1,11 @@
 # Travel Office Hisab - AB Travels
 
+## Har tab full-width, mobile register cards (v3.59)
+- Desktop par **har tab** ab poori available width leta he (pehle sirf Sales / Price Lookup). Sidebar band ho to koi khali column nahi rehta.
+- **Mobile Sales register:** 12-column table ki jagah ab **card rows** hain — Client, Date, Cost, Sale, Profit, Status, Type, Detail, Pax aur Phone sab neeche tarteeb se, aur `⋯` actions card ke andar. **Sideways scroll kabhi nahi**; neeche Cost/Sale/Profit/Pax ka chhota total strip bhi he.
+- **Mobile menu** bhi desktop ki tarah **5.5 second** baad khud band ho jata he; us par touch/scroll karne se timer reset hota he.
+- Share captions v3.58 ki tarah file ke sath nahi jate.
+
 ## Share text hataya, Sales register full-width (v3.58)
 - **Invoice share:** PDF ke sath jo "AB Travels — … — invoice attached" caption jata tha wo hata diya — share sheet par sirf PDF jati he.
 - **Ticket Files share:** PDF ke sath client/PNR wala extra text nahi jata; sirf file share hoti he. Link/note ka apna content waisa hi he.
@@ -1037,7 +1043,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.58** - share captions hataye, Sales register full-width, desktop sidebar auto-hide.
+Current version: **3.59** - har tab full-width, mobile Sales register cards (no sideways scroll), mobile menu auto-hide.
 
 ## Price bot: KV list limit fix (v2.41)
 - Cloudflare KV free plan mein **1,000 list requests/day** hoti hain. Bot ka cron har minute `KV.list` chalata tha (1,440/day), is liye ~15 ghante mein 90% usage email aa jati thi.
