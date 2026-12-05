@@ -1,5 +1,12 @@
 # Travel Office Hisab - AB Travels
 
+## Monthly summary: charity/partners net profit par, fixed expenses auto-save (v3.62)
+- **Charity aur partners ka cut:** ab hamesha **net profit** par banta he — tamam kharche, Father (Owner) ki nikasi aur Waseem commission nikalne ke baad. Kharche barhane par charity/loan/partners ka hissa khud kam ho jata he.
+- **Fixed expenses:** Settings mein amount ya naam change karte hi **khud save** ho jata he (alag Save button dhoondna nahi parti; ek "Save fixed expenses" button bhi he).
+- **Naya fixed kharcha:** Monthly Accounts mein "Add / fix fixed monthly expenses" dabane par ab naya kharcha bhi add hota he, badli hui amount bhi update hoti he. Pehle mahina S.months mein na ho to button kuch nahi karta tha — ab mahina khud ban jata he.
+- **Applied mahina:** kharche/income badalne par us mahine ka split khud dobara lag jata he, taake charity/loan/partners purane number par na rukein.
+- Sirf app ka change — worker same.
+
 ## Share par file ka naam nahi jata (v3.61)
 - **Masla:** PDF share karne par WhatsApp ke message mein file ka naam caption ban kar sath jata tha.
 - **Wajah:** phone ke share sheet ko file ke sath `title` bhi diya ja raha tha; WhatsApp usi ko message bana deta he.
@@ -1054,7 +1061,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.61** - file share par ab file ka naam/caption nahi jata. (v3.60: mobile Sales register purani table par; v3.59: full-width tabs aur mobile cards; v3.58: share captions hataye.)
+Current version: **3.62** - monthly summary ka charity/partners net profit par; fixed expenses auto-save aur existing month mein apply. (v3.61: file share par file ka naam/caption nahi jata; v3.60: mobile Sales register purani table par.)
 
 ## Price bot: KV list limit fix (v2.41)
 - Cloudflare KV free plan mein **1,000 list requests/day** hoti hain. Bot ka cron har minute `KV.list` chalata tha (1,440/day), is liye ~15 ghante mein 90% usage email aa jati thi.

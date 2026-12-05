@@ -861,7 +861,7 @@
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v3.61</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v3.62</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu">✈</button>
@@ -931,7 +931,7 @@
 <script>
 /* ================= DATA ================= */
 var KEY = "travelOfficeHisab";
-var APP_VER = "3.61";
+var APP_VER = "3.62";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -2591,17 +2591,34 @@ function autoDistribute(){ // mahina khatam hote hi profit ka hisaab khud baantt
   return done;
 }
 function addFixesToMonth(mid){
-  if(!S.months[mid]) return;
+  if(!S.months[mid]) return { count:0, total:0 };
+  var count = 0, total = 0;
   (S.settings.fixes||[]).forEach(function(f){
     if(!f.on || !(Number(f.amount) > 0)) return;
-    S.months[mid].expenses.push({ id:uid(), desc:f.label, amount:Number(f.amount), fixId:f.id });
+    var amt = Number(f.amount) || 0;
+    S.months[mid].expenses.push({ id:uid(), desc:f.label, amount:amt, fixId:f.id });
+    count++; total += amt;
   });
+  return { count:count, total:total };
+}
+/* Applied mahine ki taqseem naye kharche/income ke mutabiq dobara lagayein.
+   Is se charity, loan aur partners ka hissa hamesha net profit par banta he. */
+function reapplyIfApplied(mid){
+  var m = S.months[mid];
+  if(!m || !m.applied) return false;
+  return reapplyMonth(mid);
 }
 function refreshFixes(mid){
-  var m = S.months[mid]; if(!m) return;
-  m.expenses = m.expenses.filter(function(x){ return !x.fixId; });
-  addFixesToMonth(mid);
+  if(!mid) return { count:0, total:0, reapplied:false, wasApplied:false };
+  if(!S.months[mid]) S.months[mid] = { incomes:[], expenses:[], applied:false };
+  var m = S.months[mid];
+  m.expenses = (m.expenses||[]).filter(function(x){ return !x.fixId; });
+  var added = addFixesToMonth(mid);
+  var wasApplied = !!m.applied;
+  var reapplied = false;
+  if(wasApplied) reapplied = reapplyMonth(mid);
   save(); render();
+  return { count:added.count, total:added.total, reapplied:reapplied, wasApplied:wasApplied };
 }
 function downloadBackup(){
   var blob = new Blob([JSON.stringify(ghStripSecretsForSave(S), null, 2)], {type:"application/json"});
@@ -5412,6 +5429,7 @@ function viewDash(){
     if(c.abbu) html += '<tr><td>Father (Owner) withdrawal</td><td class="neg">'+money(c.abbu)+'</td></tr>';
     if(c.commission) html += '<tr><td>Waseem commission</td><td class="neg">'+money(c.commission)+'</td></tr>';
     html += '</table>';
+    html += '<div class="hint" style="margin-top:6px;">Charity, loan and partner shares are calculated on <b>net profit</b> — not total income.</div>';
     html += (c.applied
       ? '<div class="ok-msg">✓ This month has been applied — partners received their share, and loan and charity were updated.</div>'
       : (c.net<=0 ? '<div class="hint" style="color:var(--red);">This month is at a loss, so the split was not applied (charity / loan / partners share are 0). Reduce expenses or wait for a profitable month.</div>' : '<div class="hint">This month is still pending. It is applied automatically when the month ends.</div>'));
@@ -5522,7 +5540,7 @@ function viewMonth(){
 
   html += '<div class="card"><h2>Breakdown (Automatic)</h2>';
   html += '<table>';
-  html += '<tr><td>Net profit (income − expenses)</td><td class="'+(c.net>=0?"pos":"neg")+'"><b>'+money(c.net)+'</b></td></tr>';
+  html += '<tr><td>Net profit (after expenses, Father withdrawal &amp; commission)</td><td class="'+(c.net>=0?"pos":"neg")+'"><b>'+money(c.net)+'</b></td></tr>';
   html += '<tr><td>This month&rsquo;s ticket profit (included in income)</td><td class="'+(c.ticketProfit>=0?"pos":"neg")+'">'+money(c.ticketProfit)+'</td></tr>';
   html += (c.abbu ? '<tr><td>Father (Owner) withdrawal (deducted from profit)</td><td class="neg">'+money(c.abbu)+'</td></tr>' : '');
   html += (c.commission ? '<tr><td>Waseem commission (deducted from profit)</td><td class="neg">'+money(c.commission)+'</td></tr>' : '');
@@ -5531,10 +5549,11 @@ function viewMonth(){
   html += '<tr><td>'+esc(st.partnerA)+'&rsquo;s share (half of the remainder)</td><td class="pos">'+money(c.each)+'</td></tr>';
   html += '<tr><td>'+esc(st.partnerB)+'&rsquo;s share (half of the remainder)</td><td class="pos">'+money(c.each)+'</td></tr>';
   html += '</table>';
+  html += '<div class="hint" style="margin-top:6px;">Charity, loan and partner shares are calculated on <b>net profit</b> — after all expenses, Father withdrawal and commission. Adding an expense reduces them automatically.</div>';
   if(c.applied){
     var ai = c.appliedInfo||{};
     html += '<div class="ok-msg">✓ This month was applied on '+esc(dmy(ai.date||""))+'. Loan reduced by '+money(ai.loan||0)+', each partner received '+money(ai.each||0)+', charity '+money(ai.charity||0)+'.</div>';
-    html += '<div class="hint">If this is wrong, first correct this month&rsquo;s income / expenses, then use &ldquo;Re-apply split&rdquo; below to split again with the new rates.</div>';
+    html += '<div class="hint">Expense changes are re-applied automatically. If you correct this month&rsquo;s sales, press &ldquo;Re-apply split&rdquo; below to split again with the new figures.</div>';
   } else {
     html += '<div class="hint">When the month ends (as soon as a new month starts), profit is split automatically — charity, loan and partners&rsquo; shares.</div>';
   }
@@ -10823,8 +10842,11 @@ function viewSettings(){
           + '<label style="flex:0 0 auto; display:flex; align-items:center; gap:4px;"><input type="checkbox" class="f-on" data-f-id="'+esc(f.id)+'"'+(f.on?' checked':'')+'> Add</label>'
           + '</div>';
   });
-  html += '<button class="btn small primary" id="addFix" style="margin-top:8px; width:100%;">'+esc(T("nfix"))+'</button>';
-  html += '<div class="hint">These expenses are added automatically when a new month is created. If an amount increases, update it here — the new amount is used from the next month.</div>';
+  html += '<div class="row" style="margin-top:8px; gap:8px;">'
+        + '<button class="btn small primary" id="saveFixes" style="flex:1; margin-top:0;">Save fixed expenses</button>'
+        + '<button class="btn small" id="addFix" style="flex:1; margin-top:0;">'+esc(T("nfix"))+'</button>'
+        + '</div>';
+  html += '<div class="hint" id="fixStatus">Changes save automatically when you leave a field. To apply a new amount to an existing month, open Monthly Accounts and press &ldquo;Add / fix fixed monthly expenses&rdquo;.</div>';
   html += '</div>';
 
   html += '<div class="card"><h2>Staff portal link</h2>'
@@ -12601,6 +12623,7 @@ function bind(){
     if(!desc || !(amt>0)) return;
     if(!S.months[selectedMonth]) S.months[selectedMonth] = { incomes:[], expenses:[], applied:false };
     S.months[selectedMonth][type==="income"?"incomes":"expenses"].push({ id:uid(), desc:desc, amount:amt });
+    reapplyIfApplied(selectedMonth);
     save(); render();
   }
   var ai = document.getElementById("addIncome"); if(ai) ai.onclick = function(){ addItem("income"); };
@@ -12620,6 +12643,7 @@ function bind(){
       if(!confirm("Delete this " + (isInc ? "income" : "expense") + "?\n\n" + nm + " — " + money(it.amount||0) + "\n\nAuto-backup ban jayega — ↩ Undo se wapas aa sakta hai.")) return;
       if(!takeAutoBackup(isInc ? "1 income deleted" : "1 expense deleted", true)){ alert("Backup nahi ban saka — delete rok diya gaya."); return; }
       S.months[selectedMonth][type].splice(i,1);
+      reapplyIfApplied(selectedMonth);
       save(); render();
     };
   });
@@ -13387,6 +13411,7 @@ function bind(){
     S.months[mid].expenses.push({ id:uid(), desc:desc.trim(), amount:amt, added:dd });
     save(); render();
     try{ tgSend("Naya kharcha", expenseNotifyText(desc, amt, dd)); }catch(e){}
+    if(reapplyIfApplied(mid)) render();
     var st = document.getElementById("expTabStatus");
     if(st) st.textContent = "✓ "+desc.trim()+" ("+money(amt)+") add ho gaya";
     setCardOpen("explist", true);
@@ -13611,6 +13636,43 @@ function bind(){
   var ulb = document.getElementById("undoLast");
   if(ulb) ulb.onclick = restoreLastSnapshot;
 
+  /* Fixed expenses ke fields — change hote hi save (Save button dhoondna na pade). */
+  function readFixesFromSettings(){
+    var changed = false;
+    app.querySelectorAll("[data-f-id]").forEach(function(el){
+      var id = el.getAttribute("data-f-id");
+      var f = (S.settings.fixes||[]).filter(function(x){ return x.id === id; })[0];
+      if(!f) return;
+      if(el.classList.contains("f-label")){
+        var lbl = el.value.trim() || f.label;
+        if(lbl !== f.label){ f.label = lbl; changed = true; }
+      } else if(el.classList.contains("f-amt")){
+        var amt = Number(el.value) || 0;
+        if(amt !== Number(f.amount)){ f.amount = amt; changed = true; }
+      } else if(el.type === "checkbox"){
+        if(!!el.checked !== !!f.on){ f.on = !!el.checked; changed = true; }
+      }
+    });
+    return changed;
+  }
+  app.querySelectorAll(".f-label, .f-amt, .f-on").forEach(function(el){
+    el.addEventListener("change", function(){
+      if(readFixesFromSettings()){
+        save();
+        var fs = document.getElementById("fixStatus");
+        if(fs) fs.textContent = "✓ Fixed expenses saved. Existing month update karne ke liye Monthly Accounts mein 'Add / fix fixed monthly expenses' dabayen.";
+      }
+    });
+  });
+  var sf = document.getElementById("saveFixes");
+  if(sf) sf.onclick = function(){
+    readFixesFromSettings();
+    save();
+    var fs = document.getElementById("fixStatus");
+    if(fs) fs.textContent = "✓ Fixed expenses saved. Existing month update karne ke liye Monthly Accounts mein 'Add / fix fixed monthly expenses' dabayen.";
+    appToast("✓ Fixed expenses saved.");
+  };
+
   var ss = document.getElementById("saveSettings");
   if(ss) ss.onclick = function(){
     S.settings.partnerA = document.getElementById("setA").value.trim() || "Partner 1";
@@ -13619,14 +13681,7 @@ function bind(){
     S.settings.loanRate = Number(document.getElementById("setLoan").value);
     if(isNaN(S.settings.loanRate) || S.settings.loanRate < 0) S.settings.loanRate = 40;
     S.settings.loanBalance = Number(document.getElementById("setLoanBal").value) || 0;
-    app.querySelectorAll("[data-f-id]").forEach(function(el){
-      var id = el.getAttribute("data-f-id");
-      var f = (S.settings.fixes||[]).filter(function(x){ return x.id === id; })[0];
-      if(!f) return;
-      if(el.classList.contains("f-label")) f.label = el.value.trim() || f.label;
-      else if(el.classList.contains("f-amt")) f.amount = Number(el.value) || 0;
-      else if(el.type === "checkbox") f.on = el.checked;
-    });
+    readFixesFromSettings();
     S.settings.syncUrl = document.getElementById("setSyncUrl").value.trim();
     S.settings.importId = document.getElementById("setImportId").value.trim();
     var okEl = document.getElementById("setOcrKey");
@@ -13634,13 +13689,20 @@ function bind(){
     save(); render();
     // Google link update ke baad GAS se GitHub bootstrap bhi try karein (trusted link par token auto-setup ho jayega)
     ghAutoFromSyncUrl().then(function(ok){ if(ok) syncPull(function(){ render(); autoDistribute(); }); });
-    alert("Settings saved.\n\nMain app data continues syncing to GitHub.\nGoogle File ID is only used for monthly Google Sheet imports.");
+    alert("Settings saved.\n\nMain app data continues syncing to GitHub.\nGoogle File ID is only used for monthly Google Sheet imports.\n\nFixed expense amount change ko kisi mojooda month par lagane ke liye Monthly Accounts → 'Add / fix fixed monthly expenses' dabayen.");
   };
 
   var fx = document.getElementById("fixBtn");
   if(fx) fx.onclick = function(){
     if(confirm("The fixed monthly expenses (rent, tanker, etc.) for this month will be re-added according to Settings. OK?")){
-      refreshFixes(selectedMonth);
+      var fixRes = refreshFixes(selectedMonth);
+      if(!fixRes.count){
+        appToast("Koi fixed expense add nahi hua — Settings mein amount 0 se zyada karein aur 'Add' tick rakhein.", true);
+      } else if(fixRes.wasApplied && !fixRes.reapplied){
+        appToast("✓ " + fixRes.count + " fixed expense add ho gaye (total " + money(fixRes.total) + "), lekin is mahine ka profit 0/loss he — split hata diya gaya.", true);
+      } else {
+        appToast("✓ " + fixRes.count + " fixed expense add/update ho gaye — total " + money(fixRes.total) + (fixRes.reapplied ? " · charity aur partners ka split bhi recalculate ho gaya." : "."));
+      }
     }
   };
   app.querySelectorAll(".bill-paid").forEach(function(b){
