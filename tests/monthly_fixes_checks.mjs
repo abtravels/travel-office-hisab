@@ -12,6 +12,10 @@ assert.ok(html.includes("function charityPaidSum("), "charity paid helper exists
 assert.ok(html.includes("Charity accrued"), "charity accrued label exists");
 assert.ok(html.includes("Charity remaining"), "charity remaining label exists");
 assert.ok(html.includes('id="chAmt"'), "charity paid entry form exists");
+
+/* v3.65: summary mein net profit / ticket / Father lines hamesha dikhein. */
+assert.ok(!html.includes("if(c.abbu) html += '<tr><td>Father"), "Father line is always shown in the summary");
+assert.ok((html.match(/This month&rsquo;s ticket profit/g) || []).length >= 2, "ticket profit row is in both summaries");
 function grab(start, end) {
   const a = html.indexOf(start);
   const b = html.indexOf(end, a + start.length);

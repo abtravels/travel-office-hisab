@@ -1,5 +1,11 @@
 # Travel Office Hisab - AB Travels
 
+## Summary mein net profit / ticket / Father lines wapas (v3.65)
+- **Masla:** Dashboard ke month summary mein Net profit aur Ticket profit sirf "Show totals" passcode wale box mein thay, is liye bina passcode ke ghayab lagte thay. Father (Owner) withdrawal line 0 hone par bhi chhup jati thi.
+- **Fix:** Summary table mein ab **Net profit**, **This month's ticket profit** aur **Father (Owner) withdrawal** hamesha normal lines ke tor par nazar aate hain. Father line 0 ho to bhi dikhti he.
+- Monthly Accounts ke Breakdown mein bhi Father line hamesha visible he.
+- Sirf app ka change — worker same.
+
 ## Charity accrued / paid / remaining saaf nazar aata he (v3.64)
 - **Masla:** Charity ka sirf "paid" list dikhta tha; kitna sadqa bana (accrued) aur kitna baqi he, wo Monthly Accounts mein nahi tha aur Dashboard par ek chhoti line mein chhupa hua tha.
 - **Fix:** Monthly Accounts ke Breakdown mein ab **Charity accrued / Charity paid / Charity remaining** teenon rows hain.
@@ -1075,7 +1081,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.64** - charity accrued/paid/remaining Monthly Accounts aur Dashboard par saaf nazar aata he. (v3.63: applied month ka split live net profit se reconcile; v3.62: fixed expenses auto-save.)
+Current version: **3.65** - summary mein net profit, ticket profit aur Father withdrawal hamesha nazar aate hain. (v3.64: charity accrued/paid/remaining; v3.63: applied month split reconcile.)
 
 ## Price bot: KV list limit fix (v2.41)
 - Cloudflare KV free plan mein **1,000 list requests/day** hoti hain. Bot ka cron har minute `KV.list` chalata tha (1,440/day), is liye ~15 ghante mein 90% usage email aa jati thi.
