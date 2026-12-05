@@ -73,7 +73,7 @@ assert.equal(store.has("ab_inv_draft"), false, "no re-save until the user types 
 assert.ok(/lastInv = d;\s*invDraftClear\(\);/.test(html), "generate clears the draft");
 assert.ok(/document\.addEventListener\("visibilitychange", function\(\)\{ if\(document\.hidden\) invDraftSave\(\); \}\);/.test(html), "saved when the app goes to the background");
 assert.ok(html.includes('window.addEventListener("pagehide", function(){ invDraftSave(); });'), "saved on pagehide (iOS)");
-assert.ok(html.includes('if(!typing) syncPull(function(){ if(currentTab !== "invoice") render(); });'), "coming back does not rebuild the invoice tab");
+assert.ok(html.includes('if(!typing) syncPull(function(){ reconcileAppliedMonths(); if(currentTab !== "invoice") render(); });'), "coming back does not rebuild the invoice tab");
 assert.ok(/var d = invDraftRead\(\);\s*if\(!d \|\| Date\.now\(\) - Number\(d\.at\) > 15 \* 60000\) return;\s*switchTab\("invoice"\);/.test(html), "a fresh draft reopens the invoice tab after an iOS reload");
 assert.ok(html.includes('id="invDraftReset"'), "manual clear button");
 

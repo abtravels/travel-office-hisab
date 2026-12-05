@@ -1,5 +1,12 @@
 # Travel Office Hisab - AB Travels
 
+## Applied month ka split khud reconcile hota he (v3.63)
+- **Masla:** mahina apply ho chuka tha, phir usi mahine mein kharche add/import hue. Charity, loan aur partners ke figures purane (apply ke waqt wale) reh gaye, is liye wo net profit se match nahi karte thay.
+- **Fix:** app ab applied mahine ka **live net profit** se muqabla karta he. Agar kharche/income/sales badal chuke hain to split khud dobara lag jata he — Monthly Accounts khulte hi, month badalte hi, sync ke baad aur app load hote hi.
+- Purane applied records se net profit charity/loan/partners se wapas nikal kar compare hota he; naye records mein net seedha save hota he.
+- **Fixed expenses (v3.62):** Settings mein amount/naam change karte hi khud save; "Add / fix fixed monthly expenses" naya kharcha aur badli hui amount mojooda month par lagata he.
+- Sirf app ka change — worker same.
+
 ## Monthly summary: charity/partners net profit par, fixed expenses auto-save (v3.62)
 - **Charity aur partners ka cut:** ab hamesha **net profit** par banta he — tamam kharche, Father (Owner) ki nikasi aur Waseem commission nikalne ke baad. Kharche barhane par charity/loan/partners ka hissa khud kam ho jata he.
 - **Fixed expenses:** Settings mein amount ya naam change karte hi **khud save** ho jata he (alag Save button dhoondna nahi parti; ek "Save fixed expenses" button bhi he).
@@ -1061,7 +1068,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.62** - monthly summary ka charity/partners net profit par; fixed expenses auto-save aur existing month mein apply. (v3.61: file share par file ka naam/caption nahi jata; v3.60: mobile Sales register purani table par.)
+Current version: **3.63** - applied mahine ka split live net profit se khud reconcile hota he. (v3.62: fixed expenses auto-save + existing month par apply; v3.61: file share par file ka naam/caption nahi jata.)
 
 ## Price bot: KV list limit fix (v2.41)
 - Cloudflare KV free plan mein **1,000 list requests/day** hoti hain. Bot ka cron har minute `KV.list` chalata tha (1,440/day), is liye ~15 ghante mein 90% usage email aa jati thi.

@@ -861,7 +861,7 @@
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v3.62</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v3.63</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu">✈</button>
@@ -931,7 +931,7 @@
 <script>
 /* ================= DATA ================= */
 var KEY = "travelOfficeHisab";
-var APP_VER = "3.62";
+var APP_VER = "3.63";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -2533,7 +2533,7 @@ function applyMonthNow(mid){
   if(c.applied) return false;
   if(c.net <= 0) return false; // munafa nahi — mahina bina taqseem rehta hai
   S.months[mid].applied = true;
-  S.months[mid].appliedInfo = { date: today(), charity: c.charity, loan: c.loanPay, each: c.each };
+  S.months[mid].appliedInfo = { date: today(), charity: c.charity, loan: c.loanPay, each: c.each, net: c.net };
   S.settings.loanBalance = Math.max(0, (Number(S.settings.loanBalance)||0) - c.loanPay);
   if(c.loanPay>0) S.qarzaPaid.push({ id:uid(), date:today(), amount:c.loanPay, note:monthLabel(mid), auto:true, mid:mid });
   save();
@@ -2576,6 +2576,39 @@ function reapplyMonth(mid){
   save();
   return ok;
 }
+/* Applied month ka net profit — purane records mein net nahi hota, is liye
+   charity + loan + (each x 2) se wapas nikal lete hain. Ye rate se azaad he
+   (net = charity + rest, aur rest = loan + dono partners ka hissa). */
+function appliedNetFromInfo(m, ai){
+  if(ai && ai.net !== undefined && ai.net !== null) return Number(ai.net) || 0;
+  ai = ai || {};
+  return (Number(ai.charity) || 0) + (Number(ai.loan) || 0) + (Number(ai.each) || 0) * 2;
+}
+/* Live net profit — appliedInfo ko ignore karke. */
+function monthCalcLive(mid){
+  var m = S.months[mid];
+  if(!m) return monthCalc(mid);
+  var wasApplied = m.applied, wasInfo = m.appliedInfo;
+  m.applied = false; m.appliedInfo = null;
+  var c = monthCalc(mid);
+  m.applied = wasApplied; m.appliedInfo = wasInfo;
+  return c;
+}
+/* Applied mahine ki taqseem live net profit se match kare. Purane mahine
+   jahan kharche baad mein badle, unhein ek dafa khud theek kar deta he. */
+function reconcileAppliedMonths(){
+  var changed = [];
+  Object.keys(S.months).forEach(function(mid){
+    var m = S.months[mid];
+    if(!m || !m.applied || !m.appliedInfo) return;
+    var live = monthCalcLive(mid);
+    var oldNet = appliedNetFromInfo(m, m.appliedInfo);
+    if(Math.abs(live.net - oldNet) <= 0.5) return;
+    var ok = reapplyMonth(mid);
+    changed.push({ mid:mid, ok:ok });
+  });
+  return changed;
+}
 function autoDistribute(){ // mahina khatam hote hi profit ka hisaab khud baantta hai
   var todayMid = today().slice(0,7);
   var done = [];
@@ -2584,9 +2617,12 @@ function autoDistribute(){ // mahina khatam hote hi profit ka hisaab khud baantt
       if(applyMonthNow(mid)) done.push(mid);
     }
   });
+  var rec = reconcileAppliedMonths();
   if(done.length){
     render();
     alert("Profit was split automatically for: " + done.map(monthLabel).join(", ") + "\nCharity, loan and partner tabs are updated.");
+  } else if(rec.length){
+    render();
   }
   return done;
 }
@@ -4724,6 +4760,9 @@ function switchTab(k){
   if(k === "invoice" && !invPrefill) invLinkId = null;
   if(k === "tracker" && currentTab !== "tracker") TRK.formSet = true;
   if(k === "files") filesSyncedAt = 0;
+  if(k === "month" || k === "dash" || k === "pA" || k === "pB" || k === "charity"){
+    try{ reconcileAppliedMonths(); }catch(e){}
+  }
   document.querySelectorAll("#tabs button[data-tab]").forEach(function(x){ x.classList.toggle("active", x.getAttribute("data-tab") === k); });
   syncBottomNav();
   closeNav();
@@ -12475,7 +12514,7 @@ function bind(){
   });
 
   var sel = document.getElementById("monthSel");
-  if(sel) sel.onchange = function(){ selectedMonth = sel.value; render(); };
+  if(sel) sel.onchange = function(){ selectedMonth = sel.value; reconcileAppliedMonths(); render(); };
 
   var tmf = document.getElementById("tkMonthFilter");
   if(tmf) tmf.onchange = function(){ ticketFilter = tmf.value; render(); };
@@ -14494,7 +14533,7 @@ document.addEventListener("visibilitychange", function(){
   var el = document.activeElement;
   var typing = el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT");
   /* Invoice tab par wapas aane se form / bani hui invoice dobara na bane — data phir bhi aa jata he */
-  if(!typing) syncPull(function(){ if(currentTab !== "invoice") render(); });
+  if(!typing) syncPull(function(){ reconcileAppliedMonths(); if(currentTab !== "invoice") render(); });
 });
 var themeB = document.getElementById("themeBtn");
 if(themeB) themeB.onclick = function(){

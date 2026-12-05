@@ -132,4 +132,56 @@ function baseSettings(extra) {
   assert.equal(ctx.reapplyIfApplied("2026-12"), false, "nothing to re-apply");
 }
 
-console.log("Monthly fixes checks passed (net-profit split, new/updated fixed expenses, applied-month re-apply)");
+/* 6. Purana applied month jahan kharche baad mein add hue — reconcile khud theek kare.
+   (Screenshot wala case: net 268,666 magar charity 5,992.58 = 2% of 299,629.) */
+{
+  const closeTo = (a, b, eps, msg) => assert.ok(Math.abs(a - b) < (eps || 0.01), msg + " (got " + a + ", want " + b + ")");
+  reset({
+    settings: baseSettings({ loanBalance: 882545.43 }),
+    months: {
+      "2026-12": {
+        incomes: [{ id: "i1", desc: "Ticket profit", amount: 466474 }],
+        expenses: [{ id: "e1", desc: "All expenses", amount: 177808 }],
+        applied: true,
+        appliedInfo: { date: "2026-12-01", charity: 5992.58, loan: 117454.57, each: 88090.93 }
+      }
+    },
+    tickets: [],
+    draws: [{ id: "d1", partner: "ABBU", date: "2026-12-02", amount: 20000 }],
+    qarzaPaid: [{ id: "q1", date: "2026-12-01", amount: 117454.57, note: "2026-12", auto: true, mid: "2026-12" }]
+  });
+  const live = ctx.monthCalcLive("2026-12");
+  assert.equal(live.net, 268666, "live net profit from the screenshot");
+  const rec = ctx.reconcileAppliedMonths();
+  assert.equal(rec.length, 1, "one stale applied month is reconciled");
+  const ai = ctx.S.months["2026-12"].appliedInfo;
+  closeTo(ai.charity, 5373.32, 0.01, "charity is 2% of 268,666, not of 299,629");
+  closeTo(ai.loan, 105317.072, 0.01, "loan is 40% after charity");
+  closeTo(ai.each, 78987.804, 0.01, "each partner gets half of the remainder");
+  assert.equal(ai.net, 268666, "new applied record stores net profit");
+  closeTo(ctx.S.settings.loanBalance, 894682.928, 0.01, "old loan added back, new loan deducted");
+  const autos = ctx.S.qarzaPaid.filter((q) => q.auto && q.mid === "2026-12");
+  assert.equal(autos.length, 1, "one automatic loan record remains");
+  closeTo(autos[0].amount, 105317.072, 0.01, "automatic loan record is updated");
+}
+
+/* 7. Dobara reconcile karne par kuch na badle (idempotent). */
+{
+  reset({
+    settings: baseSettings({ loanBalance: 968640 }),
+    months: {
+      "2026-12": {
+        incomes: [{ id: "i1", desc: "Income", amount: 100000 }],
+        expenses: [{ id: "e1", desc: "Rent", amount: 20000 }],
+        applied: true,
+        appliedInfo: { date: "2026-12-05", charity: 1600, loan: 31360, each: 23520, net: 80000 }
+      }
+    },
+    tickets: [], draws: [],
+    qarzaPaid: [{ id: "q1", date: "2026-12-05", amount: 31360, note: "2026-12", auto: true, mid: "2026-12" }]
+  });
+  assert.equal(ctx.reconcileAppliedMonths().length, 0, "a matching applied month is left alone");
+  assert.equal(ctx.S.settings.loanBalance, 968640, "loan balance unchanged");
+}
+
+console.log("Monthly fixes checks passed (net-profit split, new/updated fixed expenses, applied-month re-apply, stale-month reconcile)");
