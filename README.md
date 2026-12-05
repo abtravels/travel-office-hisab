@@ -1,5 +1,12 @@
 # Travel Office Hisab - AB Travels
 
+## Charity accrued / paid / remaining saaf nazar aata he (v3.64)
+- **Masla:** Charity ka sirf "paid" list dikhta tha; kitna sadqa bana (accrued) aur kitna baqi he, wo Monthly Accounts mein nahi tha aur Dashboard par ek chhoti line mein chhupa hua tha.
+- **Fix:** Monthly Accounts ke Breakdown mein ab **Charity accrued / Charity paid / Charity remaining** teenon rows hain.
+- **Dashboard:** single-month summary mein bhi wahi rows; aur Charity card ke upar ek summary table (accrued, paid, remaining) — jahan paid entries add hoti hain wahin saaf nazar aata he.
+- **Formula:** remaining = accrued &minus; paid. Accrued wohi charity he jo net profit se banti he (applied month ka final; pending month ka projected).
+- Sirf app ka change — worker same.
+
 ## Applied month ka split khud reconcile hota he (v3.63)
 - **Masla:** mahina apply ho chuka tha, phir usi mahine mein kharche add/import hue. Charity, loan aur partners ke figures purane (apply ke waqt wale) reh gaye, is liye wo net profit se match nahi karte thay.
 - **Fix:** app ab applied mahine ka **live net profit** se muqabla karta he. Agar kharche/income/sales badal chuke hain to split khud dobara lag jata he — Monthly Accounts khulte hi, month badalte hi, sync ke baad aur app load hote hi.
@@ -1068,7 +1075,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.63** - applied mahine ka split live net profit se khud reconcile hota he. (v3.62: fixed expenses auto-save + existing month par apply; v3.61: file share par file ka naam/caption nahi jata.)
+Current version: **3.64** - charity accrued/paid/remaining Monthly Accounts aur Dashboard par saaf nazar aata he. (v3.63: applied month ka split live net profit se reconcile; v3.62: fixed expenses auto-save.)
 
 ## Price bot: KV list limit fix (v2.41)
 - Cloudflare KV free plan mein **1,000 list requests/day** hoti hain. Bot ka cron har minute `KV.list` chalata tha (1,440/day), is liye ~15 ghante mein 90% usage email aa jati thi.

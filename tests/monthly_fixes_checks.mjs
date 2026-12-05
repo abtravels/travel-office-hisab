@@ -6,6 +6,12 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+
+/* v3.64: charity accrued / paid / remaining dikhna chahiye. */
+assert.ok(html.includes("function charityPaidSum("), "charity paid helper exists");
+assert.ok(html.includes("Charity accrued"), "charity accrued label exists");
+assert.ok(html.includes("Charity remaining"), "charity remaining label exists");
+assert.ok(html.includes('id="chAmt"'), "charity paid entry form exists");
 function grab(start, end) {
   const a = html.indexOf(start);
   const b = html.indexOf(end, a + start.length);
