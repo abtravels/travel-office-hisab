@@ -194,4 +194,33 @@ function baseSettings(extra) {
   assert.equal(ctx.S.settings.loanBalance, 968640, "loan balance unchanged");
 }
 
-console.log("Monthly fixes checks passed (net-profit split, new/updated fixed expenses, applied-month re-apply, stale-month reconcile)");
+/* 8. Mahina khatam hote hi pichhla mahina khud apply hota he (app khulne par). */
+{
+  reset({
+    settings: baseSettings({ loanBalance: 1000000 }),
+    months: {
+      "2026-11": { incomes: [{ id: "i1", desc: "Income", amount: 100000 }], expenses: [{ id: "e1", desc: "Rent", amount: 20000 }], applied: false },
+      "2026-12": { incomes: [{ id: "i2", desc: "Current", amount: 50000 }], expenses: [], applied: false }
+    },
+    tickets: [], draws: [], qarzaPaid: []
+  });
+  const done = ctx.autoDistribute();
+  assert.deepEqual(Array.from(done), ["2026-11"], "only the past month is auto-applied");
+  assert.equal(ctx.S.months["2026-11"].applied, true, "past month is applied automatically");
+  assert.equal(ctx.S.months["2026-11"].appliedInfo.net, 80000, "split uses the past month net profit");
+  assert.equal(ctx.S.months["2026-11"].appliedInfo.charity, 1600, "charity applied automatically");
+  assert.equal(ctx.S.months["2026-12"].applied, false, "the current month stays pending");
+}
+
+/* 9. Loss wala mahina khud apply nahi hota; profit aane par agli dafa lag jata he. */
+{
+  reset({
+    settings: baseSettings({ loanBalance: 1000000 }),
+    months: { "2026-11": { incomes: [{ id: "i1", desc: "Income", amount: 10000 }], expenses: [{ id: "e1", desc: "Loss", amount: 25000 }], applied: false } },
+    tickets: [], draws: [], qarzaPaid: []
+  });
+  assert.equal(ctx.autoDistribute().length, 0, "a loss month is not split");
+  assert.equal(ctx.S.months["2026-11"].applied, false, "loss month stays pending");
+}
+
+console.log("Monthly fixes checks passed (net-profit split, new/updated fixed expenses, applied-month re-apply, stale-month reconcile, automatic month-end split)");
