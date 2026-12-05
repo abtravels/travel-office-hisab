@@ -1,5 +1,14 @@
 # Travel Office Hisab - AB Travels
 
+## Version khud check hota he aur update ka prompt aata he (v3.66)
+- **Masla:** app purani cached version par chalti rehti thi; naya version GitHub par aa jane ke baad bhi purana number dikhta tha jab tak Settings se "Check for Updates" na dabaya jaye.
+- **Fix:** app ab **khulte hi**, **tab par wapas aane par**, window focus par, aur **har 15 minute** mein live version check karti he.
+- Naya version mile to **"Update now"** ka prompt aata he; Update dabane par app cache-busted URL se latest version load kar leti he.
+- **Later** dabane par usi version ke liye 12 ghante dobara prompt nahi aata, phir yaad dilata he.
+- Form bharte waqt prompt nahi aata (typing khatam hone par / agle check par aa jata he). Offline ho to check chup rehta he.
+- Manual **Settings → Check for Updates** button bhi barqarar he.
+- Sirf app ka change — worker same.
+
 ## Summary mein net profit / ticket / Father lines wapas (v3.65)
 - **Masla:** Dashboard ke month summary mein Net profit aur Ticket profit sirf "Show totals" passcode wale box mein thay, is liye bina passcode ke ghayab lagte thay. Father (Owner) withdrawal line 0 hone par bhi chhup jati thi.
 - **Fix:** Summary table mein ab **Net profit**, **This month's ticket profit** aur **Father (Owner) withdrawal** hamesha normal lines ke tor par nazar aate hain. Father line 0 ho to bhi dikhti he.
@@ -1081,7 +1090,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.65** - summary mein net profit, ticket profit aur Father withdrawal hamesha nazar aate hain. (v3.64: charity accrued/paid/remaining; v3.63: applied month split reconcile.)
+Current version: **3.66** - version khud check hota he aur naya version aane par update ka prompt aata he. (v3.65: summary lines; v3.64: charity accrued/paid/remaining.)
 
 ## Price bot: KV list limit fix (v2.41)
 - Cloudflare KV free plan mein **1,000 list requests/day** hoti hain. Bot ka cron har minute `KV.list` chalata tha (1,440/day), is liye ~15 ghante mein 90% usage email aa jati thi.

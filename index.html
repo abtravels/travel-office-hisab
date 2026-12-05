@@ -861,7 +861,7 @@
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v3.65</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v3.66</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu">✈</button>
@@ -931,7 +931,7 @@
 <script>
 /* ================= DATA ================= */
 var KEY = "travelOfficeHisab";
-var APP_VER = "3.65";
+var APP_VER = "3.66";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -10895,7 +10895,7 @@ function viewSettings(){
   html += '<div class="hint" id="setSearchHint">Ye page lamba hai — type karein to sirf milte julte cards nazar aayenge.</div></div>';
   // Naya version — check for updates
   html += '<div class="card"><h2>App version (update)</h2>';
-  html += '<div class="hint" style="margin-top:0;">Your version: <b>v'+esc(APP_VER)+'</b>. After a new version is pushed to GitHub, press this button — the app will load the latest version. If it still shows the old number, clear the browser cache (Chrome: Settings → Privacy → Clear browsing data → Cached images and files).</div>';
+  html += '<div class="hint" style="margin-top:0;">Your version: <b>v'+esc(APP_VER)+'</b>. The app now checks automatically when it opens, when you return to the tab, and every 15 minutes — if a new version is live you will get an “Update now” prompt. You can also press this button. If it still shows the old number, clear the browser cache (Chrome: Settings → Privacy → Clear browsing data → Cached images and files).</div>';
   html += '<button class="btn small primary" id="checkUpdates" style="width:100%;">Check for Updates</button>';
   html += '<div class="hint" id="updStatus"></div></div>';
 
@@ -12516,6 +12516,54 @@ function runUpdateCheck(statusEl){
       if(statusEl) statusEl.textContent = "Check failed.";
       appAlert("Could not check for updates — check your internet.", "Update check failed", "error");
     });
+}
+/* ===== Automatic update check (v3.66) =====
+   App khulte hi, tab wapas aane par aur har 15 minute mein live version check hota he.
+   Naya version mile to "Update now" ka prompt; accept karne par cache-busted reload. */
+function verNewer(a, b){
+  var A = String(a || "").split("."), B = String(b || "").split(".");
+  var n = Math.max(A.length, B.length);
+  for(var i = 0; i < n; i++){
+    var x = Number(A[i]) || 0, y = Number(B[i]) || 0;
+    if(x > y) return true;
+    if(x < y) return false;
+  }
+  return false;
+}
+var _updLastCheck = 0, _updPrompting = "";
+function autoUpdateCheck(opts){
+  opts = opts || {};
+  var now = Date.now();
+  if(!opts.force && now - _updLastCheck < 10 * 60 * 1000) return;
+  _updLastCheck = now;
+  /* Form bhar rahe hain to beech mein prompt na aaye. */
+  var ae = document.activeElement;
+  if(ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT")) return;
+  fetch(location.pathname + "?_upd=" + now, { cache:"no-store" })
+    .then(function(r){ return r.text(); })
+    .then(function(txt){
+      var m = txt.match(/APP_VER = "([0-9.]+)"/);
+      if(!m) return;
+      var live = m[1];
+      if(!verNewer(live, APP_VER)) return;      // same ya purana — kuch na karein
+      if(_updPrompting === live) return;
+      var skip = null;
+      try{ skip = JSON.parse(localStorage.getItem("ab_upd_skip") || "null"); }catch(e){}
+      /* "Later" dabaya ho to usi version ke liye 12 ghante chup rahein. */
+      if(skip && skip.v === live && now - Number(skip.at || 0) < 12 * 60 * 60 * 1000) return;
+      _updPrompting = live;
+      appConfirm("A new version is available: v" + live + " (you have v" + APP_VER + ").\n\nUpdate now? The app will reload with the latest version.", "Update available", { okText:"Update now", cancelText:"Later", type:"info" })
+        .then(function(go){
+          _updPrompting = "";
+          if(go){
+            try{ location.replace(location.pathname + "?v=" + encodeURIComponent(live)); }
+            catch(e){ location.reload(); }
+          } else {
+            try{ localStorage.setItem("ab_upd_skip", JSON.stringify({ v:live, at:Date.now() })); }catch(e){}
+          }
+        });
+    })
+    .catch(function(){}); // offline / file:// — chup rehne do
 }
 function bind(){
   var app = document.getElementById("app");
@@ -14573,6 +14621,12 @@ document.addEventListener("visibilitychange", function(){
   /* Invoice tab par wapas aane se form / bani hui invoice dobara na bane — data phir bhi aa jata he */
   if(!typing) syncPull(function(){ reconcileAppliedMonths(); if(currentTab !== "invoice") render(); });
 });
+/* Automatic update check — app khulte hi, tab wapas aane par, aur har 15 minute. */
+setTimeout(function(){ autoUpdateCheck(); }, 4000);
+document.addEventListener("visibilitychange", function(){ if(!document.hidden) autoUpdateCheck(); });
+window.addEventListener("focus", function(){ autoUpdateCheck(); });
+window.addEventListener("pageshow", function(e){ if(e && e.persisted) autoUpdateCheck(); });
+setInterval(function(){ if(!document.hidden) autoUpdateCheck(); }, 15 * 60 * 1000);
 var themeB = document.getElementById("themeBtn");
 if(themeB) themeB.onclick = function(){
   var m = themeMode();
