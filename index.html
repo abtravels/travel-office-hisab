@@ -2488,6 +2488,29 @@ function monthAgg(){
   });
   return (_monthAgg = byMonth);
 }
+/* Kisi mahine ki di hui sadqa — Charity ke paid entries se. */
+function charityPaidSum(mid){
+  var total = 0;
+  (S.charityPaid||[]).forEach(function(x){
+    if(mid && String(x.date||"").slice(0,7) !== mid) return;
+    total += Number(x.amount)||0;
+  });
+  return total;
+}
+/* Charity carry-forward: pichle mahinon ka (accrued − paid) — zyada di to minus (kam
+   remaining), kam di to plus (agle mahine mein jud jata he). Sirf mid se pehle ke mahine. */
+function charityCarry(mid){
+  var keys = {};
+  Object.keys(S.months||{}).forEach(function(m){ if(/^\d{4}-\d{2}$/.test(m)) keys[m] = 1; });
+  (S.charityPaid||[]).forEach(function(x){ var m = String(x.date||"").slice(0,7); if(/^\d{4}-\d{2}$/.test(m)) keys[m] = 1; });
+  var carry = 0;
+  Object.keys(keys).sort().forEach(function(m){
+    if(!(m < mid)) return;
+    var c = monthCalc(m);
+    carry += (c.charity || 0) - charityPaidSum(m);
+  });
+  return carry;
+}
 function monthCalc(mid){
   var m = S.months[mid] || {incomes:[], expenses:[], applied:false};
   var ag = monthAgg()[mid] || { profit:0, commission:0, abbu:0 };
@@ -5156,29 +5179,6 @@ function partnerBalances(){
   });
   return { earned:earned, drawn:drawn,
            balA: earned.A - drawn.A, balB: earned.B - drawn.B };
-}
-/* Charity carry-forward: pichle mahinon ka (accrued − paid) — zyada di to minus (kam
-   remaining), kam di to plus (agle mahine mein jud jata he). Sirf mid se pehle ke mahine. */
-function charityCarry(mid){
-  var keys = {};
-  Object.keys(S.months||{}).forEach(function(m){ if(/^\d{4}-\d{2}$/.test(m)) keys[m] = 1; });
-  (S.charityPaid||[]).forEach(function(x){ var m = String(x.date||"").slice(0,7); if(/^\d{4}-\d{2}$/.test(m)) keys[m] = 1; });
-  var carry = 0;
-  Object.keys(keys).sort().forEach(function(m){
-    if(!(m < mid)) return;
-    var c = monthCalc(m);
-    carry += (c.charity || 0) - charityPaidSum(m);
-  });
-  return carry;
-}
-/* Kisi mahine ki di hui sadqa — Charity ke paid entries se. */
-function charityPaidSum(mid){
-  var total = 0;
-  (S.charityPaid||[]).forEach(function(x){
-    if(mid && String(x.date||"").slice(0,7) !== mid) return;
-    total += Number(x.amount)||0;
-  });
-  return total;
 }
 function totals(){
   var charity=0, loanPaid=0, monthsApplied=0;
