@@ -223,4 +223,24 @@ function baseSettings(extra) {
   assert.equal(ctx.S.months["2026-11"].applied, false, "loss month stays pending");
 }
 
-console.log("Monthly fixes checks passed (net-profit split, new/updated fixed expenses, applied-month re-apply, stale-month reconcile, automatic month-end split)");
+/* 10. v3.69: charity carry-forward — Nov accrued 5,000, di 6,000 → Dec ka remaining 1,000 kam
+   (zyada di gayi), aur Nov mein kam di to Dec mein wo bacha hua jud jata he. */
+{
+  reset({
+    settings: baseSettings({ loanBalance: 1000000 }),
+    months: {
+      "2026-11": { incomes: [{ id: "i1", desc: "Income", amount: 250000 }], expenses: [], applied: false },
+      "2026-12": { incomes: [{ id: "i2", desc: "Income", amount: 100000 }], expenses: [], applied: false }
+    },
+    tickets: [], draws: [], qarzaPaid: [],
+    charityPaid: [{ id: "c1", date: "2026-11-20", amount: 6000 }]
+  });
+  // Nov net 250,000 × 2% = 5,000 accrued; 6,000 paid → carry −1,000 for December
+  assert.equal(ctx.charityCarry("2026-12"), -1000, "over-paid November reduces December remaining");
+  assert.equal(ctx.charityCarry("2026-11"), 0, "no carry into the first month");
+  ctx.S.charityPaid = [];
+  assert.equal(ctx.charityCarry("2026-12"), 5000, "unpaid November carries forward as remaining");
+}
+
+console.log("Monthly fixes checks passed (net-profit split, new/updated fixed expenses, applied-month re-apply, stale-month reconcile, automatic month-end split, charity carry-forward)");
+

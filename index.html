@@ -861,7 +861,7 @@
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v3.68</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v3.69</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu">✈</button>
@@ -931,7 +931,7 @@
 <script>
 /* ================= DATA ================= */
 var KEY = "travelOfficeHisab";
-var APP_VER = "3.68";
+var APP_VER = "3.69";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -5157,7 +5157,21 @@ function partnerBalances(){
   return { earned:earned, drawn:drawn,
            balA: earned.A - drawn.A, balB: earned.B - drawn.B };
 }
-/* Kisi mahine (ya sab) ki di hui sadqa — Charity ke paid entries se. */
+/* Charity carry-forward: pichle mahinon ka (accrued − paid) — zyada di to minus (kam
+   remaining), kam di to plus (agle mahine mein jud jata he). Sirf mid se pehle ke mahine. */
+function charityCarry(mid){
+  var keys = {};
+  Object.keys(S.months||{}).forEach(function(m){ if(/^\d{4}-\d{2}$/.test(m)) keys[m] = 1; });
+  (S.charityPaid||[]).forEach(function(x){ var m = String(x.date||"").slice(0,7); if(/^\d{4}-\d{2}$/.test(m)) keys[m] = 1; });
+  var carry = 0;
+  Object.keys(keys).sort().forEach(function(m){
+    if(!(m < mid)) return;
+    var c = monthCalc(m);
+    carry += (c.charity || 0) - charityPaidSum(m);
+  });
+  return carry;
+}
+/* Kisi mahine ki di hui sadqa — Charity ke paid entries se. */
 function charityPaidSum(mid){
   var total = 0;
   (S.charityPaid||[]).forEach(function(x){
@@ -5473,10 +5487,12 @@ function viewDash(){
     html += '<tr><td>Net profit (after expenses, Father withdrawal &amp; commission)</td><td class="'+(c.net>=0?"pos":"neg")+'"><b>'+money(c.net)+'</b></td></tr>';
     html += '<tr><td>This month&rsquo;s ticket profit (included in income)</td><td class="'+(c.ticketProfit>=0?"pos":"neg")+'">'+money(c.ticketProfit)+'</td></tr>';
     var chPaidM = charityPaidSum(mf.cur);
-    var chBaqiM = Math.max(0, c.charity - chPaidM);
+    var chCarryM = charityCarry(mf.cur);
+    var chBaqiM = c.charity - chPaidM + chCarryM;
     html += '<tr><td>Charity ('+esc(c.charityRate)+'%) &mdash; accrued</td><td class="gld">'+money(c.charity)+'</td></tr>';
-    if(c.charity > 0 || chPaidM > 0){
+    if(c.charity > 0 || chPaidM > 0 || chCarryM !== 0){
       html += '<tr><td>Charity paid</td><td class="neg">'+money(chPaidM)+'</td></tr>';
+      if(chCarryM !== 0) html += '<tr><td>Pichle mahine'+(chCarryM < 0 ? ' ka zyada diya gaya' : ' ka bacha hua')+' (carry)</td><td class="'+(chCarryM<0?"neg":"gld")+'">'+money(chCarryM)+'</td></tr>';
       html += '<tr><td><b>Charity remaining</b></td><td class="'+(chBaqiM>0?"gld":"pos")+'"><b>'+money(chBaqiM)+'</b></td></tr>';
     }
     html += '<tr><td>Loan payment ('+esc(c.loanRate)+'%)</td><td class="blu">'+money(c.loanPay)+'</td></tr>';
@@ -5534,8 +5550,9 @@ function viewDash(){
   } else {
     var chC = monthCalc(mf.cur);
     chAccrued = chC.charity; chPaidCard = charityPaidSum(mf.cur);
-    chRemain = Math.max(0, chAccrued - chPaidCard);
-    chScope = monthLabel(mf.cur);
+    var chCarryC = charityCarry(mf.cur);
+    chRemain = chAccrued - chPaidCard + chCarryC;
+    chScope = monthLabel(mf.cur) + (chCarryC !== 0 ? (chCarryC < 0 ? " · pichle mahine ka zyada diya −" : " · pichle mahine ka bacha +") + money(Math.abs(chCarryC)) : "");
   }
   html += '<table style="margin-bottom:8px;">'
         + '<tr><td>Charity accrued <span style="opacity:.7;">('+esc(chScope)+')</span></td><td class="gld">'+money(chAccrued)+'</td></tr>'
