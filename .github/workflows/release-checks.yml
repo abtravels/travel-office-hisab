@@ -31,6 +31,9 @@ jobs:
       - name: Refresh embedded Worker copy
         run: python tools/embed_worker.py
 
+      - name: Check the committed code graph is not stale
+        run: python tools/graphify_stale.py
+
       - name: Run offline release checks
         run: python -m unittest discover -s tests -v
 
