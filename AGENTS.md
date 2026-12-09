@@ -12,15 +12,19 @@ a Cloudflare Worker (Ignav price proxy, Telegram bot, Meezab fares).
 ## Read the code graph before grepping
 
 `graphify-out/graph.json` is committed. It maps every function, file and test in
-this repo (1376 nodes, 3350 edges, 73 labelled communities). Use it first:
+this repo (1382 nodes, 3364 edges, 74 labelled communities). Use it first:
 `grep` across a 15,000-line HTML file wastes time and misses connections.
 
 ```
-graphify explain "ghStripSecretsForSave"     # one node and its neighbours
-graphify path "tkSave" "notifyAll"           # how two things connect
-graphify affected "esc"                      # reverse lookup: what breaks if this changes
-graphify section "README.md#Version"         # read one markdown section
+graphify explain "ghStripSecretsForSave"          # one node and its neighbours
+graphify path "downloadBackup" "doPush"           # shortest path between two nodes
+graphify affected "graphify_out_inline_app_esc"   # reverse lookup: what calls this
+graphify section "README.md#Version"              # read one markdown section
 ```
+
+A bare name matches many nodes (`esc`, `close`, `render` exist in several
+files). When graphify reports ambiguity it lists the full ids, such as
+`graphify_out_inline_app_esc`; pass that id instead.
 
 **Reading node locations:** app functions show `graphify-out/inline-app.js L<n>`
 because that is where the extractor found them. That file is generated and not
