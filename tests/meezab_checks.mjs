@@ -66,6 +66,13 @@ context.invalid = {...query, departure_date:"2026-02-30"};
 assert.throws(() => vm.runInContext("mezQuery(invalid)", context), /valid future date/);
 context.invalid = {...query, destination:"KHI"};
 assert.throws(() => vm.runInContext("mezQuery(invalid)", context), /alag hone chahiye/);
+/* v3.71: airline filter — PreferredAirline portal ko jaye, khali ho to sab airlines. */
+assert.equal(vm.runInContext("mezQuery({...query, airline:'pa'}).airline", context), "PA");
+assert.equal(vm.runInContext("mezQuery(query).airline", context), "");
+context.invalid = {...query, airline:"AIRBLUE"};
+assert.throws(() => vm.runInContext("mezQuery(invalid)", context), /2 harfon/);
+assert.equal(vm.runInContext("mezPortalQuery(mezQuery({...query, airline:'PA'}), {}).PreferredAirline", context), "PA");
+assert.equal(vm.runInContext("mezPortalQuery(mezQuery(query), {}).PreferredAirline", context), "");
 context.result = {
   SearchUpdateResult:{isSearchCompleted:true}, Flight_Result:{totalResultCount:3,flightDataSet:{
     FlightOption:[

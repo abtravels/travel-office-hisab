@@ -2713,8 +2713,11 @@ function mezQuery(q) {
   if (infants > MEZ_MAX_INFANTS)
     throw new Error("Meezab mein infants (lap + seat) " + MEZ_MAX_INFANTS + " se zyada nahi ho sakte.");
   /* Portal infants ko ek hi group mein leta he — lap aur seat dono "Infant". */
+  /* v3.71: airline filter — 2-letter IATA code (PA, EK). Khali = sab airlines. */
+  const airlineRaw = String(q.airline == null ? "" : q.airline).toUpperCase().trim();
+  if (airlineRaw && !/^[A-Z0-9]{2}$/.test(airlineRaw)) throw new Error("Airline code 2 harfon ka hona chahiye (jaise PA, EK).");
   return { trip_type: tripType, origin, destination, departure_date: departure, return_date: returnDate,
-    legs, cabin: cabin || "Economy", nonstop: q.max_stops === 0,
+    legs, cabin: cabin || "Economy", nonstop: q.max_stops === 0, airline: airlineRaw,
     adults, children, infants, infants_on_lap: lap, infants_in_seat: seat };
 }
 /* Portal ke passenger objects — jitne log, utne. IDs unique hone chahiye,
@@ -3034,7 +3037,7 @@ function mezPortalQuery(q, env) {
     DepartureDate: q.departure_date + "T00:00:00", ArrivalDate: arrival + "T00:00:00",
     DepartureDateString: "", ArrivalDateString: "",
     FlightFrom: q.origin, FlightFrom_Text: q.origin, FlightTo: q.destination, FlightTo_Text: q.destination,
-    Cabin: q.cabin || "Economy", MaxTransfers: 0, PreferredAirline: "", Currency: "PKR", MultiCityArray: multi,
+    Cabin: q.cabin || "Economy", MaxTransfers: 0, PreferredAirline: q.airline || "", Currency: "PKR", MultiCityArray: multi,
     AdultClsArray: Array.from({ length: q.adults || 1 }, (_, i) => mezPaxObject("adt", i)),
     ChildClsArray: Array.from({ length: q.children || 0 }, (_, i) => mezPaxObject("chd", i)),
     InfantClsArray: Array.from({ length: q.infants || 0 }, (_, i) => mezPaxObject("inf", i)),

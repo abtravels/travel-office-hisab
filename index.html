@@ -861,7 +861,7 @@
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v3.70</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v3.71</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu">✈</button>
@@ -931,7 +931,7 @@
 <script>
 /* ================= DATA ================= */
 var KEY = "travelOfficeHisab";
-var APP_VER = "3.70";
+var APP_VER = "3.71";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -7762,6 +7762,9 @@ function viewFares(){
         + '<div><label for="faDate">Departure date</label><input id="faDate" type="date" value="'+lastDate+'"></div>'
         + '<div><label for="faRet">Return date</label><input id="faRet" type="date" value="'+today()+'" disabled></div>'
         + '</div>';
+  html += '<div class="row" style="margin-top:8px;"><div><label for="faAirline">Airline (sirf is airline ki flights)</label><select id="faAirline" class="fa-sm"><option value="">Sab airlines</option>'
+        + MEZ_AIRLINE_OPTIONS.map(function(a){ return '<option value="'+a[0]+'">'+esc(a[1])+' ('+a[0]+')</option>'; }).join('')
+        + '</select></div></div>';
   html += '<label class="fa-nonstop"><input type="checkbox" id="faNonStop" style="width:auto;"> Non-stop only</label>';
   html += '<label class="fa-nonstop" title="Sirf ek airport ki one-way / round trip search par. Har tareekh ek alag Meezab search he."><input type="checkbox" id="faFlex" style="width:auto;"> Meri dates flexible hain (±3 din — sab se sasti tareekh hari)</label>';
   /* Tax (pehle "commission") — price mein hi shamil, aur arrow se minimise (v3.05) */
@@ -8601,6 +8604,8 @@ function mezAirportsReady(){
   });
 }
 var MEZ_COUNTRY_MAX = 8;
+/* v3.71: Price Lookup ka airline filter — IATA code + naam (Meezab / Pakistan + Gulf). */
+var MEZ_AIRLINE_OPTIONS = [["PA","Airblue"],["PF","AirSial"],["PK","PIA"],["FZ","Fly Dubai"],["9P","Fly Jinnah"],["ER","Serene Air"],["EK","Emirates"],["EY","Etihad"],["QR","Qatar Airways"],["SV","Saudia"],["G9","Air Arabia"],["XY","flynas"],["TK","Turkish Airlines"],["WY","Oman Air"]];
 /* ---------- Auto-refresh (v2.79) ---------- */
 var MEZ_AUTO_TIMER = null;
 function mezAutoStart(){
@@ -8668,7 +8673,8 @@ function mezRender(){
     + '<button class="del" id="mezRefresh" title="Naye prices laayein (cache skip)" style="padding:4px 9px;">↻</button>'
     + '<button class="del" id="mezClear" title="Clear results" style="padding:4px 9px;">✕</button></div>';
   h += '<div class="hint" style="margin-top:2px;">' + esc(mezTripLabel(info.trip)) + ' · ' + esc(dateText) + ' · '
-    + esc(mezPaxText(info.pax)) + ' · ' + esc(mezCabinLabel(info.cabin)) + ' · <b>' + list.length + '</b> fare'
+    + esc(mezPaxText(info.pax)) + ' · ' + esc(mezCabinLabel(info.cabin))
+    + (info.airline ? ' · <b>' + esc(info.airline) + ' sirf</b>' : '') + ' · <b>' + list.length + '</b> fare'
     + (list.length === 1 ? '' : 's') + (list.length !== MEZ.fares.length ? ' · filter: ' + esc(mezFilterNote()) : '')
     + ' · ' + esc(String(info.total || 0)) + ' options'
     + (info.capped ? ' · <span title="Portal ke paas is se zyada options hain. List price ke hisab se aati he, is liye jo reh gaye wo mehnge wale hain.">sirf sab se saste dekhe gaye</span>' : '')
@@ -8925,8 +8931,7 @@ function mezApply(j, payload, keep){
   MEZ.info = { origin:payload.origin, destination:payload.destination, date:payload.departure_date,
     total:j.total, complete:!!j.complete, observed_at:j.observed_at, cached:!!j.cached,
     stale:!!j.stale, staleReason:j.stale_reason || "", capped:!!j.capped,
-    trip:tripType, cabin:cabin, ret:payload.return_date || "",
-    legs:trip.legs || payload.legs || null,
+    trip:tripType, cabin:cabin, ret:payload.return_date || "", airline:payload.airline || "",
     pax:j.pax || mezPaxFromPayload(payload), age:keep ? Date.now() : 0 };
   if(country) MEZ.info.country = country;
   MEZ.page = page;
@@ -9012,6 +9017,8 @@ function mezFormRead(){
   if(ns) o.faNonStop = !!ns.checked;
   var fx = document.getElementById("faFlex");
   if(fx) o.faFlex = !!fx.checked;
+  var fa = document.getElementById("faAirline");
+  if(fa) o.faAirline = String(fa.value || "");
   return o;
 }
 function mezFormSave(){
@@ -9069,6 +9076,8 @@ function mezFormApply(){
   if(ns && typeof src.faNonStop === "boolean") ns.checked = src.faNonStop;
   var fx = document.getElementById("faFlex");
   if(fx && typeof src.faFlex === "boolean") fx.checked = src.faFlex;
+  var fa = document.getElementById("faAirline");
+  if(fa && typeof src.faAirline === "string") fa.value = src.faAirline;
   setv("faFrom2", src.faFrom2); setv("faTo2", src.faTo2);
   if(src.faDate2 && src.faDate2 >= today()) setv("faDate2", src.faDate2);
   mezTripUI(true);
@@ -9456,7 +9465,7 @@ function mezFlexStay(p){
 function mezFlexKey(p){
   return [p.origin, p.destination, p.trip_type || "oneway", mezFlexStay(p), p.cabin_class || "",
     p.adults || 1, p.children || 0, p.infants_on_lap || 0, p.infants_in_seat || 0,
-    p.max_stops === 0 ? "ns" : ""].join("|");
+    p.max_stops === 0 ? "ns" : "", p.airline || ""].join("|");
 }
 function mezCheapest(j){
   var fares = (j && Array.isArray(j.fares)) ? j.fares : [];
@@ -9785,7 +9794,8 @@ async function meezabLookup(){
       { origin:leg2From, destination:leg2To, date:leg2Date } ];
   } else payload.trip_type = "oneway";
   if((document.getElementById("faNonStop")||{}).checked) payload.max_stops = 0;
-  /* Form ka haal aur aakhri search dono yaad rakhein — country search bhi. */
+  var faAirEl = document.getElementById("faAirline");
+  if(faAirEl && faAirEl.value) payload.airline = faAirEl.value;
   mezFormSave();
   mezLastSave(payload);
   /* Round trip / multi-city ka har airport bhaari search he (10 pages, 40–70s) —
