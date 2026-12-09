@@ -4,11 +4,11 @@
   "origin": "KHI",
   "destination": "DOH",
   "currency": "PKR",
-  "amount": 56174,
+  "amount": 55495,
   "price_basis": "per_person",
   "taxes_included": null,
   "fare_breakdown": null,
   "source_url": "https://www.sastaticket.pk/flights/cheap-flights-from-karachi-to-doha",
-  "observed_at": "2026-12-09T07:13:57.239Z",
-  "headline": "Cheap Flights from Karachi (KHI) to Doha (DOH) (PKR 56,174)"
+  "observed_at": "2026-12-09T22:32:12.965Z",
+  "headline": "Cheap Flights from Karachi (KHI) to Doha (DOH) (PKR 55,495)"
 }
