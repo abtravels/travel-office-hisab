@@ -1,5 +1,10 @@
 # Travel Office Hisab - AB Travels
 
+## Multi-city header aur legs save (v3.72)
+- **Masla:** Price Lookup ka trip info (`trip.legs`) `MEZ.info` mein save nahi hota tha, is liye multi-city ka header route (KHI → DXB → LHR) ban nahi sakta tha aur test bhi toot raha tha.
+- **Fix:** `mezApply` ab `legs` ko `MEZ.info` mein save karta he. Koi aur tabdeeli nahi.
+
+
 ## Version khud check hota he aur update ka prompt aata he (v3.66)
 - **Masla:** app purani cached version par chalti rehti thi; naya version GitHub par aa jane ke baad bhi purana number dikhta tha jab tak Settings se "Check for Updates" na dabaya jaye.
 - **Fix:** app ab **khulte hi**, **tab par wapas aane par**, window focus par, aur **har 15 minute** mein live version check karti he.
