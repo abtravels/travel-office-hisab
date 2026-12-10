@@ -59,8 +59,8 @@ assert.equal(A.trkAgoText(Date.now() - 3 * 3600 * 1000), "3 ghante pehle");
     lastCheckAt: Date.now() - 6 * 60000, lastCheckDoneAt: Date.now() - 60000,
     last: { amount: 50000, currency: "PKR" }, history: [{ at: 1, amount: 50000 }]
   });
-  assert.ok(row.indexOf("Check: 1 min pehle") >= 0, "ago must use the finished time: " + row);
-  assert.ok(row.indexOf("agla check:") >= 0, "next-check label missing");
+  assert.ok(/Check: <span data-trk-ago="t1">1 min pehle<\/span>/.test(row), "ago must use the finished time: " + row);
+  assert.ok(/agla check: <span data-trk-next="t1">/.test(row), "next-check label missing");
 }
 
 /* sparkline: 2+ points chahiye */
@@ -295,6 +295,8 @@ assert.equal(daily.tracker.every, 1440, "24 hour interval is accepted");
 const huge = await json(await post({ action: "save", check: false,
   tracker: { origin: "ISB", destination: "KHI", departure: FUT(38), every: 99999 } }));
 assert.equal(huge.tracker.every, 1440, "interval is capped at 24 hours");
+await post({ action: "remove", id: daily.tracker.id });
+await post({ action: "remove", id: huge.tracker.id });
 
 /* duplicate route rejected */
 const dupe = await post({ action: "save", check: false,
