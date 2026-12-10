@@ -2266,7 +2266,7 @@ async function trackApi(request, env, hdrs) {
     t.cabin_class = String(src.cabin_class || "");
     t.flight = String(src.flight || "").toUpperCase().replace(/\s/g, "");
     t.target = Math.max(0, Number(src.target) || 0);
-    t.every = Math.min(720, Math.max(TRACK_MIN_EVERY, Math.floor(every)));
+    t.every = Math.min(1440, Math.max(TRACK_MIN_EVERY, Math.floor(every)));
     /* "Kab tak" — is waqt ke baad tracking khud band ho jati he. */
     t.until = Math.max(0, Number(src.until) || 0);
     if (t.until && t.until <= Date.now()) {

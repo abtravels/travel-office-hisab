@@ -287,6 +287,14 @@ const fast = await json(await post({ action: "save", check: false,
   tracker: { origin: "LHE", destination: "DXB", departure: FUT(36), every: 1 } }));
 assert.equal(fast.tracker.every, 5, "min interval enforced");
 
+/* v3.73: 24 ghante (1440 min) allowed; isse zyada clamp. */
+const daily = await json(await post({ action: "save", check: false,
+  tracker: { origin: "KHI", destination: "LHE", departure: FUT(37), every: 1440 } }));
+assert.equal(daily.tracker.every, 1440, "24 hour interval is accepted");
+const huge = await json(await post({ action: "save", check: false,
+  tracker: { origin: "ISB", destination: "KHI", departure: FUT(38), every: 99999 } }));
+assert.equal(huge.tracker.every, 1440, "interval is capped at 24 hours");
+
 /* duplicate route rejected */
 const dupe = await post({ action: "save", check: false,
   tracker: { origin: "KHI", destination: "UET", departure: FUT(35), flight: "PA401" } });

@@ -861,7 +861,7 @@
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v3.72</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v3.73</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu">✈</button>
@@ -931,7 +931,7 @@
 <script>
 /* ================= DATA ================= */
 var KEY = "travelOfficeHisab";
-var APP_VER = "3.72";
+var APP_VER = "3.73";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -7227,6 +7227,23 @@ function trkApply(j){
 }
 /* Tab khulte hi ek dafa list le aayein (15 sec ka cache). */
 var trkTimer = null;
+/* Tracker tab khula ho to "Check: … · agla check: …" har 30 sec par live update ho
+   (poora render nahi — sirf in do text nodes). Tab badalte hi band. */
+function trkLiveStart(){
+  if(trkTimer || typeof setInterval !== "function") return;
+  trkTimer = setInterval(function(){
+    if(currentTab !== "tracker"){ trkLiveStop(); return; }
+    (TRK.list || []).forEach(function(t){
+      var a = document.querySelector('[data-trk-ago="' + t.id + '"]');
+      if(a) a.textContent = trkAgoText(t.lastCheckDoneAt || t.lastCheckAt);
+      var n = document.querySelector('[data-trk-next="' + t.id + '"]');
+      if(n) n.textContent = trkNextText(t);
+    });
+  }, 30000);
+}
+function trkLiveStop(){
+  if(trkTimer){ clearInterval(trkTimer); trkTimer = null; }
+}
 function trackerMaybeLoad(force){
   if(TRK.busy) return;
   if(!force && TRK.ready && Date.now() - TRK.at < 15000) return;
@@ -7363,7 +7380,7 @@ function trackerRow(t){
   if(t.paused) html += '<span class="trk-chip warn">paused</span>';
   html += '</div>';
   html += '<div class="trk-foot">'
-        + '<span>Check: ' + esc(trkAgoText(t.lastCheckDoneAt || t.lastCheckAt)) + ' · agla check: ' + esc(trkNextText(t)) + '</span>'
+        + '<span>Check: <span data-trk-ago="' + esc(t.id) + '">' + esc(trkAgoText(t.lastCheckDoneAt || t.lastCheckAt)) + '</span> · agla check: <span data-trk-next="' + esc(t.id) + '">' + esc(trkNextText(t)) + '</span></span>'
         + trkSpark(t)
         + '</div>';
   if(t.lastError) html += '<div class="trk-err">⚠ ' + esc(String(t.lastError).slice(0, 140)) + '</div>';
@@ -7441,19 +7458,17 @@ function viewTracker(){
   html += '<div id="trkPane1">';
   html += '<div class="row" style="margin-top:6px; align-items:flex-start;">'
         + '<div><label for="trkEvery">Check every</label><select id="trkEvery">'
-        + [[5,"5 min"],[10,"10 min"],[15,"15 min"],[30,"30 min"],[60,"1 ghanta"],[120,"2 ghante"],[180,"3 ghante"],[300,"5 ghante"]].map(function(o){
+        + [[5,"5 min"],[10,"10 min"],[15,"15 min"],[30,"30 min"],[60,"1 ghanta"],[120,"2 ghante"],[180,"3 ghante"],[300,"5 ghante"],[1440,"24 ghante"]].map(function(o){
             return '<option value="' + o[0] + '"' + (Number(f.every || TRK.def) === o[0] ? " selected" : "") + '>' + o[1] + '</option>';
           }).join("")
         + '</select></div>'
         + '<div><label for="trkUntil">Kab tak track karein?</label><select id="trkUntil">'
         + '<option value=""' + (up === "" ? " selected" : "") + '>Jab tak main band na karun</option>'
-        + '<option value="tonight"' + (up === "tonight" ? " selected" : "") + '>Aaj raat 11 baje tak</option>'
         + '<option value="1"' + (up === "1" ? " selected" : "") + '>1 din ke liye</option>'
-        + '<option value="3"' + (up === "3" ? " selected" : "") + '>3 din ke liye</option>'
-        + '<option value="7"' + (up === "7" ? " selected" : "") + '>7 din ke liye</option>'
-        + '<option value="date"' + (up === "date" ? " selected" : "") + '>Kisi din tak…</option>'
+        + '<option value="date"' + (up === "date" ? " selected" : "") + '>Custom (date aur time)…</option>'
         + '</select><div class="hint" style="margin-top:2px;">Waqt guzarne ke baad tracking khud band ho jati he (60 din se zyada nahi ho sakta).</div></div>'
-        + '<div id="trkUntilDateWrap"' + (up === "date" ? '' : ' style="display:none;"') + '><label for="trkUntilDate">Is din tak</label><input type="date" id="trkUntilDate" value="' + esc(f.until_date || "") + '"><div class="hint" style="margin-top:2px;">Us din raat 11 baje tak.</div></div>'
+        + '<div id="trkUntilDateWrap"' + (up === "date" ? '' : ' style="display:none;"') + '><label for="trkUntilDate">Date aur time</label><input type="datetime-local" id="trkUntilDate" value="' + esc(f.until_date || "") + '"><div class="hint" style="margin-top:2px;">Is waqt ke baad tracking band.</div></div>'
+
         + '</div>';
   html += '<div class="hint" id="trkPlanHint"></div>';
   html += '</div>';
@@ -7505,12 +7520,11 @@ function trkFormRead(){
   /* "Kab tak" — preset ko millisecond timestamp mein badlein (worker 60 din cap karta he). */
   var up = (document.getElementById("trkUntil") || {}).value || "";
   var untilMs = 0;
-  if(up === "tonight"){ var d = new Date(); d.setHours(23, 59, 59, 0); untilMs = d.getTime(); }
-  else if(up === "1" || up === "3" || up === "7"){ untilMs = Date.now() + Number(up) * 86400000; }
+  if(up === "1"){ untilMs = Date.now() + 86400000; }
   else if(up === "date"){
     var ud = ((document.getElementById("trkUntilDate") || {}).value || "").trim();
-    if(/^\d{4}-\d{2}-\d{2}$/.test(ud)){
-      var dd = new Date(ud + "T23:59:59");
+    if(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(ud)){
+      var dd = new Date(ud);
       if(isFinite(dd.getTime())) untilMs = dd.getTime();
     }
   }
@@ -7530,6 +7544,7 @@ function trkFormCapture(){
 function trkBind(){
   var root = document.getElementById("app");
   if(!root) return;
+  trkLiveStart();
   ["trkFrom","trkTo"].forEach(function(id){
     var el = document.getElementById(id);
     if(el) el.addEventListener("input", function(){ this.value = this.value.toUpperCase(); });
@@ -7551,9 +7566,9 @@ function trkBind(){
   var untilWrap = document.getElementById("trkUntilDateWrap");
   var untilDate = document.getElementById("trkUntilDate");
   if(untilDate){
-    untilDate.min = today();
+    untilDate.min = today() + "T00:00";
     var depEl = document.getElementById("trkDate");
-    if(depEl && depEl.value) untilDate.max = depEl.value;
+    if(depEl && depEl.value) untilDate.max = depEl.value + "T23:59";
   }
   var syncUntil = function(){
     if(untilWrap) untilWrap.style.display = (untilSel && untilSel.value === "date") ? "" : "none";
@@ -7566,7 +7581,7 @@ function trkBind(){
   if(everySel) everySel.onchange = syncUntil;
   if(untilDate) untilDate.oninput = syncUntil;
   var depIn = document.getElementById("trkDate");
-  if(depIn) depIn.addEventListener("change", function(){ if(untilDate) untilDate.max = depIn.value || ""; syncUntil(); });
+  if(depIn) depIn.addEventListener("change", function(){ if(untilDate) untilDate.max = depIn.value ? depIn.value + "T23:59" : ""; syncUntil(); });
   syncUntil();
 
   var sv = document.getElementById("trkSave");
