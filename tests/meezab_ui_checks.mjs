@@ -314,6 +314,12 @@ assert.ok(/trip: base\.trip_type \|\| "oneway"/.test(html),
   "country list does not remember the trip type");
 assert.ok(/perPayload\.legs = mezLegsForCountry\(perPayload\.legs, a\.iata\)/.test(html),
   "multi-city country search does not rewrite leg 1 (and leg 2 origin) for each airport");
+/* v3.76: normal (single-airport) multi-city search user ka leg-2 origin nahi
+   badalta — sirf country/city search leg-2 ko leg-1 se connect karti he. */
+assert.ok(/payload\.legs\[0\] = Object\.assign\(\{\}, payload\.legs\[0\], \{ destination:picks\[0\]\.iata \}\)/.test(html),
+  "normal multi-city search overwrites the user's leg-2 origin");
+assert.ok(!/payload\.legs = mezLegsForCountry\(payload\.legs, picks\[0\]\.iata\)/.test(html),
+  "normal multi-city search must not rewrite leg-2 origin");
 assert.ok(/payload\.trip_type = "round"; payload\.return_date = ret/.test(html), "round-trip payload missing");
 assert.ok(/payload\.legs = \[ \{ origin:origin, destination:mainTo, date:date \}/.test(html), "multi-city payload missing");
 
