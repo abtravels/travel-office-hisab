@@ -27,6 +27,7 @@ const source =
   grab("function mezBagTokens(", "function mezAirlineStats(") +
   grab("function mezAirlineStats(", "function mezLogoHtml(") +
   grab("function mezFareStops(", "/* Agli subah pahunchne par") +
+  grab("function mezLegsForCountry(", "function mezPickDestination(") +
   grab("function mezBase(", "function mezPageButtons(");
 const context = vm.createContext({ MEZ: { fares: [], stops: "all", baggage: "all", airline: "", sort: "price" } });
 vm.runInContext(source, context);
@@ -69,6 +70,24 @@ assert.equal(run("mezFareStops({ stops: 0, legs: [{ stops: 0 }, { stops: 1 }] })
 assert.equal(run("mezFareStops({ stops: 2 })"), 2);
 assert.equal(run("mezLegsRoute([{origin:'KHI',destination:'DPS'},{origin:'CGK',destination:'KHI'}])"), "KHI → DPS · CGK → KHI");
 assert.equal(run("mezLegsRoute([{origin:'KHI',destination:'DXB'},{origin:'DXB',destination:'LHR'}])"), "KHI → DXB → LHR");
+/* v3.75: country search har airport ko leg-2 ka origin banata he — warna
+   KHI→SHJ + AUH→LHR jaisa unconnected itinerary search ho jata he. */
+assert.equal(
+  run("JSON.stringify(mezLegsForCountry([{origin:'KHI',destination:'DXB',date:'2026-01-01'},{origin:'AUH',destination:'LHR',date:'2026-01-02'}], 'SHJ'))"),
+  JSON.stringify([{origin:'KHI',destination:'SHJ',date:'2026-01-01'},{origin:'SHJ',destination:'LHR',date:'2026-01-02'}])
+);
+assert.equal(
+  run("JSON.stringify(mezLegsForCountry([{origin:'KHI',destination:'DXB',date:'2026-01-01'},{origin:'DXB',destination:'LHR',date:'2026-01-02'}], 'SHJ'))"),
+  JSON.stringify([{origin:'KHI',destination:'SHJ',date:'2026-01-01'},{origin:'SHJ',destination:'LHR',date:'2026-01-02'}])
+);
+assert.equal(
+  run("JSON.stringify(mezLegsForCountry([{origin:'KHI',destination:'DXB',date:'2026-01-01'}], 'SHJ'))"),
+  JSON.stringify([{origin:'KHI',destination:'SHJ',date:'2026-01-01'}])
+);
+assert.equal(
+  run("JSON.stringify(mezLegsForCountry([{origin:'KHI',destination:'DXB'},{origin:'AUH',destination:'LHR'},{origin:'LHR',destination:'JFK'}], 'SHJ'))"),
+  JSON.stringify([{origin:'KHI',destination:'SHJ'},{origin:'SHJ',destination:'LHR'},{origin:'LHR',destination:'JFK'}])
+);
 
 run("MEZ.baggage = 'checked'");
 assert.equal(run("mezView().length"), 2);                         // 25kg + 30KG, unknown hata
@@ -293,8 +312,8 @@ assert.ok(/var pickCap = \(trip === "one"\) \? MEZ_COUNTRY_MAX : Math\.min\(MEZ_
   "round trip / multi-city country search does not cap the airports");
 assert.ok(/trip: base\.trip_type \|\| "oneway"/.test(html),
   "country list does not remember the trip type");
-assert.ok(/perPayload\.legs = perPayload\.legs\.map/.test(html),
-  "multi-city country search does not rewrite leg 1 for each airport");
+assert.ok(/perPayload\.legs = mezLegsForCountry\(perPayload\.legs, a\.iata\)/.test(html),
+  "multi-city country search does not rewrite leg 1 (and leg 2 origin) for each airport");
 assert.ok(/payload\.trip_type = "round"; payload\.return_date = ret/.test(html), "round-trip payload missing");
 assert.ok(/payload\.legs = \[ \{ origin:origin, destination:mainTo, date:date \}/.test(html), "multi-city payload missing");
 

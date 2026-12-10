@@ -861,7 +861,7 @@
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v3.74</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v3.75</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu">✈</button>
@@ -931,7 +931,7 @@
 <script>
 /* ================= DATA ================= */
 var KEY = "travelOfficeHisab";
-var APP_VER = "3.74";
+var APP_VER = "3.75";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -1102,7 +1102,12 @@ if(window.__loadCorrupt){
       /* Sirf trusted Google Apps Script link — koi bhi URL token fetch na kar sake. */
       var trusted = false;
       try{ var pu = new URL(u); trusted = pu.protocol === "https:" && /(^|\.)google\.com$/i.test(pu.hostname); }catch(e2){ trusted = false; }
-      if(u && trusted && u !== S.settings.syncUrl){ S.settings.syncUrl = u; S.__urlFromLink = true; }
+      if(u && trusted && u !== S.settings.syncUrl){
+        /* Link se aaya sync URL khud-b-khud apply na ho — pehle confirm (v3.75). */
+        var okLink = false;
+        try{ okLink = window.confirm("Is link se sync setup import karein?\n\n" + u + "\n\nSirf OK dabayein agar ye link aapne khud banaya he."); }catch(e3){ okLink = false; }
+        if(okLink){ S.settings.syncUrl = u; S.__urlFromLink = true; }
+      }
     }
     var mi = location.search.match(/[?&]ssid=([^&]+)/);
     if(mi && mi[1]){
@@ -9285,6 +9290,16 @@ function mezWatchdog(){
 if(typeof document !== "undefined" && document.addEventListener){
   document.addEventListener("visibilitychange", function(){ if(!document.hidden) mezWatchdog(); });
 }
+/* Country list ka har airport leg-1 ka destination banata he — leg 2 ka origin
+   bhi wohi hona chahiye, warna KHI→SHJ + AUH→LHR jaisa impossible itinerary
+   search ho jata he (v3.75). */
+function mezLegsForCountry(legs, dest){
+  return (legs || []).map(function(l, i){
+    if(i === 0) return Object.assign({}, l, { destination:dest });
+    if(i === 1) return Object.assign({}, l, { origin:dest });
+    return Object.assign({}, l);
+  });
+}
 /* Ek airport ki poori fare list — country list se row click par. */
 function mezPickDestination(code){
   var c = MEZ.country; if(!c) return;
@@ -9298,7 +9313,7 @@ function mezPickDestination(code){
   if(baseC){
     var bp = Object.assign({}, baseC, { destination:row.destination });
     if(Array.isArray(bp.legs) && bp.legs.length){
-      bp.legs = bp.legs.map(function(l, i){ return i === 0 ? Object.assign({}, l, { destination:row.destination }) : l; });
+      bp.legs = mezLegsForCountry(bp.legs, row.destination);
     }
     MEZ.payload = bp;
   } else {
@@ -9470,15 +9485,9 @@ async function mezCountryRun(plan, base, picks){
            worker ka memory/CPU limit toot kar "Failed to fetch" aata tha. */
         if((base.trip_type || "oneway") !== "oneway") perPayload.pages = 6;
         if(Array.isArray(perPayload.legs) && perPayload.legs.length){
-          /* Sab airports ke liye leg 1 ka destination badalta he — agar leg 2 usi
-             airport se shuru hoti thi to usay bhi badlein (warna impossible itinerary). */
-          var oldTo = String(((base.legs || [])[0] || {}).destination || "");
-          perPayload.legs = perPayload.legs.map(function(l, i){
-            return i === 0 ? Object.assign({}, l, { destination:a.iata }) : Object.assign({}, l);
-          });
-          if(perPayload.legs.length > 1 && String(perPayload.legs[1].origin || "") === oldTo){
-            perPayload.legs[1] = Object.assign({}, perPayload.legs[1], { origin:a.iata });
-          }
+          /* Har airport ke liye leg 1 ka destination badalta he — leg 2 ka origin
+             bhi hamesha wohi hoga, warna fare unconnected itinerary ka aata he. */
+          perPayload.legs = mezLegsForCountry(perPayload.legs, a.iata);
         }
         var j = await mezFetchSearch(perPayload);
         if(MEZ.country !== C) return;
@@ -9901,7 +9910,7 @@ async function meezabLookup(){
     if(picks.length === 1){
       payload.destination = picks[0].iata;
       if(Array.isArray(payload.legs) && payload.legs.length)
-        payload.legs[0] = Object.assign({}, payload.legs[0], { destination:picks[0].iata });
+        payload.legs = mezLegsForCountry(payload.legs, picks[0].iata);
       /* Nayi search purani list ki jagah leti he — warna fail hone par purane
          results wapas aa jate thay aur error kabhi nazar nahi aata tha. */
       MEZ.fares = []; MEZ.info = null; MEZ.payload = null;
@@ -12407,6 +12416,14 @@ function fileOpenEntry(f){
   try{ w = window.open("", "_blank"); }catch(e){}
   fileStatusLive("File load ho rahi hai…");
   fileBlobFor(f).then(function(blob){
+    /* Purani uploaded SVG files bhi browser window mein na khulein — blob URL
+       par script chal sakti he. Sirf download (v3.75). */
+    if(/svg/i.test(String(blob.type || "")) || /\.svg(?:$|[?#])/i.test(String(f.name || f.title || ""))){
+      if(w && !w.closed){ try{ w.close(); }catch(x){} }
+      fileDownloadBlob(blob, f.name || f.title || "file.svg");
+      fileStatusLive("SVG file download ho gayi — browser mein open nahi ki jaati.");
+      return;
+    }
     var url = URL.createObjectURL(blob);
     if(w && !w.closed){ try{ w.opener = null; }catch(e){} w.location.href = url; }
     else fileDownloadBlob(blob, f.name);
@@ -12640,6 +12657,7 @@ function runUpdateCheck(statusEl){
       var go = await appConfirm("A new version is live: v"+live+" (yours: v"+APP_VER+")\n\nReload the app to the new version now?", "Update available", { okText:"Reload now", cancelText:"Later", type:"info" });
       if(go){
         // Cache-busted URL — GitHub Pages can keep the old index.html in the browser cache.
+        try{ invDraftSave(); }catch(e){}
         try{ location.replace(_updReloadUrl(live)); }
         catch(e){ location.reload(); }
       }
@@ -12699,6 +12717,7 @@ function autoUpdateCheck(opts){
         .then(function(go){
           _updPrompting = "";
           if(go){
+            try{ invDraftSave(); }catch(e){}
             try{ location.replace(_updReloadUrl(live)); }
             catch(e){ location.reload(); }
           } else {
