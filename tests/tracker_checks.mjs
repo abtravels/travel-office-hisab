@@ -80,9 +80,10 @@ assert.ok(sparkUp.indexOf("var(--red)") > 0, "rising line = red");
   assert.equal(iso, want, "local date iso: " + iso);
 }
 {
-  const tonight = new Date(); tonight.setHours(23, 59, 59, 0);
+  /* v3.73: "aaj raat 11 baje" option hata diya gaya — ab sirf aaj/kal/date ka format check hota he. */
+  const tonight = new Date(); tonight.setHours(23, 0, 0, 0);
   const lbl = A.trkUntilText(tonight.getTime());
-  assert.ok(lbl.indexOf("aaj") === 0, "tonight = aaj: " + lbl);
+  assert.ok(lbl.indexOf("aaj") === 0, "today = aaj: " + lbl);
   assert.ok(/[ap]m$/.test(lbl), "has am/pm: " + lbl);
 }
 {
