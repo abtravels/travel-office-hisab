@@ -1,5 +1,34 @@
 # Travel Office Hisab - AB Travels
 
+## Normal multi-city search leg-2 origin waisa hi rehta he (v3.76)
+- **Masla:** v3.75 ke country-search fix ne normal (single-airport) multi-city search mein bhi leg-2 ka origin leg-1 ke destination se badal diya tha — user ka open-jaw (KHI → DXB + AUH → LHR) overwrite ho jata tha.
+- **Fix:** Normal/single-airport search ab sirf **leg-1 ka destination** update karta he; **leg-2 ka From waisa hi** rehta he. Sirf **country/city search** (multiple airports) leg-2 ko leg-1 se connect karti he.
+- Dono paths ke liye regression checks add kiye gaye. Sirf app ka change — worker same.
+
+## Country search mein har airport ka leg-2 connection (v3.75)
+- **Masla:** Multi-city country search har airport ke liye leg-1 ka destination badalti thi, lekin leg-2 ka origin sirf tab badalta tha jab purana origin match karta tha. Is liye KHI → SHJ + AUH → LHR jaisa unconnected itinerary search ho jata tha (4/5 routes broken).
+- **Fix:** `mezLegsForCountry()` — har candidate airport leg-1 ka destination aur **leg-2 ka origin** dono banta he. Country list ke row pick aur single-airport path par bhi wahi.
+- **SVG:** Purani uploaded SVG files ab browser window mein open nahi hoti — sirf **download** hoti hain (blob URL se script na chale).
+- **Update now:** Reload se pehle invoice draft force-save hota he (typing ke doran prompt pehle jaisa nahi aata).
+- **?sync=:** Link se sync URL apply karne se pehle **confirm dialog** aata he; sirf trusted `https://*.google.com` link hi chalta he.
+- Sirf app ka change — worker same.
+
+## Tracker/charity/fares fixes aur sync safety (v3.74)
+- **Tracker:** Edit karte waqt until time bacha rehta he; custom end validate hota he; delete par edit clear; list live refresh hoti he.
+- **Charity:** Monthly tab mein carry-forward; all-months remaining consistent; rates clamp.
+- **Monthly:** Sale edit/delete/move ke baad applied months dobara apply hote hain; ticket-only months bhi apply hote hain.
+- **Fares:** Airline filter worker mein enforce; country search mein multi-city legs continuous.
+- **Invoice:** Draft se sirf identity fields prefill hoti hain.
+- **Safety:** Sirf Google sync links trusted; SVG upload block; ids/lastBackup escape; corrupt storage ki copy rakhi jati he.
+- **Update check:** Numeric compare, typing ke doran prompt nahi, reload par query string barqarar.
+- **Worker:** `pricebot-worker.js` aur `staff-worker` redeploy karein (airline filter + staff changes).
+
+## Tracker: live countdown, 1 din / custom end, 24h interval (v3.73)
+- Tracker tab khula ho to "Check: … · agla check: …" har 30 second par live update hota he.
+- Tracker ke end mein ab **1 din** aur **Custom (date aur time)…** options hain; custom end aaj se pehle aur departure ke baad nahi ho sakta.
+- Interval list mein **24 ghante (1440 min)** option add hua; worker bhi 1440 tak allow karta he.
+- **Worker:** `pricebot-worker.js` redeploy karein (24h interval clamp).
+
 ## Multi-city header aur legs save (v3.72)
 - **Masla:** Price Lookup ka trip info (`trip.legs`) `MEZ.info` mein save nahi hota tha, is liye multi-city ka header route (KHI → DXB → LHR) ban nahi sakta tha aur test bhi toot raha tha.
 - **Fix:** `mezApply` ab `legs` ko `MEZ.info` mein save karta he. Koi aur tabdeeli nahi.
@@ -1095,7 +1124,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.66** - version khud check hota he aur naya version aane par update ka prompt aata he. (v3.65: summary lines; v3.64: charity accrued/paid/remaining.)
+Current version: **3.76** - version khud check hota he aur naya version aane par update ka prompt aata he. (v3.75: country search leg-2 connection + SVG/draft/sync guards; v3.76: normal multi-city leg-2 origin.)
 
 ## Price bot: KV list limit fix (v2.41)
 - Cloudflare KV free plan mein **1,000 list requests/day** hoti hain. Bot ka cron har minute `KV.list` chalata tha (1,440/day), is liye ~15 ghante mein 90% usage email aa jati thi.
