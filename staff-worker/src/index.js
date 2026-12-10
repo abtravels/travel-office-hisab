@@ -546,14 +546,18 @@ async function api(req, env, url, ctx) {
       const buf = await r.arrayBuffer();
       const rawName = String(f.name || "ticket.pdf").replace(/[\\"\r\n]/g, "").slice(0, 120) || "ticket.pdf";
       const asciiName = rawName.replace(/[^\x20-\x7E]/g, "_");
-      const safeType = /^application\/pdf$/i.test(String(f.type || "")) ? "application/pdf"
-        : /^image\//i.test(String(f.type || "")) ? String(f.type) : "application/octet-stream";
+      const ft = String(f.type || "");
+      const safeType = /^application\/pdf$/i.test(ft) ? "application/pdf"
+        : /^image\/(jpeg|png|webp|gif|bmp|tiff)$/i.test(ft) ? ft : "application/octet-stream";
+      const inlineOk = safeType !== "application/octet-stream";
       return new Response(buf, {
         status: 200,
         headers: {
           "content-type": safeType,
-          "content-disposition": "inline; filename=\"" + asciiName + "\"; filename*=UTF-8''" + encodeURIComponent(rawName),
-          "cache-control": "private, max-age=600"
+          "content-disposition": (inlineOk ? "inline; " : "attachment; ") + "filename=\"" + asciiName + "\"; filename*=UTF-8''" + encodeURIComponent(rawName),
+          "cache-control": "private, max-age=600",
+          "x-content-type-options": "nosniff",
+          "content-security-policy": "default-src 'none'"
         }
       });
     } catch (e) {

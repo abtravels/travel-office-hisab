@@ -42,7 +42,9 @@ assert.ok(html.includes('setTimeout(function(){ autoUpdateCheck(); }, 4000);'), 
 assert.ok(html.includes('document.addEventListener("visibilitychange", function(){ if(!document.hidden) autoUpdateCheck(); });'), "checks when the tab becomes visible");
 assert.ok(html.includes('window.addEventListener("focus", function(){ autoUpdateCheck(); });'), "checks when the window gets focus");
 assert.ok(html.includes("15 * 60 * 1000"), "checks every 15 minutes");
-assert.ok(html.includes('location.pathname + "?v=" + encodeURIComponent(live)'), "Update now reloads the new version with a cache-busted URL");
+assert.ok(html.includes("function _updReloadUrl(") && html.includes("_updReloadUrl(live)")
+  && /u\.searchParams\.set\("v", v\)/.test(html),
+  "Update now reloads the new version with a cache-busted URL (query string preserved)");
 assert.ok(html.includes('id="checkUpdates"'), "manual Check for Updates button still exists");
 
 console.log("Update check passed (numeric compare, auto check on open/focus/15min, Update now prompt)");
