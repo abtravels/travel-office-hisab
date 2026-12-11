@@ -2873,8 +2873,14 @@ function mezPageFares(res, q) {
     const segments = outbound.segments;
     const first = segments[0], last = segments[segments.length - 1];
     const airlineCode = String(o.ValidatingCarrier || "").toUpperCase();
-    /* v3.74: airline filter sirf portal hint nahi — fares bhi filter karein. */
-    if (q && q.airline && airlineCode !== q.airline) continue;
+    /* v3.74: airline filter sirf portal hint nahi — fares bhi filter karein.
+       ValidatingCarrier khali ho to segment ke marketing carrier se milayein,
+       warna sahi fare bhi drop ho jata. */
+    if (q && q.airline) {
+      const segCarriers = [];
+      for (const g of legGroups) for (const s of g.segments) segCarriers.push(String(s.carrier || "").toUpperCase());
+      if (airlineCode !== q.airline && segCarriers.indexOf(q.airline) < 0) continue;
+    }
     /* Portal total poore party ka hota he. Har group ka apna fare bhi aata he —
        app usi se "per adult / child / infant" breakdown dikhata he. */
     const paxCounts = { adults: (q && q.adults) || 1, children: (q && q.children) || 0,
