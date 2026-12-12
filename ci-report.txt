@@ -1,0 +1,156 @@
+Node checks (each file separately)
+
+== tests/contrast_checks.mjs
+contrast checks: ok
+exit=0
+
+== tests/device_theme_upload_checks.mjs
+Device theme + auto-upload checks passed (per-device theme, sync does not override, pick = upload)
+exit=0
+
+== tests/do_storage_checks.mjs
+DO storage checks passed: tracker migration/store and Meezab budget stay out of KV.
+exit=0
+
+== tests/expiry_checks.mjs
+Booking expiry checks passed (past rejected, label 12-hour, countdown text, card v3.25)
+exit=0
+
+== tests/fare_invoice_flex_checks.mjs
+Fare-to-invoice + flexible dates checks passed (legs, connection, baggage, pax; date strip, trip length; Meezab state fixes)
+exit=0
+
+== tests/file_recover_checks.mjs
+Orphan recovery checks passed: missing PDF re-added, existing/deleted/other files skipped.
+exit=0
+
+== tests/file_sync_checks.mjs
+Ticket-file sync checks passed: union, tombstones, merge counts, 300 cap.
+exit=0
+
+== tests/file_sync_pull.mjs
+syncPull checks passed: remote file merges even when local is newer, union push, tombstones both ways, no needless push.
+exit=0
+
+== tests/invoice_draft_checks.mjs
+Invoice draft checks passed (save/restore, pax + link, stale ignored, cleared on generate, iOS reload reopens invoice; Meezab base)
+exit=0
+
+== tests/invoice_weight_checks.mjs
+Invoice baggage checks passed: per-direction kg, NIL, empty=same, one-way, render wiring.
+exit=0
+
+== tests/meezab_checks.mjs
+Poll streaming checks passed: status read from its own field (supplier blob ignored), body read stops early.
+Meezab checks passed: validation, passenger groups (10/10/10), fare currency, zero-price filtering, bus routing, token stripping, nonstop, duplicate fares, paging merge, wild-price filter, rich fields, per-passenger fares, refresh helper.
+exit=0
+
+== tests/meezab_ui_checks.mjs
+Meezab UI checks passed: baggage parse, stops/baggage/airline filters, airline strip cheapest fares, sorts, auto-refresh helpers, country panel render, card + strip render, per-passenger breakdown, quick fare buttons, country map.
+exit=0
+
+== tests/monthly_fixes_checks.mjs
+Monthly fixes checks passed (net-profit split, new/updated fixed expenses, applied-month re-apply, stale-month reconcile, automatic month-end split, charity carry-forward)
+exit=0
+
+== tests/notify_expense_draw_checks.mjs
+Expense + withdrawal notification checks passed (texts, partner names, fixed expenses and owner draws stay silent)
+exit=0
+
+== tests/quote_checks.mjs
+Quote checks passed (one-way, round trip party total, no cost/supplier leak, no-bag, send via wa.me + clipboard)
+exit=0
+
+== tests/refund_statement_checks.mjs
+Refund + statement checks passed (profit 5,000 after refund, client due 38,000 / 8,000 / 0, ledger -32,000, aging 1,500 / 2,300 / 4,070, print lines dark)
+exit=0
+
+== tests/revenue_checks.mjs
+Revenue + UX checks passed (insights by type/client, profit-ready only, follow-up text, sale types, settings chips, touch targets)
+exit=0
+
+== tests/sale_edit_checks.mjs
+Sale edit checks passed (comma amounts, edited sale survives pull, immediate push)
+exit=0
+
+== tests/sync_merge_checks.mjs
+Sync merge checks passed (stale phone keeps PC's new sale + paid mark, field merge, deletes, expenses, one month split, up-to-date vs error, first sync, empty repo)
+exit=0
+
+== tests/telegram_relay_checks.mjs
+Telegram relay retry checks passed
+exit=0
+
+== tests/ticket_change_checks.mjs
+Ticket change checks passed (old 32,000 + new 13,500 = 45,500; profit 7,000; advance 26,000 of 66,000 -> 40,000 pending)
+exit=0
+
+== tests/tracker_checks.mjs
+saved tracker: tmxkb7u6puo3x KHI UET
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: tax is added per passenger
+
+44000 !== 54000
+
+    at file:///home/runner/work/travel-office-hisab/travel-office-hisab/tests/tracker_checks.mjs:388:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 44000,
+  expected: 54000,
+  operator: 'strictEqual'
+}
+
+Node.js v20.20.2
+exit=1
+
+== tests/trend_checks.mjs
+Trend + label checks passed (8 months, loss below zero, one hue, 3 labels, all controls named)
+exit=0
+
+== tests/update_check_checks.mjs
+Update check passed (numeric compare, auto check on open/focus/15min, Update now prompt)
+exit=0
+
+Python tests
+test_countdown_text (test_booking_expiry.BookingExpiryChecks.test_countdown_text) ... ok
+test_form_lives_in_tracker (test_booking_expiry.BookingExpiryChecks.test_form_lives_in_tracker) ... ok
+test_helpers_arithmetic_when_node_is_available (test_booking_expiry.BookingExpiryChecks.test_helpers_arithmetic_when_node_is_available) ... ok
+test_lead_options (test_booking_expiry.BookingExpiryChecks.test_lead_options) ... ok
+test_list_actions (test_booking_expiry.BookingExpiryChecks.test_list_actions) ... ok
+test_own_store (test_booking_expiry.BookingExpiryChecks.test_own_store) ... ok
+test_past_time_is_blocked (test_booking_expiry.BookingExpiryChecks.test_past_time_is_blocked) ... ok
+test_quick_presets (test_booking_expiry.BookingExpiryChecks.test_quick_presets) ... ok
+test_worker_relay_add_and_cancel (test_booking_expiry.BookingExpiryChecks.test_worker_relay_add_and_cancel) ... ok
+test_embedded_worker_matches_source (test_release.ReleaseChecks.test_embedded_worker_matches_source) ... ok
+test_meezab_budget (test_release.ReleaseChecks.test_meezab_budget) ... ok
+test_multicity_proxy_route (test_release.ReleaseChecks.test_multicity_proxy_route) ... ok
+test_share_has_no_caption_and_sidebar_autohides (test_release.ReleaseChecks.test_share_has_no_caption_and_sidebar_autohides) ... ok
+test_tracker_schedule_from_start (test_release.ReleaseChecks.test_tracker_schedule_from_start)
+v3.55: a 5-minute tracker must not drift to 6 minutes because the ... ok
+test_adj_only_on_change_sales (test_ticket_change.TicketChangeChecks.test_adj_only_on_change_sales) ... ok
+test_advance_received_when_adding_a_sale (test_ticket_change.TicketChangeChecks.test_advance_received_when_adding_a_sale) ... ok
+test_arithmetic_when_node_is_available (test_ticket_change.TicketChangeChecks.test_arithmetic_when_node_is_available) ... ok
+test_change_form_and_edit (test_ticket_change.TicketChangeChecks.test_change_form_and_edit) ... ok
+test_helpers_exist (test_ticket_change.TicketChangeChecks.test_helpers_exist) ... ok
+test_net_used_for_payables (test_ticket_change.TicketChangeChecks.test_net_used_for_payables) ... ok
+test_partial_ticket_payments_are_reachable (test_ticket_change.TicketChangeChecks.test_partial_ticket_payments_are_reachable) ... ok
+test_profit_ignores_the_refund_credit (test_ticket_change.TicketChangeChecks.test_profit_ignores_the_refund_credit) ... ok
+test_arithmetic_and_specs_when_node_is_available (test_trend_labels.TrendAndLabelChecks.test_arithmetic_and_specs_when_node_is_available) ... ok
+test_chart_helpers_exist (test_trend_labels.TrendAndLabelChecks.test_chart_helpers_exist) ... ok
+test_chart_is_accessible (test_trend_labels.TrendAndLabelChecks.test_chart_is_accessible) ... ok
+test_chart_is_wired_into_the_summary (test_trend_labels.TrendAndLabelChecks.test_chart_is_wired_into_the_summary) ... ok
+test_every_static_label_resolves (test_trend_labels.TrendAndLabelChecks.test_every_static_label_resolves) ... ok
+test_form_controls_have_names (test_trend_labels.TrendAndLabelChecks.test_form_controls_have_names) ... ok
+test_mark_specs (test_trend_labels.TrendAndLabelChecks.test_mark_specs) ... ok
+test_palette_tokens_for_every_theme (test_trend_labels.TrendAndLabelChecks.test_palette_tokens_for_every_theme) ... ok
+test_all_checks_ran (test_worker_behaviour.WorkerBehaviourChecks.test_all_checks_ran) ... skipped "JavaScript checks skipped: name 'driver' is not defined"
+test_no_failures (test_worker_behaviour.WorkerBehaviourChecks.test_no_failures) ... skipped "JavaScript checks skipped: name 'driver' is not defined"
+
+----------------------------------------------------------------------
+Ran 32 tests in 0.249s
+
+OK (skipped=2)
+exit=0
