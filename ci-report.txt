@@ -86,25 +86,10 @@ Ticket change checks passed (old 32,000 + new 13,500 = 45,500; profit 7,000; adv
 exit=0
 
 == tests/tracker_checks.mjs
-saved tracker: tmxkb7u6puo3x KHI UET
-node:internal/modules/run_main:123
-    triggerUncaughtException(
-    ^
+saved tracker: tmxkbbcegwgfn KHI UET
 
-AssertionError [ERR_ASSERTION]: tax is added per passenger
-
-44000 !== 54000
-
-    at file:///home/runner/work/travel-office-hisab/travel-office-hisab/tests/tracker_checks.mjs:388:10 {
-  generatedMessage: false,
-  code: 'ERR_ASSERTION',
-  actual: 44000,
-  expected: 54000,
-  operator: 'strictEqual'
-}
-
-Node.js v20.20.2
-exit=1
+all tracker checks passed
+exit=0
 
 == tests/trend_checks.mjs
 Trend + label checks passed (8 months, loss below zero, one hue, 3 labels, all controls named)
@@ -150,7 +135,7 @@ test_all_checks_ran (test_worker_behaviour.WorkerBehaviourChecks.test_all_checks
 test_no_failures (test_worker_behaviour.WorkerBehaviourChecks.test_no_failures) ... skipped "JavaScript checks skipped: name 'driver' is not defined"
 
 ----------------------------------------------------------------------
-Ran 32 tests in 0.249s
+Ran 32 tests in 0.238s
 
 OK (skipped=2)
 exit=0
