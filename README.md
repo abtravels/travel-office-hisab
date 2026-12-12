@@ -1124,16 +1124,16 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.78** - Price Tracker ab Price Lookup jaisa total dikhata he, purane tracker bhi. (v3.77: tracker tax per passenger; v3.76: country search leg-2 connection + normal multi-city leg-2 origin; v3.73: tracker timer.)
+Current version: **3.79** - tracker ka price ab har haal mein Price Lookup se mel khata he. (v3.78: purane tracker par tax; v3.77: tracker tax per passenger; v3.76: country search leg-2 connection + normal multi-city leg-2 origin; v3.73: tracker timer.)
 
-## Tracker price = Price Lookup total (v3.77, v3.78)
+## Tracker price = Price Lookup total (v3.77, v3.78, v3.79)
 - **v3.77:** tracker ab **tax per person × party** bhi jodta he. Pehle sirf base fare save hota tha — LHE→KHI, 2 adults: Price Lookup **52,700**, tracker **38,700**. Ab worker tax (app se `tax_per_person`) x passengers jodta he.
-- **v3.78:** jo tracker pehle se bana he us mein tax field hi nahi hota. App ab:
-  - display mein tax khud jodti he jab tak worker `taxIncluded` na bheje — purane tracker par bhi **52,700** dikhta he.
-  - naya worker (`tax_support: true`) purane trackers ko ek dafa tax ke sath save karta he (app `ab_taxfix_<id>` yaad rakhti he).
-  - double add nahi hota: naye check par worker `taxIncluded: true` bhejta he.
-- Worker version **3.78** — status page ab sahi version dikhata he (pehle string 3.56 par atki hui thi).
-- Alerts, target aur history naye worker ke hisaab se (naya worker tax shamil karta he).
+- **v3.78:** jo tracker pehle se bana he us mein tax field hi nahi hota. App display mein tax khud jodti he jab tak worker `taxIncluded` na bheje; naya worker purane trackers ko ek dafa tax ke sath save karta he.
+- **v3.79 (asli bug):** worker har check par `taxIncluded: true` bhej deta tha, chahe tax 0 ho — is liye app samajhta tha ke tax pehle se shamil he aur phir bhi **38,700** dikhata tha. Ab:
+  - worker `taxIncluded` sirf **tax > 0** par lagata he, aur `last.tax` bhi bhejta he;
+  - app purane record par (jis mein tax field nahi) tax khud jodti he, aur **Check now** par current tax worker ko bhejti he;
+  - naya worker ab tax ke saath alert/target bhi theek karta he.
+- Worker version **3.79** — status page sahi version dikhata he.
 
 ## Price bot: KV list limit fix (v2.41)
 - Cloudflare KV free plan mein **1,000 list requests/day** hoti hain. Bot ka cron har minute `KV.list` chalata tha (1,440/day), is liye ~15 ghante mein 90% usage email aa jati thi.

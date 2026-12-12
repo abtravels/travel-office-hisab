@@ -72,7 +72,8 @@ assert.equal(A.trkAgoText(Date.now() - 3 * 3600 * 1000), "3 ghante pehle");
   A.S.settings.mezCommission = 7000;
   const legacy = { last: { amount: 38700, currency: "PKR" }, adults: 2, children: 0, infants_on_lap: 0, infants_in_seat: 0, history: [{ at: 1, amount: 38700 }] };
   assert.equal(A.trkAmountOf(legacy), 52700, "legacy tracker shows price with tax");
-  assert.equal(A.trkAmountOf(Object.assign({}, legacy, { taxIncluded: true })), 38700, "worker already added tax — no double");
+  assert.equal(A.trkAmountOf(Object.assign({}, legacy, { taxIncluded: true })), 52700, "worker tax flag alone does not hide tax");
+  assert.equal(A.trkAmountOf(Object.assign({}, legacy, { tax_per_person: 7000, taxIncluded: true, last: { amount: 52700, currency: "PKR", tax: 14000 } })), 52700, "worker already added tax — no double");
   const taxedRow = A.trackerRow(legacy);
   assert.ok(taxedRow.indexOf("PKR 52,700") > 0, "row shows the Price Lookup total: " + taxedRow);
   assert.equal(A.trkParty({ adults: 2, children: 1, infants_on_lap: 1, infants_in_seat: 0 }), 4);
@@ -379,11 +380,14 @@ env.__sent.length = 0;
 const tHit = resumed.trackers.filter(x => x.id === saved.tracker.id)[0];
 const hit = await W.trackCheck(env, tHit, {});
 assert.equal(hit.last.amount, 44000);
+assert.equal(hit.taxIncluded, false, "no tax means taxIncluded must stay false (v3.79)");
 /* v3.77: tax per person (app se) x party — Price Lookup jaisa total. */
 {
   const taxed = { ...tHit, adults: 2, children: 0, infants_on_lap: 0, infants_in_seat: 0, tax_per_person: 5000 };
   const r = await W.trackCheck(env, taxed, {});
   assert.equal(r.last.amount, 44000 + 5000 * 2, "tax is added per passenger");
+  assert.equal(r.taxIncluded, true, "tax included is flagged");
+  assert.equal(r.last.tax, 10000, "tax amount is stored on the last price");
 }
 assert.ok(env.__sent.some(m => m.indexOf("Target poora") > 0), "target alert: " + JSON.stringify(env.__sent));
 

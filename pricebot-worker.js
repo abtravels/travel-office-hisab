@@ -55,7 +55,7 @@ const PERIODIC_MIN_EVERY = 30; // 30+ min watches: send a price update after eve
 /* Meezab price tracker (app se chalta he): route ko har N minute check karta he.
    Har check ek poori Meezab search he (25-60s), is liye ek cron minute mein sirf
    TRACK_PER_TICK checks chalte hain — 5 minute wale tracker ke liye kaafi he. */
-const WORKER_VER = "3.78";
+const WORKER_VER = "3.79";
 const TRACK_MAX = 12;
 const TRACK_DEFAULT_EVERY = 5;      // minutes
 const TRACK_MIN_EVERY = 5;          // 1-2 min = rozana budget barbaad
@@ -2082,9 +2082,10 @@ async function trackCheck(env, t, opts) {
   const tax = Number(t.tax_per_person) || 0;
   const party = (Number(t.adults) || 1) + (Number(t.children) || 0) + (Number(t.infants_on_lap) || 0) + (Number(t.infants_in_seat) || 0);
   const amount = (Number(best.amount) || 0) + tax * party;
-  /* App ko batayein ke price mein tax shamil he — purane tracker ka display
-     fix app khud karti he, ye naye worker ka nishan he. */
-  t.taxIncluded = true;
+  /* taxIncluded sirf tab jab tax waqai shamil hua ho. Pehle ye hamesha true tha,
+     is liye tax 0 hone par app phir bhi tax shamil samajh kar purana price dikhata tha. */
+  t.taxIncluded = tax > 0;
+  t.taxAmount = tax * party;
   t.last = {
     amount: amount,
     currency: best.currency || "PKR",
@@ -2094,7 +2095,8 @@ async function trackCheck(env, t, opts) {
     flight: trackFlightLabel(best),
     departure: best.departure || "",
     stops: Number(best.stops) || 0,
-    seats: Number(best.seats) || 0
+    seats: Number(best.seats) || 0,
+    tax: tax * party
   };
   t.history = (Array.isArray(t.history) ? t.history : [])
     .concat([{ at: now, amount: amount }]).slice(-60);
@@ -2325,6 +2327,10 @@ async function trackApi(request, env, hdrs) {
       await trackSave(env, t);
       return jres({ ok: true, tracker: t }, 200, hdrs);
     }
+    /* Har check par app ka current tax lein — purane tracker ka tax 0 reh gaya ho
+       to bhi price/alert Price Lookup se mel khaye. */
+    const taxSent = Number(b.tax_per_person);
+    if (Number.isFinite(taxSent) && taxSent >= 0) t.tax_per_person = taxSent;
     try {
       const done = await trackCheck(env, t, { manual: true });
       return jres({ ok: true, tracker: done, notify: done.lastNotify || null }, 200, hdrs);
