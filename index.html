@@ -861,7 +861,7 @@
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v3.77</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v3.78</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu">✈</button>
@@ -931,7 +931,7 @@
 <script>
 /* ================= DATA ================= */
 var KEY = "travelOfficeHisab";
-var APP_VER = "3.77";
+var APP_VER = "3.78";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -7232,7 +7232,7 @@ function ignavBookingLinks(ignavId){
    har 5 minute (ya jo interval chunein) Meezab se price check karta he aur
    Telegram par alert bhejta he. Poora hisaab Worker ke tracker store mein
    rehta he, is liye app band ho to bhi tracking chalti rehti he. */
-var TRK = { list:[], ready:false, busy:false, err:"", at:0, budget:null, def:5, min:5, max:12 };
+var TRK = { list:[], ready:false, busy:false, err:"", at:0, budget:null, def:5, min:5, max:12, taxSupport:false };
 
 function trkApiUrl(){
   return tgRelayUrl() + "/track";
@@ -7253,6 +7253,7 @@ async function trkFetch(body){
 /* Badge/nav ke liye — render ke bahar se bhi chalta he. */
 function trkApply(j){
   if(!j) return;
+  TRK.taxSupport = !!j.tax_support;
   if(Array.isArray(j.trackers)) TRK.list = j.trackers;
   if(j.budget) TRK.budget = j.budget;
   if(j.every_default) TRK.def = Number(j.every_default) || 5;
@@ -7261,6 +7262,46 @@ function trkApply(j){
   TRK.ready = true;
   TRK.err = "";
   TRK.at = Date.now();
+  /* Purane tracker (v3.77 se pehle bane) mein tax nahi hota — naya worker
+     ek dafa save kar ke unhein bhi Price Lookup jaisa kar deta he. */
+  trkMigrateTax();
+}
+/* Tracker mein party (adults + children + infants) — tax per person ke liye. */
+function trkParty(t){
+  var n = (Number(t.adults) || 1) + (Number(t.children) || 0)
+    + (Number(t.infants_on_lap) || 0) + (Number(t.infants_in_seat) || 0);
+  return n > 0 ? n : 1;
+}
+/* Tracker ka price — naya worker tax shamil karta he. Purane tracker/worker par
+   tax field hi nahi hota, is liye display mein wahin se jodte hain taake raqam
+   Price Lookup se mel khaye (alert worker ke hisaab se hi rahenge). */
+function trkAmountOf(t){
+  if(!t || !t.last) return 0;
+  var amt = Number(t.last.amount) || 0;
+  if(!(amt > 0)) return 0;
+  var cm = mezComm();
+  if(cm > 0 && !t.taxIncluded) amt += cm * trkParty(t);
+  return amt;
+}
+/* Ek dafa: purane trackers ko tax ke saath save karein (naya worker hi karta he). */
+function trkMigrateTax(){
+  if(!TRK.taxSupport) return;
+  var cm = mezComm();
+  if(!(cm > 0)) return;
+  var pending = (TRK.list || []).filter(function(t){
+    return t && t.id && t.tax_per_person === undefined;
+  });
+  pending.forEach(function(t){
+    var key = "ab_taxfix_" + t.id;
+    try{ if(localStorage.getItem(key)) return; localStorage.setItem(key, "1"); }catch(e){}
+    var body = Object.assign({}, t, { tax_per_person: cm });
+    trkFetch({ action:"save", tracker:body, check:false }).then(function(j){
+      var nt = j && j.tracker;
+      if(!nt) return;
+      TRK.list = (TRK.list || []).map(function(x){ return x.id === nt.id ? nt : x; });
+      if(currentTab === "tracker") render();
+    }).catch(function(){});
+  });
 }
 /* Tab khulte hi ek dafa list le aayein (15 sec ka cache). */
 var trkTimer = null;
@@ -7393,7 +7434,7 @@ function trkSpark(t){
 }
 function trackerRow(t){
   var last = t.last || null;
-  var amt = last ? Number(last.amount) : 0;
+  var amt = trkAmountOf(t);
   var cur = (last && last.currency) || "PKR";
   var hist = (Array.isArray(t.history) ? t.history : []).filter(function(x){ return Number(x.amount) > 0; });
   var first = hist.length ? Number(hist[0].amount) : 0;
@@ -7402,6 +7443,8 @@ function trackerRow(t){
   var hit = target > 0 && amt > 0 && amt <= target;
   var pct = (first && delta) ? " (" + (delta < 0 ? "▼ " : "▲ ") + Math.abs((delta / first) * 100).toFixed(1) + "%)" : "";
   var low = hist.length > 1 ? Math.min.apply(null, hist.map(function(x){ return Number(x.amount); })) : 0;
+  /* Purane tracker par history base fare ki hoti he — low bhi tax ke saath dikhayein. */
+  if(low > 0 && amt > 0 && Number(last && last.amount) > 0 && amt !== Number(last.amount)) low += amt - Number(last.amount);
   var endingSoon = t.until && Number(t.until) > Date.now() && Number(t.until) - Date.now() < 6 * 3600000;
   var html = '<div class="trk-row' + (t.paused ? ' paused' : '') + (endingSoon ? ' expiring' : '') + '" data-trk="' + esc(t.id) + '">';
   html += '<div class="trk-head">'
@@ -7759,7 +7802,8 @@ function trkBind(){
         trip_type:t.trip_type || "oneway", return_date:t.return_date || "",
         flight:t.flight || "", target:t.target || 0, every:t.every || TRK.def,
         adults:t.adults || 1, children:t.children || 0, infants_on_lap:t.infants_on_lap || 0,
-        infants_in_seat:t.infants_in_seat || 0, cabin_class:t.cabin_class || "economy" };
+        infants_in_seat:t.infants_in_seat || 0, cabin_class:t.cabin_class || "economy",
+        tax_per_person:(t.tax_per_person === undefined ? (mezComm() || 0) : (Number(t.tax_per_person) || 0)) };
       TRK.formSet = true;
       /* "Kab tak" edit karte waqt — server par sirf timestamp rehta he, is liye date par map karein. */
       if(Number(t.until) > Date.now()){
@@ -8905,7 +8949,9 @@ function mezTrackFare(f){
     children: Number(pax.children) || 0,
     infants_on_lap: Number(split.infants_on_lap) || 0,
     infants_in_seat: Number(split.infants_in_seat) || 0,
-    cabin_class: String(req.cabin_class || "").toLowerCase() || "economy"
+    cabin_class: String(req.cabin_class || "").toLowerCase() || "economy",
+    /* Price Lookup jaisa total — tracker form mein bhi tax per person. */
+    tax_per_person: mezComm() || 0
   };
   trkEditId = null;
   switchTab("tracker");

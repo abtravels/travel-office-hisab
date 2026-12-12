@@ -25,9 +25,10 @@ function grab(src, start, end) {
 /* ---------- 1. app-side helpers ---------- */
 const appSrc =
   grab(html, "var TRK = {", "function viewTracker(){") +
-  "\nthis.__x = { TRK, trkMoney, trkNextText, trkAgoText, trkUntilText, trkLocalDateIso, trkSpark, trkApply, trkPlanText, trackerRow, trkEveryLabel };";
+  "\nthis.__x = { TRK, trkMoney, trkNextText, trkAgoText, trkUntilText, trkLocalDateIso, trkSpark, trkApply, trkPlanText, trackerRow, trkEveryLabel, trkAmountOf, trkParty };";
 
 function appCtx() {
+  const S = { settings: { mezCommission: 0 } };
   const ctx = vm.createContext({
     esc: (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"),
     dmy: (s) => { const m = String(s == null ? "" : s).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + "/" + m[2] + "/" + m[1].slice(-2) : String(s == null ? "" : s); },
@@ -35,9 +36,11 @@ function appCtx() {
     tgRelayUrl: () => "https://worker.test",
     fetch: () => Promise.reject(new Error("no network in test")),
     AbortSignal: globalThis.AbortSignal,
-    Date, Math, Number, String, Array, JSON, Intl, console
+    Date, Math, Number, String, Array, JSON, Intl, console, S: S,
+    mezComm: () => Number(S.settings.mezCommission) || 0
   });
   vm.runInContext(appSrc + "\nthis.__x = __x;", ctx);
+  ctx.__x.S = S;
   return ctx.__x;
 }
 const A = appCtx();
@@ -61,6 +64,19 @@ assert.equal(A.trkAgoText(Date.now() - 3 * 3600 * 1000), "3 ghante pehle");
   });
   assert.ok(/Check: <span data-trk-ago="t1">1 min pehle<\/span>/.test(row), "ago must use the finished time: " + row);
   assert.ok(/agla check: <span data-trk-next="t1">/.test(row), "next-check label missing");
+}
+
+/* v3.78: purane tracker (tax field ke baghair) ko display mein Price Lookup jaisa
+   dikhayein — worker ka amount base he, app tax jodti he. */
+{
+  A.S.settings.mezCommission = 7000;
+  const legacy = { last: { amount: 38700, currency: "PKR" }, adults: 2, children: 0, infants_on_lap: 0, infants_in_seat: 0, history: [{ at: 1, amount: 38700 }] };
+  assert.equal(A.trkAmountOf(legacy), 52700, "legacy tracker shows price with tax");
+  assert.equal(A.trkAmountOf(Object.assign({}, legacy, { taxIncluded: true })), 38700, "worker already added tax — no double");
+  const taxedRow = A.trackerRow(legacy);
+  assert.ok(taxedRow.indexOf("PKR 52,700") > 0, "row shows the Price Lookup total: " + taxedRow);
+  assert.equal(A.trkParty({ adults: 2, children: 1, infants_on_lap: 1, infants_in_seat: 0 }), 4);
+  A.S.settings.mezCommission = 0;
 }
 
 /* sparkline: 2+ points chahiye */

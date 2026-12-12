@@ -1124,7 +1124,16 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.76** - version khud check hota he aur naya version aane par update ka prompt aata he. (v3.75: country search leg-2 connection + SVG/draft/sync guards; v3.76: normal multi-city leg-2 origin.)
+Current version: **3.78** - Price Tracker ab Price Lookup jaisa total dikhata he, purane tracker bhi. (v3.77: tracker tax per passenger; v3.76: country search leg-2 connection + normal multi-city leg-2 origin; v3.73: tracker timer.)
+
+## Tracker price = Price Lookup total (v3.77, v3.78)
+- **v3.77:** tracker ab **tax per person × party** bhi jodta he. Pehle sirf base fare save hota tha — LHE→KHI, 2 adults: Price Lookup **52,700**, tracker **38,700**. Ab worker tax (app se `tax_per_person`) x passengers jodta he.
+- **v3.78:** jo tracker pehle se bana he us mein tax field hi nahi hota. App ab:
+  - display mein tax khud jodti he jab tak worker `taxIncluded` na bheje — purane tracker par bhi **52,700** dikhta he.
+  - naya worker (`tax_support: true`) purane trackers ko ek dafa tax ke sath save karta he (app `ab_taxfix_<id>` yaad rakhti he).
+  - double add nahi hota: naye check par worker `taxIncluded: true` bhejta he.
+- Worker version **3.78** — status page ab sahi version dikhata he (pehle string 3.56 par atki hui thi).
+- Alerts, target aur history naye worker ke hisaab se (naya worker tax shamil karta he).
 
 ## Price bot: KV list limit fix (v2.41)
 - Cloudflare KV free plan mein **1,000 list requests/day** hoti hain. Bot ka cron har minute `KV.list` chalata tha (1,440/day), is liye ~15 ghante mein 90% usage email aa jati thi.

@@ -55,7 +55,7 @@ const PERIODIC_MIN_EVERY = 30; // 30+ min watches: send a price update after eve
 /* Meezab price tracker (app se chalta he): route ko har N minute check karta he.
    Har check ek poori Meezab search he (25-60s), is liye ek cron minute mein sirf
    TRACK_PER_TICK checks chalte hain — 5 minute wale tracker ke liye kaafi he. */
-const WORKER_VER = "3.56";
+const WORKER_VER = "3.78";
 const TRACK_MAX = 12;
 const TRACK_DEFAULT_EVERY = 5;      // minutes
 const TRACK_MIN_EVERY = 5;          // 1-2 min = rozana budget barbaad
@@ -2082,6 +2082,9 @@ async function trackCheck(env, t, opts) {
   const tax = Number(t.tax_per_person) || 0;
   const party = (Number(t.adults) || 1) + (Number(t.children) || 0) + (Number(t.infants_on_lap) || 0) + (Number(t.infants_in_seat) || 0);
   const amount = (Number(best.amount) || 0) + tax * party;
+  /* App ko batayein ke price mein tax shamil he — purane tracker ka display
+     fix app khud karti he, ye naye worker ka nishan he. */
+  t.taxIncluded = true;
   t.last = {
     amount: amount,
     currency: best.currency || "PKR",
@@ -2240,7 +2243,8 @@ async function trackApi(request, env, hdrs) {
       budget = { cap: cap, used: used, left: Math.max(0, cap - used), reset_at: mezBudgetReset() };
     } catch (e) { /* ignore */ }
     return jres({ ok: true, trackers: list, budget: budget,
-      every_default: TRACK_DEFAULT_EVERY, every_min: TRACK_MIN_EVERY, max: TRACK_MAX }, 200, hdrs);
+      every_default: TRACK_DEFAULT_EVERY, every_min: TRACK_MIN_EVERY, max: TRACK_MAX,
+      tax_support: true }, 200, hdrs);
   }
 
   if (action === "save") {
