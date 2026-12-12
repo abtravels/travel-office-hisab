@@ -363,6 +363,12 @@ env.__sent.length = 0;
 const tHit = resumed.trackers.filter(x => x.id === saved.tracker.id)[0];
 const hit = await W.trackCheck(env, tHit, {});
 assert.equal(hit.last.amount, 44000);
+/* v3.77: tax per person (app se) x party — Price Lookup jaisa total. */
+{
+  const taxed = { ...tHit, adults: 2, children: 0, infants_on_lap: 0, infants_in_seat: 0, tax_per_person: 5000 };
+  const r = await W.trackCheck(env, taxed, {});
+  assert.equal(r.last.amount, 44000 + 5000 * 2, "tax is added per passenger");
+}
 assert.ok(env.__sent.some(m => m.indexOf("Target poora") > 0), "target alert: " + JSON.stringify(env.__sent));
 
 /* drop > 3% -> alert (after cooldown) */

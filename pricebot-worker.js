@@ -2079,7 +2079,9 @@ async function trackCheck(env, t, opts) {
   }
 
   t.missingCount = 0;
-  const amount = Number(best.amount) || 0;
+  const tax = Number(t.tax_per_person) || 0;
+  const party = (Number(t.adults) || 1) + (Number(t.children) || 0) + (Number(t.infants_on_lap) || 0) + (Number(t.infants_in_seat) || 0);
+  const amount = (Number(best.amount) || 0) + tax * party;
   t.last = {
     amount: amount,
     currency: best.currency || "PKR",
@@ -2266,6 +2268,8 @@ async function trackApi(request, env, hdrs) {
     t.cabin_class = String(src.cabin_class || "");
     t.flight = String(src.flight || "").toUpperCase().replace(/\s/g, "");
     t.target = Math.max(0, Number(src.target) || 0);
+    /* Price Lookup jaisa total — tax per person (app se) x party. */
+    t.tax_per_person = Math.max(0, Number(src.tax_per_person) || 0);
     t.every = Math.min(1440, Math.max(TRACK_MIN_EVERY, Math.floor(every)));
     /* "Kab tak" — is waqt ke baad tracking khud band ho jati he. */
     t.until = Math.max(0, Number(src.until) || 0);
