@@ -1124,7 +1124,13 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.79** - tracker ka price ab har haal mein Price Lookup se mel khata he. (v3.78: purane tracker par tax; v3.77: tracker tax per passenger; v3.76: country search leg-2 connection + normal multi-city leg-2 origin; v3.73: tracker timer.)
+Current version: **3.80** - Track this flight ab wohi clicked flight track karta he (same number ki do flights mein se). (v3.79: tracker tax flag; v3.78: purane tracker par tax; v3.77: tracker tax per passenger; v3.76: country search leg-2 connection + normal multi-city leg-2 origin; v3.73: tracker timer.)
+
+## Track this flight — clicked flight hi track hoti he (v3.80)
+- **Masla:** ek hi flight number ki do flights ho sakti hain (aaj wali + kal ki delayed jo aaj ki date mein aa gayi). Tracker sirf flight number se search karta tha, is liye same number ki **sab se sasti** flight track ho jati thi — clicked wali nahi.
+- **Fix:** fare card ka "Track this flight price" ab clicked fare ka **asal departure/arrival waqt** bhi form mein (chhupa hua) le jata he, worker usi ke qareeb wali flight chunta he (same number, nearest waqt).
+- Tracker form mein flight badalne par purana exact waqt khud hat jata he; row par flight ke sath waqt bhi dikhta he (maslan `PA407 · 2:10 pm`).
+- Worker v3.80 redeploy zaroori he; app v3.80 mein Check for Updates.
 
 ## Tracker price = Price Lookup total (v3.77, v3.78, v3.79)
 - **v3.77:** tracker ab **tax per person × party** bhi jodta he. Pehle sirf base fare save hota tha — LHE→KHI, 2 adults: Price Lookup **52,700**, tracker **38,700**. Ab worker tax (app se `tax_per_person`) x passengers jodta he.

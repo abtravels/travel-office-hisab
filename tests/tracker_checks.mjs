@@ -253,6 +253,15 @@ const fares = [
   { amount: 0, segments: [{ flight: "XX1" }], legs: [{ segments: [{ flight: "XX1" }] }] }
 ];
 assert.equal(W.trackPick(fares).amount, 42000, "cheapest overall");
+/* Same flight number ki do flights (aaj wali + kal ki delayed) — clicked wali. */
+const sameFlight = [
+  { amount: 52700, departure: "2026-12-14T02:10:00", segments: [{ flight: "PA407" }] },
+  { amount: 38700, departure: "2026-12-13T20:30:00", segments: [{ flight: "PA407" }] }
+];
+assert.equal(W.trackPick(sameFlight, "PA407", "2026-12-14T02:10:00").amount, 52700, "today's flight chosen");
+assert.equal(W.trackPick(sameFlight, "PA407", "2026-12-13T20:30:00").amount, 38700, "delayed flight chosen");
+assert.equal(W.trackPick(sameFlight, "PA407").amount, 38700, "without exact time: cheapest");
+assert.equal(W.trackPick(sameFlight, "PA407", "2026-12-14T09:00:00").amount, 52700, "nearest to the clicked time");
 assert.equal(W.trackPick(fares, "PA401").amount, 50000, "flight filter");
 assert.equal(W.trackPick(fares, "pa 401").amount, 50000, "flight filter ignores spaces/case");
 assert.equal(W.trackPick(fares, "NOPE"), null, "unknown flight = null");

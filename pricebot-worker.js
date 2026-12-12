@@ -55,7 +55,7 @@ const PERIODIC_MIN_EVERY = 30; // 30+ min watches: send a price update after eve
 /* Meezab price tracker (app se chalta he): route ko har N minute check karta he.
    Har check ek poori Meezab search he (25-60s), is liye ek cron minute mein sirf
    TRACK_PER_TICK checks chalte hain — 5 minute wale tracker ke liye kaafi he. */
-const WORKER_VER = "3.79";
+const WORKER_VER = "3.80";
 const TRACK_MAX = 12;
 const TRACK_DEFAULT_EVERY = 5;      // minutes
 const TRACK_MIN_EVERY = 5;          // 1-2 min = rozana budget barbaad
@@ -1992,8 +1992,10 @@ function trackFlightLabel(f) {
 }
 
 /* Flight filter diya ho to sirf usi flight ka sab se sasta fare; warna poore
-   route ka sab se sasta. Na mile to null (app "flight nahi mili" bata deta he). */
-function trackPick(fares, flight) {
+   route ka sab se sasta. Exact waqt diya ho (t.flight_departure) to same number
+   ki doosri flight (kal ki delayed) nahi — usi ke qareeb wali flight. Na mile to
+   null (app "flight nahi mili" bata deta he). */
+function trackPick(fares, flight, depIso) {
   const list = (fares || []).filter(function (f) { return Number(f.amount) > 0; });
   if (!list.length) return null;
   const want = String(flight || "").toUpperCase().replace(/\s/g, "");
@@ -2004,6 +2006,17 @@ function trackPick(fares, flight) {
       return segs.some(function (s) { return String(s.flight || "").toUpperCase().replace(/\s/g, "") === want; });
     });
     if (!pool.length) return null;
+  }
+  const dep = Date.parse(String(depIso || ""));
+  if (isFinite(dep)) {
+    let near = null, gap = Infinity;
+    for (const f of pool) {
+      const at = Date.parse(String(f.departure || ""));
+      if (!isFinite(at)) continue;
+      const d = Math.abs(at - dep);
+      if (d < gap) { gap = d; near = f; }
+    }
+    if (near) return near;
   }
   return pool.reduce(function (a, b) { return Number(b.amount) < Number(a.amount) ? b : a; }, pool[0]);
 }
@@ -2061,7 +2074,7 @@ async function trackCheck(env, t, opts) {
   const now = Date.now();
   t.lastCheckDoneAt = now;
   const prev = (t.last && Number(t.last.amount) > 0) ? Number(t.last.amount) : null;
-  const best = trackPick(res.fares, t.flight);
+  const best = trackPick(res.fares, t.flight, t.flight_departure);
   t.lastError = "";
   t.lastErrorAt = 0;
   t.lastBudget = res.budget || null;
@@ -2273,6 +2286,10 @@ async function trackApi(request, env, hdrs) {
     t.infants_in_seat = Number(src.infants_in_seat) || 0;
     t.cabin_class = String(src.cabin_class || "");
     t.flight = String(src.flight || "").toUpperCase().replace(/\s/g, "");
+    /* Same flight number ki do flights (aaj wali + kal ki delayed) — app clicked
+       fare ka asal departure/arrival waqt bhejta he, wohi track hoti he. */
+    t.flight_departure = String(src.flight_departure || "");
+    t.flight_arrival = String(src.flight_arrival || "");
     t.target = Math.max(0, Number(src.target) || 0);
     /* Price Lookup jaisa total — tax per person (app se) x party. */
     t.tax_per_person = Math.max(0, Number(src.tax_per_person) || 0);

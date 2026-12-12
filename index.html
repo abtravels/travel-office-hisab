@@ -861,7 +861,7 @@
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v3.79</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v3.80</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu">✈</button>
@@ -931,7 +931,7 @@
 <script>
 /* ================= DATA ================= */
 var KEY = "travelOfficeHisab";
-var APP_VER = "3.79";
+var APP_VER = "3.80";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -7397,6 +7397,14 @@ function trkUntilText(ms){
   if(diff === 1) return "kal " + tstr;
   return dmy(trkLocalDateIso(d.getTime())) + " " + tstr;
 }
+/* Clicked flight ka waqt — "02:10 pm" (same number ki do flights mein farq). */
+function trkFlightWhen(iso){
+  var d = new Date(String(iso || ""));
+  if(!isFinite(d.getTime())) return String(iso || "").slice(11, 16);
+  var h = d.getHours(), ap = h >= 12 ? "pm" : "am";
+  var h12 = h % 12; if(h12 === 0) h12 = 12;
+  return h12 + ":" + String(d.getMinutes()).padStart(2, "0") + " " + ap;
+}
 /* Form ke neeche live khulasa — "har 30 min · 3 din tak · ~144 checks". */
 function trkPlanText(every, until, departure){
   var ev = Math.max(TRK.min || 5, Number(every) || TRK.def || 5);
@@ -7460,7 +7468,7 @@ function trackerRow(t){
         + (delta ? '<span class="trk-delta ' + (delta < 0 ? "down" : "up") + '">' + esc(pct.trim()) + '</span>' : '')
         + '</div></div>';
   html += '<div class="trk-meta">';
-  if(t.flight) html += '<span class="trk-chip">' + esc(String(t.flight).toUpperCase()) + '</span>';
+  if(t.flight) html += '<span class="trk-chip">' + esc(String(t.flight).toUpperCase()) + (t.flight_departure ? ' · ' + esc(trkFlightWhen(t.flight_departure)) : '') + '</span>';
   if(last && last.flight && !t.flight) html += '<span class="trk-chip">' + esc(String(last.flight).toUpperCase()) + '</span>';
   html += '<span class="trk-chip">har ' + esc(trkEveryLabel(Math.max(TRK.min, Number(t.every) || TRK.def))) + '</span>';
   if(target > 0) html += '<span class="trk-chip' + (hit ? ' ok' : '') + '">' + esc(trkMoney(target, cur)) + (hit ? ' ✓' : '') + '</span>';
@@ -7525,7 +7533,9 @@ function viewTracker(){
         + '<div><label for="trkRet">Return</label><input type="date" id="trkRet" value="' + esc(f.return_date || "") + '"></div>'
         + '</div>';
   html += '<div class="row" style="margin-top:8px; align-items:flex-start;">'
-        + '<div><label for="trkFlight">Flight (optional)</label><input id="trkFlight" value="' + esc(f.flight || "") + '" placeholder="e.g. PA401" autocomplete="off" style="text-transform:uppercase;"><div class="hint" style="margin-top:2px;">Khali = poore route ka sab se sasta.</div></div>'
+        + '<div><label for="trkFlight">Flight (optional)</label><input id="trkFlight" value="' + esc(f.flight || "") + '" placeholder="e.g. PA401" autocomplete="off" style="text-transform:uppercase;"><div class="hint" style="margin-top:2px;" id="trkFlightHint">' + (f.flight_departure ? 'Ye wali flight: <b>' + esc(trkFlightWhen(f.flight_departure)) + '</b> — same number ki doosri flight track nahi hogi.' : 'Khali = poore route ka sab se sasta.') + '</div></div>'
+        + '<input type="hidden" id="trkFlightDep" value="' + esc(f.flight_departure || "") + '">'
+        + '<input type="hidden" id="trkFlightArr" value="' + esc(f.flight_arrival || "") + '">'
         + '<div><label for="trkTarget">Target price (Rs)</label><input id="trkTarget" type="number" min="0" inputmode="numeric" value="' + esc(f.target ? String(f.target) : "") + '" placeholder="0"><div class="hint" style="margin-top:2px;">Target poora hone par foran alert.</div></div>'
         + '</div>';
   html += '<div class="row" style="margin-top:8px; align-items:flex-start;">'
@@ -7598,6 +7608,9 @@ function trkFormRead(){
     trip_type:(document.getElementById("trkTrip") || {}).value || "oneway",
     return_date:(document.getElementById("trkRet") || {}).value || "",
     flight:(((document.getElementById("trkFlight") || {}).value) || "").toUpperCase().replace(/\s/g, ""),
+    /* Clicked fare ka exact departure — same flight number ki doosri flight na aaye. */
+    flight_departure:(((document.getElementById("trkFlightDep") || {}).value) || ""),
+    flight_arrival:(((document.getElementById("trkFlightArr") || {}).value) || ""),
     target:(document.getElementById("trkTarget") || {}).value || 0,
     every:(document.getElementById("trkEvery") || {}).value || TRK.def,
     adults:(document.getElementById("trkAdults") || {}).value || 1,
@@ -7675,6 +7688,13 @@ function trkBind(){
   if(depIn) depIn.addEventListener("change", function(){ if(untilDate) untilDate.max = depIn.value ? depIn.value + "T23:59" : ""; syncUntil(); });
   syncUntil();
 
+  var ff = document.getElementById("trkFlight");
+  if(ff) ff.oninput = function(){
+    var dep = document.getElementById("trkFlightDep");
+    if(dep) dep.value = "";   // flight badla to purana exact waqt hata dein
+    var hint = document.getElementById("trkFlightHint");
+    if(hint) hint.innerHTML = "Khali = poore route ka sab se sasta.";
+  };
   var sv = document.getElementById("trkSave");
   if(sv) sv.onclick = function(){
     var f = trkFormRead();
@@ -7805,7 +7825,8 @@ function trkBind(){
       trkEditId = id;
       TRK.form = { origin:t.origin, destination:t.destination, departure:t.departure,
         trip_type:t.trip_type || "oneway", return_date:t.return_date || "",
-        flight:t.flight || "", target:t.target || 0, every:t.every || TRK.def,
+        flight:t.flight || "", flight_departure:t.flight_departure || "", flight_arrival:t.flight_arrival || "",
+        target:t.target || 0, every:t.every || TRK.def,
         adults:t.adults || 1, children:t.children || 0, infants_on_lap:t.infants_on_lap || 0,
         infants_in_seat:t.infants_in_seat || 0, cabin_class:t.cabin_class || "economy",
         tax_per_person:(t.tax_per_person === undefined ? (mezComm() || 0) : (Number(t.tax_per_person) || 0)) };
@@ -8948,6 +8969,10 @@ function mezTrackFare(f){
     trip_type: (f.trip_type === "round" || info.trip === "round") ? "round" : "oneway",
     return_date: String(info.ret || req.return_date || "").slice(0, 10),
     flight: flight,
+    /* Same flight number ki do flights (aaj wali + kal ki delayed) mein se wohi
+       track ho jo dabaya gaya — clicked fare ka asal departure/arrival waqt. */
+    flight_departure: String(f.departure || ""),
+    flight_arrival: String(f.arrival || ""),
     target: 0,
     every: TRK.def,
     adults: Number(pax.adults) || 1,
@@ -8960,7 +8985,8 @@ function mezTrackFare(f){
   };
   trkEditId = null;
   switchTab("tracker");
-  appToast("Tracker form bhar diya — target price daal kar Start tracking dabayein.");
+  appToast("Tracker form bhar diya — yehi flight (" + (flight || "route") +
+    (f.departure ? " · " + trkFlightWhen(f.departure) : "") + ") track hogi. Target daal kar Start tracking dabayein.");
 }
 /* ---------- Search flow: ek airport ya poora country ---------- */
 /* Ek POST — network fail ("Failed to fetch") par ek dafa dobara try (v3.39). */
