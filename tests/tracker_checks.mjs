@@ -383,6 +383,7 @@ assert.equal(hit.last.amount, 44000);
 assert.equal(hit.taxIncluded, false, "no tax means taxIncluded must stay false (v3.79)");
 /* v3.77: tax per person (app se) x party — Price Lookup jaisa total. */
 {
+  globalThis.__nextPrices = [44000];
   const taxed = { ...tHit, adults: 2, children: 0, infants_on_lap: 0, infants_in_seat: 0, tax_per_person: 5000 };
   const r = await W.trackCheck(env, taxed, {});
   assert.equal(r.last.amount, 44000 + 5000 * 2, "tax is added per passenger");
