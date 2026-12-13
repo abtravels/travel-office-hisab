@@ -86,4 +86,23 @@ assert.equal(tkExpRead.call(null), "");
 assert.ok(!/bk-exp-edit[\s\S]{0,1200}prompt\(/.test(html.slice(html.indexOf("function bkExpBind"), html.indexOf("function tgSend"))),
   "reminder edit uses the form, not prompt()");
 
+// Draft survives a tracker re-render and is cleared after save/cancel.
+{
+  const fields = {
+    bkExpClient: { value: 'Usama' }, bkExpRef: { value: 'KHI-DXB' },
+    bkExpAt: { value: '2027-01-01T13:30' }, bkExpLead: { value: '120,15' }
+  };
+  const draftCtx = vm.createContext({ document: { getElementById: id => fields[id] || null } });
+  vm.runInContext(slice('var bkEditId = null;', 'function bkExpCard(){'), draftCtx);
+  draftCtx.bkExpDraftCapture();
+  assert.equal(draftCtx.bkExpDraft.bkExpClient, 'Usama');
+  assert.equal(draftCtx.bkExpDraft.bkExpRef, 'KHI-DXB');
+  assert.equal(draftCtx.bkExpDraft.bkExpAt, '2027-01-01T13:30');
+  assert.equal(draftCtx.bkExpDraft.bkExpLead, '120,15');
+  draftCtx.bkExpDraftClear();
+  assert.equal(fields.bkExpClient.value, '');
+  assert.equal(fields.bkExpLead.value, '60,30');
+  assert.equal(draftCtx.bkExpDraft, null);
+}
+
 console.log("Booking expiry checks passed (past rejected, label 12-hour, countdown text, card v3.25)");

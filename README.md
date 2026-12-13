@@ -1124,7 +1124,12 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.80** - Track this flight ab wohi clicked flight track karta he (same number ki do flights mein se). (v3.79: tracker tax flag; v3.78: purane tracker par tax; v3.77: tracker tax per passenger; v3.76: country search leg-2 connection + normal multi-city leg-2 origin; v3.73: tracker timer.)
+Current version: **3.81** - tracker refresh ke baad booking expiry reminder ka form bhara hua rehta he. (v3.80: Track this flight clicked flight; v3.79: tracker tax flag; v3.78: purane tracker par tax.)
+
+## Booking expiry reminder — form refresh par bhara rehta he (v3.81)
+- **Masla:** tracker list har 30 second mein refresh hoti thi — us ke saath reminder form dobara banta tha aur likha hua client/route/expiry mit jata tha (name aur route bhi).
+- **Fix:** form ke fields ka draft render se pehle yaad hota he, aur refresh ke baad wapas bhara jata he. Save ya Cancel par draft saaf hota he (naya reminder khali form se shuru hota he). Edit par purani values wapas aati hain aur button "Reminder update karein" ban jata he.
+- Har checked list render/auto-refresh ke liye `tests/expiry_checks.mjs` mein draft test add hua.
 
 ## Track this flight — clicked flight hi track hoti he (v3.80)
 - **Masla:** ek hi flight number ki do flights ho sakti hain (aaj wali + kal ki delayed jo aaj ki date mein aa gayi). Tracker sirf flight number se search karta tha, is liye same number ki **sab se sasti** flight track ho jati thi — clicked wali nahi.
