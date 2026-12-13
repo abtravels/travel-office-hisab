@@ -1124,7 +1124,13 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.81** - tracker refresh ke baad booking expiry reminder ka form bhara hua rehta he. (v3.80: Track this flight clicked flight; v3.79: tracker tax flag; v3.78: purane tracker par tax.)
+Current version: **3.82** - har input aur list ke words CAPITAL. (v3.81: booking reminder form draft; v3.80: Track this flight clicked flight; v3.79: tracker tax flag.)
+
+## Inputs aur entries CAPITAL (v3.82)
+- Har **text input** mein chhote harf likhein to khud CAPITAL ho jate hain (cursor wahi rehta he) — client, route/PNR, detail, settings, file title, notes.
+- **Sales register / tables** ki purani chhoti entries bhi CAPITAL dikhti hain (`#app td`).
+- Number, date, time, password, email, URL wale boxes waise hi rehte hain.
+- Mimd mein uppercase sirf **display** hai; copy/export karte waqt purani data value jaisi thi waisi rehti he (chahein to data bhi asal mein uppercase kar sakte hain).
 
 ## Booking expiry reminder — form refresh par bhara rehta he (v3.81)
 - **Masla:** tracker list har 30 second mein refresh hoti thi — us ke saath reminder form dobara banta tha aur likha hua client/route/expiry mit jata tha (name aur route bhi).
