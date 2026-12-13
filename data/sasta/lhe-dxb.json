@@ -4,11 +4,11 @@
   "origin": "LHE",
   "destination": "DXB",
   "currency": "PKR",
-  "amount": 65635,
+  "amount": 70010,
   "price_basis": "per_person",
   "taxes_included": null,
   "fare_breakdown": null,
   "source_url": "https://www.sastaticket.pk/flights/cheap-flights-from-lahore-to-dubai",
-  "observed_at": "2026-12-12T11:32:21.618Z",
-  "headline": "Cheap Flights from Lahore (LHE) to Dubai (DXB) (PKR 65,635)"
+  "observed_at": "2026-12-13T03:20:38.365Z",
+  "headline": "Cheap Flights from Lahore (LHE) to Dubai (DXB) (PKR 70,010)"
 }
