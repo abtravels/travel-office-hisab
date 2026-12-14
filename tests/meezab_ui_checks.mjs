@@ -126,6 +126,11 @@ const page = {
   absAsset: (p) => "https://app/" + p,
   /* mezComm/mezSellAmount app ke settings se markup padhte hain. */
   S: { settings: { mezCommission: 0 } },
+  /* v3.95: render ab "alag flights" (2 tickets) ka hissa bhi chhota karta he —
+     airport list aur version var sandbox mein bhi hone chahiye. */
+  airportFind: () => null,
+  airportList: () => null,
+  APP_VER: "test",
   Intl,
   Date,
   Number,
