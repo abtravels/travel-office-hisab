@@ -1,5 +1,12 @@
 # Travel Office Hisab - AB Travels
 
+## Alag flights: daba kar bhi dhoonda ja sake (v3.91)
+- **Masla:** domestic round trip par 2-ticket jor **khud** dhoonda jata tha, magar kisi wajah se (budget, tab switch, portal) wo reh jaye to user ke paas karne ko kuch nahi tha.
+- **Ab button:** results header mein **`＋ Alag flights (2 tickets) ka sasta jor dhoondein`** — dabane par wohi do one-way search (sirf pehla page) chal kar card list mein aa jata he; chalte waqt button `Alag flights dhoonde ja rahe hain…` dikhata he.
+- Button sirf **domestic round trip** par aur jab tak jor list mein na ho dikhta he — matlab **button ka nazar aana hi naya version chalne ki nishani he** (na dikhe = purana version cached he).
+- Automatic run barqarar he (button usi ko dobara chalata he); jor mile to button khud ghayab ho jata he.
+- Sirf app ka change — worker same.
+
 ## Alag flights ka jor: ab nazar aata he (aur wajah bhi bata he) (v3.90)
 - **Masla:** v3.89 mein domestic round trip par 2-ticket jor banta tha, magar user ko **nazar nahi aata tha** — har skip/error chup-chaap tha.
 - **Ab results header mein haal likha aata he:** *"Alag flights (2 tickets) ka sab se sasta jor dhoonda ja raha he…"* (chalte waqt), aur jor na milne par **wajah**:

@@ -37,6 +37,10 @@ assert.ok(html.includes("mezNote(\"Alag flights ka jor nahi mila — Meezab ki a
   "a short budget is not explained");
 assert.ok(html.includes("if(tripC === \"round\" && MEZ.payload) mezMixedRun(MEZ.payload, MEZ_RUN_SEQ);"),
   "picking a country row does not fetch the mixed combo");
+/* v3.91: automatic run kisi wajah se reh jaye to button se dhoonda ja sake —
+   aur button ka dikhna hi naya version chalne ki nishani he. */
+assert.ok(html.includes('id="mezMixBtn"'), "no manual button for the mixed combo");
+assert.ok(html.includes('var mixB = el("mezMixBtn");'), "the manual mixed button is not wired");
 assert.ok(html.includes("keepMix"), "a refresh would drop the mixed combo");
 assert.ok(html.includes("2 tickets · alag flights"), "the mixed card has no 2-ticket chip");
 assert.ok(html.includes("Do alag tickets ka jor"), "the mixed card does not explain the two tickets");
