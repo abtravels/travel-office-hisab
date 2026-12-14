@@ -17,7 +17,7 @@ assert.ok(/\.btn[\s\S]{0,200}transition:transform/.test(motionBlock), "buttons s
 assert.ok(!/(height|width|margin|padding)\s*:?\s*[^;]*transition/.test(motionBlock), "no layout-property transitions");
 
 /* Reduced motion ka ehtaraam: har transition/animation band */
-assert.ok(/prefers-reduced-motion: reduce\)\{\s*\*\{transition:none !important; animation:none !important;\s*\}\s*\}/.test(html.replace(/\n\s*/g, " ").replace(/\s+/g, " ").replace(/\{ /g, "{").replace(/ \}/g, "}").replace(/ ;/g, ";")),
+assert.match(html, /@media \(prefers-reduced-motion: reduce\)\{\s*\*\{transition:none !important; animation:none !important;\}\s*\}/,
   "reduced motion turns animations off");
 
 /* Tab enter sirf tab badalne par, har render par nahi */
@@ -32,21 +32,24 @@ assert.ok(/prefers-reduced-motion: reduce\)\{\s*\*\{transition:none !important; 
 
 /* Stat bump: value badalne par hi pop, wahi value par nahi */
 {
-  const mk = (label, val) => ({ _c: 0, querySelector(sel){ return sel === ".t" ? { textContent: label } : (sel === ".v" ? { textContent: val } : null); },
-    classList: { add(){ this._c++; }, remove(){ this._c++; } }, get offsetWidth(){ return 1; } });
-  const a = mk("Net profit", "1,000");
-  const app = { querySelectorAll: () => [a] };
+  const calls = { n: 0 };
+  let value = "1,000";
+  const tile = {
+    querySelector(sel){ return sel === ".t" ? { textContent: "Net profit" } : { textContent: value }; },
+    classList: { add(){ calls.n++; }, remove(){ calls.n++; } },
+    get offsetWidth(){ return 1; }
+  };
+  const app = { querySelectorAll: () => [tile] };
   const ctx = vm.createContext({ document: {} });
   const src = html.slice(html.indexOf("var abStatSeen = {};"), html.indexOf("function applyStatPrivacy"));
   vm.runInContext(src, ctx);
-  ctx.abStatBump(app);
-  a._c = 0;
-  a.querySelector = function (sel) { return sel === ".t" ? { textContent: "Net profit" } : { textContent: "1,000" }; };
-  ctx.abStatBump(app);
-  assert.equal(a._c, 0, "same value does not re-animate");
-  a.querySelector = function (sel) { return sel === ".t" ? { textContent: "Net profit" } : { textContent: "2,000" }; };
-  ctx.abStatBump(app);
-  assert.ok(a._c > 0, "changed value animates");
+  ctx.abStatBump(app);            // pehli dafa: sirf yaad rakhta he
+  assert.equal(calls.n, 0, "first sight stores the value without animating");
+  ctx.abStatBump(app);            // wahi value: kuch nahi
+  assert.equal(calls.n, 0, "same value does not re-animate");
+  value = "2,000";
+  ctx.abStatBump(app);            // badli hui value: pop
+  assert.ok(calls.n > 0, "changed value animates");
 }
 
 console.log("Motion checks passed (spring tokens, transform-only, reduced motion, tab enter once, stat bump on change)");
