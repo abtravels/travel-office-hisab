@@ -18,13 +18,17 @@ assert.ok(/node\.style\.width = "640px"/.test(html), "screenshot is not rendered
 /* Phone par PNG file as a file share hoti he (koi caption nahi). */
 assert.ok(html.includes("navigator.share({ files:[file] })"), "screenshot must go through the file-only share");
 
-/* ---- 2. iOS keyboard: dropdown visual viewport ke sath betha he ---- */
-assert.ok(/if\(window\.visualViewport\)/.test(html), "visualViewport guard missing");
-assert.ok(html.includes('window.visualViewport.addEventListener("resize"'), "visualViewport resize listener missing");
-assert.ok(html.includes('window.visualViewport.addEventListener("scroll"'), "visualViewport scroll listener missing");
-assert.ok(/vTop = r\.top - offT/.test(html), "place() does not use visual-viewport coordinates");
-assert.ok(/vBottom = r\.bottom - offT/.test(html), "place() does not use visual-viewport coordinates (bottom)");
-assert.ok(/drop\.style\.top = \(top \+ offT\) \+ "px"/.test(html), "drop top is not converted back to layout coordinates");
-assert.ok(/drop\.style\.left = \(Math\.max\(8, Math\.min\(vLeft, vw - w - 8\)\) \+ offL\) \+ "px"/.test(html), "drop left is not converted back to layout coordinates");
+/* ---- 2. Mobile dropdown: list input ke neeche flow mein (v3.88) ----
+   v3.86 ka fixed overlay iOS keyboard par ulta pad jata tha aur airport names
+   input ke oper chadh jate thay. Ab list fixed nahi — input ke foran baad
+   flow mein lagti he, is liye hamesha box ke neeche rehti he. */
+assert.ok(/function abDropMount\(/.test(html), "shared dropdown mount helper missing");
+assert.ok(html.includes('drop.style.position = "static";'), "dropdown must sit in the flow under the input");
+assert.ok(html.includes("input.parentNode.insertBefore(drop, input.nextSibling)"),
+  "dropdown is not inserted right after the input");
+assert.ok(/querySelectorAll\('div\[data-ab-drop\]'\)/.test(html),
+  "stale dropdowns in the card are not cleaned up");
+assert.ok(!/vTop = r\.top - offT/.test(html), "fixed-overlay viewport math is back");
+assert.ok(!/drop\.style\.top = \(top \+ offT\) \+ "px"/.test(html), "dropdown is positioned as a fixed overlay again");
 
 console.log("fares_share_checks: OK");

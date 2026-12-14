@@ -1,5 +1,13 @@
 # Travel Office Hisab - AB Travels
 
+## Airport suggestions ab hamesha box ke neeche (v3.88)
+- **Masla:** airport ke box mein naam likhte hi suggestions ki list mobile par box ke **oper** aa jati thi (v3.86 ka iOS-keyboard fix asar nahi hua).
+- **Wajah:** list `document.body` par `position:fixed` overlay thi; keyboard khulne par iOS visual/layout viewport ki jagah badal deta he, is liye `offsetTop` / height ka hisaab ulta pad jata tha.
+- **Fix:** `abDropMount` ab list ko input ke **foran baad flow** mein lagata he (`input.parentNode.insertBefore(drop, input.nextSibling)`) — koi fixed overlay nahi. Is liye list hamesha box ke neeche rehti he: keyboard khule ya na khule, page scroll ho ya na ho; card usay clip bhi nahi karta (card khud lamba ho jata he).
+- **Ek waqt mein ek list:** purani list (`div[data-ab-drop]`) nayi mount hone par hat jati he; input re-render se page se nikal jaye to list bhi khud band ho jati he.
+- Scroll/resize par list ka geometry hisaab ab nahi hota — sirf itna dekha jata he ke input ab bhi page par he.
+- Sirf app ka change — worker same.
+
 ## Normal multi-city search leg-2 origin waisa hi rehta he (v3.76)
 - **Masla:** v3.75 ke country-search fix ne normal (single-airport) multi-city search mein bhi leg-2 ka origin leg-1 ke destination se badal diya tha — user ka open-jaw (KHI → DXB + AUH → LHR) overwrite ho jata tha.
 - **Fix:** Normal/single-airport search ab sirf **leg-1 ka destination** update karta he; **leg-2 ka From waisa hi** rehta he. Sirf **country/city search** (multiple airports) leg-2 ko leg-1 se connect karti he.

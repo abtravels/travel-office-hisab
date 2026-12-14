@@ -906,7 +906,7 @@
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v3.87</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v3.88</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu">✈</button>
@@ -976,7 +976,7 @@
 <script>
 /* ================= DATA ================= */
 var KEY = "travelOfficeHisab";
-var APP_VER = "3.87";
+var APP_VER = "3.88";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -3435,11 +3435,10 @@ function airportCity(iata){
   return a ? (a.city || a.name || "") : "";
 }
 /* ---------- Suggestion dropdown (airport / client) — v2.84 ----------
-   Ek waqt mein ek hi list khuli rehti he. List document.body par "fixed" rehti he,
-   is liye card ke overflow ya agle box ke neeche chhup nahi jati; jagah na ho to
-   input ke OPER khulti he. Bahar tap, page scroll aur screen resize par khud
-   adjust ya band ho jati he. (Pehle sirf "loading" wali list band hoti thi,
-   asli list khuli reh jati thi.) */
+   Ek waqt mein ek hi list khuli rehti he. List input ke theek neeche FLOW mein
+   lagti he (v3.88), is liye "fixed" overlay ki tarah iOS keyboard ke hisaab se
+   ulti nahi padti aur hamesha box ke neeche hi dikhti he. Bahar tap par band
+   ho jati he; input re-render se nikal jaye to wo bhi khud hat jati he. */
 var AB_DROP = null;   /* { el, input, place, close } */
 function abDropClose(){
   var d = AB_DROP;
@@ -3448,10 +3447,10 @@ function abDropClose(){
   try{ d.close(); }catch(e){}
 }
 /* Doosri field open karne se pehle purani list band karein — warna purani list
-   body par pari reh jati he (us ka reference kho jata he, daba hi nahi jata). */
+   page par pari reh jati he (us ka reference kho jata he, daba hi nahi jata). */
 function abDropCloseAll(){
   abDropClose();
-  var extras = document.querySelectorAll('body > div[data-ab-drop]');
+  var extras = document.querySelectorAll('div[data-ab-drop]');
   for(var i = 0; i < extras.length; i++){
     if(extras[i].parentNode) extras[i].parentNode.removeChild(extras[i]);
   }
@@ -3462,64 +3461,43 @@ document.addEventListener("pointerdown", function(ev){
   if(ev.target === d.input || (d.el && d.el.contains(ev.target))) return;
   abDropClose();
 }, true);
+/* List input ke sath rehti he, is liye scroll/resize par sirf itna dekhna he ke
+   input ab bhi page par he — warna list (jis ka input re-render se nikal gaya)
+   hawa mein pari reh jati he. */
 document.addEventListener("scroll", function(){
   if(AB_DROP && AB_DROP.place) AB_DROP.place();
 }, true);
 window.addEventListener("resize", function(){
   if(AB_DROP && AB_DROP.place) AB_DROP.place();
 });
-/* iOS keyboard: visual viewport sikud jata he aur layout viewport ke andar offset
-   ho jata he — window scroll/resize is par nahi chalte the, is liye list input ke
-   OPER chadh jati thi (v3.86). Ye do listeners har keyboard khulne/scroll par
-   list ko input ke sath dobara bitha dete hain. */
-if(window.visualViewport){
-  window.visualViewport.addEventListener("resize", function(){
-    if(AB_DROP && AB_DROP.place) AB_DROP.place();
-  });
-  window.visualViewport.addEventListener("scroll", function(){
-    if(AB_DROP && AB_DROP.place) AB_DROP.place();
-  });
-}
-/* List ko body par laga kar input ke sath chipka dein (fixed, sab se upar). */
+/* List ko input ke theek NEECHE flow mein lagayein (v3.88).
+   Pehle ye document.body par "fixed" overlay thi aur iOS keyboard ke hisaab se
+   jagah khud nikal ti thi — mobile par wo hisaab ulta pad jata tha (keyboard
+   khulne par visual/layout viewport ki jagah badalti he), is liye list input ke
+   OPER chadh jati thi (v3.86 ka fix bhi kaam nahi kiya). Flow mein hone se wo
+   hamesha box ke neeche hi rehti he — keyboard khule ya na khule, page scroll
+   ho ya na ho; card usay clip bhi nahi karta kyunke card khud lamba ho jata he. */
 function abDropMount(el, input, closeFn){
   var drop = el;
   drop.setAttribute("data-ab-drop", "1");
-  drop.style.position = "fixed";
-  drop.style.zIndex = "400";
-  document.body.appendChild(drop);
+  drop.style.position = "static";
+  drop.style.zIndex = "auto";
+  drop.style.marginTop = "4px";
+  drop.style.width = "auto";
+  drop.style.maxWidth = "100%";
+  drop.style.boxSizing = "border-box";
   /* Ek waqt mein ek hi list — purani agar bach gayi ho to hata dein. */
-  var all = document.querySelectorAll('body > div[data-ab-drop]');
+  var all = document.querySelectorAll('div[data-ab-drop]');
   for(var i = 0; i < all.length; i++){
     if(all[i] !== drop && all[i].parentNode) all[i].parentNode.removeChild(all[i]);
   }
+  /* Input ke foran baad — box ke theek neeche, hint line se pehle. */
+  if(input.parentNode) input.parentNode.insertBefore(drop, input.nextSibling);
   function place(){
-    if(!drop) return;
-    /* Input re-render par page se nikal gaya ho to list bhi hata dein. */
+    /* Input app ke re-render se page se nikal gaya ho to list bhi hata dein. */
     if(!input.isConnected){
       try{ if(closeFn) closeFn(); }catch(e){}
-      return;
     }
-    /* Keyboard khula ho to iOS par visual viewport chhota ho jata he aur layout
-       viewport ke andar offset ho jata he. Sab hisaab VISUAL viewport ke andar
-       karte hain (wahi jo screen par nazar aata he), phir offset jod kar fixed
-       element ki layout position nikalte hain — warna list input ke OPER chadh
-       jati thi (v3.86). */
-    var vv = window.visualViewport || null;
-    var offT = vv ? vv.offsetTop : 0, offL = vv ? vv.offsetLeft : 0;
-    var vw = Math.round(vv ? vv.width : (window.innerWidth || document.documentElement.clientWidth || 360));
-    var vh = Math.round(vv ? vv.height : (window.innerHeight || document.documentElement.clientHeight || 640));
-    var r = input.getBoundingClientRect();
-    var vTop = r.top - offT, vBottom = r.bottom - offT, vLeft = r.left - offL;
-    var w = Math.max(180, Math.min(r.width, vw - 16));
-    drop.style.width = w + "px";
-    drop.style.left = (Math.max(8, Math.min(vLeft, vw - w - 8)) + offL) + "px";
-    var below = vh - vBottom - 12, above = vTop - 12;
-    var maxH = Math.min(280, Math.max(120, Math.max(below, above)));
-    drop.style.maxHeight = maxH + "px";
-    var h = Math.min(drop.offsetHeight || maxH, maxH);
-    var top = (below >= Math.min(h, 150) || below >= above) ? (vBottom + 4) : Math.max(8, vTop - 4 - h);
-    if(top + h > vh - 8) top = Math.max(8, vh - 8 - h);
-    drop.style.top = (top + offT) + "px";
   }
   place();
   AB_DROP = { el:drop, input:input, place:place, close:closeFn };
@@ -3603,7 +3581,8 @@ function bindAirportField(inputId){
       row.onmousedown = function(){ pick(a); };
       drop.appendChild(row);
     });
-    // List body par fixed overlay banti he — card ke andar clip nahi hoti.
+    // List input ke theek neeche flow mein lagti he — mobile par hamesha box ke
+    // neeche (keyboard ka koi hisaab nahi) aur card usay clip nahi karta.
     abDropMount(drop, inp, closeDrop);
   }
   function focusRow(i){
