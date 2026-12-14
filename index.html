@@ -844,6 +844,48 @@
   /* Har text input aur data cell ke words CAPITAL — purani entries bhi. */
   input[type="text"], input[type="search"], input[type="tel"], input:not([type]), textarea{text-transform:uppercase;}
   #app td, #app th, .sheet-grid td{text-transform:uppercase;}
+
+  /* ---------- Motion (spring physics) ----------
+     Asli motion designer ki tarah: har cheez ek narm spring par chalti he — tez
+     shuru, halka overshoot, phir rukti he. Sirf transform/opacity animate hoti
+     hain (layout nahi), is liye phone par bhi 60fps rehta he. */
+  :root{
+    --spring:cubic-bezier(.34,1.56,.64,1);      /* overshoot wali spring */
+    --spring-soft:cubic-bezier(.22,1,.36,1);    /* overshoot ke baghair */
+    --t-fast:180ms; --t-mid:260ms;
+  }
+  @keyframes abRise{from{opacity:0; transform:translateY(10px) scale(.985);} to{opacity:1; transform:none;}}
+  @keyframes abPop{from{opacity:0; transform:scale(.9);} to{opacity:1; transform:scale(1);}}
+  @keyframes abToastIn{from{opacity:0; transform:translate(-50%,16px) scale(.96);} to{opacity:1; transform:translate(-50%,0) scale(1);}}
+  /* Tab badalne par content ek dafa upar se aata he */
+  #app.ab-enter > *{animation:abRise var(--t-mid) var(--spring-soft) both;}
+  #app.ab-enter > *:nth-child(2){animation-delay:40ms;}
+  #app.ab-enter > *:nth-child(3){animation-delay:80ms;}
+  #app.ab-enter > *:nth-child(n+4){animation-delay:110ms;}
+  /* Stat tiles: number ek chhota pop karta he jab value badalti he */
+  .stat .v{transition:transform var(--t-fast) var(--spring);}
+  .stat.ab-bump .v{animation:abPop var(--t-mid) var(--spring);}
+  .stat{transition:transform var(--t-fast) var(--spring), box-shadow var(--t-fast) ease;}
+  @media (hover:hover){ .stat:hover{transform:translateY(-2px);} }
+  /* Buttons: dabane par spring, chhodne par wapas */
+  .btn, .del, .ia, .sum-btn, .mez-air-btn, .mez-flex-day, .mez-country-row, .ab-drop-row{
+    transition:transform 140ms var(--spring), background .15s, color .15s, border-color .15s, box-shadow .15s;
+    will-change:transform;
+  }
+  .btn:active, .del:active, .ia:active, .sum-btn:active, .mez-flex-day:active, .mez-country-row:active{transform:scale(.96);}
+  .btn:active{transform:translateY(1px) scale(.985);}
+  /* Toast: spring ke saath andar */
+  .app-toast.show{animation:abToastIn 240ms var(--spring) both;}
+  /* Cards: hover par halka uthna (desktop), tap par narmi se dabna */
+  .card{transition:box-shadow var(--t-fast) ease, border-color var(--t-fast) ease, transform var(--t-fast) var(--spring);}
+  /* Bottom bar ka active tab ek chhota bounce */
+  #bottomNav button{transition:background .15s, color .15s, transform 160ms var(--spring);}
+  #bottomNav button.active{transform:translateY(-1px);}
+  #bottomNav button:active{transform:scale(.94);}
+  /* Modal / bottom sheet andar aaye */
+  .row-sheet-actions{animation:abRise 220ms var(--spring) both;}
+  #navBackdrop{transition:opacity var(--t-fast) ease;}
+  nav#tabs{transition:transform var(--t-mid) var(--spring-soft);}
 </style>
 </head>
 <body class="side-min">
@@ -864,7 +906,7 @@
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v3.83</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v3.84</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu">✈</button>
@@ -934,7 +976,7 @@
 <script>
 /* ================= DATA ================= */
 var KEY = "travelOfficeHisab";
-var APP_VER = "3.83";
+var APP_VER = "3.84";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -3629,6 +3671,25 @@ function totalsPinOk(){
   if(String(got).trim() !== pin){ alert("Ghalat passcode."); return false; }
   return true;
 }
+/* Stat tile ka number badla ho to ek chhota spring pop (motion). Value DOM se
+   padhi jati he; animation sirf transform par chalti he, layout par nahi. */
+var abStatSeen = {};
+function abStatBump(app){
+  if(!app) return;
+  var tiles = app.querySelectorAll(".stat");
+  for(var i = 0; i < tiles.length; i++){
+    var t = tiles[i], v = t.querySelector(".v");
+    if(!v) continue;
+    var key = (t.querySelector(".t") || {}).textContent || ("i" + i);
+    var val = v.textContent;
+    var prev = abStatSeen[key];
+    abStatSeen[key] = val;
+    if(prev == null || prev === val) continue;
+    t.classList.remove("ab-bump");
+    void t.offsetWidth;
+    t.classList.add("ab-bump");
+  }
+}
 function applyStatPrivacy(){
   var app = document.getElementById("app");
   if(!app) return;
@@ -4823,6 +4884,7 @@ function switchTab(k){
   document.querySelectorAll("#tabs button[data-tab]").forEach(function(x){ x.classList.toggle("active", x.getAttribute("data-tab") === k); });
   syncBottomNav();
   closeNav();
+  abEnterPending = true;
   render();
   if(back > 0){
     /* Render ke baad height poori banti he — is liye agle frame mein scroll wapas. */
@@ -5052,6 +5114,8 @@ function wrapTables(root){
   }
 }
 
+/* Motion: sirf tab badalne par content animate ho, list refresh par nahi. */
+var abEnterPending = false;
 function render(){
   _monthAgg = null; // data may have changed since the last calculation
   /* app.innerHTML dobara banti he — body par khuli suggestion list bhi saaf karein. */
@@ -5162,6 +5226,7 @@ function render(){
     }, 80);
   }
   applyStatPrivacy();
+  abStatBump(app);
   document.querySelectorAll("#tabs button[data-tab]").forEach(function(x){
     x.classList.toggle("active", x.getAttribute("data-tab") === currentTab);
   });
@@ -5180,6 +5245,15 @@ function render(){
   document.body.classList.toggle("btn-sleek", S.settings.btnStyle !== "classic");
   measureHeader();
   fitSheetScrollers();
+  /* Motion: tab badalne par content ek dafa upar se aata he (har render par nahi,
+     warna list refresh par hilta rehta he). */
+  if(abEnterPending){
+    abEnterPending = false;
+    app.classList.remove("ab-enter");
+    void app.offsetWidth;
+    app.classList.add("ab-enter");
+    setTimeout(function(){ try{ app.classList.remove("ab-enter"); }catch(e){} }, 700);
+  }
 }
 /* Header ki asli height naap kar --header-h set karein — is se scroll-into-view
    aur sticky sidebar ka hisaab theek rehta hai (mobile par header 2 lines ka hota hai). */
