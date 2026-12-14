@@ -1,5 +1,14 @@
 # Travel Office Hisab - AB Travels
 
+## Alag flights ka jor: ab tez aur poora hisab (v3.94)
+- **Masla:** do one-way search **ek ke baad ek** chalti thin (har ek 20–40 second) — kul 1–2 minute, is liye card bohat der baad aata tha aur "kuch nahi hua" lagta tha.
+- **Fix 1 — tez:** dono search ab **ek saath** (`Promise.all`) — aadha waqt. Chalte waqt note saaf likhta he: *"Alag flights: jaane aur wapsi ki one-way prices (2 tickets) dhoondi ja rahi hain — 20–40 second lagte hain…"*.
+- **Fix 2 — poora hisab:** jor milne par note mein dono one-way ka **apna fare + flight** aur sab se saste round trip se **farq**:
+  *"✓ Alag flights — jaane PKR 29,700 (Pakistan International Airlines PK-300) · wapsi PKR 29,700 (… PK-309) · jor PKR 59,400 — sab se saste round trip se PKR 50 mehnga. Card list mein he (is se saste jor bhi hain, is liye wo neeche he)."*
+- **Live test (KHI–ISB, 20–25 Dec 2026, 1 adult):** portal ne **330 fares** diye, sab se sasta round trip **PKR 59,350** (PIA, PK-300/PK-309). One-way: jaane **29,700.15** (PK-300), wapsi **29,700.15** (PK-309) → jor **59,400.30** = **50 mehnga**. Portal ke round trip **sirf same-airline** hote hain (cross-airline pairs = 0) — isi liye alag flights ka jor alag se dhoondna parta he.
+- **Airport list:** jor domestic (dono airports Pakistan) par hi banta he; baqi routes par button/note nahi aata.
+- Sirf app ka change — worker same.
+
 ## Button "kuch na karta" tha — ab hamesha kuch karta he (v3.93)
 - **Masla:** v3.91/3.92 mein button dikhta tha, magar dabane par **kuch nahi hota** aur 2–3 dabaane par **ghaib** ho jata tha.
 - **Asli sabab:** button `MEZ.payload` par chalta tha, jo kai halaat mein null ho jata he (naya search, country list, tab switch) — phir `mezMixedRun` foran chup-chaap wapas ho jata tha. Aur jab jor ban bhi jata tha magar **airline/stops/baggage filter** ki wajah se list se chhup jata tha, to button bhi (`MEZ.fares` mein mixed hone se) ghayib ho jata tha — "kuch nahi hua" jaisa.
