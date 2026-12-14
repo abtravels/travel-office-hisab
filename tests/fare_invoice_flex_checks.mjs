@@ -122,7 +122,7 @@ assert.ok(html.includes('if(dtx && tk.date && (!dtx.value || dtx.value === today
 assert.ok(html.includes('id="trkChildren"') && html.includes('id="trkLap"') && html.includes('id="trkSeat"'), "tracker form has children and infants");
 assert.ok(/children:Number\(\(document\.getElementById\("trkChildren"\)/.test(html), "tracker save sends children");
 assert.ok(html.includes("function trkFormCapture()"), "tracker form survives a re-render");
-assert.ok(html.includes("(f.trip_type === \"multi\" ? '' : '<button type=\"button\" class=\"btn small\" data-mez-track="), "no Track button on multi-city cards");
+assert.ok(html.includes("((f.trip_type === \"multi\" || f.mixed) ? '' : '<button type=\"button\" class=\"btn small\" data-mez-track="), "no Track button on multi-city or 2-ticket cards");
 
 /* v3.44: saved invoice dobara kholne par wapsi ka bag "jaane jaisa" rahe */
 const c2 = vm.createContext({});

@@ -1,5 +1,20 @@
 # Travel Office Hisab - AB Travels
 
+## Domestic round trip: alag flights ka sab se sasta jor (v3.89)
+- **Masla:** Price Lookup (Meezab) mein domestic round trip ke results sirf **ek hi ticket** ke jor dete thay — outbound aur return same flight/airline wale. Domestic return mein aksar **do alag tickets** (alag flights) sab se saste hote hain, lekin wo kabhi nazar nahi aate thay.
+- **Fix:** domestic round trip par (dono airports Pakistan ke) app ab **dono taraf ki one-way search** bhi chalti he — `A → B` <b>departure date</b> par aur `B → A` <b>return date</b> par, dono **sirf pehla page** (`pages:1` = sab se saste fares). Sab se sasta outbound + sab se sasta return jod kar ek extra card banta he.
+- **Naya card:** do legs (Outbound / Return) alag alag, price dono tickets ka **jod**, chip **`2 tickets · alag flights`**, aur dono airlines ke code (`PA + PK`), baggage `Out: …` / `Ret: …` alag, aur note: *"Do alag tickets ka jor — baggage, refund aur seat har ticket ka apna hota he."*
+- List price ke hisab se sort hoti he, is liye jor apni jagah khud banta he (sab se sasta ho to pehla card).
+- **Budget:** jor ke liye 2 extra search = **2 budget units** (round trip ki apni 1). Budget `left < 3` ho to jor chhor diya jata he. Jor **15 minute cache** mein rehta he, is liye wohi search dobara karne par budget kharch nahi hota.
+- **Auto-refresh par koi extra kharch nahi:** jor sirf naye search aur manual ↻ par naya hota he; auto-refresh par purana jor list mein hi rehta he (refresh naye fares laata he magar `keepMix` jor bachaye rakhta he).
+- **Airline filter:** jor do airlines ka ho sakta he, is liye filter dono legs ke carrier dekhta he (`mezFareCarriers`); kisi ek airline ka filter laga ho to jor us airline ke liye bhi list mein aata he.
+- **Tracker:** 2 tickets wale card par "Track this flight price" button nahi (tracker ek ticket ka price track karta he).
+- **Invoice prefill:** return ticket ki baggage ab us ki apni string se bharti he (`baggage_ret`) — pehle outbound wala `30KG` return par **NIL (0)** chhap deta tha; note bhi aata he *"return ki airline/baggage khud check karein"*. Per-passenger breakdown mein baggage ek hi ticket ka na joda jaye.
+- **Domestic fallback:** airport list load na hui ho to bhi domestic pata chalta he (built-in PK codes list `MEZ_PK_CODES`).
+- **Quote:** WhatsApp quote mein `fare quote (Round trip — 2 tickets)` aur `2 separate tickets …` ki line, baggage `outbound … · return …` alag.
+- **Kahan nahi:** multi-city, flexible dates (±3 din), country search, aur airline filter wali search par ye jor nahi banaya jata.
+- Sirf app ka change — worker same.
+
 ## Airport suggestions ab hamesha box ke neeche (v3.88)
 - **Masla:** airport ke box mein naam likhte hi suggestions ki list mobile par box ke **oper** aa jati thi (v3.86 ka iOS-keyboard fix asar nahi hua).
 - **Wajah:** list `document.body` par `position:fixed` overlay thi; keyboard khulne par iOS visual/layout viewport ki jagah badal deta he, is liye `offsetTop` / height ka hisaab ulta pad jata tha.

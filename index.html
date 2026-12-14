@@ -906,7 +906,7 @@
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v3.88</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v3.89</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu">✈</button>
@@ -976,7 +976,7 @@
 <script>
 /* ================= DATA ================= */
 var KEY = "travelOfficeHisab";
-var APP_VER = "3.88";
+var APP_VER = "3.89";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -8584,7 +8584,8 @@ function mezQuoteText(f){
   var pax = f.pax || (MEZ.info && MEZ.info.pax) || null;
   var legs = mezQuoteLegs(f);
   var many = legs.length > 1;
-  var L = [String(st.invCompany || "AB Travels").trim() + " — fare quote (" + mezTripLabel(f.trip_type) + ")", ""];
+  var L = [String(st.invCompany || "AB Travels").trim() + " — fare quote ("
+    + mezTripLabel(f.trip_type) + (f.mixed ? " — 2 tickets" : "") + ")", ""];
   legs.forEach(function(g, i){
     var gs = g.segments || [];
     var flights = gs.map(function(s){ return s.flight; }).filter(Boolean).join(" / ");
@@ -8597,9 +8598,17 @@ function mezQuoteText(f){
     L.push(mezStopsText(g) + (via ? " (via " + via + ")" : "") + (dur ? " · " + dur : ""));
     L.push("");
   });
-  var bagSum = mezBagSummary(f.baggage, f.legs);
-  var bag = bagSum ? bagSum.text : (mezBaggageLabel(f.baggage, f.legs) || "");
-  if(bag) L.push(bagSum ? "Baggage: " + bag : bag);
+  /* Do alag tickets (alag flights/airlines): baggage har ticket ka apna he —
+     "25KG-20KG" jaisi ek string se dono legs ka hisaab ghalat lagta he. */
+  if(f.mixed){
+    L.push("2 separate tickets — outbound aur return alag flights/airlines ke.");
+    L.push("Baggage: outbound " + (mezBaggageLabel(f.baggage, null).replace(/^Baggage /, "") || "—")
+      + " · return " + (mezBaggageLabel(f.baggage_ret, null).replace(/^Baggage /, "") || "—"));
+  } else {
+    var bagSum = mezBagSummary(f.baggage, f.legs);
+    var bag = bagSum ? bagSum.text : (mezBaggageLabel(f.baggage, f.legs) || "");
+    if(bag) L.push(bagSum ? "Baggage: " + bag : bag);
+  }
   L.push(f.refundable ? "Refundable" : "Non-refundable");
   L.push("");
   var party = mezPaxParty(pax);
@@ -8636,9 +8645,11 @@ function mezCardHtml(f, idx){
     stops:f.stops, stops_at:f.stops_at, segments:segs }];
   var allSegs = [];
   groups.forEach(function(g){ (g.segments || []).forEach(function(s){ allSegs.push(s); }); });
+  /* Alag tickets wale jor mein dono airlines ke code dikhein (ek hi nahi). */
+  var codeTxt = (f.mixed && (f.airline_codes || []).length) ? f.airline_codes.join(" + ") : (f.airline_code || "");
   var h = '<div class="mez-card"><div class="mez-top">' + mezLogoHtml(f.airline_code, f.airline)
     + '<div class="mez-main"><div class="mez-airline">' + esc(f.airline || f.airline_code || "Airline")
-    + (f.airline_code ? '<span class="mez-code">' + esc(f.airline_code) + '</span>' : '') + '</div>'
+    + (codeTxt ? '<span class="mez-code">' + esc(codeTxt) + '</span>' : '') + '</div>'
     + '<div class="mez-sub">' + esc(allSegs.map(function(s){ return s.flight; }).filter(Boolean).join(" · "))
     + (f.overnight ? ' · overnight' : '') + '</div></div>'
     + '<div class="mez-price"><b>'
@@ -8690,18 +8701,35 @@ function mezCardHtml(f, idx){
   else if(f.trip_type === "multi") h += '<span class="mez-chip info">Multi-city</span>';
   h += f.refundable ? '<span class="mez-chip ok">Refundable</span>' : '<span class="mez-chip">Non-refundable</span>';
   if(f.platform) h += '<span class="mez-chip plat" title="Kis platform/supplier se fare aaya">' + esc(f.platform) + '</span>';
-  var bagSum = mezBagSummary(f.baggage, f.legs);
-  var bag = bagSum ? ("Baggage " + bagSum.text) : mezBaggageLabel(f.baggage, f.legs);
-  if(bag){
-    h += '<span class="mez-chip' + (/^No checked/.test(bag) ? ' warn' : '') + '"'
-      + (bagSum && bagSum.dirs ? ' title="' + esc(bagSum.dirs) + '"' : '')
-      + '>' + esc(bag) + '</span>';
+  /* Alag tickets: dono taraf ka baggage apna apna he — "25KG-20KG" jaisi ek
+     string se dono legs ka jod banana ghalat hota he (v3.89). */
+  if(f.mixed){
+    h += '<span class="mez-chip warn" title="'
+      + esc("Do alag tickets — outbound aur return alag flights/airlines ke. Jor "
+        + mezStamp(new Date(Number(f.mixed_at) || Date.now()).toISOString()) + " par dhoonda gaya.") + '">'
+      + '2 tickets · alag flights</span>';
+    var bagOut = mezBaggageLabel(f.baggage, null), bagRet = mezBaggageLabel(f.baggage_ret, null);
+    if(bagOut) h += '<span class="mez-chip" title="Outbound ticket ka baggage">Out: ' + esc(bagOut.replace(/^Baggage /, "")) + '</span>';
+    if(bagRet) h += '<span class="mez-chip" title="Return ticket ka baggage">Ret: ' + esc(bagRet.replace(/^Baggage /, "")) + '</span>';
+  } else {
+    var bagSum = mezBagSummary(f.baggage, f.legs);
+    var bag = bagSum ? ("Baggage " + bagSum.text) : mezBaggageLabel(f.baggage, f.legs);
+    if(bag){
+      h += '<span class="mez-chip' + (/^No checked/.test(bag) ? ' warn' : '') + '"'
+        + (bagSum && bagSum.dirs ? ' title="' + esc(bagSum.dirs) + '"' : '')
+        + '>' + esc(bag) + '</span>';
+    }
   }
   if(f.changeable) h += '<span class="mez-chip ok">Changeable</span>';
   if(viaAll) h += '<span class="mez-chip info">via ' + esc(viaAll) + '</span>';
   if(allSegs.some(function(s){ return s.bus; })) h += '<span class="mez-chip warn">Bus connection</span>';
   if(Number(f.seats) > 0 && Number(f.seats) <= 5) h += '<span class="mez-chip warn">' + esc(String(f.seats)) + ' seats left</span>';
   h += '</div>';
+  /* Alag tickets: client ko saaf bata dein ke ye do tickets ka jor he. */
+  if(f.mixed){
+    h += '<div class="mez-pax-note">Do alag tickets ka jor — outbound aur return alag flights/airlines ke he. '
+      + 'Baggage, refund aur seat har ticket ka apna hota he; price dono tickets ka jod he.</div>';
+  }
   /* Poore party ka breakdown — dabane par khulta he (v2.86). */
   if(hasBreak){
     var uid = "mezPax" + (idx == null ? "" : idx);
@@ -8715,8 +8743,9 @@ function mezCardHtml(f, idx){
     + '<button type="button" class="btn small" data-mez-ss="' + esc(String(idx == null ? "" : idx)) + '">SS share</button>'
     + '<button type="button" class="btn small" data-mez-inv="' + esc(String(idx == null ? "" : idx)) + '">Invoice banayein</button>'
     /* Tracker sirf one-way / round trip janta he — multi-city par ye button pehli
-       leg ka one-way price track karta tha, jo wo fare nahi jo dabaya gaya. */
-    + (f.trip_type === "multi" ? '' : '<button type="button" class="btn small" data-mez-track="' + esc(String(idx == null ? "" : idx)) + '">Track this flight price</button>')
+       leg ka one-way price track karta tha, jo wo fare nahi jo dabaya gaya. Do
+       alag tickets (mixed) ka jor bhi ek ticket nahi, is liye wahan button nahi. */
+    + ((f.trip_type === "multi" || f.mixed) ? '' : '<button type="button" class="btn small" data-mez-track="' + esc(String(idx == null ? "" : idx)) + '">Track this flight price</button>')
     + '</div>';
   return h + '</div>';
 }
@@ -8732,7 +8761,8 @@ function mezPaxBreakdownHtml(f, pax){
     rows.push('<tr><td>' + esc(label) + '<span class="mez-pax-n">× ' + n + '</span></td>'
       + '<td>' + (Number(per) ? esc(faMoney(each, f.currency)) : '<span class="mez-pax-na">—</span>') + '</td>'
       + '<td>' + (tot ? esc(faMoney(tot, f.currency)) : '<span class="mez-pax-na">—</span>') + '</td>'
-      + (bag === undefined ? '' : '<td>' + esc(mezBaggageLabel(bag, f.legs) || "—") + '</td>') + '</tr>');
+      /* Alag tickets: baggage ek hi ticket ka na jodein — card par "Out/Ret" chips hain. */
+      + (bag === undefined ? '' : '<td>' + esc(mezBaggageLabel(bag, f.mixed ? null : f.legs) || "—") + '</td>') + '</tr>');
   }
   row("Adult", pax.adults, f.per_adult, f.baggage);
   row("Child", pax.children, f.per_child, f.baggage_child);
@@ -8772,7 +8802,12 @@ function mezBase(){
 function mezView(){
   var list = mezBase();
   if(MEZ.airline){
-    list = list.filter(function(f){ return String(f.airline_code || "").toUpperCase() === MEZ.airline; });
+    /* Alag tickets (2 airlines) wale jor mein dono legs ke carrier dekhein —
+       warna filter lagane par wo jor list se ghayab ho jata he (v3.89). */
+    list = list.filter(function(f){
+      if(!f.mixed) return String(f.airline_code || "").toUpperCase() === MEZ.airline;
+      return mezFareCarriers(f).indexOf(MEZ.airline) >= 0;
+    });
   }
   var mode = MEZ.sort;
   list.sort(function(a, b){
@@ -9221,7 +9256,12 @@ function mezApply(j, payload, keep){
   var trip = (j && j.trip) || {};
   var tripType = trip.type || payload.trip_type || "oneway";
   var cabin = trip.cabin || mezCabinClass(payload.cabin_class);
-  MEZ.fares = Array.isArray(j.fares) ? j.fares : [];
+  /* Refresh naye fares laata he — same route/dates ka "alag flights" (2 tickets)
+     jor bachaye rakhein, warna wo har auto-refresh par ghayab ho jata he. */
+  var mixKey = mezMixedKey(payload);
+  var keepMix = (MEZ.fares || []).filter(function(f){ return f.mixed && f.mixed_key === mixKey; });
+  MEZ.fares = Array.isArray(j.fares) ? j.fares.slice() : [];
+  keepMix.forEach(function(f){ MEZ.fares.push(f); });
   MEZ.info = { origin:payload.origin, destination:payload.destination, date:payload.departure_date,
     total:j.total, complete:!!j.complete, observed_at:j.observed_at, cached:!!j.cached,
     stale:!!j.stale, staleReason:j.stale_reason || "", capped:!!j.capped,
@@ -9986,7 +10026,12 @@ function mezInvoiceFields(f, notes){
     for(var i = 0; i < c && idx < toks.length; i++, idx++){ if(!first && toks[idx]) first = toks[idx]; }
     return first;
   });
-  var bagKnown = String(f.baggage || "").trim() !== "";
+  /* Do alag tickets: return ki baggage us ticket ki apni string se, warna
+     outbound wala "30KG" return par NIL (0) chhap jata tha (v3.89). */
+  var retToks = f.mixed ? mezBagTokens(f.baggage_ret) : null;
+  if(retToks && retToks.length) per[1] = retToks[0] || null;
+  if(f.mixed) notes.push("Alag tickets: return ki airline/baggage khud check karein");
+  var bagKnown = String(f.baggage || "").trim() !== "" || (f.mixed && String(f.baggage_ret || "").trim() !== "");
   if(bagKnown && per.every(function(t){ return !t || t.unit === "kg"; })){
     pf.invBag = per[0] ? per[0].n : 0;
     pf.invBagRet = round ? String(per[1] ? per[1].n : 0) : "";
@@ -10023,6 +10068,147 @@ function mezInvoiceFare(f){
   switchTab("invoice");
   appToast("Invoice form mein flight bhar di — naam aur PNR likh kar Generate dabayein."
     + (notes.length ? " (" + notes.join("; ") + ")" : ""));
+}
+/* ---------- Alag flights ka sasta jor (v3.89) ----------
+   Meezab portal ka round trip ek hi ticket ke jor deta he — outbound aur return
+   same flight/airline wale. Domestic (Pakistan ke andar) return mein aksar do
+   alag tickets sab se saste hote hain, is liye dono taraf ki one-way search
+   (sirf pehla page = sab se saste fares, 1 + 1 budget unit) chalti he aur sab se
+   sasta outbound + sab se sasta return jod kar list mein daal diya jata he.
+   Teesri baar dobara search na ho: jor 15 minute tak cache mein rehta he. */
+var MEZ_MIX_CACHE = {};            /* key → { at, fare } */
+var MEZ_MIX_TTL = 15 * 60000;
+/* Pakistan ke airports (fallback) — airport list load na hui ho to bhi domestic
+   pata chale; warna alag tickets wala jor kabhi nazar hi nahi aata. */
+var MEZ_PK_CODES = ("KHI LHE ISB PEW MUX SKT PSH GWD KDU UET LYP BHV RYK SDT CJW HDD DSK TUK GIL "
+  + "MJD WNS PJG ORW ZZB ATG SGI BHW KCF SWN").split(" ");
+function mezDomestic(a, b){
+  var pk = function(z){
+    var code = String(z || "").toUpperCase();
+    if(!/^[A-Z]{3}$/.test(code)) return false;
+    var found = airportFind(code);
+    if(found) return String(found.country || "").toLowerCase() === "pakistan";
+    /* List load nahi hui (ya us mein ye code nahi) — built-in PK list. */
+    return !airportList() && MEZ_PK_CODES.indexOf(code) >= 0;
+  };
+  return pk(a) && pk(b);
+}
+function mezMixedKey(p){
+  p = p || {};
+  return [p.origin || "", p.destination || "", p.departure_date || "", p.return_date || "",
+    p.adults || 1, p.children || 0, p.infants_on_lap || 0, p.infants_in_seat || 0,
+    String(p.cabin_class || "").toLowerCase(), Number(p.max_stops) === 0 ? 0 : ""].join("|");
+}
+/* Alag tickets (2 airlines) wale jor ke dono legs ke carrier. */
+function mezFareCarriers(f){
+  var list = [];
+  ((f && f.legs) || []).forEach(function(g){
+    (g.segments || []).forEach(function(s){
+      var c = String(s.carrier || "").toUpperCase();
+      if(c && list.indexOf(c) < 0) list.push(c);
+    });
+  });
+  var own = String((f && f.airline_code) || "").toUpperCase();
+  if(own && list.indexOf(own) < 0) list.push(own);
+  return list;
+}
+/* Do one-way fares (outbound + return) → ek round-trip card ka data. */
+function mezMixedFare(out, ret){
+  var ol = mezQuoteLegs(out)[0] || {}, rl = mezQuoteLegs(ret)[0] || {};
+  var both = function(a, b){
+    return (Number(a) > 0 && Number(b) > 0) ? (Number(a) + Number(b)) : 0;
+  };
+  var seats = function(a, b){
+    a = Number(a) || 0; b = Number(b) || 0;
+    return (a && b) ? Math.min(a, b) : (a || b || 0);
+  };
+  var codes = mezFareCarriers(out);
+  mezFareCarriers(ret).forEach(function(c){ if(codes.indexOf(c) < 0) codes.push(c); });
+  return {
+    amount: (Number(out.amount) || 0) + (Number(ret.amount) || 0),
+    currency: out.currency || ret.currency || "PKR",
+    trip_type: "round", mixed: true, mixed_at: Date.now(),
+    pax: out.pax || ret.pax || null,
+    /* Breakdown sirf tab jab dono tickets ka per-person fare mila ho. */
+    per_adult: both(out.per_adult, ret.per_adult),
+    per_child: both(out.per_child, ret.per_child),
+    per_infant: both(out.per_infant, ret.per_infant),
+    airline: [out.airline || out.airline_code || "", ret.airline || ret.airline_code || ""]
+      .filter(Boolean).join(" + "),
+    airline_code: String(out.airline_code || "").toUpperCase(),
+    airline_codes: codes,
+    platform: "",
+    refundable: !!(out.refundable && ret.refundable),
+    changeable: !!(out.changeable && ret.changeable),
+    /* Baggage dono tickets ka alag — card/quote dono alag dikhate hain. */
+    baggage: out.baggage || "", baggage_ret: ret.baggage || "",
+    baggage_child: "", baggage_infant: "",
+    departure: ol.departure || out.departure || "",
+    arrival: rl.arrival || ret.arrival || "",
+    duration_min: (Number(out.duration_min) || 0) + (Number(ret.duration_min) || 0),
+    stops: Math.max(Number(out.stops) || 0, Number(ret.stops) || 0),
+    stops_at: [out.stops_at, ret.stops_at].filter(Boolean).join(" · "),
+    cabin: out.cabin || ret.cabin || "",
+    seats: seats(out.seats, ret.seats),
+    legs: [ol, rl],
+    segments: ol.segments || []
+  };
+}
+/* Jor list mein daalein — purana jor hat kar naya lagta he. */
+function mezMixedApply(fare, at, payload, run){
+  if(run !== MEZ_RUN_SEQ) return;
+  if(!fare || !MEZ.info) return;
+  if(!document.getElementById("faMeezabResults")) return;
+  fare.mixed_key = mezMixedKey(payload);
+  fare.mixed_at = at || Date.now();
+  MEZ.fares = (MEZ.fares || []).filter(function(f){ return !f.mixed; });
+  var cheapest = MEZ.fares.reduce(function(m, f){
+    var a = Number(f.amount) || 0;
+    return (m === null || a < m) ? a : m;
+  }, null);
+  MEZ.fares.push(fare);
+  /* Sab se sasta jor he to pehla page dikhayein, warna user jahan he wahin. */
+  if(cheapest === null || fare.amount <= cheapest) MEZ.page = 1;
+  mezShowResults();
+}
+async function mezMixedRun(payload, run){
+  if(!payload || payload.trip_type !== "round" || !payload.return_date) return;
+  if(payload.airline) return;                 /* ek airline filter — jor nahi */
+  if(!MEZ.info) return;
+  if(!mezDomestic(payload.origin, payload.destination)) return;
+  var key = mezMixedKey(payload);
+  var cached = MEZ_MIX_CACHE[key];
+  if(cached && (Date.now() - cached.at) < MEZ_MIX_TTL){
+    mezMixedApply(cached.fare, cached.at, payload, run);
+    return;
+  }
+  /* Do one-way search = 2 budget units — budget kam ho to jor chhor dein. */
+  if(MEZ.budget && Number(MEZ.budget.left) < 3) return;
+  var base = { adults:payload.adults || 1, children:payload.children || 0,
+    infants_on_lap:payload.infants_on_lap || 0, infants_in_seat:payload.infants_in_seat || 0,
+    cabin_class:payload.cabin_class || "economy", trip_type:"oneway" };
+  if(Number(payload.max_stops) === 0) base.max_stops = 0;
+  var pOut = Object.assign({}, base, { origin:payload.origin,
+    destination:payload.destination, departure_date:payload.departure_date });
+  var pRet = Object.assign({}, base, { origin:payload.destination,
+    destination:payload.origin, departure_date:payload.return_date });
+  var jOut = null, jRet = null;
+  try{
+    /* Sirf pehla page (= sab se saste fares) — jor ke liye poora portal nahi.
+       Pehla page kam memory leta he, is liye worker par bhi bojh nahi. */
+    jOut = await mezFetchSearch(pOut, { pages:1 });
+    if(run !== MEZ_RUN_SEQ || !MEZ.info) return;
+    jRet = await mezFetchSearch(pRet, { pages:1 });
+  }catch(e){
+    return;    /* jor na mile to round trip ke results waise hi rehte hain */
+  }
+  if(run !== MEZ_RUN_SEQ || !MEZ.info) return;
+  var out = (jOut && jOut.fares && jOut.fares[0]) || null;
+  var ret = (jRet && jRet.fares && jRet.fares[0]) || null;
+  if(!out || !ret) return;
+  var fare = mezMixedFare(out, ret);
+  MEZ_MIX_CACHE[key] = { at:Date.now(), fare:fare };
+  mezMixedApply(fare, MEZ_MIX_CACHE[key].at, payload, run);
 }
 async function meezabLookup(){
   var btn = document.getElementById("faMeezab"), host = document.getElementById("faMeezabResults");
@@ -10163,6 +10349,11 @@ async function meezabLookup(){
       mezPendClear();
       mezShowResults();
       mezScrollToResults();
+      /* Domestic round trip: portal sirf same flight ke jor deta he — alag
+         flights (2 tickets) ka sab se sasta jor bhi la kar list mein daalein.
+         Flexible dates par nahi (wahan har tareekh ki apni search hoti he). */
+      if(!flexOn) await mezMixedRun(payload, run);
+      if(run !== MEZ_RUN_SEQ) return;
       mezAutoStart();
     } else {
       await mezCountryRun(plan, payload, picks);
@@ -10249,6 +10440,11 @@ async function mezRefresh(auto){
       mezRenderCountry();
     }
     mezShowResults();
+    /* Manual ↻ par "alag flights" (2 tickets) ka jor bhi naya ho jaye —
+       auto-refresh par purana jor hi rehta he (budget bachta he), warna har
+       5 minute mein 2 extra searches chalti rehti thin. Jor 15 min cache se
+       aata he to budget kharch nahi hota. */
+    if(!auto) await mezMixedRun(payload, MEZ_RUN_SEQ);
   }catch(e){
     MEZ.autoErr = (e && e.message) || "refresh failed";
     /* Fares memory mein hain to list screen par barqarar rahe — sirf header
