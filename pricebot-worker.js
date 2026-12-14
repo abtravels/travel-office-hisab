@@ -55,7 +55,7 @@ const PERIODIC_MIN_EVERY = 30; // 30+ min watches: send a price update after eve
 /* Meezab price tracker (app se chalta he): route ko har N minute check karta he.
    Har check ek poori Meezab search he (25-60s), is liye ek cron minute mein sirf
    TRACK_PER_TICK checks chalte hain — 5 minute wale tracker ke liye kaafi he. */
-const WORKER_VER = "3.80";
+const WORKER_VER = "3.83";
 const TRACK_MAX = 12;
 const TRACK_DEFAULT_EVERY = 5;      // minutes
 const TRACK_MIN_EVERY = 5;          // 1-2 min = rozana budget barbaad
@@ -67,6 +67,9 @@ const TRACK_DUE_SLACK_MS = 5000;
 /* Margin kam hota he — Rs 100 girawat par bhi rebook karte hain, is liye har
    girawat (Rs 1 se zyada) par foran alert, koi cooldown nahi (v3.27). */
 const TRACK_DROP_MIN_RS = 1;
+/* Price barhne par bhi alert (v3.83) — Rs 1 ya zyada. Pehle sirf girawat par
+   message jata tha, is liye rate barhne ki khabar user ko nahi milti thi. */
+const TRACK_RISE_MIN_RS = 1;
 const TRACK_RESEND_TRIES = 5;         // fail alert har minute dobara (5 dafa)
 const TRACK_MISSING_ALERTS = 3;
 
@@ -2120,11 +2123,14 @@ async function trackCheck(env, t, opts) {
   /* Pichle check se koi bhi girawat = foran alert (Rs 100 bhi). Price wahi rahe
      ya barhe to chup — is liye spam nahi hota. */
   const dropped = prev != null && amount < prev && (prev - amount) >= TRACK_DROP_MIN_RS;
+  /* Price barhne par bhi batayein — Rs 1 ya zyada (v3.83). */
+  const rose = prev != null && amount > prev && (amount - prev) >= TRACK_RISE_MIN_RS;
   const first = !(Number(t.lastAlertAt) > 0) && prev == null;
 
   let kind = "";
   if (hitTarget) kind = "target";
   else if (dropped) kind = "down";
+  else if (rose) kind = "up";
   else if (first) kind = "baseline";
   else if (manual) kind = "manual";
 

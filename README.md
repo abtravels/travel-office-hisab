@@ -1124,7 +1124,12 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.82** - har input aur list ke words CAPITAL. (v3.81: booking reminder form draft; v3.80: Track this flight clicked flight; v3.79: tracker tax flag.)
+Current version: **3.83** - tracker price barhne par bhi alert aata he. (v3.82: inputs aur entries CAPITAL; v3.81: booking reminder form draft; v3.80: Track this flight clicked flight.)
+
+## Tracker: price barhne par bhi alert (v3.83)
+- **Masla:** worker sirf price **girne** (Rs 1+) ya **target poora** hone par message bhejta tha. Price barhne par jaan bujh kar chup rehta tha — is liye rate barhne ki khabar nahi aati thi.
+- **Fix:** ab price **barhne** par bhi alert (Rs 1+): `▲ Price barha — PKR … (+x%)`, purani price ke saath. Wahi rahe to chup, target/girawat pehle jaisa.
+- Worker v3.83 redeploy zaroori he; app v3.83 mein Check for Updates. Tracker alert Telegram/Discord par jata he.
 
 ## Inputs aur entries CAPITAL (v3.82)
 - Har **text input** mein chhote harf likhein to khud CAPITAL ho jate hain (cursor wahi rehta he) — client, route/PNR, detail, settings, file title, notes.

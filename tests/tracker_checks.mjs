@@ -417,12 +417,14 @@ tHit.lastAlertAt = Date.now() - 60000;   /* 1 min pehle alert — koi cooldown n
 await W.trackCheck(env, tHit, {});
 assert.ok(env.__sent.some(m => m.indexOf("Price gira") > 0 && m.indexOf("100 sasta") > 0), "Rs 100 drop alerts: " + JSON.stringify(env.__sent));
 
-/* price wahi rahe ya barhe — chup */
+/* price wahi rahe to chup; barhe to "Price barha" alert (v3.83) */
 globalThis.__nextPrices = [39900, 40500];
 env.__sent.length = 0;
 await W.trackCheck(env, tHit, {});
+assert.equal(env.__sent.length, 0, "same price stays quiet: " + JSON.stringify(env.__sent));
 await W.trackCheck(env, tHit, {});
-assert.equal(env.__sent.length, 0, "same / higher price stays quiet: " + JSON.stringify(env.__sent));
+assert.ok(env.__sent.some(m => m.indexOf("Price barha") > 0), "rise alerts: " + JSON.stringify(env.__sent));
+assert.equal(env.__sent.length, 1, "one rise alert");
 
 /* asli case — 28,173 -> 27,090 -> 26,990 (Rs 100) -> 27,500 (upar) -> 27,400 (Rs 100 neeche) */
 {
