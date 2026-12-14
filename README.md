@@ -1,5 +1,9 @@
 # Travel Office Hisab - AB Travels
 
+## Version ab Price Lookup ke results mein bhi (v3.92)
+- Results header ki line ke akhir mein chhota **`v3.92`** likha aata he — "purana version chal raha he" ka pata wahin chal jaye (badge oper header mein hota he jo phone par scroll ho chuka hota he).
+- Sirf app ka change — worker same.
+
 ## Alag flights: daba kar bhi dhoonda ja sake (v3.91)
 - **Masla:** domestic round trip par 2-ticket jor **khud** dhoonda jata tha, magar kisi wajah se (budget, tab switch, portal) wo reh jaye to user ke paas karne ko kuch nahi tha.
 - **Ab button:** results header mein **`＋ Alag flights (2 tickets) ka sasta jor dhoondein`** — dabane par wohi do one-way search (sirf pehla page) chal kar card list mein aa jata he; chalte waqt button `Alag flights dhoonde ja rahe hain…` dikhata he.
