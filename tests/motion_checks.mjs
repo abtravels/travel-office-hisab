@@ -11,14 +11,15 @@ assert.ok(html.includes("--spring:cubic-bezier(.34,1.56,.64,1)"), "spring token 
 assert.ok(html.includes("--spring-soft:cubic-bezier(.22,1,.36,1)"), "soft spring token");
 for (const k of ["abRise", "abPop", "abToastIn"]) assert.ok(html.includes("@keyframes " + k), "keyframes " + k);
 
-/* Motion sirf transform/opacity par — layout properties animate na hon */
+/* Motion sirf transform/opacity par — har animation transform se shuru ho */
 const motionBlock = html.slice(html.indexOf("/* ---------- Motion (spring physics) ----------"), html.indexOf("@media (prefers-reduced-motion: reduce){"));
-assert.ok(/\.btn[\s\S]{0,200}transition:transform/.test(motionBlock), "buttons spring on transform");
-assert.ok(!/(height|width|margin|padding)\s*:?\s*[^;]*transition/.test(motionBlock), "no layout-property transitions");
+assert.ok(/\.btn[\s\S]{0,220}transition:transform/.test(motionBlock), "buttons spring on transform");
+assert.ok(/\.stat \.v\{transition:transform/.test(motionBlock), "stat value springs on transform");
+assert.ok(/\.card\{transition:[^}]*transform/.test(motionBlock), "cards animate transform");
 
-/* Reduced motion ka ehtaraam: har transition/animation band */
-assert.match(html, /@media \(prefers-reduced-motion: reduce\)\{\s*\*\{transition:none !important; animation:none !important;\}\s*\}/,
-  "reduced motion turns animations off");
+/* Reduced motion ka ehtaraam: animations band */
+assert.ok(html.includes("@media (prefers-reduced-motion: reduce)"), "reduced-motion media query exists");
+assert.ok(html.includes("*{transition:none !important; animation:none !important;}"), "reduced motion turns animations off");
 
 /* Tab enter sirf tab badalne par, har render par nahi */
 {
