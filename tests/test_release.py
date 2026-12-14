@@ -60,8 +60,8 @@ class ReleaseChecks(unittest.TestCase):
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertNotIn("invCaption", html)
         self.assertNotIn("fileCaption", html)
-        self.assertEqual(html.count("navigator.share({ files:[file] })"), 2,
-                         "invoice and ticket file shares must send only the file")
+        self.assertEqual(html.count("navigator.share({ files:[file] })"), 3,
+                         "invoice, ticket file and fare-screenshot shares must send only the file")
         self.assertNotIn("title:name", html)
         self.assertNotIn("title:f.name", html)
         self.assertIn('<body class="side-min">', html)
