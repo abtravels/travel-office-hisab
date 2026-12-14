@@ -21,7 +21,7 @@ assert.ok(html.includes("mezFetchSearch(pOut, { pages:1 })") && html.includes("m
   "the two one-way searches must only read the cheapest page");
 assert.ok(html.includes('trip_type:"oneway"'), "one-way searches are not marked as one-way");
 assert.ok(html.includes("function mezDomestic("), "domestic check missing");
-assert.ok(html.includes("if(!mezDomestic(payload.origin, payload.destination)) return;"),
+assert.ok(html.includes("if(!mezDomestic(payload.origin, payload.destination)){"),
   "mixed combo is not limited to domestic routes");
 assert.ok(html.includes("if(payload.airline){"), "an airline-filtered search should not add a mixed combo");
 assert.ok(html.includes("MEZ_MIX_CACHE") && html.includes("MEZ_MIX_TTL"), "mixed combo cache missing");
