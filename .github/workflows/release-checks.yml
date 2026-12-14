@@ -32,15 +32,22 @@ jobs:
         run: python tools/embed_worker.py
 
       - name: Run offline release checks
-        run: python -m unittest discover -s tests -v
+        run: |
+          python -m unittest discover -s tests -v > /tmp/py.txt 2>&1 || {
+            echo "::error::Python checks failed: $(tail -c 600 /tmp/py.txt | tr '\n' ' ')"
+            exit 1
+          }
 
       - name: Run Node checks
         run: |
-          set -e
+          failed=0
           for f in tests/*.mjs; do
-            echo "== $f"
-            node "$f"
+            if ! node "$f" > /tmp/n.txt 2>&1; then
+              failed=1
+              echo "::error file=$f::$(tail -c 500 /tmp/n.txt | tr '\n' ' ')"
+            fi
           done
+          exit $failed
 
       - name: Commit refreshed copy
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
