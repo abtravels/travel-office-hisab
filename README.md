@@ -1,5 +1,13 @@
 # Travel Office Hisab - AB Travels
 
+## Alag flights ka jor ab results ke sath hi tayyar (v3.95)
+- **Masla:** round trip ke **baad** do one-way search chalti thin (parallel hone par bhi 20–40 second) — user ko results mil jate thay magar jor 20–40 second baad aata tha, aur utni der mein us ko "kuch nahi hua" lagta tha.
+- **Fix:** jor ki dono one-way search ab **round trip ke sath sath** shuru hoti hain (`mezMixedFetch` — `meezabLookup` mein round trip ki request se pehle). Round trip 40–70 second leta he, jor ~20–30 second — is liye jor **results ke sath hi** tayyar hota he (ya usi waqt).
+- Sirf itna antar reh jaye to header note: *"Alag flights: jaane aur wapsi ki one-way prices (2 tickets) dhoondi ja rahi hain…"*.
+- **Budget:** ek domestic round trip = **3 units** (round trip + 2 one-way), kyunke dono saath chalte hain.
+- **Button** barqarar he (automatic fetch kisi wajah se reh jaye to), aur `MEZ_MIX_CACHE` (15 min) se wohi search dobara budget kharch nahi karti.
+- Sirf app ka change — worker same.
+
 ## Alag flights ka jor: ab tez aur poora hisab (v3.94)
 - **Masla:** do one-way search **ek ke baad ek** chalti thin (har ek 20–40 second) — kul 1–2 minute, is liye card bohat der baad aata tha aur "kuch nahi hua" lagta tha.
 - **Fix 1 — tez:** dono search ab **ek saath** (`Promise.all`) — aadha waqt. Chalte waqt note saaf likhta he: *"Alag flights: jaane aur wapsi ki one-way prices (2 tickets) dhoondi ja rahi hain — 20–40 second lagte hain…"*.

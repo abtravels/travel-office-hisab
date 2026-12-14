@@ -906,7 +906,7 @@
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v3.94</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v3.95</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu">✈</button>
@@ -976,7 +976,7 @@
 <script>
 /* ================= DATA ================= */
 var KEY = "travelOfficeHisab";
-var APP_VER = "3.94";
+var APP_VER = "3.95";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -10273,6 +10273,53 @@ function mezMixedApply(fare, at, payload, run){
   if(document.getElementById("faMeezabResults")) mezShowResults();
   mezScrollToResults();
 }
+/* Do one-way search (EK SAATH) — jor ka raw data. Round trip ke sath hi shuru
+   ho jati he, is liye jor results ke sath hi tayyar rehta he (v3.95). */
+async function mezMixedFetch(p, run){
+  p = p || mezMixPayload();
+  if(!p || p.trip_type !== "round" || !p.return_date) return { err:"round trip (return date) nahi" };
+  if(p.airline) return { err:"airline filter (" + p.airline + ")" };
+  if(MEZ.budget && Number(MEZ.budget.left) < 2) return { err:"budget" };
+  var base = { adults:p.adults || 1, children:p.children || 0,
+    infants_on_lap:p.infants_on_lap || 0, infants_in_seat:p.infants_in_seat || 0,
+    cabin_class:p.cabin_class || "economy", trip_type:"oneway" };
+  if(Number(p.max_stops) === 0) base.max_stops = 0;
+  var pOut = Object.assign({}, base, { origin:p.origin,
+    destination:p.destination, departure_date:p.departure_date });
+  var pRet = Object.assign({}, base, { origin:p.destination,
+    destination:p.origin, departure_date:p.return_date });
+  /* Sirf pehla page (= sab se saste fares) — jor ke liye poora portal nahi,
+     is liye worker par bhi bojh nahi. */
+  var both = await Promise.all([
+    mezFetchSearch(pOut, { pages:1 }).catch(function(e){ return { __err:e }; }),
+    mezFetchSearch(pRet, { pages:1 }).catch(function(e){ return { __err:e }; })
+  ]);
+  var a = both[0] || {}, b = both[1] || {};
+  var err = (a.__err && (a.__err.message || String(a.__err)))
+    || (b.__err && (b.__err.message || String(b.__err))) || "";
+  if(err) return { err:String(err).slice(0, 70) };
+  if(run !== MEZ_RUN_SEQ) return { err:"purani search" };
+  var out = (a.fares || [])[0] || null;
+  var ret = (b.fares || [])[0] || null;
+  if(!out || !ret) return { err:(out ? "wapsi" : (ret ? "jaane" : "dono")) + " taraf koi fare nahi aaya" };
+  return { out:out, ret:ret };
+}
+/* Jor ke nateeje ko list mein daalein, warna saaf wajah bata dein. */
+function mezMixedFinish(res, payload, run){
+  if(run !== MEZ_RUN_SEQ || !MEZ.info) return;
+  if(!res || res.err){
+    var why = String((res && res.err) || "jawab nahi mila");
+    if(why === "purani search") return;
+    if(why === "budget") why = "Meezab ki aaj ki searches kam hein (2 chahiye)";
+    else if(/^airline filter/.test(why)) why = why + " laga hua he";
+    mezNote("Alag flights ka jor nahi mila — " + why + ".");
+    return;
+  }
+  var fare = mezMixedFare(res.out, res.ret);
+  var key = mezMixedKey(payload);
+  MEZ_MIX_CACHE[key] = { at:Date.now(), fare:fare };
+  mezMixedApply(fare, MEZ_MIX_CACHE[key].at, payload, run);
+}
 async function mezMixedRun(payload, run){
   payload = payload || mezMixPayload();
   if(!payload || payload.trip_type !== "round" || !payload.return_date){
@@ -10290,57 +10337,12 @@ async function mezMixedRun(payload, run){
     mezMixedApply(cached.fare, cached.at, payload, run);
     return;
   }
-  if(payload.airline){
-    mezNote("Alag flights ka jor nahi — airline filter (" + payload.airline + ") laga hua he.");
-    return;
-  }
-  /* Do one-way search = 2 budget units — budget kam ho to saaf bata dein. */
-  if(MEZ.budget && Number(MEZ.budget.left) < 2){
-    mezNote("Alag flights ka jor nahi mila — Meezab ki aaj ki searches kam hein (2 chahiye).");
-    return;
-  }
-  var base = { adults:payload.adults || 1, children:payload.children || 0,
-    infants_on_lap:payload.infants_on_lap || 0, infants_in_seat:payload.infants_in_seat || 0,
-    cabin_class:payload.cabin_class || "economy", trip_type:"oneway" };
-  if(Number(payload.max_stops) === 0) base.max_stops = 0;
-  var pOut = Object.assign({}, base, { origin:payload.origin,
-    destination:payload.destination, departure_date:payload.departure_date });
-  var pRet = Object.assign({}, base, { origin:payload.destination,
-    destination:payload.origin, departure_date:payload.return_date });
-  var jOut = null, jRet = null, err = "";
   MEZ.mixBusy = true;
   mezNote("Alag flights: jaane aur wapsi ki one-way prices (2 tickets) dhoondi ja rahi hain — 20–40 second lagte hain…");
-  try{
-    /* Dono one-way search EK SAATH (parallel) — ek ke baad ek chalane se 20–40
-       second ki jagah 2 minute lag jate thay (v3.94). Sirf pehla page (= sab se
-       saste fares) — jor ke liye poora portal nahi, is liye worker par bojh bhi
-       nahi. */
-    var both = await Promise.all([
-      mezFetchSearch(pOut, { pages:1 }).catch(function(e){ return { __err:e }; }),
-      mezFetchSearch(pRet, { pages:1 }).catch(function(e){ return { __err:e }; })
-    ]);
-    jOut = both[0]; jRet = both[1];
-    if(jOut && jOut.__err) err = String((jOut.__err && jOut.__err.message) || jOut.__err);
-    if(!err && jRet && jRet.__err) err = String((jRet.__err && jRet.__err.message) || jRet.__err);
-  }catch(e){
-    err = String((e && e.message) || e || "error");
-  }finally{
-    MEZ.mixBusy = false;
-  }
-  if(err){
-    mezNote("Alag flights ka jor nahi mila — portal ne jawab nahi diya (" + err.slice(0, 70) + "). ↻ se dobara try karein.");
-    return;
-  }
-  if(run !== MEZ_RUN_SEQ || !MEZ.info) return;
-  var out = (jOut && jOut.fares && jOut.fares[0]) || null;
-  var ret = (jRet && jRet.fares && jRet.fares[0]) || null;
-  if(!out || !ret){
-    mezNote("Alag flights ka jor nahi mila — " + (out ? "return" : (ret ? "outbound" : "dono")) + " taraf koi fare nahi aaya.");
-    return;
-  }
-  var fare = mezMixedFare(out, ret);
-  MEZ_MIX_CACHE[key] = { at:Date.now(), fare:fare };
-  mezMixedApply(fare, MEZ_MIX_CACHE[key].at, payload, run);
+  var res = null;
+  try{ res = await mezMixedFetch(payload, run); }
+  finally{ MEZ.mixBusy = false; }
+  mezMixedFinish(res, payload, run);
 }
 async function meezabLookup(){
   var btn = document.getElementById("faMeezab"), host = document.getElementById("faMeezabResults");
@@ -10473,6 +10475,11 @@ async function meezabLookup(){
       var ch = document.getElementById("faMeezabCountry"); if(ch) ch.innerHTML = "";
       mezSetStage("Login ho raha he, phir saari flights load hongi. Round trip mein thora zyada waqt lagta he — aap doosre tab par bhi ja sakte hain.");
       host.innerHTML = mezPanelHtml();
+      /* Domestic round trip: alag flights (2 tickets) ka jor bhi ISI WAQT —
+         do one-way search round trip ke sath sath (parallel) chalti hain, is liye
+         jor results ke sath hi tayyar hota he (v3.95). */
+      var mixJob = (!flexOn && mezDomestic(payload.origin, payload.destination))
+        ? mezMixedFetch(payload, run) : null;
       var j = await mezFetchSearch(payload);
       if(run !== MEZ_RUN_SEQ) return;
       MEZ.payload = payload;
@@ -10483,9 +10490,18 @@ async function meezabLookup(){
       mezShowResults();
       mezScrollToResults();
       /* Domestic round trip: portal sirf same flight ke jor deta he — alag
-         flights (2 tickets) ka sab se sasta jor bhi la kar list mein daalein.
-         Flexible dates par nahi (wahan har tareekh ki apni search hoti he). */
-      if(!flexOn) await mezMixedRun(payload, run);
+         flights (2 tickets) ka sab se sasta jor bhi list mein daalein. Jor
+         aksar results ke sath hi tayyar hota he; agar abhi chal raha ho to
+         note dikha kar intezar karein. Flexible dates par nahi (wahan har
+         tareekh ki apni search hoti he). */
+      if(mixJob){
+        var quick = await Promise.race([mixJob, new Promise(function(res){ setTimeout(res, 150, null); })]);
+        if(quick === null){
+          mezNote("Alag flights: jaane aur wapsi ki one-way prices (2 tickets) dhoondi ja rahi hain…");
+          quick = await mixJob;
+        }
+        if(run === MEZ_RUN_SEQ) mezMixedFinish(quick, payload, run);
+      }
       if(run !== MEZ_RUN_SEQ) return;
       mezAutoStart();
     } else {

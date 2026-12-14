@@ -14,7 +14,10 @@ function grab(start, end) {
 
 /* ---- 1. Wiring: kaun kab chalta he ---- */
 assert.ok(html.includes("function mezMixedRun("), "mixed run helper missing");
-assert.ok(html.includes("await mezMixedRun(payload, run);"), "mixed run is not started after a round-trip search");
+assert.ok(html.includes("? mezMixedFetch(payload, run) : null;"),
+  "the mixed fetch is not started alongside the round-trip search");
+assert.ok(html.includes("(!flexOn && mezDomestic(payload.origin, payload.destination))"),
+  "flexible dates or an international route must not start the mixed fetch");
 assert.ok(html.includes("if(!auto) await mezMixedRun(payload, MEZ_RUN_SEQ);"),
   "manual refresh does not refresh the mixed combo");
 assert.ok(html.includes("mezFetchSearch(pOut, { pages:1 })") && html.includes("mezFetchSearch(pRet, { pages:1 })"),
@@ -23,9 +26,10 @@ assert.ok(html.includes('trip_type:"oneway"'), "one-way searches are not marked 
 assert.ok(html.includes("function mezDomestic("), "domestic check missing");
 assert.ok(html.includes("if(!mezDomestic(payload.origin, payload.destination)){"),
   "mixed combo is not limited to domestic routes");
-assert.ok(html.includes("if(payload.airline){"), "an airline-filtered search should not add a mixed combo");
+assert.ok(html.includes("if(p.airline) return { err:\"airline filter ("),
+  "an airline-filtered search should not add a mixed combo");
 assert.ok(html.includes("MEZ_MIX_CACHE") && html.includes("MEZ_MIX_TTL"), "mixed combo cache missing");
-assert.ok(html.includes("if(MEZ.budget && Number(MEZ.budget.left) < 2){"),
+assert.ok(html.includes("if(MEZ.budget && Number(MEZ.budget.left) < 2) return { err:\"budget\" };"),
   "mixed combo must be skipped when the budget is short");
 assert.ok(html.includes("function mezMixedRestore(") && html.includes("mezMixedRestore();"),
   "a tab switch would lose the mixed combo");
@@ -34,7 +38,7 @@ assert.ok(html.includes("function mezNote(") && html.includes("MEZ.mixNote) h +=
 assert.ok(html.includes("mezNote(\"Alag flights: jaane aur wapsi ki one-way prices (2 tickets) dhoondi ja rahi hain — 20–40 second lagte hain…\")"),
   "the mixed searches run silently");
 assert.ok(html.includes("Promise.all(["), "the two one-way searches must run in parallel");
-assert.ok(html.includes("mezNote(\"Alag flights ka jor nahi mila — Meezab ki aaj ki searches kam hein (2 chahiye).\")"),
+assert.ok(html.includes('if(why === "budget") why = "Meezab ki aaj ki searches kam hein (2 chahiye)";'),
   "a short budget is not explained");
 assert.ok(html.includes("if(tripC === \"round\" && MEZ.payload) mezMixedRun(MEZ.payload, MEZ_RUN_SEQ);"),
   "picking a country row does not fetch the mixed combo");
