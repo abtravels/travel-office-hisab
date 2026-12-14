@@ -23,10 +23,20 @@ assert.ok(html.includes('trip_type:"oneway"'), "one-way searches are not marked 
 assert.ok(html.includes("function mezDomestic("), "domestic check missing");
 assert.ok(html.includes("if(!mezDomestic(payload.origin, payload.destination)) return;"),
   "mixed combo is not limited to domestic routes");
-assert.ok(html.includes("if(payload.airline) return;"), "an airline-filtered search should not add a mixed combo");
+assert.ok(html.includes("if(payload.airline){"), "an airline-filtered search should not add a mixed combo");
 assert.ok(html.includes("MEZ_MIX_CACHE") && html.includes("MEZ_MIX_TTL"), "mixed combo cache missing");
-assert.ok(html.includes("if(MEZ.budget && Number(MEZ.budget.left) < 3) return;"),
+assert.ok(html.includes("if(MEZ.budget && Number(MEZ.budget.left) < 2){"),
   "mixed combo must be skipped when the budget is short");
+assert.ok(html.includes("function mezMixedRestore(") && html.includes("mezMixedRestore();"),
+  "a tab switch would lose the mixed combo");
+assert.ok(html.includes("function mezNote(") && html.includes("MEZ.mixNote) h += "),
+  "the results header does not say what happened to the mixed combo");
+assert.ok(html.includes("mezNote(\"Alag flights (2 tickets) ka sab se sasta jor dhoonda ja raha he…\")"),
+  "the mixed searches run silently");
+assert.ok(html.includes("mezNote(\"Alag flights ka jor nahi mila — Meezab ki aaj ki searches kam hein (2 chahiye).\")"),
+  "a short budget is not explained");
+assert.ok(html.includes("if(tripC === \"round\" && MEZ.payload) mezMixedRun(MEZ.payload, MEZ_RUN_SEQ);"),
+  "picking a country row does not fetch the mixed combo");
 assert.ok(html.includes("keepMix"), "a refresh would drop the mixed combo");
 assert.ok(html.includes("2 tickets · alag flights"), "the mixed card has no 2-ticket chip");
 assert.ok(html.includes("Do alag tickets ka jor"), "the mixed card does not explain the two tickets");

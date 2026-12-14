@@ -1,5 +1,18 @@
 # Travel Office Hisab - AB Travels
 
+## Alag flights ka jor: ab nazar aata he (aur wajah bhi bata he) (v3.90)
+- **Masla:** v3.89 mein domestic round trip par 2-ticket jor banta tha, magar user ko **nazar nahi aata tha** — har skip/error chup-chaap tha.
+- **Ab results header mein haal likha aata he:** *"Alag flights (2 tickets) ka sab se sasta jor dhoonda ja raha he…"* (chalte waqt), aur jor na milne par **wajah**:
+  - *"…Meezab ki aaj ki searches kam hein (2 chahiye)"* (budget),
+  - *"…airline filter (PA) laga hua he"*,
+  - *"…portal ne jawab nahi diya (↻ se dobara try karein)"*,
+  - *"…ek taraf koi fare nahi aaya"*.
+  - Jor mil jaye to note khud saaf ho jata he (card chip `2 tickets · alag flights` ke saath).
+- **Tab switch par jor ghayab nahi hota:** jor 15 min cache se `mezMixedRestore()` ke zariye wapas list mein aa jata he (pehle host `#faMeezabResults` na milne par chup-chaap gir jata tha).
+- **Country list se row dabane par bhi jor:** `mezPickDestination` ab domestic round trip par wohi 2 one-way search chalata he.
+- **Budget:** ab `left < 2` par skip (pehle `< 3` — 2 bache hone par bhi chhor diya jata tha).
+- Sirf app ka change — worker same.
+
 ## Domestic round trip: alag flights ka sab se sasta jor (v3.89)
 - **Masla:** Price Lookup (Meezab) mein domestic round trip ke results sirf **ek hi ticket** ke jor dete thay — outbound aur return same flight/airline wale. Domestic return mein aksar **do alag tickets** (alag flights) sab se saste hote hain, lekin wo kabhi nazar nahi aate thay.
 - **Fix:** domestic round trip par (dono airports Pakistan ke) app ab **dono taraf ki one-way search** bhi chalti he — `A → B` <b>departure date</b> par aur `B → A` <b>return date</b> par, dono **sirf pehla page** (`pages:1` = sab se saste fares). Sab se sasta outbound + sab se sasta return jod kar ek extra card banta he.
