@@ -10234,7 +10234,8 @@ function mezMixPayload(){
     return_date:info.ret, trip_type:"round",
     adults:Number(pax.adults) || 1, children:Number(pax.children) || 0,
     infants_on_lap:Number(pax.infants_on_lap) || 0, infants_in_seat:Number(pax.infants_in_seat) || 0,
-    cabin_class:mezCabinClass(info.cabin) };
+    /* info.cabin pehle se label he ("Economy") — payload lowercase leta he. */
+    cabin_class:String(info.cabin || "economy").toLowerCase() };
 }
 /* Jor list mein daalein — purana jor hat kar naya lagta he. */
 function mezMixedApply(fare, at, payload, run){

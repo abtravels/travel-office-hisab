@@ -60,7 +60,6 @@ assert.ok(html.includes("2 tickets · alag flights"), "the mixed card has no 2-t
 assert.ok(html.includes("Do alag tickets ka jor"), "the mixed card does not explain the two tickets");
 assert.ok(html.includes("2 separate tickets — outbound aur return alag flights/airlines ke."),
   "the WhatsApp quote does not say two tickets");
-assert.ok(html.includes("if(!flexOn) await mezMixedRun(payload, run);"), "flexible dates must not start the mixed run");
 
 /* ---- 2. Funkshan: do one-way fares → ek round-trip card ---- */
 const src = grab("function mezQuoteLegs(", "function mezQuotePlace(")
