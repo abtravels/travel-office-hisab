@@ -867,10 +867,6 @@
   .stat.ab-bump .v{animation:abPop var(--t-mid) var(--spring);}
   .stat{transition:transform var(--t-fast) var(--spring), box-shadow var(--t-fast) ease;}
   @media (hover:hover){ .stat:hover{transform:translateY(-2px);} }
-  /* Wallet card: bara number + "is mahine mila" */
-  .ab-wallet{border:1px solid var(--line-soft); background:linear-gradient(160deg,var(--stat-a),var(--stat-b));}
-  .ab-wallet-big{font-size:30px; font-weight:800; letter-spacing:-.03em; font-variant-numeric:tabular-nums; line-height:1.1;}
-  .ab-wallet-big span{display:block; font-size:11.5px; font-weight:700; color:var(--muted); letter-spacing:.02em; margin-top:3px; font-variant-numeric:normal;}
   /* Buttons: dabane par spring, chhodne par wapas */
   .btn, .del, .ia, .sum-btn, .mez-air-btn, .mez-flex-day, .mez-country-row, .ab-drop-row{
     transition:transform 140ms var(--spring), background .15s, color .15s, border-color .15s, box-shadow .15s;
@@ -910,7 +906,7 @@
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v3.86</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v3.87</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu">✈</button>
@@ -980,7 +976,7 @@
 <script>
 /* ================= DATA ================= */
 var KEY = "travelOfficeHisab";
-var APP_VER = "3.86";
+var APP_VER = "3.87";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -5555,44 +5551,6 @@ function revenueInsights(mid){
     noProfit: noProfit, lowMargin: lowMargin, unpaid: unpaid
   };
 }
-/* Wallet: aaj / is mahine / is saal kitna wasool hua, Cash vs Online, aur pending
-   (v3.85). Paisa har jagah se aata he — sale ki payments, advance, receivables ka
-   payment, aur partner/parent ki nikasi alag. Yahan sirf AANE wala paisa gina he. */
-function walletPaidRows(){
-  var rows = [];
-  var push = function(list, key, amtKey, dateKey){
-    (list || []).forEach(function(x){
-      (x[key] || []).forEach(function(p){
-        rows.push({ at: String(p.date || p[dateKey] || x[dateKey] || x.date || "").slice(0, 10),
-          amount: Number(p.amount) || 0, method: String(p.method || x.method || "").toLowerCase() });
-      });
-    });
-  };
-  push(S.tickets, "payments", "amount", "date");
-  push(S.receivables, "payments", "amount", "date");
-  return rows.filter(function(r){ return r.amount > 0 && /^\d{4}-\d{2}-\d{2}$/.test(r.at); });
-}
-function walletCard(){
-  var rows = walletPaidRows();
-  var t = today(), months = t.slice(0, 7), year = t.slice(0, 4);
-  var sum = function(f){ return rows.reduce(function(a, r){ return a + (f(r) ? r.amount : 0); }, 0); };
-  var cash = sum(function(r){ return /cash/.test(r.method); });
-  var online = sum(function(r){ return !/cash/.test(r.method); });
-  var tot = totals();
-  var html = '<div class="card ab-wallet"><h2>Wallet</h2>';
-  html += '<div class="ab-wallet-big">' + money(sum(function(r){ return r.at.slice(0, 7) === months; }))
-    + '<span>is mahine mila</span></div>';
-  html += '<div class="grid2" style="margin-top:10px;">'
-    + '<div class="stat"><div class="t">Aaj mila</div><div class="v pos">' + money(sum(function(r){ return r.at === t; })) + '</div></div>'
-    + '<div class="stat"><div class="t">Is saal</div><div class="v">' + money(sum(function(r){ return r.at.slice(0, 4) === year; })) + '</div></div>'
-    + '<div class="stat"><div class="t">Cash</div><div class="v">' + money(cash) + '</div></div>'
-    + '<div class="stat"><div class="t">Online</div><div class="v">' + money(online) + '</div></div>'
-    + '<div class="stat"><div class="t">Pending (baqi)</div><div class="v gld">' + money(tot.bakaya) + '</div></div>'
-    + '</div>';
-  html += '<div class="hint">Sirf client se aaya paisa (sales, advance aur puraane pending). Partner / Father ki nikasi is mein nahi. Purani entries jahan method na ho wo Online mein gin rahi hain.</div>';
-  html += '</div>';
-  return html;
-}
 function revenueCard(mid){
   var r = revenueInsights(mid);
   if(!r.count) return "";
@@ -5634,7 +5592,6 @@ function viewDash(){
   }
 
   if(mf.cur === "all"){
-    html += walletCard();
     html += '<div class="card"><h2>'+esc(T("todaysum"))+' — All months</h2><div class="grid2">';
     html += '<div class="stat"><div class="t">'+esc(T("loanbaqi"))+'</div><div class="v neg">'+money(st.loanBalance)+'</div></div>';
     html += '<div class="stat"><div class="t">'+esc(st.partnerA)+esc(T("kaq"))+'</div><div class="v '+(pb.balA>=0?"pos":"neg")+'">'+money(pb.balA)+'</div></div>';
