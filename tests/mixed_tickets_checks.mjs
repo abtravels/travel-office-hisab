@@ -41,6 +41,14 @@ assert.ok(html.includes("if(tripC === \"round\" && MEZ.payload) mezMixedRun(MEZ.
    aur button ka dikhna hi naya version chalne ki nishani he. */
 assert.ok(html.includes('id="mezMixBtn"'), "no manual button for the mixed combo");
 assert.ok(html.includes('var mixB = el("mezMixBtn");'), "the manual mixed button is not wired");
+/* v3.93: button kabhi "kuch na kare" nahi — payload MEZ.info se banta he, aur
+   jor mile to note batata he ke card kahan he (filter ki wajah se chhupa ho to bhi). */
+assert.ok(html.includes("function mezMixPayload("), "the button cannot rebuild a payload without MEZ.payload");
+assert.ok(html.includes("mezMixedRun(mezMixPayload(), MEZ_RUN_SEQ);"), "the button does not use the rebuilt payload");
+assert.ok(html.includes("✓ Alag flights ka jor: "), "no success note saying where the card is");
+assert.ok(html.includes("filter (airline / stops / baggage) ki wajah se list mein nazar nahi aa raha"));
+assert.ok(html.includes("!list.some(function(f){ return f.mixed; })"),
+  "the button hides even when the combo is filtered out of the list");
 assert.ok(html.includes("keepMix"), "a refresh would drop the mixed combo");
 assert.ok(html.includes("2 tickets · alag flights"), "the mixed card has no 2-ticket chip");
 assert.ok(html.includes("Do alag tickets ka jor"), "the mixed card does not explain the two tickets");

@@ -1,5 +1,14 @@
 # Travel Office Hisab - AB Travels
 
+## Button "kuch na karta" tha — ab hamesha kuch karta he (v3.93)
+- **Masla:** v3.91/3.92 mein button dikhta tha, magar dabane par **kuch nahi hota** aur 2–3 dabaane par **ghaib** ho jata tha.
+- **Asli sabab:** button `MEZ.payload` par chalta tha, jo kai halaat mein null ho jata he (naya search, country list, tab switch) — phir `mezMixedRun` foran chup-chaap wapas ho jata tha. Aur jab jor ban bhi jata tha magar **airline/stops/baggage filter** ki wajah se list se chhup jata tha, to button bhi (`MEZ.fares` mein mixed hone se) ghayib ho jata tha — "kuch nahi hua" jaisa.
+- **Fix 1 — payload:** naya `mezMixPayload()` jor ke liye payload `MEZ.info` (route, dates, party, cabin) se bana leta he; `MEZ.payload` ki zaroorat nahi.
+- **Fix 2 — button:** ab **nazar aane wali list** (`list`) dekhi jati he — filter ki wajah se card chhupa ho to button bhi rehta he; chalte waqt button disabled `Alag flights dhoonde ja rahe hain…` dikhata he (ghayib nahi hota).
+- **Fix 3 — har natija bata he:** jor milne par **`✓ Alag flights ka jor: PKR …`** note (aur agar filter ki wajah se card chhupa he to wahi likha he); portal error par us ki asal wajah bhi brackets mein aati he; `MEZ.info` na ho to saaf note.
+- **Fix 4 — views:** jor milne par page 1 + results tak scroll, taake card saamne ho.
+- Sirf app ka change — worker same.
+
 ## Version ab Price Lookup ke results mein bhi (v3.92)
 - Results header ki line ke akhir mein chhota **`v3.92`** likha aata he — "purana version chal raha he" ka pata wahin chal jaye (badge oper header mein hota he jo phone par scroll ho chuka hota he).
 - Sirf app ka change — worker same.
