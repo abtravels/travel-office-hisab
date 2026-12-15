@@ -17,6 +17,14 @@ assert.ok(html.includes(".fa-act,.fa-links,.mez-card-act,.mez-pax-toggle"), "scr
 assert.ok(/node\.style\.width = "640px"/.test(html), "screenshot is not rendered at PC width");
 /* Phone par PNG file as a file share hoti he (koi caption nahi). */
 assert.ok(html.includes("navigator.share({ files:[file] })"), "screenshot must go through the file-only share");
+/* v3.96: bani hui SS yaad rehti he — iPhone Safari share sirf usi tap ke andar
+   chalta he, is liye doosri dafa cache se foran (bina html2canvas) share ho. */
+assert.ok(html.includes("var FA_SHOT_CACHE = { key:\"\", blob:null, name:\"\" };"), "screenshot cache missing");
+assert.ok(html.includes("function faShareBlob("), "screenshot share helper missing");
+assert.ok(html.includes("FA_SHOT_CACHE.blob && FA_SHOT_CACHE.key === key"), "a cached screenshot is not reused");
+assert.ok(html.includes("FA_SHOT_CACHE = { key:key, blob:blob, name:name };"), "generated screenshot is not cached");
+assert.ok(html.includes("function ensureShotLib(") && html.includes("ensureShotLib().then("),
+  "SS share still waits for the PDF library");
 
 /* ---- 2. Mobile dropdown: list input ke neeche flow mein (v3.88) ----
    v3.86 ka fixed overlay iOS keyboard par ulta pad jata tha aur airport names

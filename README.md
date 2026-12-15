@@ -1,5 +1,13 @@
 # Travel Office Hisab - AB Travels
 
+## SS share iPhone par bhi chalti he + chhoti fixes (v3.96)
+- **Masla:** Price Lookup card ki **"SS share"** pehli dafa par iPhone par nahi khulti thi: tasveer banne mein 1–2 second lagte hain aur iPhone Safari share sirf usi tap ke andar allow karta he (baad mein `NotAllowedError`). Toast kehta tha *"dobara button dabayen"* magar har dafa tasveer dobara banti thi aur phir wahi error aata tha.
+- **Fix:** ab bani hui SS (PNG) yaad rehti he (`FA_SHOT_CACHE`) — doosri dafa button dabane par wohi tasveer foran, usi tap ke andar share hoti he. SS ke liye sirf html2canvas chahiye (`ensureShotLib`) — PDF library ka intezar nahi. Cache card ke content se bandha he: fares badalne par nayi SS banti he.
+- **Alag flights ka jor:** flexible dates wali search par button ab nazar nahi aata aur manual ↻ bhi 2 extra search nahi chalata (v3.89 ka wada poora). Jor ka kaam chalte waqt button disabled rehta he — dabane se wohi 2 search dobara nahi chalti (budget bachta he).
+- **Jor ka card:** dono tickets ek hi airline ke ho to naam ek dafa likha aata he (pehle "PIA + PIA").
+- **Airport hint:** box mein typing shuru karte hi purane airport ka naam (hint) saaf ho jata he (pehle pehle harf par reh jata tha).
+- Sirf app ka change — worker same.
+
 ## Alag flights ka jor ab results ke sath hi tayyar (v3.95)
 - **Masla:** round trip ke **baad** do one-way search chalti thin (parallel hone par bhi 20–40 second) — user ko results mil jate thay magar jor 20–40 second baad aata tha, aur utni der mein us ko "kuch nahi hua" lagta tha.
 - **Fix:** jor ki dono one-way search ab **round trip ke sath sath** shuru hoti hain (`mezMixedFetch` — `meezabLookup` mein round trip ki request se pehle). Round trip 40–70 second leta he, jor ~20–30 second — is liye jor **results ke sath hi** tayyar hota he (ya usi waqt).
@@ -1197,7 +1205,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.83** - tracker price barhne par bhi alert aata he. (v3.82: inputs aur entries CAPITAL; v3.81: booking reminder form draft; v3.80: Track this flight clicked flight.)
+Current version: **3.96** - SS share iPhone par bhi chalti he (cached tasveer, usi tap ke andar). (v3.95: alag flights ka jor results ke sath; v3.94: parallel one-way + poora hisab; v3.85: wallet card — hata diya gaya.)
 
 ## Tracker: price barhne par bhi alert (v3.83)
 - **Masla:** worker sirf price **girne** (Rs 1+) ya **target poora** hone par message bhejta tha. Price barhne par jaan bujh kar chup rehta tha — is liye rate barhne ki khabar nahi aati thi.

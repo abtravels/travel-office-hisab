@@ -42,6 +42,13 @@ assert.ok(html.includes('if(why === "budget") why = "Meezab ki aaj ki searches k
   "a short budget is not explained");
 assert.ok(html.includes("if(tripC === \"round\" && MEZ.payload) mezMixedRun(MEZ.payload, MEZ_RUN_SEQ);"),
   "picking a country row does not fetch the mixed combo");
+/* v3.96: flexible dates par jor nahi — button bhi chhupa rahe aur manual ↻ bhi na chalaye. */
+assert.ok(html.includes("&& mezDomestic(info.origin, info.destination) && !MEZ.flex)"),
+  "the manual button shows on flexible-date searches");
+assert.ok(html.includes("if(MEZ.flex){ MEZ.mixNote = \"\"; return; }"),
+  "flexible-date searches still spend 2 extra searches on manual refresh");
+assert.ok(html.includes("MEZ.mixBusy = true;") && html.includes("mixJob = mixJob.then(function(res){"),
+  "the prefetch does not disable the manual button while it runs");
 /* v3.91: automatic run kisi wajah se reh jaye to button se dhoonda ja sake —
    aur button ka dikhna hi naya version chalne ki nishani he. */
 assert.ok(html.includes('id="mezMixBtn"'), "no manual button for the mixed combo");
@@ -94,6 +101,8 @@ assert.equal(f.legs.length, 2, "the card must show outbound and return as separa
 assert.equal(f.legs[0].segments[0].flight, "PA 401");
 assert.equal(f.legs[1].segments[0].flight, "PK 302", "the return leg must keep its own flight");
 assert.equal(f.airline, "Airblue + PIA");
+/* Ek hi airline dono taraf ho to naam ek dafa (PIA + PIA nahi). */
+assert.equal(ctx.mezMixedFare(out, out).airline, "Airblue", "same airline must not repeat");
 assert.equal(f.airline_codes.join(","), "PA,PK");
 assert.equal(f.baggage, "30KG");
 assert.equal(f.baggage_ret, "20KG", "each ticket keeps its own baggage");

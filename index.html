@@ -906,7 +906,7 @@
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v3.95</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v3.96</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu">✈</button>
@@ -976,7 +976,7 @@
 <script>
 /* ================= DATA ================= */
 var KEY = "travelOfficeHisab";
-var APP_VER = "3.95";
+var APP_VER = "3.96";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -3630,7 +3630,9 @@ function bindAirportField(inputId){
   });
   inp.addEventListener("input", function(){
     var self = this;
-    if(drop){ var info = self.parentNode.querySelector(".airport-info"); if(info) info.textContent = ""; }
+    /* Purane chune hue airport ka naam bhi saaf — typing shuru hote hi wo stale ho jata he. */
+    var info = self.parentNode.querySelector(".airport-info");
+    if(info) info.textContent = "";
     airportsCache(function(list){ openDrop(list, self.value); });
   });
   inp.addEventListener("blur", function(){
@@ -4568,6 +4570,11 @@ function loadScriptOnce(src){
 function ensureInvLibs(){
   if(window.html2canvas && window.jspdf) return Promise.resolve();
   return loadScriptOnce(INV_LIBS[0]).then(function(){ return loadScriptOnce(INV_LIBS[1]); });
+}
+/* SS share ko sirf html2canvas chahiye — PDF (jspdf) ka intezar nahi (v3.96). */
+function ensureShotLib(){
+  if(window.html2canvas) return Promise.resolve();
+  return loadScriptOnce(INV_LIBS[0]);
 }
 function invPdfName(d){
   d = d || {};
@@ -8015,13 +8022,43 @@ function faDownloadBlob(blob, name){
     setTimeout(function(){ URL.revokeObjectURL(url); }, 5000);
   }catch(e){}
 }
+/* Aakhri bani hui SS yaad rehti he (v3.96): iPhone Safari share sirf usi tap
+   ke andar allow karta he — html2canvas mein lagne wale 1–2 second ke baad
+   NotAllowedError deta he. Pehli dafa SS banti he, doosri dafa wohi tasveer
+   (cache se) foran, usi tap ke andar share hoti he. */
+var FA_SHOT_CACHE = { key:"", blob:null, name:"" };
+/* Tasveer share (phone) ya download (PC) — cache wale path par ye foran chalta he. */
+function faShareBlob(blob, name, btn){
+  var label = btn ? btn.textContent : "";
+  function done(){ if(btn){ btn.disabled = false; btn.textContent = label; } }
+  function toast(m){ try{ appToast(m); }catch(e){} }
+  done();
+  var file = null;
+  try{ file = new File([blob], name, { type:"image/png" }); }catch(e){ file = null; }
+  if(navigator.share && file && navigator.canShare && navigator.canShare({ files:[file] })){
+    return navigator.share({ files:[file] }).catch(function(e){
+      if(e && e.name === "AbortError") return;
+      if(e && e.name === "NotAllowedError"){ toast("SS tayyar hai — dobara button dabayen."); return; }
+      faDownloadBlob(blob, name);
+      toast("SS download ho gayi — WhatsApp mein attach kar ke bhejein.");
+    });
+  }
+  faDownloadBlob(blob, name);
+  toast("SS download ho gayi — WhatsApp/Web mein attach kar ke bhejein.");
+}
 function faShareCard(card, btn){
   if(!card) return;
+  var key = "";
+  try{ key = card.outerHTML; }catch(e){}
+  /* Pehle se bani SS — bina kisi intezar ke, usi tap ke andar share. */
+  if(key && FA_SHOT_CACHE.blob && FA_SHOT_CACHE.key === key){
+    return faShareBlob(FA_SHOT_CACHE.blob, FA_SHOT_CACHE.name, btn);
+  }
   var label = btn ? btn.textContent : "";
   function done(){ if(btn){ btn.disabled = false; btn.textContent = label; } }
   function fail(msg){ done(); try{ appToast(msg || "SS nahi ban saka."); }catch(e){} }
   if(btn){ btn.disabled = true; btn.textContent = "SS…"; }
-  ensureInvLibs().then(function(){
+  ensureShotLib().then(function(){
     if(!window.html2canvas) throw new Error("screenshot library load nahi hui");
     var node = card.cloneNode(true);
     var strip = node.querySelectorAll(".fa-act,.fa-links,.mez-card-act,.mez-pax-toggle");
@@ -8045,21 +8082,12 @@ function faShareCard(card, btn){
         throw err;
       });
   }).then(function(blob){
-    done();
     var d = new Date(), p2 = function(n){ return (n < 10 ? "0" : "") + n; };
     var name = "fare-" + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + "-" + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + ".png";
-    var file = null;
-    try{ file = new File([blob], name, { type:"image/png" }); }catch(e){ file = null; }
-    if(navigator.share && file && navigator.canShare && navigator.canShare({ files:[file] })){
-      return navigator.share({ files:[file] }).catch(function(e){
-        if(e && e.name === "AbortError") return;
-        if(e && e.name === "NotAllowedError"){ try{ appToast("SS tayyar hai — dobara button dabayen."); }catch(e2){} return; }
-        faDownloadBlob(blob, name);
-        try{ appToast("SS download ho gayi — WhatsApp mein attach kar ke bhejein."); }catch(e2){}
-      });
-    }
-    faDownloadBlob(blob, name);
-    try{ appToast("SS download ho gayi — WhatsApp/Web mein attach kar ke bhejein."); }catch(e){}
+    /* Card ke content se bandha he — fares badle to nayi SS banti he. */
+    FA_SHOT_CACHE = { key:key, blob:blob, name:name };
+    done();
+    return faShareBlob(blob, name, btn);
   }).catch(function(e){
     fail("SS nahi ban saka" + (e && e.message ? " — " + e.message : ""));
   });
@@ -9023,7 +9051,7 @@ function mezRender(){
      button mojood rehta he. Filter ki wajah se card chhupa ho to button phir bhi
      dikhta he (v3.93: "daba kar kuch na hona" khatam). */
   if(info.trip === "round" && !list.some(function(f){ return f.mixed; })
-      && mezDomestic(info.origin, info.destination)){
+      && mezDomestic(info.origin, info.destination) && !MEZ.flex){
     h += '<button type="button" class="btn small" id="mezMixBtn"' + (MEZ.mixBusy ? ' disabled' : '')
       + ' style="margin-top:6px;">'
       + (MEZ.mixBusy ? 'Alag flights dhoonde ja rahe hain…' : '＋ Alag flights (2 tickets) ka sasta jor dhoondein')
@@ -9591,6 +9619,7 @@ function mezWatchdog(){
   if(Date.now() - MEZ.runStart < 285000) return;
   MEZ_RUN_SEQ++;   // purani run ab is state ko haath na lagaye
   MEZ.busy = false;
+  MEZ.mixBusy = false;
   MEZ.stage = "";
   MEZ.error = "Search bohat lambi chal gayi — dobara try karein (neeche se resume bhi kar sakte hain).";
   MEZ.country = MEZ.country && MEZ.country.busy ? Object.assign({}, MEZ.country, { busy:false }) : MEZ.country;
@@ -9758,6 +9787,7 @@ function mezCancelRun(){
   if(!MEZ.busy) return;
   MEZ_RUN_SEQ++;
   MEZ.busy = false;
+  MEZ.mixBusy = false;
   MEZ.runStart = 0;
   mezWaitStop();
   mezSetBtnBusy(false);
@@ -10174,8 +10204,11 @@ function mezMixedFare(out, ret){
     per_adult: both(out.per_adult, ret.per_adult),
     per_child: both(out.per_child, ret.per_child),
     per_infant: both(out.per_infant, ret.per_infant),
-    airline: [out.airline || out.airline_code || "", ret.airline || ret.airline_code || ""]
-      .filter(Boolean).join(" + "),
+    /* Do tickets ek hi airline ke ho to naam ek dafa — "PIA + PIA" nahi. */
+    airline: (function(){
+      var names = [out.airline || out.airline_code || "", ret.airline || ret.airline_code || ""].filter(Boolean);
+      return (names.length === 2 && names[0] === names[1]) ? names[0] : names.join(" + ");
+    })(),
     airline_code: String(out.airline_code || "").toUpperCase(),
     airline_codes: codes,
     platform: "",
@@ -10221,6 +10254,8 @@ function mezMixedRestore(){
   var key = mezMixedKey(p);
   var c = MEZ_MIX_CACHE[key];
   if(!c || !c.fare) return;
+  /* Cache ki muddat — 15 min se purana jor wapas na aaye. */
+  if(Date.now() - Number(c.at || 0) >= MEZ_MIX_TTL) return;
   MEZ.fares.push(Object.assign({}, c.fare, { mixed_key:key, mixed_at:c.at }));
 }
 /* Jor ke liye payload — MEZ.payload gayab ho jaye to MEZ.info se bana lein
@@ -10265,8 +10300,9 @@ function mezMixedApply(fare, at, payload, run){
     + (fare.ret_flight ? " (" + (fare.ret_airline || "") + " " + fare.ret_flight + ")" : "")
     + " · jor " + money(fare.amount)
     + (diff === null ? ""
-        : (diff <= 0 ? " — sab se saste round trip se " + money(Math.abs(diff)) + " sasta."
-                     : " — sab se saste round trip se " + money(diff) + " mehnga."))
+        : (diff < 0 ? " — sab se saste round trip se " + money(Math.abs(diff)) + " sasta."
+          : (diff > 0 ? " — sab se saste round trip se " + money(diff) + " mehnga."
+                      : " — sab se saste round trip ke barabar.")))
     + (first ? " Sab se sasta, list ke oper pehla card (2 tickets · alag flights)."
              : (shown ? " Card list mein he (is se saste jor bhi hain, is liye wo neeche he)."
                       : " Card filter (airline / stops / baggage) ki wajah se list mein nazar nahi aa raha — filter hataayein."));
@@ -10322,6 +10358,9 @@ function mezMixedFinish(res, payload, run){
   mezMixedApply(fare, MEZ_MIX_CACHE[key].at, payload, run);
 }
 async function mezMixedRun(payload, run){
+  /* Flexible dates par jor nahi banta (har tareekh apni alag search he) — manual
+     ↻ aur button se bhi na chale (v3.96). */
+  if(MEZ.flex){ MEZ.mixNote = ""; return; }
   payload = payload || mezMixPayload();
   if(!payload || payload.trip_type !== "round" || !payload.return_date){
     mezNote("Alag flights ka jor nahi ho saka — round trip (return date ke sath) dobara search karein.");
@@ -10452,6 +10491,7 @@ async function meezabLookup(){
   MEZ.runStart = Date.now();
   MEZ.error = "";
   MEZ.mixNote = "";
+  MEZ.mixBusy = false;
   MEZ.stageAt = Date.now();
   mezWaitStart();
   mezMsg("");
@@ -10481,6 +10521,18 @@ async function meezabLookup(){
          jor results ke sath hi tayyar hota he (v3.95). */
       var mixJob = (!flexOn && mezDomestic(payload.origin, payload.destination))
         ? mezMixedFetch(payload, run) : null;
+      if(mixJob){
+        /* Jor chal raha he — button disabled rahe taake dabane par wohi 2 search
+           dobara na chalein (budget zaya). */
+        MEZ.mixBusy = true;
+        mixJob = mixJob.then(function(res){
+          if(run === MEZ_RUN_SEQ) MEZ.mixBusy = false;
+          return res;
+        }, function(e){
+          if(run === MEZ_RUN_SEQ) MEZ.mixBusy = false;
+          throw e;
+        });
+      }
       var j = await mezFetchSearch(payload);
       if(run !== MEZ_RUN_SEQ) return;
       MEZ.payload = payload;
