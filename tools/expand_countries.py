@@ -2,7 +2,7 @@
 country in the airport list, not only the ~78 names that were hard-coded."""
 import io, re, sys
 
-PATH = "index.html"
+PATH = "app/airports.js"
 
 # ISO 3166-1 alpha-2 (plus KS for Kosovo, which the airport data uses).
 # Existing short display names are kept on purpose (UAE / USA / UK / Turkey)

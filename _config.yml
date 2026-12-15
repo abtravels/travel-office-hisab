@@ -1,4 +1,5 @@
 exclude:
+  - app
   - staff-worker
   - node_modules
   - .github

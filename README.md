@@ -1,5 +1,15 @@
 # Travel Office Hisab - AB Travels
 
+## Workspace & fare planning (v4.00)
+
+- **Search:** magnifier, Ctrl/⌘ + K or `/`. Search across months by name, ticket number, passport, phone, file or PNR. Select a match to jump to it. Arrow keys + Enter work in the palette. Use Customise for density and up to four device-local shortcuts (Alt + 1–4), also available on Summary.
+- **History:** Settings → Automatic backup history. Up to 30 local snapshots of accounting records, clients, invoices and rates. A save burst is grouped for 1.2 seconds. Review counts, download JSON or restore; restore first takes a copy and syncs through normal account sync. Device settings, airline logins, reminders and file storage are outside these snapshots. Clearing site data removes local history. Keep external backups too.
+- **Sales/Expenses:** swipe sideways without moving the table, or tap the action button. Edit/delete the selected entry. Undo restores the whole pre-change snapshot; use history for earlier states.
+- **Price Lookup:** choose Multi-city, then Add flight up to five legs. Each additional flight has its own origin, destination and date. Save up to 50 searches locally. Saved searches load into the form for review. Supplier availability varies; multi-city invoice prefill still uses the first flight.
+- **30-day calendar:** enter two airport codes and one-way or round-trip dates. Start a live scan explicitly. Each date is a separate Meezab request (up to two concurrent); Stop leaves in-flight requests to finish. The same return interval is kept. Tap a date for full results. Green = lowest displayed total, `*` = limited response.
+- **Price history:** local live Meezab observations by itinerary, passengers, cabin and filters, up to 1,200 records over 90 days. Prices include markup at observation time. Historic prices are not booking guarantees.
+- **Build:** edit the files under `app/` and `pricebot-worker.js`. Run `python tools/embed_worker.py` to regenerate the single-file `index.html` (no bundler or package install). `python tools/embed_worker.py --check` verifies the release matches its sources. Keep the generated file in the same commit. The ordered source list in `tools/embed_worker.py` preserves the existing shared browser scope. Edit the version in `app/state.js` and `app/shell.html`.
+
 ## Search, sales totals aur motion (v3.98)
 - Sales: missing prices aur text search ek saath lagte hain. Count, Pax, totals aur CSV sirf nazar aane wali sales ke hain. Paid sale ki purani entry mein payments list khali ho tab bhi CSV mein full amount due nahi dikhta.
 - Price Lookup: keyboard se country/airport select karte hi search submit nahi hoti. Ek waqt mein ek airport download. Resume par airline aur flexible dates yaad. Tab wapas aane par Ignav button aur Meezab timer bahal.
@@ -1221,7 +1231,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.98** - Search recovery, sales filters, motion UI and reminder dates.
+Current version: **4.00** - Workspace search, automatic history, 30-day calendar, price graph, saved routes and five-flight searches.
 
 ## Tracker: price barhne par bhi alert (v3.83)
 - **Masla:** worker sirf price **girne** (Rs 1+) ya **target poora** hone par message bhejta tha. Price barhne par jaan bujh kar chup rehta tha — is liye rate barhne ki khabar nahi aati thi.

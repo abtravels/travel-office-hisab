@@ -55,7 +55,7 @@ const PERIODIC_MIN_EVERY = 30; // 30+ min watches: send a price update after eve
 /* Meezab price tracker (app se chalta he): route ko har N minute check karta he.
    Har check ek poori Meezab search he (25-60s), is liye ek cron minute mein sirf
    TRACK_PER_TICK checks chalte hain — 5 minute wale tracker ke liye kaafi he. */
-const WORKER_VER = "3.98";
+const WORKER_VER = "4.00";
 const TRACK_MAX = 12;
 const TRACK_DEFAULT_EVERY = 5;      // minutes
 const TRACK_MIN_EVERY = 5;          // 1-2 min = rozana budget barbaad
@@ -2683,7 +2683,7 @@ function mezPaxCount(value, min, max, label) {
 }
 /* Meezab ke trip types portal ke radio values hi hain: OneWay / Round / MultiCity.
    Cabin bhi portal jaisa: Economy / PremiumEconomy / Business / First. */
-const MEZ_MAX_LEGS = 4;
+const MEZ_MAX_LEGS = 5;
 const MEZ_CABINS = {
   "": "Economy", any: "Economy", economy: "Economy",
   premium_economy: "PremiumEconomy", premiumeconomy: "PremiumEconomy", "premium economy": "PremiumEconomy",

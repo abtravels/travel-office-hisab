@@ -1,0 +1,939 @@
+  :root{
+    --bg:#eef1f7; --card:#ffffff; --ink:#1f2937; --muted:#6b7280;
+    --green:#047857; --green-bg:#ecfdf5; --red:#dc2626; --red-bg:#fef2f2;
+    --blue:#2563eb; --blue-bg:#eff6ff; --gold:#d97706; --gold-bg:#fffbeb;
+    --line:#c2c9d4; --radius:14px;
+    --field:#ffffff; --line-soft:#d5dae3; --stat-a:#f8fafc; --stat-b:#f1f5f9;
+    /* Chart series — dataviz validator se pass (light, surface #ffffff) */
+    --trend-series:#2563eb;
+    --header-h:58px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--ink); font-size:16px;}
+
+  /* ---------- Header ---------- */
+  header{background:linear-gradient(115deg,#0b1220 0%,#111c2e 52%,#1a2940 100%); color:#fff; padding:9px 18px; min-height:var(--header-h); display:flex; align-items:center; gap:14px; position:sticky; top:0; z-index:40; box-shadow:0 1px 0 rgba(255,255,255,.04), 0 8px 24px rgba(15,23,42,.16);}
+  header::after{content:""; position:absolute; left:0; right:0; bottom:0; height:2px; background:linear-gradient(90deg,rgba(217,119,6,0),#d97706 35%,#fbbf24 50%,#d97706 65%,rgba(217,119,6,0)); opacity:.75; pointer-events:none;}
+  header .brand{display:flex; align-items:center; gap:11px; min-width:0;}
+  header .brand img{width:38px; height:38px; border-radius:50%; object-fit:cover; flex:0 0 auto; border:1.5px solid rgba(251,191,36,.55); box-shadow:0 0 0 3px rgba(255,255,255,.05); background:#fff;}
+  header h1{margin:0; font-size:16.5px; font-weight:800; letter-spacing:.2px; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  header .tag{font-size:10.5px; color:#8fa3bb; margin-top:1px; letter-spacing:.15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .ver{font-size:10px; color:#fbbf24; font-weight:800; margin-left:6px; background:rgba(217,119,6,.16); border:1px solid rgba(251,191,36,.3); padding:1px 6px; border-radius:999px; vertical-align:1px;}
+  /* Company name ke sath plane ka nishan — ek tap par seedha Price Lookup */
+  header .brand-fares{flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; padding:0; margin-left:2px; border-radius:50%; border:1px solid rgba(251,191,36,.45); background:linear-gradient(150deg,rgba(251,191,36,.22),rgba(217,119,6,.10)); color:#fbbf24; font-size:17px; line-height:1; cursor:pointer; box-shadow:0 0 0 3px rgba(251,191,36,.06); transition:background .15s,border-color .15s,color .15s,transform .15s;}
+  header .brand-fares:hover{background:linear-gradient(150deg,rgba(251,191,36,.36),rgba(217,119,6,.20)); border-color:rgba(251,191,36,.78); color:#fff;}
+  header .brand-fares:active{transform:scale(.92);}
+  header .brand-fares:focus-visible{outline:2px solid rgba(251,191,36,.7); outline-offset:3px;}
+  /* Plane menu (v3.27) */
+  #flyMenu .fly-back{position:fixed; inset:0; z-index:95; background:rgba(0,0,0,.25);}
+  #flyMenu .fly-pop{position:fixed; z-index:96; width:240px; background:var(--card); border:1px solid rgba(251,191,36,.45); border-radius:14px; padding:6px; box-shadow:0 14px 34px rgba(0,0,0,.45); animation:flyIn .14s ease-out;}
+  #flyMenu .fly-pop.up{animation-name:flyUp;}
+  #flyMenu .fly-pop button{display:flex; align-items:center; gap:10px; width:100%; border:0; background:transparent; color:var(--ink, inherit); font-family:inherit; text-align:left; padding:10px; border-radius:10px; cursor:pointer;}
+  #flyMenu .fly-pop button:hover, #flyMenu .fly-pop button:focus-visible{background:var(--gold-bg); outline:none;}
+  #flyMenu .fly-ic{font-size:20px; width:26px; text-align:center;}
+  #flyMenu .fly-t{display:flex; flex-direction:column; flex:1; min-width:0;}
+  #flyMenu .fly-t b{font-size:14px;}
+  #flyMenu .fly-t small{font-size:11.5px; color:var(--muted);}
+  #flyMenu .fly-n{font-size:11px; font-weight:800; background:var(--gold); color:#2a1a00; border-radius:999px; padding:1px 8px;}
+  @keyframes flyIn{from{opacity:0; transform:translateY(-6px);} to{opacity:1; transform:none;}}
+  @keyframes flyUp{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+  .card.fly-flash{box-shadow:0 0 0 2px var(--gold); transition:box-shadow .3s;}
+  .hints-btn{margin-left:auto; flex:0 0 auto; border:1px solid rgba(148,163,184,.28); background:rgba(255,255,255,.05); color:#cbd5e1; border-radius:999px; padding:6px 11px; font-size:11px; font-weight:700; letter-spacing:.2px; cursor:pointer; transition:background .15s,border-color .15s,color .15s;}
+  .hints-btn:hover{background:rgba(255,255,255,.1); border-color:rgba(251,191,36,.45); color:#fff;}
+  #menuBtn{display:none; align-items:center; justify-content:center; flex:0 0 auto; width:34px; height:34px; border:1px solid rgba(148,163,184,.28); background:rgba(255,255,255,.05); color:#fff; border-radius:9px; font-size:16px; line-height:1; cursor:pointer;}
+
+  /* ---------- Shell + Sidebar ---------- */
+  .shell{display:flex; align-items:flex-start;}
+  nav#tabs{width:240px; flex:0 0 240px; position:sticky; top:var(--header-h); height:calc(100vh - var(--header-h)); overflow-y:auto; background:#0f172a; padding:12px 10px 26px; z-index:20;}
+  /* Desktop: sidebar upar minimize hota he; ☰ se neeche aata he aur kuch seconds
+     baad khud wapas upar chala jata he. Sales register ko poori width milti he. */
+  @media (min-width:861px){
+    #menuBtn{display:inline-flex;}
+    nav#tabs{transition:flex-basis .22s ease, width .22s ease, padding .22s ease, opacity .16s ease, transform .22s ease;}
+    body.side-min nav#tabs{width:0; flex:0 0 0; padding-left:0; padding-right:0; opacity:0; transform:translateY(-22px); pointer-events:none; overflow:hidden;}
+    body.side-min #menuBtn{border-color:rgba(251,191,36,.52); color:#fbbf24; background:rgba(251,191,36,.10);}
+  }
+  nav#tabs::-webkit-scrollbar{width:8px;}
+  nav#tabs::-webkit-scrollbar-thumb{background:#1e293b; border-radius:8px;}
+  .nav-head{display:none; align-items:center; padding:2px 10px 10px; color:#94a3b8; font-size:11px; font-weight:800;}
+  nav#tabs #navClose{display:none; margin-left:auto; border:none; background:#1e293b; color:#cbd5e1; width:28px; height:28px; border-radius:8px; font-size:13px; cursor:pointer;}
+  .nav-group{margin-bottom:14px;}
+  .nav-group-title{padding:8px 12px 6px; font-size:11px; font-weight:800; color:#94a3b8;}
+  nav#tabs button{display:flex; align-items:center; gap:10px; width:100%; text-align:left; border:none; background:transparent; color:#cbd5e1; padding:10px 12px; border-radius:10px; font-size:14.5px; font-weight:600; cursor:pointer; margin-bottom:2px; transition:background .15s,color .15s;}
+  nav#tabs button:hover{background:#1e293b; color:#fff;}
+  nav#tabs button.active{background:#1e293b; color:#fff; box-shadow:inset 3px 0 0 var(--gold);}
+  nav#tabs button .ic{width:20px; flex:0 0 20px; text-align:center; font-size:15px;}
+  nav#tabs button .lbl{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  #navBackdrop{display:none;}
+
+  main{flex:1; min-width:0; padding:16px 16px 90px; max-width:820px; margin:0 auto;}
+/* Laptop/desktop: Sales register ko poori width dein taake koi left-right scroll na rahe */
+@media (min-width: 861px){
+  main{max-width:none;}
+  body.wide-register main{max-width:none;}
+  body.wide-register .sheet-grid{width:100%; table-layout:fixed;}
+  body.wide-register .sheet-grid th, body.wide-register .sheet-grid td{padding-left:3px; padding-right:3px;}
+  body.wide-register .sheet-grid th:nth-child(1),body.wide-register .sheet-grid td:nth-child(1){width:34px;}
+  body.wide-register .sheet-grid th:nth-child(2),body.wide-register .sheet-grid td:nth-child(2){width:7%;}
+  body.wide-register .sheet-grid th:nth-child(3),body.wide-register .sheet-grid td:nth-child(3){width:16%;}
+  body.wide-register .sheet-grid th:nth-child(4),body.wide-register .sheet-grid td:nth-child(4),
+  body.wide-register .sheet-grid th:nth-child(5),body.wide-register .sheet-grid td:nth-child(5),
+  body.wide-register .sheet-grid th:nth-child(6),body.wide-register .sheet-grid td:nth-child(6){width:9%;}
+  body.wide-register .sheet-grid th:nth-child(7),body.wide-register .sheet-grid td:nth-child(7){width:8%;}
+  body.wide-register .sheet-grid th:nth-child(8),body.wide-register .sheet-grid td:nth-child(8){width:7%;}
+  body.wide-register .sheet-grid th:nth-child(9),body.wide-register .sheet-grid td:nth-child(9){width:15%;}
+  body.wide-register .sheet-grid th:nth-child(10),body.wide-register .sheet-grid td:nth-child(10){width:4%;}
+  body.wide-register .sheet-grid th:nth-child(11),body.wide-register .sheet-grid td:nth-child(11){width:9%;}
+  body.wide-register .sheet-grid th:nth-child(12),body.wide-register .sheet-grid td:nth-child(12){width:40px;}
+}
+/* Price Tracker: laptop par do column — left naya tracker, right list + reminders */
+@media (min-width: 1200px){
+  body.tab-tracker main{max-width:none;}
+  .trk-grid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; align-items:start;}
+  .trk-grid > div > .card:last-child{margin-bottom:0;}
+}
+  .card{background:var(--card); border-radius:var(--radius); padding:14px; margin-bottom:14px; box-shadow:0 1px 3px rgba(0,0,0,.06);}
+  .card h2{margin:0 0 10px; font-size:16px;}
+  /* ---------- Collapsible cards ---------- */
+  .card-head{display:flex; align-items:center; gap:10px; cursor:pointer; -webkit-user-select:none; user-select:none;}
+  .card-head h2{margin:0; flex:1; min-width:0; font-size:16px;}
+  .card-head .collapse-arrow{flex:0 0 auto; width:30px; height:30px; padding:0; border:1px solid var(--line); border-radius:9px; background:var(--card); color:var(--muted); font-size:11px; line-height:1; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:transform .18s ease, background .15s, color .15s, border-color .15s;}
+  .card-head:hover .collapse-arrow{background:var(--blue-bg); color:var(--blue); border-color:var(--blue);}
+  .card.collapsed > .card-body{display:none;}
+  .card.collapsed .collapse-arrow{transform:rotate(0deg);}
+  .card:not(.collapsed) .collapse-arrow{transform:rotate(180deg);}
+  .card.collapsible > .card-body{margin-top:10px;}
+  body.dark .card-head .collapse-arrow{background:var(--field);}
+  .row{display:flex; gap:10px; flex-wrap:wrap;}
+  .row > *{flex:1; min-width:120px;}
+  /* Date/time rows: label row + input row + hint row — teeno columns mein boxes exactly ek line par */
+  .row.dt-row{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:auto auto auto; grid-auto-flow:column; column-gap:10px; align-items:start;}
+  .row.dt-row > *{display:contents;}
+  .row.dt-row .hint{margin-top:2px; font-size:11px; line-height:1.4;}
+  .inv-arrow{align-self:flex-end; padding-bottom:10px;}
+  /* Invoice form ke section headings — lamba form parhne mein asaan */
+  .sec-head{font-size:11px; font-weight:800; color:var(--muted); margin:16px 0 6px; padding-top:12px; border-top:1px solid var(--line-soft);}
+  .sec-head:first-of-type{margin-top:4px; padding-top:0; border-top:0;}
+  /* Return / connecting flight ka dabba thora dark — card se alag nazar aata hai */
+  .inv-sub{background:var(--stat-b);}
+  body.dark .inv-sub{background:rgba(0,0,0,.30);}
+  body.oled .inv-sub{background:rgba(255,255,255,.045);}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  label{display:block; font-size:13px; color:var(--muted); margin-bottom:4px; font-weight:600;}
+  input,select,textarea{width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px; font-size:16px; background:var(--field); color:var(--ink);}
+  /* Checkbox/radio ko full width stretch na karo — warna labels card se bahar nikal jate hain */
+  input[type="checkbox"], input[type="radio"]{width:18px; height:18px; min-height:18px; padding:0; margin:0; flex:0 0 auto; accent-color:var(--blue); cursor:pointer; vertical-align:middle;}
+  /* Sab form boxes ki height ek jaisi — native date/time picker boxes baray nahi lagte */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select{height:42px; min-height:42px;}
+  /* Date/time/select ke native boxes apni intrinsic width se card se bahar na niklein */
+  input[type="date"], input[type="time"], select{min-width:0; max-width:100%; overflow:hidden;}
+  /* Native date picker ko rakhein, lekin display hamesha dd/mm/yy — text input ki jagah overlay */
+  .date-wrap{position:relative; display:block; width:100%;}
+  .date-wrap > input[type="date"]{width:100%; color:transparent !important; -webkit-text-fill-color:transparent !important; caret-color:transparent; background:var(--field); position:relative; z-index:2;}
+  .date-wrap > input[type="date"]::-webkit-datetime-edit{color:transparent;}
+  .date-wrap > input[type="date"]::-webkit-calendar-picker-indicator{opacity:1; position:relative; z-index:4; cursor:pointer;}
+  .date-wrap > input[type="date"]:focus{outline:2px solid var(--blue); border-color:var(--blue);}
+  .date-wrap .date-display{position:absolute; left:12px; right:34px; top:50%; transform:translateY(-50%); font-size:16px; line-height:1; color:var(--ink); pointer-events:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; z-index:3;}
+  .date-wrap .date-display.empty{color:var(--muted);}
+  textarea{resize:vertical; min-height:76px; line-height:1.5;}
+  input:focus,select:focus{outline:2px solid var(--blue); border-color:var(--blue);}
+  /* Keyboard users ke liye clear focus ring (mouse clicks par nahi dikhta) */
+  :focus-visible{outline:2px solid var(--blue); outline-offset:2px; border-radius:8px;}
+  /* Sticky header ke neeche koi card/anchor chhupay na ho */
+  .card,section[id],h2[id]{scroll-margin-top:calc(var(--header-h) + 10px);}
+  /* Default look har .btn ko — bina rang wale buttons ab UA ke grey dabbe nahi lagte */
+  .btn{display:inline-block; border:1px solid var(--line); border-radius:10px; padding:11px 16px; font-size:15px; font-weight:700; cursor:pointer; width:100%; margin-top:10px; background:var(--stat-b); color:var(--ink); font-family:inherit; transition:background .15s, box-shadow .15s, transform .05s, border-color .15s;}
+  .btn:hover{background:var(--stat-a); border-color:#94a3b8;}
+  body.dark .btn:hover{border-color:#3b4c66;}
+  .btn.primary, .btn.green{border-color:transparent;}
+  /* Sleek button style — Settings > Appearance */
+  body.btn-sleek .btn{padding:6px 12px; font-size:13px; border-radius:8px; margin-top:6px;}
+  body.btn-sleek .btn.small{padding:4px 9px; font-size:12px; margin-top:0;}
+  .btn.primary{background:var(--blue); color:#fff;}
+  .btn.green{background:var(--green); color:#fff;}
+  .btn.small{width:auto; padding:7px 12px; font-size:13px; margin-top:0;}
+  /* Phone / touch: ungli ke liye bare buttons (v3.35) — pehle 26px the, ghalat button dab jata tha.
+     Laptop par (mouse) size wahi rehta he. */
+  @media (max-width: 860px), (pointer: coarse){
+    .btn{min-height:42px;}
+    .btn.small{min-height:36px; padding-left:12px; padding-right:12px;}
+    .btn.btn-del{min-height:34px;}
+    .del{min-height:32px; min-width:32px;}
+    .card-head .collapse-arrow{width:36px; height:36px;}
+    .sheet-grid .ia-more{width:32px; height:27px;}
+    .set-chips .btn.small{min-height:34px;}
+  }
+  .set-chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
+  .set-chips .btn{margin-top:0; flex:0 0 auto;}
+  .set-chips .btn.on{background:var(--blue-bg); color:var(--blue); border-color:transparent; font-weight:800;}
+  /* Destructive actions — chhota, baqi buttons se alag, ghalti se na dabay */
+  body .btn.btn-del{width:auto; background:transparent; color:var(--red); border:1px solid var(--red); font-size:11.5px; font-weight:700; padding:4px 9px; border-radius:7px; margin-top:8px; opacity:.75;}
+  body .btn.btn-del:hover{opacity:1; background:var(--red-bg);}
+  body.dark .btn.btn-del{background:transparent !important; color:#f87171 !important; border-color:#b91c1c !important;}
+  .btn:disabled{opacity:.5;}
+  .stat{border-radius:12px; padding:12px; background:var(--bg);}
+  .stat .v{font-size:20px; font-weight:800; margin-top:2px;}
+  .stat .t{font-size:12px; color:var(--muted); font-weight:600;}
+  /* Profit trend chart — SVG responsive, koi animation nahi (reduced-motion safe) */
+  .trend-wrap{margin:2px 0 10px;}
+  .trend-wrap svg{display:block; width:100%; height:auto; overflow:visible;}
+  .trend-note{font-size:11.5px; color:var(--muted); margin:0 0 8px;}
+.sum-btn{display:inline-flex; align-items:center; gap:6px; margin:2px 0 10px; background:var(--stat-a); border:1px dashed var(--line); color:var(--muted); border-radius:9px; padding:5px 11px; font-size:12px; font-weight:700; cursor:pointer; font-family:inherit;}
+.sum-btn:hover{border-color:#94a3b8; background:var(--stat-b);}
+  .pos{color:var(--green);} .neg{color:var(--red);} .blu{color:var(--blue);} .gld{color:var(--gold);}
+  table{width:100%; border-collapse:collapse; font-size:14px;}
+  .table-wrap{overflow-x:auto; -webkit-overflow-scrolling:touch; max-width:100%;}
+  @media (max-width: 860px){
+    .table-wrap table:not(.stack-mobile){min-width:600px;}
+    .table-wrap td:last-child,.table-wrap th:last-child{white-space:nowrap;}
+    /* Mobile par data tables card-style rows — action icons hamesha nazar aayein, scroll ki zaroorat nahi */
+    .table-wrap table.stack-mobile{display:block; min-width:0 !important; width:100%;}
+    .table-wrap table.stack-mobile tbody{display:block;}
+    .table-wrap table.stack-mobile tr{display:block; margin:0 0 10px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card);}
+    .table-wrap table.stack-mobile tr.tbl-head{display:none;}
+    .table-wrap table.stack-mobile tr:last-child{margin-bottom:0;}
+    .table-wrap table.stack-mobile td,.table-wrap table.stack-mobile th{display:block; border:0; padding:3px 0;}
+    .table-wrap table.stack-mobile td::before{content:attr(data-label); display:block; font-size:10px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; margin-bottom:1px;}
+    .table-wrap table.stack-mobile td:not([data-label])::before{display:none;}
+    .table-wrap table.stack-mobile td.act-cell{display:flex; flex-wrap:wrap; align-items:center; gap:6px; white-space:normal; padding-top:8px;}
+    .table-wrap table.stack-mobile td.act-cell::before{display:none;}
+    .table-wrap table.stack-mobile td.act-cell button{margin:0 !important;}
+  }
+  th{text-align:left; color:var(--muted); font-size:12px; padding:6px 4px; border-bottom:1px solid var(--line);}
+  td{padding:8px 4px; border-bottom:1px solid var(--line); vertical-align:top;}
+  td:last-child, th:last-child{text-align:right; white-space:nowrap;}
+  /* ---------- Sales register — Google-Sheets style grid ---------- */
+  .sheet-bar{padding:10px 12px 2px;}
+  .sheet-bar-row{display:flex; gap:8px; align-items:flex-end;}
+  .sheet-bar-row .sb-month{flex:0 0 46%; min-width:0;}
+  .sheet-bar-row .sb-search{flex:1; min-width:0;}
+  .sheet-card{padding:0; overflow:hidden;}
+  .sheet-top{display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:9px 12px; background:var(--stat-a); border-bottom:1px solid var(--line);}
+  .sheet-title{display:flex; align-items:center; gap:7px; flex:1; min-width:0; font-size:14px; font-weight:800;}
+  .sheet-title > span{min-width:0;}
+  .sheet-title > span:nth-child(2){overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .sheet-dot{color:var(--green); flex:0 0 auto;}
+  .sheet-sub-title{font-weight:600; color:var(--muted); font-size:12px;}
+  .sheet-count{flex:0 0 auto; font-size:11px; font-weight:800; color:var(--green); background:var(--green-bg); border-radius:999px; padding:1px 8px;}
+  .sheet-tools{display:flex; gap:6px; flex:0 0 auto;}
+  .sheet-tools .btn{margin-top:0; white-space:nowrap; width:auto; flex:0 0 auto;}
+  .sheet-bar-row > div{min-width:0;}
+  .sheet-note{padding:6px 12px; font-size:11.5px; color:var(--gold); background:var(--gold-bg); border-bottom:1px solid var(--line);}
+  /* overscroll-behavior:contain ki wajah se mouse wheel register par "phans" jata tha —
+     list khatam hone par page scroll nahi hota tha. Ab chaining normal hai. */
+  .sheet-scroll{overflow:auto; max-height:min(68vh, 620px); -webkit-overflow-scrolling:touch; overscroll-behavior:auto;}
+  /* Chhoti list (maslan November ki kam sales) — andar ka scroll box hi na bane, poora page scroll ho */
+  .sheet-scroll.fit{max-height:none;}
+  /* PC (mouse): register ko wheel bilkul na pakro — mouse register ke upar ho ya nahi,
+     wheel ka matlab hamesha PAGE scroll. (Mobile/touch par andar ka scroll waisa hi rahega.) */
+  @media (hover:hover) and (pointer:fine){
+    .sheet-scroll{max-height:none;}
+    .sheet-grid thead th{top:var(--header-h);}
+  }
+  table.sheet-grid{width:auto; min-width:100%; border-collapse:separate; border-spacing:0; font-size:12.5px; line-height:1.25;}
+  .sheet-grid th, .sheet-grid td{padding:5px 8px; height:31px; white-space:nowrap; vertical-align:middle; text-align:left; border-right:1px solid var(--line-soft); border-bottom:1px solid var(--line-soft);}
+  .sheet-grid thead th{position:sticky; top:0; z-index:3; background:var(--stat-b); color:var(--muted); font-size:11px; font-weight:800; border-bottom:1px solid var(--line);}
+  .sheet-grid td{max-width:200px; overflow:hidden; text-overflow:ellipsis;}
+  .sheet-grid tbody tr:nth-child(even) td{background:var(--stat-a);}
+  .sheet-grid tbody tr:hover td{background:var(--blue-bg);}
+  .sheet-grid .rn{position:sticky; left:0; z-index:2; width:32px; min-width:32px; text-align:right; font-size:10.5px; color:var(--muted); background:var(--stat-a); border-right:1px solid var(--line);}
+  .sheet-grid thead .rn{z-index:6; background:var(--stat-b);}
+  .sheet-grid .c-date{position:sticky; left:32px; z-index:2; background:var(--card); box-shadow:2px 0 0 var(--line);}
+  .sheet-grid thead .c-date{z-index:6; background:var(--stat-b);}
+  .sheet-grid tbody tr:nth-child(even) .rn, .sheet-grid tbody tr:nth-child(even) .c-date{background:var(--stat-a);}
+  .sheet-grid tbody tr:hover .rn, .sheet-grid tbody tr:hover .c-date{background:var(--blue-bg);}
+  .sheet-grid .num{text-align:right; font-variant-numeric:tabular-nums;}
+  .sheet-grid .c-act{text-align:right;}
+  .sheet-grid .c-phone a{color:var(--blue); text-decoration:none; font-weight:600;}
+  .sheet-grid .ia{display:inline-flex; align-items:center; justify-content:center; width:25px; height:23px; padding:0; margin:0 0 0 3px; border:0; border-radius:6px; font-size:12px; line-height:1; cursor:pointer; background:var(--blue-bg); color:var(--blue);}
+  .sheet-grid .ia-red{background:var(--red-bg); color:var(--red);}
+  .sheet-grid .ia-gold{background:var(--gold-bg); color:var(--gold);}
+  .sheet-grid .ia-green{background:var(--green-bg); color:var(--green);}
+  .sheet-grid .ia-gray{background:var(--stat-b); color:var(--muted);}
+  .sheet-grid tfoot td{position:sticky; bottom:0; z-index:2; background:var(--stat-a); font-weight:800; border-top:2px solid var(--line); border-bottom:0;}
+  .sheet-grid tfoot .rn{z-index:3;}
+  .sheet-grid tbody tr{cursor:pointer;}
+  .sheet-grid .c-sale{font-weight:800;}
+  /* Chhota ⋯ column hamesha daayen freeze — kabhi sideways scroll karne ki zaroorat nahi */
+  .sheet-grid .c-act{position:sticky; right:0; z-index:3; width:40px; min-width:40px; text-align:center; padding-left:4px; padding-right:4px; background:var(--card); box-shadow:-2px 0 0 var(--line);}
+  .sheet-grid thead .c-act{z-index:6; background:var(--stat-b);}
+  .sheet-grid tbody tr:nth-child(even) .c-act{background:var(--stat-a);}
+  .sheet-grid tbody tr:hover .c-act{background:var(--blue-bg);}
+  .sheet-grid tfoot .c-act{background:var(--stat-a);}
+  .sheet-grid .ia-more{width:28px; height:25px; margin:0; font-size:16px; font-weight:800; letter-spacing:1px; background:var(--stat-b); color:var(--ink); border:1px solid var(--line);}
+  /* Row tap -> neeche chhota action bar (Sheets ke context menu jaisa) */
+  .row-sheet-back{position:fixed; inset:0; background:rgba(15,23,42,.38); z-index:94;}
+  .row-sheet-actions{position:fixed; left:0; right:0; bottom:0; z-index:95; background:var(--card); border-top:1px solid var(--line); box-shadow:0 -10px 30px rgba(15,23,42,.22); padding:10px 12px calc(12px + env(safe-area-inset-bottom));}
+  .row-sheet-actions .rsa-title{font-size:12.5px; color:var(--muted); margin-bottom:8px; line-height:1.45;}
+  .row-sheet-actions .rsa-title b{color:var(--ink); font-size:13.5px;}
+  .row-sheet-actions .rsa-btns{display:flex; gap:6px; flex-wrap:wrap;}
+  .row-sheet-actions .rsa-btns .btn{flex:1 1 auto; min-width:88px; margin-top:0; padding:9px 10px; font-size:13px;}
+  .cell-sub{font-size:10px; font-weight:600; color:var(--muted); margin-left:4px;}
+  /* Booking expiry reminder box (sale form) */
+  .tk-exp{margin-top:8px; padding:10px; border:1px dashed var(--line); border-radius:12px;}
+  .tk-exp-title{font-size:12.5px; font-weight:700;}
+  .tk-exp-opt{font-weight:600; color:var(--muted);}
+  .tk-exp-quick{display:flex; gap:6px; flex-wrap:wrap; margin-top:7px;}
+  .tk-exp-quick .btn{margin-top:0; flex:0 0 auto; padding:6px 10px; font-size:12px;}
+  .tk-exp-quick .btn.on{background:var(--gold-bg); color:var(--gold); border-color:transparent; font-weight:800;}
+  .tk-exp-quick .bk-lead.on::before{content:"✓ ";}
+  .tk-exp-note{font-size:12px; color:var(--gold); font-weight:700;}
+  .tk-exp-row{display:flex; align-items:center; gap:10px; justify-content:space-between; border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:8px; flex-wrap:wrap;}
+  .tk-exp-when{font-size:12.5px; font-weight:800; color:var(--gold);}
+  /* Adj sub-line registers mein — gross ke neeche chhoti si line */
+  td.num .cell-sub{display:block; margin:1px 0 0; font-size:9.5px; font-weight:600; letter-spacing:0.1px; color:var(--muted); white-space:nowrap;}
+  td.num .cell-sub b{color:var(--text, inherit);}
+  /* Chhoti screen: sub-line ko wrap hone dein — warna "adj −19,500 = 13,500"
+     cell se bahar nikal kar baqi columns par chadh jata tha. */
+  @media (max-width:700px){
+    td.num .cell-sub{white-space:normal; overflow-wrap:anywhere; line-height:1.35;}
+    .sheet-grid .c-detail .cell-sub{white-space:normal;}
+  }
+  .cell-clip{display:inline-block; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:middle;}
+  .c-client .cell-clip{max-width:170px;}
+  .cell-chip{display:inline-block; font-size:10px; font-weight:800; padding:1px 7px; border-radius:999px; background:var(--blue-bg); color:var(--blue);}
+  .cell-flag{font-size:11px; color:var(--gold);}
+  .cell-warn{color:var(--gold); font-weight:800;}
+  .cell-muted{color:var(--muted);}
+  .sheet-foot-hint{padding:6px 12px; font-size:11px; color:var(--muted); border-top:1px solid var(--line-soft);}
+  .app-toast{position:fixed; left:50%; bottom:18px; transform:translate(-50%,20px); max-width:min(92vw,420px); background:#0f172a; color:#fff; padding:10px 16px; border-radius:12px; font-size:13.5px; font-weight:600; box-shadow:0 8px 24px rgba(15,23,42,.35); opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease; z-index:90; text-align:center; line-height:1.45;}
+  .app-toast.show{opacity:1; transform:translate(-50%,0);}
+  .app-toast.err{background:#b91c1c; color:#fff;}
+  @media (max-width:600px){
+    .sheet-bar-row .sb-month{flex:0 0 52%;}
+    .sheet-tools{width:100%;}
+    .sheet-tools .btn{flex:1;}
+    .sheet-scroll{max-height:74vh;}
+  }
+
+
+  .del{background:var(--red-bg); color:var(--red); border:none; border-radius:8px; padding:5px 9px; font-weight:700; cursor:pointer;}
+  .pill{display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700;}
+  .pill.done{background:var(--green-bg); color:var(--green);}
+  .pill.pending{background:var(--gold-bg); color:var(--gold);}
+  .empty{color:var(--muted); text-align:center; padding:14px; font-size:14px;}
+  .hint{font-size:12px; color:var(--muted); margin-top:8px; line-height:1.5;}
+  #tkProfitHint{min-height:38px;}
+  .monthbar{display:flex; gap:8px; align-items:center; margin-bottom:12px;}
+  .monthbar select{flex:1;}
+  .ok-msg{background:var(--green-bg); color:var(--green); border-radius:10px; padding:10px; font-size:14px; font-weight:600; margin-top:10px;}
+
+  /* ---------- Price Tracker (v3.17) ---------- */
+  .trk-form{border:1px dashed var(--line); border-radius:12px; padding:10px; margin-top:10px;}
+  .trk-list-head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;}
+  .trk-count{font-size:12px; font-weight:700; color:var(--muted); background:var(--bg); border-radius:999px; padding:2px 9px;}
+  .trk-row{border:1px solid var(--line-soft); border-radius:12px; padding:10px 11px; margin-top:8px; background:var(--card);}
+  .trk-row.paused{opacity:.62;}
+  .trk-head{display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap;}
+  .trk-route{font-size:14px; display:flex; align-items:baseline; gap:5px; flex-wrap:wrap;}
+  .trk-arrow{color:var(--muted); font-weight:700;}
+  .trk-date{font-size:11.5px; color:var(--muted); font-weight:600;}
+  .trk-price{font-size:15px; font-weight:800; white-space:nowrap;}
+  .trk-delta{font-size:11px; font-weight:700; margin-left:5px;}
+  .trk-delta.down{color:var(--green);}
+  .trk-delta.up{color:var(--red);}
+  .trk-meta{display:flex; flex-wrap:wrap; gap:5px; margin-top:6px;}
+  .trk-chip{font-size:10.5px; font-weight:700; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:1px 8px;}
+  .trk-chip.ok{color:var(--green); border-color:var(--green); background:var(--green-bg);}
+  .trk-chip.warn{color:var(--gold); border-color:var(--gold); background:var(--gold-bg);}
+  .trk-foot{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:6px; font-size:11px; color:var(--muted);}
+  .trk-err{margin-top:6px; font-size:11.5px; color:var(--red);}
+  .trk-actions{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
+  .trk-actions .btn.small{margin-top:0;}
+  /* Tracker form ke tabs (Route & price / Kab tak & interval) */
+  .trk-tabs{display:flex; gap:6px; margin-top:12px; border-bottom:1px solid var(--line);}
+  .trk-tab{border:0; background:transparent; color:var(--muted); font-family:inherit; font-size:12.5px; font-weight:800;
+    padding:7px 10px; cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; border-radius:6px 6px 0 0;}
+  .trk-tab:hover{color:var(--ink);}
+  .trk-tab.on{color:var(--blue); border-bottom-color:var(--blue);}
+  .trk-sec{margin-top:12px; padding-top:10px; border-top:1px solid var(--line-soft); font-size:12.5px; font-weight:800;}
+  .trk-row.expiring{border-color:var(--gold);}
+  .tk-exp-row.urgent{border-color:var(--red); background:var(--red-bg);}
+  .tk-exp-row.urgent .tk-exp-when{color:var(--red);}
+  .tk-exp-row.past{opacity:.6;}
+  .trk-banner{margin-top:8px; padding:9px 10px; border-radius:10px; background:var(--red-bg); color:var(--red); font-size:12.5px; font-weight:600;}
+  .trk-muted{color:var(--muted);}
+  .mez-card-act{display:flex; justify-content:flex-end; flex-wrap:wrap; gap:6px; margin-top:8px;}
+  .mez-card-act .btn{margin:0;}
+  .mez-flex{display:flex; gap:6px; overflow-x:auto; padding:4px 0; margin-top:8px; -webkit-overflow-scrolling:touch;}
+  .mez-flex-day{flex:1 0 auto; min-width:84px; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:10px; padding:6px 8px; cursor:pointer; margin:0; text-align:center; font-size:12px; font-weight:700;}
+  .mez-flex-day small{display:block; font-size:10.5px; font-weight:600; color:var(--muted);}
+  .mez-flex-day b{display:block; font-size:13px; margin-top:2px;}
+  .mez-flex-day.best{background:var(--green-bg); border-color:var(--green);}
+  .mez-flex-day.best b{color:var(--green);}
+  .mez-flex-day.sel{box-shadow:0 0 0 2px var(--blue) inset;}
+  .mez-card-act .btn{margin-top:0;}
+
+  /* ---------- Meezab fare cards (v2.76) ---------- */
+  .mez-tools{display:flex; gap:6px; flex-wrap:wrap; align-items:flex-end; margin-top:8px;}
+  .mez-tools > div{flex:1 1 120px; min-width:108px;}
+  .mez-tools label{font-size:11px; font-weight:700; color:var(--muted); display:block; margin-bottom:3px;}
+  .mez-tools select{width:100%; padding:6px 8px; font-size:12.5px;}
+  .mez-card{border:1px solid var(--line-soft); border-radius:12px; padding:10px 11px; margin-top:8px; background:var(--card);}
+  .mez-top{display:flex; gap:10px; align-items:flex-start;}
+  .mez-logo{width:38px; height:38px; flex:0 0 38px; border-radius:9px; border:1px solid var(--line-soft); background:#fff; display:flex; align-items:center; justify-content:center; overflow:hidden;}
+  .mez-logo img{width:30px; height:30px; object-fit:contain; display:block;}
+  .mez-logo span{font-size:11px; font-weight:800; color:var(--muted); letter-spacing:.02em;}
+  .mez-main{flex:1; min-width:0;}
+  .mez-airline{font-weight:800; font-size:13.5px; line-height:1.25; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .mez-code{font-size:10px; font-weight:700; color:var(--muted); border:1px solid var(--line); border-radius:5px; padding:0 4px; margin-left:4px; vertical-align:middle;}
+  .mez-sub{font-size:11.5px; color:var(--muted); margin-top:1px;}
+  .mez-price{text-align:right; white-space:nowrap;}
+  .mez-price b{font-size:16px; font-weight:800; letter-spacing:-.01em;}
+  .mez-price small{display:block; font-size:10px; color:var(--muted); font-weight:600;}
+  /* Selling price = fare + apna commission (v3.03) */
+  .mez-price .sell{margin-top:5px; padding-top:5px; border-top:1px dashed var(--line);}
+  .mez-price .sell b{font-size:15px; color:var(--green);}
+  .mez-price .sell small{color:var(--green); opacity:.8;}
+  .mez-when{display:flex; align-items:center; gap:8px; margin-top:9px;}
+  .mez-end{min-width:62px; max-width:104px;}
+  .mez-end b{font-size:15px; font-weight:800;}
+  .mez-end span{display:block; font-size:11px; color:var(--muted); font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .mez-mid{flex:1; text-align:center; font-size:10.5px; color:var(--muted); line-height:1.35; min-width:0;}
+  .mez-rail{height:1px; background:var(--line); margin:4px 0; position:relative;}
+  .mez-rail:before,.mez-rail:after{content:""; position:absolute; top:-2px; width:5px; height:5px; border-radius:999px; background:var(--muted);}
+  .mez-rail:before{left:0;}
+  .mez-rail:after{right:0;}
+  .mez-chips{margin-top:8px; display:flex; flex-wrap:wrap; gap:4px;}
+  /* Per-passenger breakdown (v2.86) */
+  .mez-pax-toggle{width:100%; display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:8px; padding:6px 9px; border:1px solid var(--line); background:var(--stat-a); color:var(--ink); border-radius:9px; font-size:11.5px; font-weight:800; cursor:pointer;}
+  .mez-pax-toggle .mez-pax-arrow{font-size:11px; color:var(--muted); transition:transform .15s;}
+  .mez-pax-toggle.on .mez-pax-arrow{transform:rotate(180deg);}
+  .mez-pax-box{margin-top:6px;}
+  .mez-pax-table{width:100%; border-collapse:collapse; font-size:11.5px;}
+  .mez-pax-table th{text-align:left; font-size:10px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; padding:3px 6px; border-bottom:1px solid var(--line);}
+  .mez-pax-table td{padding:4px 6px; border-bottom:1px solid var(--line-soft); vertical-align:top;}
+  .mez-pax-table td:nth-child(2),.mez-pax-table td:nth-child(3),.mez-pax-table th:nth-child(2),.mez-pax-table th:nth-child(3){text-align:right; white-space:nowrap;}
+  .mez-pax-table tfoot td{font-weight:800; border-bottom:0; border-top:1px solid var(--line);}
+  .mez-pax-n{font-size:10px; font-weight:700; color:var(--muted); margin-left:4px;}
+  .mez-pax-na{color:var(--muted);}
+  .mez-pax-note{font-size:10.5px; color:var(--muted); margin-top:4px; line-height:1.4;}
+  .mez-chip{font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:999px; background:var(--stat-a); border:1px solid var(--line-soft); color:var(--muted);}
+  .mez-chip.ok{background:var(--green-bg); color:var(--green); border-color:transparent;}
+  .mez-chip.warn{background:var(--gold-bg); color:var(--gold); border-color:transparent;}
+  .mez-chip.info{background:var(--blue-bg); color:var(--blue); border-color:transparent;}
+  .mez-legs{margin-top:7px; border-top:1px dashed var(--line); padding-top:5px;}
+  .mez-leg{font-size:11.5px; color:var(--ink); padding:2px 0; line-height:1.45;}
+  .mez-leg b{font-weight:800;}
+  .mez-leg .m{color:var(--muted);}
+  .mez-trip + .mez-trip{margin-top:7px; border-top:1px dashed var(--line); padding-top:5px;}
+  .mez-leg-tag{font-size:10px; font-weight:800; letter-spacing:.4px; text-transform:uppercase; color:var(--muted); margin-top:8px;}
+  .mez-lay{font-size:10.5px; color:var(--gold); font-weight:700; padding:2px 0 2px 7px; border-left:2px solid var(--gold); margin:2px 0;}
+  .mez-pager{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; flex-wrap:wrap;}
+  .mez-pages{display:flex; gap:3px; flex-wrap:wrap; align-items:center; justify-content:center;}
+  .mez-pages button{min-width:30px; padding:4px 7px; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:7px; font-size:12px; font-weight:700; cursor:pointer; margin:0;}
+  .mez-pages button.on{background:var(--blue); border-color:var(--blue); color:#fff;}
+  .mez-pages button[disabled]{opacity:.45;}
+  .mez-pages .gap{color:var(--muted); font-size:11px; padding:0 2px;}
+  .mez-count{font-size:11.5px; color:var(--muted); font-weight:600;}
+  /* Airline strip — Meezab portal jaisa: har airline ka sab se sasta fare */
+  .mez-airlines{display:flex; gap:6px; overflow-x:auto; padding:4px 0 4px; margin-top:8px; -webkit-overflow-scrolling:touch;}
+  .mez-air-btn{flex:0 0 auto; display:flex; align-items:center; gap:6px; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:10px; padding:5px 8px; cursor:pointer; margin:0; text-align:left;}
+  .mez-air-btn img{width:22px; height:22px; object-fit:contain; flex:0 0 22px;}
+  .mez-air-btn .nm{font-size:10.5px; font-weight:700; line-height:1.15; max-width:88px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .mez-air-btn .pr{font-size:11.5px; font-weight:800; line-height:1.15; white-space:nowrap;}
+  .mez-air-btn .ct{font-size:9px; font-weight:700; color:var(--muted);}
+  .mez-air-btn.on{border-color:var(--blue); background:var(--blue-bg); box-shadow:0 0 0 1px var(--blue) inset;}
+  .mez-air-btn.all{background:var(--stat-a);}
+  .mez-air-btn.all.on{background:var(--blue-bg);}
+  .mez-chip.plat{background:var(--blue-bg); color:var(--blue); border-color:transparent;}
+  .mez-airlabel{font-size:10.5px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-top:8px;}
+  .mez-country-row{display:flex; align-items:center; gap:8px; width:100%; text-align:left; border:1px solid var(--line-soft); border-radius:11px; padding:8px 10px; margin-top:6px; background:var(--card); color:var(--ink); cursor:pointer; font-weight:600;}
+  .mez-country-row:hover{border-color:var(--blue); background:var(--blue-bg);}
+  .mez-country-row img{width:24px; height:24px; object-fit:contain; flex:0 0 24px;}
+  .mez-country-row .cc{font-weight:800; font-size:13px;}
+  .mez-country-row .cs{font-size:10.5px; color:var(--muted); font-weight:600;}
+  .mez-country-row .cp{margin-left:auto; text-align:right; white-space:nowrap; font-weight:800; font-size:13.5px;}
+  .mez-country-row .cp small{display:block; font-size:9.5px; color:var(--muted); font-weight:700;}
+  .mez-country-row.err{opacity:.6; cursor:default;}
+  .mez-country-row.err:hover{border-color:var(--line-soft); background:var(--card);}
+  .mez-country-row.on{border-color:var(--blue); background:var(--blue-bg); box-shadow:0 0 0 1px var(--blue) inset;}
+  .mez-kid{font-size:11px; color:var(--muted); font-weight:700;}
+
+  #mezHead{scroll-margin-top:86px;}
+
+  /* ---------- Polish ---------- */
+  .card{box-shadow:0 1px 2px rgba(16,24,40,.04), 0 3px 10px rgba(16,24,40,.05); border:1px solid var(--line-soft);}
+  .stat{background:linear-gradient(180deg,var(--stat-a),var(--stat-b)); border:1px solid var(--line-soft);}
+  .stat .v{letter-spacing:-.01em;}
+  th{font-size:11.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase;}
+  tr:last-child td{border-bottom:none;}
+  .btn:active{transform:translateY(1px);}
+
+  /* ---------- Ayat (blessing) ---------- */
+  .ayat{background:linear-gradient(135deg,#fffbeb,#fef3c7); border:1px solid #fde68a; text-align:center; padding:18px 16px;}
+  .ayat .ar{font-size:31px; line-height:1.95; color:#78350f; font-family:"Traditional Arabic","Amiri","Scheherazade New",serif; word-spacing:2px;}
+  .ayat .tr{font-size:15px; color:#92400e; margin-top:9px; line-height:1.7;}
+  .ayat .ur{font-size:16.5px; color:#78350f; margin-top:8px; line-height:2.1; direction:rtl; text-align:center; font-family:"Noto Nastaliq Urdu","Jameel Noori Nastaleeq","Noto Naskh Arabic","Segoe UI",serif;}
+
+  /* ---------- Dark mode ---------- */
+  body.dark{
+    --bg:#0a1120; --card:#121c2c; --ink:#e8eef7; --muted:#94a3b8;
+    --green:#34d399; --green-bg:#0d2a22; --red:#f87171; --red-bg:#2b1518;
+    --blue:#60a5fa; --blue-bg:#10233d; --gold:#fbbf24; --gold-bg:#2b2310;
+    --line:#22304a; --field:#0d1727; --line-soft:#1c2941;
+    --stat-a:#101a2a; --stat-b:#0c1626;
+    /* Dark surface #121c2c par validator pass — #60a5fa band se bahar tha */
+    --trend-series:#3b82f6;
+    color-scheme:dark;
+  }
+  body.dark .card{box-shadow:0 1px 2px rgba(0,0,0,.45), 0 6px 18px rgba(0,0,0,.32);}
+  body.dark input::placeholder, body.dark textarea::placeholder{color:#64748b;}
+  body.dark option{background:var(--card); color:var(--ink);}
+  body.dark .sum-btn:hover{border-color:#3b4c66;}
+  body.dark .ayat{background:linear-gradient(135deg,#241d0e,#2f2611); border-color:#4a3a14;}
+  body.dark .ayat .ar{color:#fcd34d;}
+  body.dark .ayat .tr{color:#e7c873;}
+  body.dark .ayat .ur{color:#fcd34d;}
+  body.dark .btn.green{background:#047857; color:#fff;}
+  body.dark .btn[style*="var(--gold)"]{background:#b45309 !important; color:#fff !important;}
+  body.dark .btn[style*="var(--green)"]{background:#047857 !important; color:#fff !important;}
+  body.dark .btn[style*="var(--red)"]{background:#b91c1c !important; color:#fff !important;}
+  body.dark .ok-msg{background:#0d2a22; color:#6ee7b7;}
+  body.dark .btn.primary{background:#2563eb; box-shadow:0 1px 3px rgba(0,0,0,.35); color:#fff;}
+  body.dark .btn.primary:hover{background:#1d4ed8; box-shadow:0 2px 6px rgba(0,0,0,.4);}
+  body.dark .btn.primary:active{background:#1e40af; transform:translateY(1px);}
+  body.dark .card{border-color:#20304c; transition:border-color .15s;}
+  body.dark .card:hover{border-color:#31456b;}
+  body.dark .stat{border-color:#20304c;}
+  body.dark input:focus, body.dark select:focus, body.dark textarea:focus{outline-color:#5b8def; box-shadow:0 0 0 3px rgba(91,141,239,.14);}
+  body.dark .btn.primary{text-shadow:none;}
+
+  /* ---------- OLED theme (true black) ---------- */
+  body.oled{
+    --bg:#000000; --card:#0b0b0e; --ink:#e9edf5; --muted:#8f9bad;
+    --green:#34d399; --green-bg:#052018; --red:#f87171; --red-bg:#20090b;
+    --blue:#60a5fa; --blue-bg:#07162a; --gold:#fbbf24; --gold-bg:#1e1707;
+    --line:#191920; --field:#07070a; --line-soft:#141419;
+    --stat-a:#08080b; --stat-b:#050507;
+    /* OLED surface #0b0b0e par bhi validator pass */
+    --trend-series:#3b82f6;
+    color-scheme:dark;
+  }
+  body.oled header{background:#000; box-shadow:0 1px 0 #151519;}
+  body.oled .card{border-color:#191920; box-shadow:none;}
+  body.oled .card:hover{border-color:#2a2a33;}
+  body.oled .stat{border-color:#191920;}
+  body.oled .ayat{background:#0a0803; border-color:#332a10;}
+  body.oled .btn.primary{background:#2563eb; box-shadow:none; text-shadow:none;}
+  body.oled .btn.primary:hover{background:#1d4ed8; box-shadow:none;}
+  body.oled .btn.green{background:#047857; box-shadow:none;}
+  body.oled input, body.oled select, body.oled textarea{background-color:var(--field); border-color:#2a2a33;}
+  body.oled input:focus, body.oled select:focus, body.oled textarea:focus{border-color:#5c5c6e; outline:1px solid #3d3d4a;}
+  body.oled .card-head .collapse-arrow{background:var(--field);}
+  body.oled .sum-btn{background:var(--card);}
+  body.oled nav#tabs{background:#000;}
+  body.oled nav#tabs button:hover, body.oled nav#tabs button.active{background:#121216;}
+  body.oled nav#tabs::-webkit-scrollbar-thumb{background:#1a1a1f;}
+  body.oled nav#tabs #navClose{background:#141418; color:#cbd5e1;}
+  body.oled #navBackdrop{background:#000;}
+  body.oled header::after{opacity:.5;}
+  /* Logo ka safed circle OLED par hata dein — emblem black background ke sath ghul jaye */
+  body.oled header .brand img{background:transparent; border-color:rgba(251,191,36,.38); box-shadow:0 0 0 1px rgba(251,191,36,.10);}
+
+  /* ---------- Ayat header center ---------- */
+  .ayat-head{flex:1 1 auto; text-align:center; min-width:0; line-height:1.5; font-family:"Traditional Arabic","Amiri","Scheherazade New",serif; word-spacing:2px; padding:0 10px;}
+  .ayat-head .ar{font-size:19px; line-height:1.85; color:#f5ead7; text-shadow:0 1px 2px rgba(0,0,0,.45);}
+  .ayat-head .tr{font-size:12px; color:#8fa3bb; margin-top:3px; line-height:1.5; font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  .ayat-head .ur{font-size:14px; color:#9db0c6; margin-top:3px; line-height:1.9; direction:rtl; text-align:center; font-family:"Noto Nastaliq Urdu","Noto Naskh Arabic","Segoe UI",serif;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  body.ayat-open .ayat-head .ur{display:block; -webkit-line-clamp:unset; overflow:visible;}
+  .ayat-head{cursor:pointer;}
+  .ayat-head:focus-visible{outline:2px solid rgba(251,191,36,.6); outline-offset:4px; border-radius:8px;}
+
+  /* ---------- Mobile ---------- */
+  @media (max-width: 860px){
+    #menuBtn{display:inline-flex;}
+    header{flex-wrap:wrap; row-gap:4px; padding:8px 12px 10px; gap:10px;}
+    header h1{font-size:15px;}
+    header .brand img{width:34px; height:34px;}
+    header .tag{font-size:9.5px;}
+    .ayat-head{order:5; flex:0 0 100%; padding:3px 0 0; border-top:1px solid rgba(255,255,255,.06); margin-top:1px;}
+    .ayat-head .ar{font-size:16px; line-height:1.9; white-space:normal; overflow:visible; text-overflow:clip;}
+    .ayat-head .tr{display:none;}
+    .ayat-head .ur{font-size:13.5px; line-height:2;}
+    .hints-btn{padding:5px 9px; font-size:10.5px;}
+    /* Mobile par saare .row wale fields ek column mein stack ho jate hain */
+    .row{flex-direction:column !important; align-items:stretch !important;}
+    .row > *{width:100% !important; max-width:100% !important; min-width:0 !important; flex:0 0 auto !important;}
+    .inv-arrow{display:none !important;}
+    input,select,textarea{max-width:100%;}
+    /* Sab boxes ki height bilkul ek jaisi — date/time box baqi inputs se bara nahi lagta */
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select{height:42px; min-height:42px;}
+    textarea{min-height:76px;}
+    input[type="date"], input[type="time"], select{min-width:0 !important; width:100% !important; overflow:hidden;}
+    /* Date/time ka native look hata kar normal input jaisa fix size — har phone par bilkul same */
+    input[type="date"], input[type="time"]{
+      -webkit-appearance:none; appearance:none;
+      height:42px !important; min-height:42px !important; max-height:42px !important;
+      padding:10px 34px 10px 12px !important; line-height:20px;
+      background-repeat:no-repeat; background-position:right 10px center; background-size:17px 17px;
+    }
+    input[type="date"]{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='5' width='18' height='16' rx='2'/><path d='M8 3v4M16 3v4M3 10h18'/></svg>");}
+    input[type="time"]{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/></svg>");}
+    input[type="date"]::-webkit-calendar-picker-indicator,
+    input[type="time"]::-webkit-calendar-picker-indicator{display:none !important;}
+    input[type="date"]::-webkit-date-and-time-value,
+    input[type="time"]::-webkit-date-and-time-value{line-height:20px; min-height:20px; text-align:left;}
+    /* Invoice ki compact 3-column date/time rows — jagah bachane ke liye icon hata dein */
+    .row.dt-row input[type="date"], .row.dt-row input[type="time"]{padding:10px 6px !important; background-image:none !important;}
+    /* Date/time rows: 3 boxes ek line par, teeno columns ke label/input/hint align */
+    .row.dt-row{grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:6px;}
+    .row.dt-row input{font-size:12.5px; padding-left:7px; padding-right:3px;}
+    .row.dt-row .date-wrap .date-display{left:7px; right:5px; font-size:12.5px;}
+    .row.dt-row .hint{font-size:9.5px;}
+    /* Koi bhi box card se bahar na nikle (scroll ki jagah hide) */
+    .card{overflow-x:hidden !important;}
+    .shell{display:block;}
+    nav#tabs{position:fixed; left:0; top:0; width:274px; height:100vh; flex:none; transform:translateX(-104%); transition:transform .25s ease; box-shadow:0 12px 40px rgba(15,23,42,.35); z-index:60; padding-top:14px;}
+    .nav-head{display:flex;}
+    body.nav-open nav#tabs{transform:translateX(0);}
+    nav#tabs #navClose{display:block;}
+    #navBackdrop{display:block; position:fixed; inset:0; background:rgba(15,23,42,.5); opacity:0; pointer-events:none; transition:opacity .2s; z-index:55;}
+    body.nav-open #navBackdrop{opacity:1; pointer-events:auto;}
+    main{padding:14px 14px 90px; max-width:none;}
+  }
+
+  /* ---------- Neeche ki quick bar (sirf phones par) ---------- */
+  #bottomNav{display:none;}
+  @media (max-width: 860px){
+    #bottomNav{display:flex; position:fixed; left:0; right:0; bottom:0; z-index:52; background:#0f172a; border-top:1px solid rgba(148,163,184,.16); box-shadow:0 -8px 22px rgba(15,23,42,.30); padding:5px 4px calc(4px + env(safe-area-inset-bottom));}
+    #bottomNav button{flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; border:0; background:transparent; color:#94a3b8; padding:6px 2px 4px; border-radius:10px; font-family:inherit; font-size:10.5px; font-weight:700; line-height:1.15; cursor:pointer; position:relative; transition:background .15s,color .15s;}
+    #bottomNav button .bi{font-size:19px; line-height:1;}
+    #bottomNav button .bl{max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+    #bottomNav button.active{color:#fff; background:rgba(148,163,184,.13);}
+    #bottomNav button.active::before{content:""; position:absolute; top:-3px; left:50%; margin-left:-13px; width:26px; height:3px; border-radius:3px; background:linear-gradient(90deg,#d97706,#fbbf24,#d97706);}
+    #bottomNav button:active{background:rgba(148,163,184,.22);}
+    /* Beech mein plane ka nishan — ek tap par Price Lookup (bar ki height par asar nahi) */
+    #bottomNav button#bnFares{flex:0 0 auto; width:62px; padding:0; position:relative; align-self:stretch; height:auto; background:transparent; gap:0;}
+    #bottomNav button#bnFares .bf-circle{position:absolute; left:50%; bottom:9px; transform:translateX(-50%); display:flex; align-items:center; justify-content:center; width:50px; height:50px; border-radius:50%; border:1.5px solid rgba(251,191,36,.66); background:linear-gradient(150deg,#fbbf24,#d97706); color:#3b2400; font-size:22px; line-height:1; box-shadow:0 7px 18px rgba(217,119,6,.48), 0 0 0 4px rgba(15,23,42,.94); transition:transform .15s,box-shadow .15s,background .15s;}
+    #bottomNav button#bnFares .bl{display:none;}
+    #bottomNav button#bnFares:active{background:transparent;}
+    #bottomNav button#bnFares:active .bf-circle{transform:translateX(-50%) scale(.92);}
+    #bottomNav button#bnFares.active{background:transparent;}
+    #bottomNav button#bnFares.active .bf-circle{background:linear-gradient(150deg,#fde68a,#f59e0b); box-shadow:0 7px 20px rgba(251,191,36,.60), 0 0 0 4px rgba(15,23,42,.94);}
+    body.oled #bottomNav button#bnFares .bf-circle{color:#2a1a00; box-shadow:0 6px 16px rgba(217,119,6,.40), 0 0 0 4px #000;}
+    body.oled #bottomNav button#bnFares.active .bf-circle{box-shadow:0 6px 18px rgba(251,191,36,.5), 0 0 0 4px #000;}
+    #bottomNav button#bnFares:focus-visible{outline:none;}
+    #bottomNav button#bnFares:focus-visible .bf-circle{outline:2px solid rgba(251,191,36,.8); outline-offset:2px;}
+    #bottomNav button#bnFares.active::before{display:none;}
+    /* Drawer neeche tak scroll ho to MENU heading aur ✕ hamesha oper rahein */
+    .nav-head{position:sticky; top:0; z-index:3; background:#0f172a; padding-top:2px;}
+    body.oled .nav-head{background:#000;}
+    body.nav-open #bottomNav{display:none;}
+    body.oled #bottomNav{background:#000; border-top-color:#1c1c22; box-shadow:none;}
+    body.oled #bottomNav button.active{background:#15151a;}
+    main{padding-bottom:calc(108px + env(safe-area-inset-bottom));}
+    /* Toast neeche ki bar se upar — warna wo us ke peeche chhup jata hai */
+    .app-toast{bottom:78px;}
+  }
+  @media (max-width: 860px){
+    .ayat-head .ar{font-size:15px; line-height:1.85;}
+    .ayat-head .ur{font-size:13px; line-height:1.9; -webkit-line-clamp:1;}
+    .sum-btn{padding:7px 12px; font-size:12.5px;}
+    #menuBtn{width:38px; height:38px;}
+    .hints-btn{min-height:34px; display:inline-flex; align-items:center; justify-content:center;}
+    .fa-arrow{display:none !important;}
+    /* v2.94: neeche ki quick bar ke beech mein plane (Price Lookup) already he —
+       header ka plane mobile par duplicate tha, is liye chhupa diya. */
+    header .brand-fares{display:none;}
+  }
+  @media (max-width: 430px){
+    header{gap:8px; padding:8px 10px 9px;}
+    header .brand{flex:1 1 auto; min-width:0; gap:9px;}
+    header .tag{max-width:150px;}
+    header h1{font-size:14.5px;}
+    .hints-btn{padding:5px 8px;}
+  }
+
+  /* ================= MODERN POLISH (v2.69) ================= */
+  /* Narm kone, layered shadows, ring-focus fields, frosted bottom bar.
+     Sirf shakl badli hai — koi layout ya kaam nahi badla. */
+  :root{
+    --radius:16px;
+    --radius-sm:12px;
+    --ring:rgba(37,99,235,.16);
+    --card-shadow:0 1px 2px rgba(16,24,40,.05), 0 10px 24px -16px rgba(16,24,40,.38);
+    --card-shadow-hover:0 2px 4px rgba(16,24,40,.06), 0 18px 34px -18px rgba(16,24,40,.5);
+  }
+  body.dark, body.oled{
+    --ring:rgba(96,165,250,.20);
+    --card-shadow:0 1px 2px rgba(0,0,0,.45), 0 12px 28px -18px rgba(0,0,0,.95);
+    --card-shadow-hover:0 1px 2px rgba(0,0,0,.5), 0 18px 36px -18px rgba(0,0,0,1);
+  }
+  body{-webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;}
+
+  /* Cards */
+  .card{border-radius:var(--radius); padding:16px; box-shadow:var(--card-shadow); transition:box-shadow .18s ease, border-color .18s ease;}
+  @media (hover:hover){ .card:hover{box-shadow:var(--card-shadow-hover);} }
+  body.dark .card{box-shadow:var(--card-shadow);}
+  body.oled .card{box-shadow:none;}
+  .card h2{font-size:16.5px; font-weight:800; letter-spacing:-.012em; margin:0 0 12px;}
+  .card-head h2{font-size:16.5px; letter-spacing:-.012em;}
+  /* Jin cards ki apni padding hai wo waisi hi rahein (warna register ka toolbar andar ghus jata hai) */
+  .card.sheet-bar{padding:10px 12px 2px;}
+  .card.sheet-card{padding:0;}
+  .card.ayat{padding:18px 16px;}
+
+  /* Buttons */
+  .btn{border-radius:var(--radius-sm);}
+  .btn.small{border-radius:10px;}
+  .btn .ib, .del .ib{width:15px; height:15px; display:block; margin:0 auto; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round;}
+  .btn.primary{box-shadow:0 1px 2px rgba(15,23,42,.18), 0 2px 6px rgba(15,23,42,.12);}
+  .btn.green{box-shadow:0 1px 2px rgba(15,23,42,.18), 0 2px 6px rgba(15,23,42,.12);}
+  .btn:active{transform:translateY(1px) scale(.995);}
+  body.dark .btn.primary, body.oled .btn.primary{box-shadow:0 1px 2px rgba(0,0,0,.45);}
+  body.dark .btn.green, body.oled .btn.green{box-shadow:0 1px 2px rgba(0,0,0,.45);}
+  body.oled .btn.primary, body.oled .btn.green{box-shadow:none;}
+
+  /* Fields — focus par outline ki jagah narm ring */
+  body:not(.dark):not(.oled){--field-line:#808b9b;}
+  body:not(.dark):not(.oled) :where(input,select,textarea):not(:focus):not(:disabled):not([type=checkbox]):not([type=radio]){
+    border-color:var(--field-line);
+  }
+  body:not(.dark):not(.oled) .sheet-grid thead th{background:#e7ecf3;color:#435065;}
+  input,select,textarea{border-radius:var(--radius-sm);}
+  input:focus,select:focus,textarea:focus{outline:none; border-color:var(--blue); box-shadow:0 0 0 3px var(--ring);}
+  body.dark input:focus, body.dark select:focus, body.dark textarea:focus,
+  body.oled input:focus, body.oled select:focus, body.oled textarea:focus{outline:none; border-color:#4b7bd4; box-shadow:0 0 0 3px var(--ring);}
+
+  /* Stat tiles */
+  .stat{border-radius:14px; padding:13px 14px; border-color:var(--line-soft);}
+  .stat .t{font-size:11px; font-weight:800; letter-spacing:.02em;}
+  .stat .v{font-size:21px; font-weight:800; letter-spacing:-.02em; margin-top:4px; font-variant-numeric:tabular-nums;}
+
+  /* Chips, banners, hints */
+  .pill{font-weight:800; letter-spacing:.01em;}
+  .sum-btn{border-style:solid; background:var(--card); border-radius:999px; box-shadow:0 1px 2px rgba(16,24,40,.05); color:var(--muted);}
+  .sum-btn:hover{color:var(--ink); border-color:#94a3b8;}
+  body.dark .sum-btn{background:var(--card);}
+  .hint{line-height:1.55;}
+  .ok-msg{border-radius:12px; border-left:3px solid var(--green);}
+  .empty{font-size:13.5px; line-height:1.6;}
+  .app-toast{border-radius:14px; background:rgba(15,23,42,.94); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);}
+  .row-sheet-actions{border-radius:18px 18px 0 0;}
+
+  /* Sidebar + header */
+  nav#tabs{background:linear-gradient(180deg,#0f172a 0%,#0c1424 100%); scrollbar-color:#1e293b transparent;}
+  nav#tabs::-webkit-scrollbar{width:6px;}
+  nav#tabs::-webkit-scrollbar-thumb{background:#1e293b; border-radius:8px; border:0; background-clip:border-box;}
+  nav#tabs button{border-radius:11px;}
+  nav#tabs button.active{background:linear-gradient(90deg,rgba(217,119,6,.18),rgba(30,41,59,.92) 55%); box-shadow:inset 3px 0 0 var(--gold);}
+  header .brand img{box-shadow:0 0 0 3px rgba(251,191,36,.10);}
+
+  /* Patli modern scrollbars */
+  *{scrollbar-width:thin; scrollbar-color:var(--line) transparent;}
+  ::-webkit-scrollbar{width:10px; height:10px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:var(--line); border-radius:999px; border:2px solid transparent; background-clip:content-box;}
+  ::-webkit-scrollbar-thumb:hover{background:#94a3b8; border:2px solid transparent; background-clip:content-box;}
+
+  /* Bottom bar — frosted glass */
+  @media (max-width:860px){
+    #bottomNav{background:rgba(15,23,42,.97); -webkit-backdrop-filter:blur(16px) saturate(160%); backdrop-filter:blur(16px) saturate(160%); border-top-color:rgba(148,163,184,.14);}
+    /* Bar ke oper halka fade — content bar mein ghus kar cut hua nahi lagta */
+    #bottomNav::before{content:""; position:absolute; left:0; right:0; top:-18px; height:18px; pointer-events:none; background:linear-gradient(to top,rgba(15,23,42,.97),rgba(15,23,42,0));}
+    body.oled #bottomNav{background:rgba(0,0,0,.97);}
+    body.oled #bottomNav::before{background:linear-gradient(to top,rgba(0,0,0,.97),rgba(0,0,0,0));}
+    #bottomNav button.active{background:rgba(148,163,184,.16);}
+    /* 6 buttons: chhoti screen par label thora chhota, taake kuch bhi kate na */
+    @media (max-width:400px){
+      #bottomNav{padding-left:2px; padding-right:2px;}
+      #bottomNav button{font-size:9.5px; padding-left:1px; padding-right:1px;}
+      #bottomNav button .bi{font-size:18px;}
+      #bottomNav button#bnFares{width:54px; top:-14px;}
+      #bottomNav button#bnFares .bf-circle{width:46px; height:46px; font-size:20px;}
+    }
+  }
+
+  /* Double-tap zoom band: row par tap karne se page zoom na ho (pinch zoom chalta rahe) */
+  html, body, table, tr, td, th, button, a, input, select, label{touch-action:manipulation;}
+  /* Row action menu: chhoti screen par 3 columns ka grid — kam height, sab buttons ek nazar mein */
+  @media (max-width:600px){
+    .row-sheet-actions{max-height:70vh; overflow-y:auto;}
+    .row-sheet-actions .rsa-btns{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px;}
+    .row-sheet-actions .rsa-btns .btn{min-width:0; width:100%; padding:10px 4px; font-size:12.5px; white-space:nowrap;}
+  }
+
+  /* ---------- Price Lookup — compact form (v2.75) ---------- */
+  .fa-help{margin:0 0 2px;}
+  .fa-help > summary{cursor:pointer; font-size:12.5px; font-weight:700; color:var(--muted); padding:3px 0; list-style:none;}
+  .fa-help > summary::-webkit-details-marker{display:none;}
+  .fa-help > summary::before{content:"▸ "; font-size:11px;}
+  .fa-help[open] > summary::before{content:"▾ ";}
+  .fa-help > summary:hover{color:var(--ink);}
+  select.fa-sm{height:34px; min-height:34px; font-size:13.5px; padding:5px 8px;}
+  input.fa-comm{height:34px !important; min-height:34px !important; font-size:14px; padding:5px 8px;}
+  .fa-compact > div{min-width:88px;}
+  .fa-compact label{font-size:11.5px; margin-bottom:3px;}
+  /* Trip / class / passengers — ek summary line, tap par khulti he (v2.98).
+     Pehle ye 6 boxes hamesha khule rehte thay, is liye form lamba lagta tha. */
+  .fa-more{margin-top:8px; border:1px solid var(--line); border-radius:12px; background:var(--field);}
+  .fa-more > summary{list-style:none; cursor:pointer; display:flex; align-items:center; gap:6px; padding:9px 10px; font-size:12.5px; font-weight:700; color:var(--ink);}
+  .fa-more > summary::-webkit-details-marker{display:none;}
+  .fa-more > summary::before{content:"▸"; font-size:10px; color:var(--muted);}
+  .fa-more[open] > summary::before{content:"▾";}
+  .fa-more > summary .fa-more-edit{margin-left:auto; font-size:11px; font-weight:700; color:var(--blue);}
+  .fa-more .fa-more-body{padding:0 10px 10px;}
+  .fa-more .row.fa-compact{margin-top:0 !important;}
+  /* Airline / B2B portals — ek hi jagah se khulne wali list (v3.08) */
+  .lk-ports{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:8px;}
+  .lk-port{display:flex; gap:4px; align-items:stretch; min-width:0;}
+  .lk-port-go{flex:1; min-width:0; text-align:left; font-size:13px; font-weight:700; padding:9px 10px;
+    border-radius:10px; border:1px solid var(--line); background:var(--field); color:var(--ink);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer;}
+  .lk-port-go:hover{border-color:var(--blue); color:var(--blue);}
+  .lk-port-ed,.lk-port-del{flex:0 0 28px; min-width:0; border-radius:10px; border:1px solid var(--line);
+    background:transparent; color:var(--muted); font-size:12px; cursor:pointer;}
+  .lk-port-del:hover{color:var(--red); border-color:var(--red);}
+  .lk-port :focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+  @media (max-width:600px){
+    .lk-ports{grid-template-columns:1fr;}
+    .lk-port{min-height:44px; gap:6px;}
+    .lk-port-ed,.lk-port-del{flex-basis:44px;}
+    .lk-port-go{white-space:normal; overflow-wrap:anywhere;}
+  }
+  /* Search ke doran chalti hui bar (v3.00) — pehle lambi text line thi. */
+  .mez-loading{padding:12px 14px;}
+  .mez-load-top{display:flex; align-items:center; gap:8px; font-size:13px;}
+  .mez-load-top b{flex:1; min-width:0; font-size:13px; font-weight:800;}
+  .mez-load-sec{font-size:11.5px; font-weight:800; color:var(--muted); font-variant-numeric:tabular-nums;}
+  .mez-load-bar{position:relative; height:6px; margin-top:9px; border-radius:99px; background:rgba(148,163,184,.22); overflow:hidden;}
+  .mez-load-bar > i{position:absolute; top:0; bottom:0; width:38%; border-radius:99px;
+    background:linear-gradient(90deg, var(--blue), #22d3ee, var(--blue)); animation:mezLoadSlide 1.15s ease-in-out infinite;}
+  @keyframes mezLoadSlide{0%{left:-40%;}100%{left:100%;}}
+  .mez-load-note{margin-top:7px; font-size:11.5px;}
+  @media (prefers-reduced-motion: reduce){ .mez-load-bar > i{animation:none; left:0; width:100%;} }
+  .fa-nonstop{display:flex; gap:8px; align-items:center; margin:10px 0 0; font-size:13px; font-weight:600;}
+  /* From/To ke neeche wali airport line ek hi line mein kate (ellipsis) —
+     warna lambi line box ki height badal deti he aur columns alag lagte hain. */
+  .airport-info{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-height:15px;}
+  /* Band field saaf nazar aaye (maslan Return date jab trip one-way ho) */
+  input:disabled, select:disabled, textarea:disabled{opacity:.45;}
+  /* Touch par tap ke baad blue ring chipki nahi rehti (keyboard walon ko ring milta rahe) */
+  @media (hover:none){
+    button:focus-visible, summary:focus-visible, a:focus-visible, label:focus-visible{outline:none;}
+  }
+  /* Phone par bhi chhote boxes ek saath — 3 columns ka grid (warna 6 boxes poori screen le lete hain) */
+  @media (max-width:860px){
+    select.fa-sm{height:34px; min-height:34px; font-size:13.5px; padding:4px 6px;}
+    .row.fa-compact{display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)) !important; flex-direction:row !important; gap:8px !important; align-items:stretch !important;}
+    .row.fa-compact > div{width:auto !important; max-width:none !important; min-width:0 !important; flex:0 0 auto !important;}
+    .row.fa-compact label{font-size:11px; margin-bottom:2px;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important; animation:none !important;}
+  }
+  /* Har text input aur data cell ke words CAPITAL — purani entries bhi. */
+  input[type="text"], input[type="search"], input[type="tel"], input:not([type]), textarea{text-transform:uppercase;}
+  #app td, #app th, .sheet-grid td{text-transform:uppercase;}
+
+  /* ---------- Motion (spring physics) ----------
+     Asli motion designer ki tarah: har cheez ek narm spring par chalti he — tez
+     shuru, halka overshoot, phir rukti he. Sirf transform/opacity animate hoti
+     hain (layout nahi), is liye phone par bhi 60fps rehta he. */
+  :root{
+    --spring:cubic-bezier(.34,1.56,.64,1);      /* overshoot wali spring */
+    --spring-soft:cubic-bezier(.22,1,.36,1);    /* overshoot ke baghair */
+    --t-fast:180ms; --t-mid:260ms;
+  }
+  @keyframes abRise{from{opacity:0; transform:translateY(10px) scale(.985);} to{opacity:1; transform:none;}}
+  @keyframes abPop{from{opacity:0; transform:scale(.9);} to{opacity:1; transform:scale(1);}}
+  @keyframes abToastIn{from{opacity:0; transform:translate(-50%,16px) scale(.96);} to{opacity:1; transform:translate(-50%,0) scale(1);}}
+  /* Tab badalne par content ek dafa upar se aata he */
+  #app.ab-enter > *{animation:abRise var(--t-mid) var(--spring-soft) both;}
+  #app.ab-enter > *:nth-child(2){animation-delay:40ms;}
+  #app.ab-enter > *:nth-child(3){animation-delay:80ms;}
+  #app.ab-enter > *:nth-child(n+4){animation-delay:110ms;}
+  /* Stat tiles: number ek chhota pop karta he jab value badalti he */
+  .stat .v{transition:transform var(--t-fast) var(--spring);}
+  .stat.ab-bump .v{animation:abPop var(--t-mid) var(--spring);}
+  .stat{transition:transform var(--t-fast) var(--spring), box-shadow var(--t-fast) ease;}
+  @media (hover:hover){ .stat:hover{transform:translateY(-2px);} }
+  /* Buttons: dabane par spring, chhodne par wapas */
+  .btn, .del, .ia, .sum-btn, .mez-air-btn, .mez-flex-day, .mez-country-row, .ab-drop-row{
+    transition:transform 140ms var(--spring), background .15s, color .15s, border-color .15s, box-shadow .15s;
+  }
+  .btn:active, .del:active, .ia:active, .sum-btn:active, .mez-flex-day:active, .mez-country-row:active{transform:scale(.96);}
+  .btn:active{transform:translateY(1px) scale(.985);}
+  /* Toast: spring ke saath andar */
+  .app-toast.show{animation:abToastIn 240ms var(--spring) both;}
+  /* Cards: hover par halka uthna (desktop), tap par narmi se dabna */
+  .card{transition:box-shadow var(--t-fast) ease, border-color var(--t-fast) ease, transform var(--t-fast) var(--spring);}
+  /* Bottom bar ka active tab ek chhota bounce */
+  #bottomNav button{transition:background .15s, color .15s, transform 160ms var(--spring);}
+  #bottomNav button.active{transform:translateY(-1px);}
+  #bottomNav button:active{transform:scale(.94);}
+  /* Modal / bottom sheet andar aaye */
+  .row-sheet-actions{animation:abRise 220ms var(--spring) both;}
+  #navBackdrop{transition:opacity var(--t-fast) ease;}
+  nav#tabs{transition:transform var(--t-mid) var(--spring-soft);}
+
+  /* ---------- UI polish (v3.97) ----------
+     Kaam wahi, shakl behtar: tab badalne par browser ki apni view transition
+     (crossfade), "Load ho raha he…" ki jagah skeleton lines, aur khaali jagah
+     par line icon ke saath samjhaane wali line. Motion ki tarah sab kuch
+     transform/opacity par — layout hilta nahi. Reduced-motion walon par band. */
+  ::view-transition-old(root), ::view-transition-new(root){
+    animation-duration:180ms; animation-timing-function:var(--spring-soft);
+  }
+  /* Header aur neeche ki bar apni jagah rehte hain — crossfade sirf content ka */
+  header{view-transition-name:abheader;}
+  #bottomNav{view-transition-name:abbottom;}
+  @keyframes abSkel{0%{background-position:100% 0;} 100%{background-position:-100% 0;}}
+  .ab-skel{padding:6px 2px;}
+  .ab-skel-row{height:13px; border-radius:8px;
+    background:linear-gradient(90deg,var(--stat-a) 25%,var(--line-soft) 40%,var(--stat-a) 60%);
+    background-size:200% 100%; animation:abSkel 1.3s ease-in-out infinite;}
+  .ab-empty{display:flex; flex-direction:column; align-items:center; gap:7px; text-align:center; padding:20px 12px;}
+  .ab-empty-ic{font-size:26px; line-height:1; opacity:.8;}
+  .ab-empty-t{font-size:13.5px; color:var(--muted); line-height:1.55; max-width:36ch;}
+  .ab-empty .btn{margin-top:9px; width:auto; display:inline-block;}
+  /* Khaali list ka icon emoji nahi — line icon, is liye har phone par wahi nazar aata he */
+  .ab-empty-ic svg{width:30px; height:30px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round;}
+  .ab-empty-ic{color:var(--muted);}
+  /* Pseudo-elements `*` ki reduced-motion rule se nahi pakde jate */
+  @media (prefers-reduced-motion: reduce){
+    ::view-transition-old(root), ::view-transition-new(root){animation:none !important;}
+  }
+  /* v3.98: feedback at the point of interaction */
+  #app input[type=search]{padding-inline-start:34px;background-image:radial-gradient(circle at 15px 47%,transparent 4px,var(--muted) 4.5px 5.5px,transparent 6px),linear-gradient(45deg,transparent 36%,var(--muted) 38% 60%,transparent 62%);background-size:28px 100%,6px 6px;background-position:left center,19px calc(47% + 6px);background-repeat:no-repeat;}
+  #app input[type=search]:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-bg);}
+  #tkSearchCount:empty,#fileSearchCount:empty{display:none;}
+  #tkShowMissing[aria-pressed=true]{background:var(--blue-bg);color:var(--blue);border-color:var(--blue);}
+  #app :is(button,input,textarea,select,summary):focus-visible,#bottomNav button:focus-visible{outline:2px solid var(--blue);outline-offset:3px;}
+  #mezHead,#mezCountryHead,#mezMsg,#faStatus{scroll-margin-block:calc(var(--header-h) + 14px) 88px;}
+  #mezMsg:not(:empty){padding:9px 12px;border-inline-start:3px solid var(--red);background:var(--red-bg);border-radius:6px;}
+  .airport-options{overscroll-behavior:contain;scrollbar-width:thin;}
+  .airport-options > div{line-height:1.45;overflow-wrap:anywhere;}
+  .airport-options > div span{color:var(--muted) !important;}
+  .fa-more > summary,#faMeezab,#faSearch{min-height:44px;}
+  .fa-more > summary::before,.fa-more[open] > summary::before{content:"";width:7px;height:7px;flex:none;border:solid var(--blue);border-width:0 2px 2px 0;transform:rotate(-45deg);margin-inline:2px 6px;}
+  .fa-more[open] > summary::before{transform:rotate(45deg);}
+  .fa-more[open]{border-color:var(--blue);}
+  #faMeezab[aria-busy=true],#faSearch:disabled{cursor:progress;opacity:1;}
+  #faMeezab[aria-busy=true]::before,#faSearch:disabled::before{content:"";display:inline-block;width:.82em;height:.82em;margin-right:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-.13em;}
+  .route-meter{height:5px;border-radius:6px;overflow:hidden;background:var(--line-soft);margin:10px 0;}
+  .route-meter i{display:block;height:100%;background:var(--blue);transform-origin:left;transform:scaleX(var(--done));}
+  .mez-country-row.on{box-shadow:inset 3px 0 var(--blue);}
+  .mez-country-row,.mez-flex-day,.mez-load-sec,.sheet-grid .num{font-variant-numeric:tabular-nums;}
+  @media (pointer:coarse){
+    .airport-options > div,.mez-country-row,#faSwap,.mez-card-act .btn,#mezCountryClose{min-height:44px;}
+    #mezCountryClose{min-width:44px;}
+  }
+  @media (hover:hover) and (pointer:fine){
+    .airport-options > div:hover{background:var(--blue-bg) !important;}
+    .mez-card:hover,button.mez-country-row:hover,.mez-flex-day:hover{border-color:var(--blue);}
+  }
+  @keyframes abReveal{from{opacity:.35;transform:translateY(5px)}to{opacity:1;transform:none}}
+  @keyframes abTurn{to{transform:rotate(360deg)}}
+  @keyframes abRoute{from{transform:scaleX(var(--previous))}}
+  @media (prefers-reduced-motion:no-preference){
+    .fa-more > summary::before{transition:transform 160ms var(--spring-soft);}
+    .fa-more[open] .fa-more-body,body.ayat-open .ayat-head .ur,#mezMsg:not(:empty),.mez-loading,#tkSearchCount:not(:empty),#fileSearchCount:not(:empty),#clSearchCount:not(:empty){animation:abReveal 180ms var(--spring-soft);}
+    .route-meter i{animation:abRoute 210ms var(--spring-soft);}
+    #faMeezab[aria-busy=true]::before,#faSearch:disabled::before{animation:abTurn .8s linear infinite;}
+    .mez-card{transition:border-color 140ms ease;}
+    #app input,#app select,#app textarea{transition:border-color .14s ease,box-shadow .14s ease;}
+  }

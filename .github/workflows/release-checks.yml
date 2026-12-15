@@ -28,8 +28,8 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Refresh embedded Worker copy
-        run: python tools/embed_worker.py
+      - name: Verify generated app and embedded Worker
+        run: python tools/embed_worker.py --check
 
       - name: Run offline release checks
         run: |
@@ -48,15 +48,3 @@ jobs:
             fi
           done
           exit $failed
-
-      - name: Commit refreshed copy
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          if [ -n "$(git status --porcelain index.html)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add index.html
-            git commit -m "Sync embedded Worker copy"
-            git pull --rebase || true
-            git push || true
-          fi

@@ -1,0 +1,80 @@
+#officeFind{display:flex;align-items:center;gap:6px;min-height:38px;font-size:13px;justify-content:center;}
+#officeSheet{box-sizing:border-box;width:min(560px,94vw);max-width:100%;max-height:82dvh;border:1px solid var(--line-soft);border-radius:22px;padding:0;background:var(--card);color:var(--ink);box-shadow:0 20px 80px #02061740;overscroll-behavior:contain;}
+#officeSheet::backdrop{background:rgba(5,15,32,.52);backdrop-filter:blur(4px);}
+#officeSheet>div{padding:18px 20px max(20px,env(safe-area-inset-bottom));}
+#officeSheet h2{margin:0;font-size:19px;letter-spacing:-.45px;}
+#officeSheet input,#officeSheet select{font-size:16px;min-height:46px;}
+#officeSheet button:focus-visible,.office-days button:focus-visible{outline:2px solid var(--blue);outline-offset:-3px;}
+#officeSheet label{margin-top:12px;}
+.office-close{width:38px;height:38px;border:0;border-radius:50%;background:var(--bg);color:var(--ink);font-size:22px;cursor:pointer;}
+.office-tools{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;min-width:0;}
+.office-tools .btn,.office-exp.btn{width:auto;margin:0;min-height:38px;}
+.office-tools .btn[aria-pressed=true]{background:var(--blue-bg);border-color:var(--blue);color:var(--blue);}
+.office-tools small,.office-sub{font-size:12px;color:var(--muted);line-height:1.55;}
+.office-body{margin-top:12px;}
+.office-body>.office-tools,.dash-tools{margin:12px 0;}
+#officePins,#officeChoices,#dashPins{justify-content:flex-start;}
+.office-result{flex:1;min-width:0;width:100%;padding:13px 8px;text-align:left;display:flex;gap:10px;align-items:center;justify-content:space-between;border:0;border-bottom:1px solid var(--line-soft);background:none;color:var(--ink);cursor:pointer;overflow-wrap:anywhere;font-size:14px;}
+.office-result small{display:block;font-size:12px;color:var(--muted);margin-top:3px;}
+.office-result em{font-size:11px;font-weight:700;font-style:normal;border-radius:8px;padding:5px 9px;background:var(--blue-bg);color:var(--blue);}
+.office-result:focus-visible,.office-result:hover{background:var(--blue-bg);}
+.office-found,.office-found td{background:var(--blue-bg) !important;box-shadow:inset 0 -2px var(--blue);}
+#officeError{color:var(--red);}
+#extraLegs fieldset{min-width:0;border:0;border-top:1px solid var(--line);margin:15px 0 0;padding:10px 0;}
+#extraLegs legend{color:var(--blue);font-size:13px;font-weight:750;padding-inline:0 8px;}
+#addLeg[hidden]{display:none;}
+#farePanel:not(:empty){margin-top:14px;padding-top:14px;border-top:1px solid var(--line-soft);}
+.office-fares>.office-tools>button{flex:1 1 auto;}
+#farePanel{max-width:900px;margin-inline:auto;}
+.office-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;max-width:900px;margin:auto;}
+.office-days button{border-radius:12px;background:var(--field);color:var(--ink);border:1px solid var(--line-soft);font:inherit;cursor:pointer;min-height:66px;padding:8px 1px;}
+.office-days small{display:block;font-size:12px;color:var(--muted);}
+.office-days b{display:block;font-size:14px;letter-spacing:-.25px;margin-top:5px;font-variant-numeric:tabular-nums;}
+.office-days .lowest{color:var(--green);background:var(--green-bg);border-color:var(--green);}
+.office-days .busy,.office-days button:hover{border-color:var(--blue);background:var(--blue-bg);}
+.office-days .error{color:var(--red);}
+.office-graph{display:block;width:100%;max-height:240px;background:linear-gradient(transparent,var(--blue-bg));border-radius:12px;}
+.metrics{padding:14px 0;font-size:13px;font-variant-numeric:tabular-nums;}
+.metrics b{color:var(--blue);font-size:17px;}
+.row-sheet-actions::before,#officeSheet>div::before{content:"";display:block;margin:0 auto 12px;background:var(--line);height:4px;width:44px;border-radius:6px;}
+.row-sheet-actions .rsa-btns .btn{min-height:44px;}
+.row-sheet-actions .office-close{float:right;margin-left:8px;}
+.row-sheet-actions .rsa-btns{clear:both;}
+.row-sheet-actions .rsa-btns .btn-del{color:var(--red);background:var(--red-bg);}
+.office-compact #app .card:not(.inv-card){padding:10px;margin-bottom:8px;}
+.office-compact #app .stat,.office-compact #app .mez-card{padding:8px;}
+.office-compact #app .row{gap:6px;}
+.office-compact #app table:not(.inv-card table) :is(td,th){padding-block:5px;}
+.office-compact #app .sheet-grid td{height:30px;}
+.office-compact #app .hint{margin-top:4px;}
+#undoToast{bottom:calc(80px + env(safe-area-inset-bottom)) !important;max-width:540px;margin:auto;}
+#appToast[role=status].show:not(.err){border-inline-start:4px solid #34d399;}
+@media(max-width:860px){
+  #officeFind span{display:none;}#officeFind{padding:4px;width:32px;flex-shrink:0;}
+  #officeSheet{width:100%;max-height:88dvh;margin:auto 0 0;border-radius:22px 22px 0 0;}
+  #officeSheet>div{padding-inline:14px;}
+  .office-tools .btn,.office-exp.btn{min-height:44px;}
+  .office-fares>.office-tools{display:grid;grid-template-columns:1fr 1fr;}
+  .office-days{gap:3px;}.office-days button{border-radius:8px;min-height:54px;}
+  .office-days small{font-size:10px;}.office-days b{font-size:clamp(9px,2.6vw,13px);overflow-wrap:anywhere;}
+  .office-fares.card{padding-inline:9px;}
+  .office-exp+.del{display:none;}
+}
+@media(max-width:600px){
+  .office-days{grid-template-columns:repeat(5,minmax(0,1fr));}
+  .office-days>small{display:none;}
+  .office-days button{grid-column:auto !important;}
+  .office-days b{font-size:clamp(10px,2.8vw,13px);letter-spacing:-.45px;}
+}
+@media(max-width:390px){header .brand .tag{display:none;}header .brand h1{font-size:14px;}header{column-gap:4px;}}
+@keyframes officeIn{from{opacity:.25;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes officeDraw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes officePulse{50%{opacity:.55}}
+@media(prefers-reduced-motion:no-preference){
+  #officeSheet[open],#undoToast,#farePanel:not(:empty),#extraLegs fieldset:last-child{animation:officeIn .2s var(--spring-soft);}
+  .draw-chart svg,.office-graph{animation:officeDraw .45s ease-out;}
+  .office-days .busy{animation:officePulse 1s ease infinite;}
+  .office-days button,.office-result{transition:background-color .14s,border-color .14s,transform .14s;}
+  .office-days button:active{transform:scale(.96);}
+}
+@media print{#officeSheet,#officeFind,.dash-tools,.office-fares,#undoToast{display:none!important;}}

@@ -58,6 +58,15 @@ assert.equal(JSON.stringify(mcPortal.MultiCityArray.map(l => Object.keys(l).join
 assert.equal(JSON.stringify(mcPortal.MultiCityArray.map(l => l.FromIATA + l.ToIATA)),
   JSON.stringify(["KHIDXB","DXBLHR"]));
 assert.equal(mcPortal.ArrivalDate, mcq.legs[1].date + "T00:00:00");
+const route=['KHI','DXB','LHR','CDG','FRA','JFK','BOS'];
+for (const count of [3,4,5,6]) {
+  const legs=route.slice(0,count).map((origin,i)=>({origin,destination:route[i+1],date:new Date(Date.now()+(7+i)*86400000).toISOString().slice(0,10)}));
+  const multi={...query,trip_type:'multi',legs};
+  if(count===6){assert.throws(()=>context.mezQuery(multi),/5 legs/);continue;}
+  const portal=context.mezPortalQuery(context.mezQuery(multi),{});
+  assert.deepEqual(Array.from(portal.MultiCityArray,l=>l.FromIATA+l.ToIATA), legs.map(l=>l.origin+l.destination));
+  assert.equal(portal.ArrivalDate,legs.at(-1).date+'T00:00:00');
+}
 /* Cabin portal jaisa — "" / any = Economy. */
 assert.equal(vm.runInContext("mezQuery({...query, cabin_class:'business'}).cabin", context), "Business");
 assert.equal(vm.runInContext("mezQuery({...query, cabin_class:'premium_economy'}).cabin", context), "PremiumEconomy");
