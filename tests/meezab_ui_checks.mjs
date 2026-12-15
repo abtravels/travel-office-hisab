@@ -335,6 +335,7 @@ vm.runInContext(countrySource, countryCtx);
 const cRun = (code) => vm.runInContext(code, countryCtx);
 assert.equal(cRun('countryName("AE")'), "UAE");
 assert.equal(cRun('countryName("SA")'), "Saudi Arabia");
+assert.equal(cRun(`airportsNormalize([{country:'United Arab Emirates'},{country:'ae'},{country:'UAE'}]).map(a=>a.country).join()`), 'UAE,UAE,UAE');
 
 /* Time ab 12-ghante am/pm mein (v2.99) — pehle 24-ghante aa raha tha. */
 const timeCtx = vm.createContext({});
@@ -529,7 +530,7 @@ assert.ok(/function abDropMount\(/.test(html), "shared dropdown mount helper mis
 assert.ok(/var AB_DROP = null;/.test(html), "dropdown state missing");
 assert.ok(!/AB_DROP_CLOSER/.test(html), "old half-done dropdown closer is back");
 assert.ok(/abDropMount\(drop, inp, closeDrop\)/.test(html), "airport dropdown is not mounted on the shared manager");
-assert.ok(/rowOffset \+ j/.test(html), "keyboard highlight ignores the country rows");
+assert.ok(html.includes("arr = countries.concat(matches)") && html.includes("drop.children[j]"), "keyboard order differs from the dropdown");
 
 /* Meezab budget: cap/reset app side (v2.84) — asli tagging app mein
    `err.code = (j && j.code) || ...` hai, is liye pattern us par milta he. */

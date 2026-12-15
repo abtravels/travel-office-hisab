@@ -140,6 +140,8 @@ const k3 = ctx.mezMixedKey({ origin: "KHI", destination: "LHE", departure_date: 
   return_date: "2026-12-25", adults: 1, cabin_class: "economy" });
 assert.equal(k1, k3, "the same search must reuse the cached combo");
 assert.notEqual(k1, k2, "a different return date must not reuse the old combo");
+assert.notEqual(k1, ctx.mezMixedKey({ origin:"KHI", destination:"LHE", departure_date:"2026-12-20",
+  return_date:"2026-12-25", adults:1, cabin_class:"economy", airline:"PK" }), "filtered search inherited another airline's combo");
 
 /* ---- 3. WhatsApp quote: do tickets ka price aur baggage saaf ---- */
 const quoteSrc = grab("function faMoney(", "function faDateTime(")

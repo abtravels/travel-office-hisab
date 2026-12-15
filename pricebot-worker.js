@@ -55,7 +55,7 @@ const PERIODIC_MIN_EVERY = 30; // 30+ min watches: send a price update after eve
 /* Meezab price tracker (app se chalta he): route ko har N minute check karta he.
    Har check ek poori Meezab search he (25-60s), is liye ek cron minute mein sirf
    TRACK_PER_TICK checks chalte hain — 5 minute wale tracker ke liye kaafi he. */
-const WORKER_VER = "3.83";
+const WORKER_VER = "3.98";
 const TRACK_MAX = 12;
 const TRACK_DEFAULT_EVERY = 5;      // minutes
 const TRACK_MIN_EVERY = 5;          // 1-2 min = rozana budget barbaad
@@ -581,8 +581,13 @@ function naturalDate(text) {
   if (m) {
     const year = m[3] ? Number(m[3]) : Number(pktToday().slice(0, 4));
     const iso = year + "-" + ("0" + MONTHS[m[2]]).slice(-2) + "-" + ("0" + m[1]).slice(-2);
-    if (isoOk(iso)) return iso >= pktToday() ? iso : addDaysIso(iso, 0).replace(String(year), String(year + 1));
+    if (m[3] || iso >= pktToday()) return isoOk(iso) ? iso : "";
+    const next = (year + 1) + iso.slice(4);
+    return isoOk(next) ? next : "";
   }
+  // Match ISO before DD-MM: otherwise 2027-01-05 is read as 01-05.
+  m = t.match(/\b\d{4}-\d{2}-\d{2}\b/);
+  if (m) return isoOk(m[0]) ? m[0] : "";
   m = t.match(/\b(\d{1,2})[-\/.](\d{1,2})(?:[-\/.](\d{2,4}))?\b/);
   if (m) {
     let year = m[3] ? Number(m[3]) : Number(pktToday().slice(0, 4));
@@ -590,8 +595,6 @@ function naturalDate(text) {
     const iso = year + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[1]).slice(-2);
     if (isoOk(iso)) return iso;
   }
-  m = t.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
-  if (m && isoOk(m[0])) return m[0];
   return "";
 }
 
@@ -616,11 +619,10 @@ function naturalTime(text) {
   let h = Number(m[1]);
   const min = Number(m[2] || 0);
   if (h > 23 || min > 59) return null;
-  const night = /\braat\b|\bshaam\b|\bsham\b|\bevening\b|\bnight\b|\bpm\b/.test(t);
-  const morning = /\bsubah\b|\bmorning\b|\bam\b/.test(t);
-  if (night && h < 12) h += 12;
-  if (night && h === 12) h = 0;
-  if (morning && h === 12) h = 0;
+  const night = /\braat\b|\bshaam\b|\bsham\b|\bevening\b|\bnight\b/.test(t) || /pm$/.test(m[0]);
+  const morning = /\bsubah\b|\bmorning\b/.test(t) || /am$/.test(m[0]);
+  if (h === 12 && (morning || /\b(raat|night|midnight)\b/.test(t))) h = 0;
+  else if (night && h < 12) h += 12;
   return { h: h, m: min };
 }
 
@@ -1590,8 +1592,8 @@ function parseEventWhen(text) {
     mi = Number(m[2]);
   }
   if (h > 23 || mi > 59) return null;
-  const pm = /\bpm\b|shaam|sham|raat|evening|night/.test(lower);
-  const am = /\bam\b|subah|morning/.test(lower);
+  const pm = /pm$/i.test(m[0]) || /\b(shaam|sham|raat|evening|night|midnight)\b/.test(lower);
+  const am = /am$/i.test(m[0]) || /\b(subah|morning)\b/.test(lower);
   // "raat 12 bje" = midnight (00:00), noon sirf "12 bje" ya "12 pm" par
   const midnight = (pm && !am) && h === 12 && /\braat\b|\bnight\b|\bmidnight\b/.test(lower);
   if (midnight) h = 0;
@@ -1600,8 +1602,9 @@ function parseEventWhen(text) {
   // "kal raat 10 bje" = kal raat 10 baje. naturalDate "kal raat" ko flight
   // context (jis mein "raat" sirf "tak" ka hissa hai) ke liye ignore karta hai,
   // is liye reminder ke liye date alag se nikaalein.
-  const explicitDate = /\b(kal|aaj|tomorrow|today)\b|\b\d{1,2}[-/.]\d{1,2}\b|\b\d{4}-\d{2}-\d{2}\b/.test(lower);
   let date = naturalDate(t);
+  const explicitDate = !!date || /\b(kal|aaj|tomorrow|today)\b/.test(lower);
+  if (!date && /\b\d{1,2}[-/.]\d{1,2}\b|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/.test(lower)) return null;
   if (!date) {
     if (/\b(kal|tomorrow)\b/.test(lower)) date = addDaysIso(pktToday(), 1);
     else if (/\b(aaj|today)\b/.test(lower)) date = pktToday();
@@ -3122,7 +3125,8 @@ async function mezRunSearch(env, q, opts) {
   // The portal search has started, so this is where a budget unit is really
   // spent - a login or HTTP failure above costs nothing.
   const usedAfter = await mezBudgetDo(env, true);
-  const PAGE = 250;
+  // Reducing the page count alone still parses 250 heavy options on page one.
+  const PAGE = opts && opts.light ? 40 : 250;
   /* "Sary results" — koi page chhoda nahi jata: jitne pages portal deta he sab
      (max MEZ_MAX_PAGES, default 10 = 2,500 options; env se 20 tak). */
   const envCap = Number(env.MEZ_MAX_PAGES) > 0
@@ -3211,7 +3215,7 @@ async function mezRunSearch(env, q, opts) {
   /* Portal ke paas pages ki hadd se zyada options hon to bata dein — pages price ke
      hisab se sorted hain, is liye sirf mehnge wale reh jate hain (v3.44). */
   if (total > jobCount * PAGE) output.capped = true;
-  if (output.complete && writeCache) {
+  if (output.complete && !output.capped && writeCache) {
     try { await env.KV.put(key, JSON.stringify(output), { expirationTtl: MEZ_CACHE_TTL }); } catch (e) { /* KV limit */ }
   }
   output.budget = { cap, used: usedAfter, left: Math.max(0, cap - usedAfter), reset_at: mezBudgetReset() };
@@ -3220,19 +3224,20 @@ async function mezRunSearch(env, q, opts) {
 async function meezabSearch(request, env, hdrs) {
   if (request.method !== "POST") return jres({ error: "POST only" }, 405, hdrs);
   if (!notifyOriginOk(env, request)) return jres({ error: "origin" }, 403, hdrs);
-  let q, fresh = false, pages = 0;
+  let q, fresh = false, pages = 0, light = false;
   try {
     const body = await request.json();
     fresh = body && body.fresh === true;   // auto-refresh: cache skip karo
     /* Chhoti search (country run) ke liye pages kam maang sakte hain — bhari
        round trip 10 pages par worker/memory limit tor deti thi. */
     pages = Math.max(0, Math.min(20, Math.floor(Number(body && body.pages) || 0)));
+    light = pages === 1 && body.light === true;
     q = mezQuery(body);
   }
   catch (e) { return jres({ error: e.message || "Invalid search" }, 400, hdrs); }
   try {
     if (!env.KV) throw new Error("Meezab requires the KV binding.");
-    return jres(await mezRunSearch(env, q, { fresh: fresh, pages: pages }), 200, hdrs);
+    return jres(await mezRunSearch(env, q, { fresh, pages, light }), 200, hdrs);
   } catch (e) {
     console.error("Meezab lookup failed: " + ((e && e.message) || e));
     if (e && e.code === 429) return jres({ error: e.message, code: "budget", cap: e.cap, left: 0, reset_at: e.reset_at }, 429, hdrs);

@@ -100,7 +100,7 @@ assert.notEqual(k1, k3, "a different trip length starts a new strip");
 
 /* wiring */
 assert.ok(html.includes('id="faFlex"') && html.includes('id="faMeezabFlex"'), "flexible dates checkbox + strip host");
-assert.ok(html.includes("var flexOn = !!(document.getElementById(\"faFlex\")||{}).checked && trip !== \"multi\" && picks.length === 1;"),
+assert.ok(html.includes('var flexOn = flexRequested && trip !== "multi" && picks.length === 1;'),
   "flexible dates only on a single-airport one-way / round trip");
 assert.ok(html.includes('data-mez-inv="'), "fare card has the invoice button");
 assert.ok(html.indexOf('id="faTrip"') < html.indexOf('id="faDate"'), "trip box sits above the dates");
@@ -141,7 +141,7 @@ assert.ok(html.includes("capped:!!j.capped") && html.includes("sirf sab se saste
    flexible dates / round trip ki "aadhi fail" searches isi se bachti hain. */
 const fetchSrc = grab("async function mezFetchSearch(", "function mezPaxFromPayload(");
 assert.ok(/r\.status === 502 \|\| r\.status === 503 \|\| r\.status === 504/.test(fetchSrc), "app does not detect the worker resource limit");
-assert.ok(/Object\.assign\(\{\}, body, \{ pages:1 \}\)/.test(fetchSrc), "app does not retry with a lighter (page 1) search");
+assert.ok(/Object\.assign\(\{\}, body, \{ pages:1, light:true \}\)/.test(fetchSrc), "app does not request smaller pages on retry");
 assert.ok(/Error " \+ \(r\.status === 503 \? "1102"/.test(fetchSrc), "the failure message does not explain the worker limit");
 assert.ok(/const st = await mezPoll\(cookie, pageBody\(1, 1\)\);/.test(worker), "worker poll loop is not streaming");
 assert.ok(!/PAGE_BATCH/.test(worker), "worker still fetches pages in a batch (memory limit)");

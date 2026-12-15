@@ -136,7 +136,7 @@ async function call(ns, body) {
 const trackerCall = source.slice(source.indexOf("async function trackCheck("), source.indexOf("/* Alert bhejein"));
 assert.ok(trackerCall.indexOf("mezRunSearch(env, mezQuery(trackQuery(t)), { fresh: true })") > 0,
   "tracker no longer forces a live search");
-assert.ok(source.indexOf("if (output.complete && writeCache) {") > 0,
+assert.ok(source.indexOf("if (output.complete && !output.capped && writeCache) {") > 0,
   "manual cache write was lost");
 assert.ok(source.indexOf("const writeCache = !fresh;") > 0,
   "automatic tracker would still write a result cache");

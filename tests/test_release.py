@@ -48,7 +48,7 @@ class ReleaseChecks(unittest.TestCase):
         self.assertNotIn("stable >= 5", body)
 
         self.assertIn("const writeCache = !fresh;", body)
-        self.assertIn("if (output.complete && writeCache) {", body)
+        self.assertIn("if (output.complete && !output.capped && writeCache) {", body)
         self.assertNotIn("if (output.complete) {", body)
         # Tracker state and Meezab budget live in the Durable Object, not KV.
         self.assertIn('trackDoCall(env, "track-save", "", { tracker: t })', worker)

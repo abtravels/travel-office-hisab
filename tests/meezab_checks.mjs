@@ -290,4 +290,21 @@ assert.equal(st.complete, true, "stream: completion marker missed");
 assert.equal(st.total, 1200, "stream: totalResultCount missed");
 assert.ok(pulled < big.length / 2, "stream: whole body was read instead of stopping at the status (" + pulled + " of " + big.length + ")");
 console.log("Poll streaming checks passed: status read from its own field (supplier blob ignored), body read stops early.");
+// A 1102 retry must actually reduce the first response and preserve the full cache.
+const sizes = [], writes = [];
+Object.assign(context, {
+  mezLogin: async()=>"", mezBudgetRead:async()=>0, mezBudgetDo:async()=>1,
+  mezPost:async()=>({searchUpdateResult:{SearchID:"test"}}),
+  mezPoll:async()=>({total:100, complete:true}), setTimeout:fn=>fn(),
+  fetch:async(_,opts)=>{ sizes.push(JSON.parse(opts.body).pageSize); return {ok:true,json:async()=>({})}; },
+  mezPageFares:()=>({fares:[],total:100,complete:true}),
+  mezFinishResult:()=>({fares:[],complete:true})
+});
+const cacheEnv = {KV:{put:async key=>writes.push(key)}};
+const lite = await context.mezRunSearch(cacheEnv,context.mezQuery(query),{pages:1,light:true});
+assert.equal(lite.capped,true);
+assert.equal(writes.length,0);
+await context.mezRunSearch(cacheEnv,context.mezQuery(query),{});
+assert.deepEqual(sizes,[40,250]);
+assert.equal(writes.length,1);
 console.log("Meezab checks passed: validation, passenger groups (10/10/10), fare currency, zero-price filtering, bus routing, token stripping, nonstop, duplicate fares, paging merge, wild-price filter, rich fields, per-passenger fares, refresh helper.");

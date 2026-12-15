@@ -1,5 +1,12 @@
 # Travel Office Hisab - AB Travels
 
+## Search, sales totals aur motion (v3.98)
+- Sales: missing prices aur text search ek saath lagte hain. Count, Pax, totals aur CSV sirf nazar aane wali sales ke hain. Paid sale ki purani entry mein payments list khali ho tab bhi CSV mein full amount due nahi dikhta.
+- Price Lookup: keyboard se country/airport select karte hi search submit nahi hoti. Ek waqt mein ek airport download. Resume par airline aur flexible dates yaad. Tab wapas aane par Ignav button aur Meezab timer bahal.
+- Country/city: ek airport ho tab bhi leg 2 connected, exact IATA par apni leg 2 barqarar. Failed airport ka alag retry, progress bar, partial aur stale labels. Worker light retry par sirf 40 options maangta he. Capped response poori cache ko replace nahi karta.
+- UI: options, swap, loading aur results par short transitions; reduced motion supported. Mobile touch targets aur keyboard focus behtar. Ayat par tap se poori translation khulti he.
+- Team entry alerts: manual kharcha aur partner ki nikasi. Telegram dates: ISO date, explicit month/day aur 12pm ka hisab theek.
+
 ## UI polish: tab change, loading aur khaali list (v3.97)
 - **Tab badalna:** ab browser ki apni **View Transition** chalti he (`document.startViewTransition`) — poora page ek dafa 180ms mein crossfade hota he, aur header aur neeche ki bar apni jagah rehte hain (`view-transition-name`). Jahan browser ye support nahi karta wahan purana `ab-enter` fallback; `prefers-reduced-motion` par kuch bhi nahi (jaise pehle tha).
 - **Loading:** Tracker ki list mein *"Load ho raha he…"* ki jagah patli **skeleton lines** (`abSkeleton`) — data aane par wahi jagah bhar jati he, page hilta nahi.
@@ -1214,7 +1221,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **3.96** - SS share iPhone par bhi chalti he (cached tasveer, usi tap ke andar). (v3.95: alag flights ka jor results ke sath; v3.94: parallel one-way + poora hisab; v3.85: wallet card — hata diya gaya.)
+Current version: **3.98** - Search recovery, sales filters, motion UI and reminder dates.
 
 ## Tracker: price barhne par bhi alert (v3.83)
 - **Masla:** worker sirf price **girne** (Rs 1+) ya **target poora** hone par message bhejta tha. Price barhne par jaan bujh kar chup rehta tha — is liye rate barhne ki khabar nahi aati thi.

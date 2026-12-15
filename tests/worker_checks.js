@@ -167,11 +167,15 @@
       r = W.parseEventWhen("Submit 2 ghantay baad");
       log("2 ghantay baad = relative ~120min", r && r.rel === true && Math.abs((r.event - now) - 7200000) < 5000, show(r && r.event));
 
-      r = W.parseEventWhen("Trip 15 December 1 bje");
+      r = W.parseEventWhen("Trip 15 December 2026 1 bje");
       log("15 December 1 bje = 2026-12-15 13:00",
         r && pktIsoOf(r.event).slice(0, 10) === "2026-12-15" && pktIsoOf(r.event).slice(11, 16) === "13:00",
         show(r && r.event));
 
+      r = W.parseEventWhen("Trip 2027-01-05 9pm");
+      log("ISO date and attached pm", r && pktIsoOf(r.event).slice(0,16) === "2027-01-05T21:00", show(r && r.event));
+      r = W.parseEventWhen("Trip 31 February 2027 9am");
+      log("invalid calendar date rejected", r === null, String(r));
       r = W.parseEventWhen("Report 9:30");
       log("9:30 = 09:30", r && pktIsoOf(r.event).slice(11, 16) === "09:30", show(r && r.event));
 
