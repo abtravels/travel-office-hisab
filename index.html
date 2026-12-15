@@ -886,6 +886,34 @@
   .row-sheet-actions{animation:abRise 220ms var(--spring) both;}
   #navBackdrop{transition:opacity var(--t-fast) ease;}
   nav#tabs{transition:transform var(--t-mid) var(--spring-soft);}
+
+  /* ---------- UI polish (v3.97) ----------
+     Kaam wahi, shakl behtar: tab badalne par browser ki apni view transition
+     (crossfade), "Load ho raha he…" ki jagah skeleton lines, aur khaali jagah
+     par line icon ke saath samjhaane wali line. Motion ki tarah sab kuch
+     transform/opacity par — layout hilta nahi. Reduced-motion walon par band. */
+  ::view-transition-old(root), ::view-transition-new(root){
+    animation-duration:180ms; animation-timing-function:var(--spring-soft);
+  }
+  /* Header aur neeche ki bar apni jagah rehte hain — crossfade sirf content ka */
+  header{view-transition-name:abheader;}
+  #bottomNav{view-transition-name:abbottom;}
+  @keyframes abSkel{0%{background-position:100% 0;} 100%{background-position:-100% 0;}}
+  .ab-skel{padding:6px 2px;}
+  .ab-skel-row{height:13px; border-radius:8px;
+    background:linear-gradient(90deg,var(--stat-a) 25%,var(--line-soft) 40%,var(--stat-a) 60%);
+    background-size:200% 100%; animation:abSkel 1.3s ease-in-out infinite;}
+  .ab-empty{display:flex; flex-direction:column; align-items:center; gap:7px; text-align:center; padding:20px 12px;}
+  .ab-empty-ic{font-size:26px; line-height:1; opacity:.8;}
+  .ab-empty-t{font-size:13.5px; color:var(--muted); line-height:1.55; max-width:36ch;}
+  .ab-empty .btn{margin-top:9px; width:auto; display:inline-block;}
+  /* Khaali list ka icon emoji nahi — line icon, is liye har phone par wahi nazar aata he */
+  .ab-empty-ic svg{width:30px; height:30px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round;}
+  .ab-empty-ic{color:var(--muted);}
+  /* Pseudo-elements `*` ki reduced-motion rule se nahi pakde jate */
+  @media (prefers-reduced-motion: reduce){
+    ::view-transition-old(root), ::view-transition-new(root){animation:none !important;}
+  }
 </style>
 </head>
 <body class="side-min">
@@ -906,7 +934,7 @@
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v3.96</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v3.97</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu">✈</button>
@@ -976,7 +1004,7 @@
 <script>
 /* ================= DATA ================= */
 var KEY = "travelOfficeHisab";
-var APP_VER = "3.96";
+var APP_VER = "3.97";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -3726,6 +3754,59 @@ function applyStatPrivacy(){
     };
   });
 }
+/* ---------- Skeleton / khaali jagah (v3.97) ----------
+   "Load ho raha he…" ki jagah patli skeleton lines, aur khaali list par sirf
+   "kuch nahi" nahi — line icon aur samjhaane wali line. Dono text-based hain,
+   is liye screen reader ko wahi matlab milta he jo pehle milta tha. */
+/* Line icons — emoji ki jagah (har phone par wahi shakl, aur theme ka rang
+   khud lete hain, kyunke stroke currentColor he). Paths 24x24 grid par hain. */
+var AB_ICONS = {
+  ticket: '<path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h11A2.5 2.5 0 0 1 20 8.5v1.2a2.3 2.3 0 0 0 0 4.6v1.2A2.5 2.5 0 0 1 17.5 18h-11A2.5 2.5 0 0 1 4 15.5v-1.2a2.3 2.3 0 0 0 0-4.6Z"/><path d="M14 6v12"/>',
+  users: '<circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.6-3 2.9-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><path d="M16 6.4a3.2 3.2 0 0 1 0 6.2"/><path d="M17.6 14.9c1.7.6 2.7 2 3 4.1"/>',
+  folder: '<path d="M3.5 8.5A2 2 0 0 1 5.5 6.5h3.2l1.8 2h7.8a2 2 0 0 1 2 2v6.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/>',
+  card: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><path d="M7 14.5h4"/>',
+  chart: '<path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 16v-4"/><path d="M12.5 16V8"/><path d="M17 16v-6"/>'
+};
+function abIc(name){
+  var d = AB_ICONS[name] || AB_ICONS.ticket;
+  return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + d + '</svg>';
+}
+function abSkeleton(rows){
+  var n = Math.max(1, Number(rows) || 3), out = '<div class="ab-skel" aria-hidden="true">';
+  for(var i = 0; i < n; i++){
+    out += '<div class="ab-skel-row" style="width:' + (100 - (i % 3) * 14) + '%; margin-top:' + (i ? 8 : 0) + 'px;"></div>';
+  }
+  return out + '</div>';
+}
+function abEmpty(icon, text){
+  return '<div class="ab-empty"><div class="ab-empty-ic" aria-hidden="true">' + abIc(icon) + '</div>'
+       + '<div class="ab-empty-t">' + text + '</div></div>';
+}
+/* Tab badalne par ek hi motion: jahan browser View Transitions deta he wahan
+   us ki crossfade, warna ab-enter wala purana fallback. Dono ek saath kabhi
+   nahi chaltin, aur reduced-motion par kuch bhi nahi.
+   after() render ke BAAD chalta he — view transition render ko agle frame mein
+   chalata he, is liye scroll wapas karna usi ke andar hona chahiye. */
+function abTabRender(after){
+  var done = function(){ render(); if(typeof after === "function") after(); };
+  var reduce = false;
+  try{ reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }catch(e){}
+  if(!reduce && typeof document.startViewTransition === "function"){
+    abEnterPending = false;
+    try{
+      var vt = document.startViewTransition(done);
+      /* Tezi se do tab dabane par pehli transition radd ho jati he aur us ke
+         wada (promise) reject hote hain — unhein chup chaap khatam kar dein,
+         warna console mein "Unhandled promise rejection" aati he. */
+      if(vt){
+        if(vt.ready && vt.ready.catch) vt.ready.catch(function(){});
+        if(vt.finished && vt.finished.catch) vt.finished.catch(function(){});
+      }
+      return;
+    }catch(e){}
+  }
+  done();
+}
 function showTab(k){ switchTab(k); }
 function saleToCache(t){
   return {
@@ -4891,11 +4972,12 @@ function switchTab(k){
   syncBottomNav();
   closeNav();
   abEnterPending = true;
-  render();
-  if(back > 0){
-    /* Render ke baad height poori banti he — is liye agle frame mein scroll wapas. */
-    setTimeout(function(){ if(currentTab === k){ try{ window.scrollTo(0, back); }catch(e){} } }, 0);
-  } else scrollTopApp();
+  abTabRender(function(){
+    if(back > 0){
+      /* Render ke baad height poori banti he — is liye agle frame mein scroll wapas. */
+      setTimeout(function(){ if(currentTab === k){ try{ window.scrollTo(0, back); }catch(e){} } }, 0);
+    } else scrollTopApp();
+  });
 }
 document.getElementById("tabs").addEventListener("click", function(e){
   var b = e.target.closest("button"); if(!b) return;
@@ -5865,7 +5947,11 @@ function viewTickets(){
         + '</div></div>';
 
   if(!list.length){
-    html += '<div class="empty">'+(ticketFilter==="all" ? esc(T("emptytk")) : "No sales in "+esc(monthLabel(ticketFilter))+". Choose &lsquo;All months&rsquo; in the filter.")+'</div>';
+    /* Khaali register: form khud neeche he, is liye khaali jagah bata deti he —
+       alag "New sale" button na dein (upar wala button aur form barabar hain). */
+    html += abEmpty("ticket", ticketFilter==="all"
+      ? esc(T("emptytk")) + " Sale form neeche khula he."
+      : "No sales in " + esc(monthLabel(ticketFilter)) + ". Filter mein &lsquo;All months&rsquo; chunein ya neeche form se sale likhein.");
     html += '</div>';
   } else {
     if(tpSkip) html += '<div class="sheet-note">⚠ '+tpSkip+' sale(s) mein cost ya sale price khali he — in ka profit total mein nahi gina gaya. <button type="button" class="btn small" id="tkShowMissing" style="margin:0 0 0 6px; padding:2px 8px; font-size:11px;">Ye sales dikhayein</button></div>';
@@ -7667,9 +7753,9 @@ function viewTracker(){
         + '<button class="btn small" id="trkTest" title="Telegram par test message bhejein" style="margin:0 0 0 auto; padding:5px 9px; font-size:11.5px;">Telegram test</button>'
         + '<span class="trk-count">' + list.length + (TRK.max ? " / " + TRK.max : "") + '</span></div>';
   if(TRK.busy && !list.length){
-    html += '<div class="empty">Load ho raha he…</div>';
+    html += abSkeleton(3);
   } else if(!list.length){
-    html += '<div class="empty">Abhi koi route track nahi ho raha. Form se ek route add karein — ya Price Lookup mein kisi fare par “Track this flight price” dabayein.</div>';
+    html += abEmpty("chart", 'Abhi koi route track nahi ho raha. Form se ek route add karein — ya Price Lookup mein kisi fare par “Track this flight price” dabayein.');
   } else {
     list.forEach(function(t){ html += trackerRow(t); });
     html += '<div class="hint">Alerts Telegram par aate hain (Settings → Telegram on hona chahiye). Price <b>Rs 100 bhi</b> gire (pichle check se kam) ya target poora ho to foran alert; price wahi rahe ya barhe to koi message nahi. Telegram fail ho to har minute dobara bheja jata he.</div>';
@@ -11234,7 +11320,7 @@ function viewClients(){
     }
     html += '<div id="clList">'+rowsHtml+'</div>';
   } else {
-    html += '<div class="empty">Abhi koi client nahi. Sales ya Invoice mein naam likhte hi khud add ho jayega.</div>';
+    html += abEmpty("users", 'Abhi koi client nahi. Sales ya Invoice mein naam likhte hi khud add ho jayega.');
   }
   html += '<div class="hint">Client khud-ba-khud judta he: Sales ya Invoice mein naam likho to yahan save ho jata he. Yahan phone, NIC/Passport aur passport ki expiry bhi save kar sakte hain — 6 mahine se kam baqi ho to client par warning nazar aayegi.</div>';
   html += '</div>';
@@ -11587,7 +11673,7 @@ function viewBakaya(){
 
   html += '<div class="card" data-collapse="rvlist"><h2>'+esc(T("baklist"))+(mf.cur==="all"?"":' — '+esc(monthLabel(mf.cur)))+'</h2>';
   if(!recs.length){
-    html += '<div class="empty">'+esc(T("emptybak"))+'</div>';
+    html += abEmpty("card", esc(T("emptybak")));
   } else {
     recs.forEach(function(r){
       var paid = 0; (r.payments||[]).forEach(function(p){ paid += Number(p.amount)||0; });
@@ -12896,7 +12982,7 @@ function viewFiles(){
     files.forEach(function(f){ html += fileRow(f); });
     html += '</div>';
   } else {
-    html += '<div class="empty">Abhi koi file upload nahi hui. Upar se PDF choose karein — chunte hi upload ho jati he.</div>';
+    html += abEmpty("folder", 'Abhi koi file upload nahi hui. Upar se PDF choose karein — chunte hi upload ho jati he.');
   }
   if(fileSyncInfo.at){
     html += '<div class="hint" style="margin-top:4px;">Last GitHub check: '

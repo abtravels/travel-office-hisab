@@ -1,5 +1,14 @@
 # Travel Office Hisab - AB Travels
 
+## UI polish: tab change, loading aur khaali list (v3.97)
+- **Tab badalna:** ab browser ki apni **View Transition** chalti he (`document.startViewTransition`) — poora page ek dafa 180ms mein crossfade hota he, aur header aur neeche ki bar apni jagah rehte hain (`view-transition-name`). Jahan browser ye support nahi karta wahan purana `ab-enter` fallback; `prefers-reduced-motion` par kuch bhi nahi (jaise pehle tha).
+- **Loading:** Tracker ki list mein *"Load ho raha he…"* ki jagah patli **skeleton lines** (`abSkeleton`) — data aane par wahi jagah bhar jati he, page hilta nahi.
+- **Khaali list:** ab sirf ek line nahi — **line icon** + samjhaane wali line. Sales register khaali ho to usi jagah likha aata he ke *sale form neeche khula he* (dusra "New sale" button nahi — upar wala button aur form barabar hain), aur Clients / Ticket Files / Pending Payments / Tracker par bhi wahi shakl (`abEmpty`, `abIc`).
+- Icons **emoji nahi, line icons** hain (inline SVG, `stroke:currentColor`) — har phone par wahi shakl aur theme ka rang khud lete hain.
+- Sab kuch text-based he aur icon `aria-hidden` — screen reader ko wahi matlab milta he jo pehle milta tha.
+- Naya test: `tests/ui_polish_checks.mjs`.
+- Sirf app ka change — worker same.
+
 ## SS share iPhone par bhi chalti he + chhoti fixes (v3.96)
 - **Masla:** Price Lookup card ki **"SS share"** pehli dafa par iPhone par nahi khulti thi: tasveer banne mein 1–2 second lagte hain aur iPhone Safari share sirf usi tap ke andar allow karta he (baad mein `NotAllowedError`). Toast kehta tha *"dobara button dabayen"* magar har dafa tasveer dobara banti thi aur phir wahi error aata tha.
 - **Fix:** ab bani hui SS (PNG) yaad rehti he (`FA_SHOT_CACHE`) — doosri dafa button dabane par wohi tasveer foran, usi tap ke andar share hoti he. SS ke liye sirf html2canvas chahiye (`ensureShotLib`) — PDF library ka intezar nahi. Cache card ke content se bandha he: fares badalne par nayi SS banti he.
