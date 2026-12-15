@@ -202,7 +202,8 @@ function mezRender(){
   }
   h += '<div class="mez-tools"><div><label for="mezSort">Sort</label><select id="mezSort">'
     + '<option value="price">Price (low → high)</option><option value="duration">Duration (shortest)</option>'
-    + '<option value="departure">Departure (earliest)</option></select></div>'
+    + '<option value="departure">Departure (earliest)</option>'
+    + '<option value="layover">Layover (lowest first)</option></select></div>'
     + '<div><label for="mezStops">Stops</label><select id="mezStops"><option value="all">Any</option>'
     + '<option value="0">Non-stop only</option><option value="1">1 stop</option><option value="2">2+ stops</option></select></div>'
     + '<div><label for="mezBag">Baggage</label><select id="mezBag"><option value="all">Any</option>'

@@ -179,6 +179,18 @@ function mezFareStops(f){
   if(legs.length < 2) return Number(f && f.stops) || 0;
   return legs.reduce(function(m, g){ return Math.max(m, Number(g && g.stops) || 0); }, 0);
 }
+/* "Layover (lowest first)" ke liye — itinerary ka kul connection wait (minute).
+   Round trip / multi-city mein har leg ka layover jod dete hain; non-stop par 0. */
+function mezFareLayover(f){
+  var groups = (f && f.legs && f.legs.length) ? f.legs : [f || {}];
+  var total = 0;
+  groups.forEach(function(g){
+    (g.segments || []).forEach(function(s, i){
+      if(i) total += Number(s.layover_min) || 0;
+    });
+  });
+  return total;
+}
 /* Multi-city ka route: legs judi hon to "KHI → DXB → LHR", warna har leg alag. */
 function mezLegsRoute(legs){
   var chain = legs.every(function(l, i){ return !i || legs[i - 1].destination === l.origin; });
@@ -480,6 +492,7 @@ function mezView(){
   }
   var mode = MEZ.sort;
   list.sort(function(a, b){
+    if(mode === "layover") return mezFareLayover(a) - mezFareLayover(b) || a.amount - b.amount;
     if(mode === "duration") return (a.duration_min || 1e9) - (b.duration_min || 1e9) || a.amount - b.amount;
     if(mode === "departure") return String(a.departure).localeCompare(String(b.departure)) || a.amount - b.amount;
     return a.amount - b.amount || (a.duration_min || 0) - (b.duration_min || 0);

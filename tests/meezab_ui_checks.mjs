@@ -115,6 +115,19 @@ context.MEZ.fares[0].departure = "2026-12-10T23:00:00";
 context.MEZ.fares[1].departure = "2026-12-10T07:15:00";
 assert.equal(run("mezView()[0].departure"), "2026-12-10T07:15:00");
 
+/* v4.04: Layover (lowest first) — connection wait ke hisab se sort */
+assert.equal(run("mezFareLayover({segments:[{},{layover_min:75}]})"), 75);
+assert.equal(run("mezFareLayover({stops:0})"), 0);
+assert.equal(run("mezFareLayover({legs:[{segments:[{},{layover_min:60}]},{segments:[{},{layover_min:30}]}]})"), 90);
+context.MEZ.fares = [
+  { amount: 100, airline_code: "A", stops: 1, duration_min: 300, segments: [{ }, { layover_min: 300 }] },
+  { amount: 200, airline_code: "B", stops: 0, duration_min: 400, segments: [{ }] },
+  { amount: 150, airline_code: "C", stops: 1, duration_min: 300, segments: [{ }, { layover_min: 90 }] }
+];
+run("MEZ.sort = 'layover'");
+assert.equal(run("mezView().map(function(f){ return f.airline_code; }).join(',')"), "B,C,A");
+run("MEZ.sort = 'price'");
+assert.equal(run("mezView().map(function(f){ return f.airline_code; }).join(',')"), "A,C,B", "price sort stays the default order");
 /* ---- Render smoke test: poora Meezab card + airline strip bina browser ---- */
 const renderSource = countryMapSrc + "\n" + aliasSrc + "\n" + grab("function mezDate(", "async function meezabLookup(");
 const host = { innerHTML: "", querySelector: () => null, querySelectorAll: () => [] };
@@ -164,6 +177,7 @@ vm.runInContext(renderSource + "\nmezRender();", renderContext);
 const out = host.innerHTML;
 assert.ok(out.includes('class="card" id="mezHead"'), "results card missing");
 assert.ok(out.includes('id="mezSort"') && out.includes('id="mezStops"') && out.includes('id="mezBag"') && out.includes('id="mezSize"'));
+assert.ok(/<select id="mezSort">[\s\S]*<option value="layover">Layover \(lowest first\)<\/option>/.test(out), "layover sort option missing");
 assert.ok(/<select id="mezBag">[\s\S]*Checked bag[\s\S]*Cabin only/.test(out), "baggage filter missing");
 assert.ok(out.includes("All airlines"), "airline strip missing All chip");
 assert.ok(out.includes('data-mez-air="EY"') && out.includes('data-mez-air="EK"'));

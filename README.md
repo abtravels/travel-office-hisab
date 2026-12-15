@@ -1,5 +1,13 @@
 # Travel Office Hisab - AB Travels
 
+## Price Lookup: Layover (lowest first) sort (v4.04)
+- Sort dropdown (Price Lookup results) mein naya option **`Layover (lowest first)`**.
+- Har fare ka kul connection wait (segments ke `layover_min` ka jod; round trip / multi-city mein har leg ka layover bhi) chhota pehle. Jis mein layover nahi (non-stop), wo 0 — is liye sab se pehle.
+- Barabar layover par price (low → high) se tie tootta he.
+- `mezFareLayover(f)` — non-stop par 0, connection par layover minutes.
+- Test: `tests/meezab_ui_checks.mjs` (sort + `mezFareLayover` + option).
+- Build: `app/fare-cards.js`, `app/fare-results.js` badle, `python tools/embed_worker.py` se `index.html` dobara bana (v4.04). Sirf app ka change — worker same.
+
 ## Airline IDs (v4.01)
 Login IDs, passwords and login links retain their original case when typed or pasted. Saved IDs and revealed passwords display the stored case.
 
