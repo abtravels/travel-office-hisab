@@ -246,6 +246,35 @@ function fileRefreshList(cb){
    apni TABDEELIYAN (nayi entry / badli hui field / delete) GitHub ke taza data par
    lagata he. Dono devices ka kaam bachta he. */
 var SYNC_BASE_KEY = "ab_sync_base";
+var syncLastRemote = null;
+function syncSampleSales(s){
+  var rows = s && Array.isArray(s.tickets) ? s.tickets : [];
+  return [["t0","Alpha",100,140,2],["t1","Alpha",0,200,3],["t2","Beta",100,0,5]].every(function(a){
+    return rows.some(function(t){ return t && t.id===a[0] && t.client===a[1] && t.cost===a[2] && t.sale===a[3] && t.persons===a[4]; });
+  });
+}
+function syncGuardSales(before, after){
+  if(syncSampleSales(after)) throw new Error("Sample data detected. Sync paused; reload the latest version.");
+  if(!before || !Array.isArray(before.tickets) || before.tickets.length<10) return;
+  var ids = new Set((after.tickets||[]).map(function(t){return t.id;}));
+  var lost = before.tickets.filter(function(t){return !ids.has(t.id);}).length;
+  if(lost >= before.tickets.length/2) throw new Error("Sync paused: "+lost+" sales would disappear. Check backup history.");
+}
+function syncRecoveredLocal(local, remote){
+  // Only remove the exact QA fixture when the restored register is available.
+  if(!syncSampleSales(local) || (remote.tickets||[]).length<100) return local;
+  var copy=syncClone(local);
+  copy.tickets=copy.tickets.filter(function(t){return !['t0','t1','t2'].includes(t.id);});
+  copy.clients=(copy.clients||[]).filter(function(c){return !(c.id===c.name && ['Alpha','Beta'].includes(c.id));});
+  copy.fileTickets=(copy.fileTickets||[]).filter(function(f){return !(f.file==='tickets/test.pdf' && ['Alpha','Beta'].includes(f.id));});
+  copy.qarzaPaid=(copy.qarzaPaid||[]).filter(function(q){return !q.auto;});
+  copy.settings.loanBalance=remote.settings.loanBalance;
+  Object.keys(remote.months||{}).forEach(function(mid){
+    var m=copy.months[mid], r=remote.months[mid];
+    if(m){m.applied=r.applied;m.appliedInfo=r.appliedInfo;}
+  });
+  return copy;
+}
 var SYNC_ID_LISTS = ["draws","receivables","tickets","waseem","charityPaid","qarzaPaid","qarzaPayments",
                      "bills","invoices","airlineIds","clients","bookExps"];
 /* Ye settings har device ki apni hain — sync se nahi badalti */
@@ -407,12 +436,22 @@ function syncMergeStates(base, local, remote){
    Wapas: { adopted: is device ka data badla, needPush: GitHub ko is device ki cheezein chahiyen, empty } */
 function syncFetchMerge(){
   return ghApi("/contents/" + GH_SYNC_PATH).then(function(j){
-    ghSyncSha = j && j.sha ? j.sha : null;
     var data = JSON.parse(ghSyncBase64Decode((j && j.content) || ""));
     if(!data || !data.settings) throw new Error("The GitHub sync file is not valid app data");
-    if(!syncHasData(data)) return { adopted:false, needPush:syncHasData(S), empty:true };
     var base = syncBaseRead();
-    var merged = syncMergeStates(base, S, data);
+    syncGuardSales(base, data);
+    var local = syncRecoveredLocal(S,data);
+    if(syncSampleSales(local)) throw new Error('Sync paused: waiting for verified sales recovery.');
+    syncLastRemote = data;
+    ghSyncSha = j && j.sha ? j.sha : null;
+    if(!syncHasData(data)) return { adopted:false, needPush:syncHasData(S), empty:true };
+    if(local !== S && base) base=Object.assign({},base,{tickets:[],clients:[],qarzaPaid:[]});
+    var merged = syncMergeStates(base, local, data);
+    syncGuardSales(data,merged);
+    syncGuardSales(local,merged);
+    if(merged.tickets.length>=100) merged.fileTickets=merged.fileTickets.filter(function(f){
+      return !(f.file==='tickets/test.pdf' && ['Alpha','Beta'].includes(f.id));
+    });
     mergeMissingAppData(merged, S);   // purani sync file se naye sections mat mitayein
     /* Sirf pehli dafa (base nahi): is device par edited sale purani remote copy se na dhake.
        Base ho to field-wise merge yehi kaam karta he — aur doosre device ka Paid mark nahi urta. */
@@ -455,17 +494,18 @@ function doPush(after, tries){
   /* GitHub ka haal maloom na ho (ya badal chuka ho) to pehle us ka data mila lein — kabhi andha overwrite nahi */
   var start = ghSyncSha ? Promise.resolve(null) : syncFetchMerge().catch(function(e){
     if(notFound(e)){ ghSyncSha = null; return null; }
-    if(ghSyncSha) return null;   // file he magar parhi nahi ja saki -> is device ka data likh dein (purana rawayya)
     throw e;
   });
   return start.then(function(r){
     if(r && r.adopted) syncAfterAdopt();
     var clean = ghStripSecretsForSave(S);
+    syncGuardSales(syncLastRemote || syncBaseRead(),clean);
     var body = { message:"AB Travels sync " + new Date().toISOString(), content:ghSyncBase64Encode(JSON.stringify(clean, null, 2)) };
     if(ghSyncSha) body.sha = ghSyncSha;
     return ghApi("/contents/" + GH_SYNC_PATH, "PUT", body).then(function(j){
       ghSyncSha = (j && j.content && j.content.sha) ? j.content.sha : null;
       syncBaseWrite(clean);   // bilkul wohi jo GitHub par gaya (baad ki tabdeeliyan agli dafa jayengi)
+      syncLastRemote = clean;
       setSyncStatus("✓ Saved to GitHub (" + new Date().toLocaleTimeString() + ")");
       if(after) after(true);
     });

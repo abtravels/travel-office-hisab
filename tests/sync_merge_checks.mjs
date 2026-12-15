@@ -76,6 +76,25 @@ function device(gh, state, clock) {
   return dev;
 }
 
+{
+  const good=start(); good.tickets=Array.from({length:426},(_,i)=>tk('sale'+i,'Client',true));
+  const gh=makeGitHub(good), pc=device(gh,good,{t:2000});
+  await pc.pull();
+  assert.equal(await pc.edit(s=>s.tickets=[]),false);
+  assert.equal(gh.file.tickets.length,426);
+  const stale=clone(good);
+  stale.tickets=[['Alpha',100,140,2],['Alpha',0,200,3],['Beta',100,0,5]].map(([client,cost,sale,persons],i)=>({id:'t'+i,client,cost,sale,persons}));
+  stale.clients=['Alpha','Beta'].map(name=>({id:name,name}));
+  stale.tickets.push(tk('offline','New',false));
+  const other=device(gh,stale,{t:3000});
+  other.store.set('ab_sync_base',JSON.stringify(good));
+  await other.pull();
+  assert.equal(other.S().tickets.length,427);
+  assert.equal(other.S().clients.length,1);
+  assert.ok(byId(other.S(),'offline'));
+  assert.ok(!byId(other.S(),'t0'));
+}
+
 /* ================= 1. Aaj wala masla: purana mobile PC ka kaam na mitaye ================= */
 {
   const clock = { t: 2000 };
