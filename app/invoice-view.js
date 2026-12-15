@@ -170,10 +170,10 @@ function viewAirIds(){
   var html = '<div class="card"><h2>Airline IDs &amp; passwords</h2>';
   html += '<div class="hint">Office use only. This section locks again as soon as you switch to another tab.</div>';
   html += '<div class="row" style="margin-top:8px;"><div><label for="airName">Airline</label><select id="airName">'+airNameOpts()+'</select></div>'
-        + '<div><label for="airLogin">Login / ID</label><input id="airLogin" placeholder="Agent ID / email" autocomplete="off"></div></div>';
-  html += '<div class="row" style="margin-top:8px;"><div><label for="airPass">Password</label><input id="airPass" placeholder="Password" autocomplete="off"></div>'
+        + '<div><label for="airLogin">Login / ID</label><input id="airLogin" data-preserve-case autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Agent ID / email" autocomplete="off"></div></div>';
+  html += '<div class="row" style="margin-top:8px;"><div><label for="airPass">Password</label><input id="airPass" type="password" data-preserve-case autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Password" autocomplete="off"></div>'
         + '<div><label for="airNote">Note (optional)</label><input id="airNote" placeholder="e.g. agent account" autocomplete="off"></div></div>';
-  html += '<div class="row" style="margin-top:8px;"><div><label for="airLink">Login page link (optional — you add it yourself)</label><input id="airLink" placeholder="https://www.airline.com/login" autocomplete="off"></div></div>';
+  html += '<div class="row" style="margin-top:8px;"><div><label for="airLink">Login page link (optional — you add it yourself)</label><input id="airLink" type="url" data-preserve-case autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://www.airline.com/login" autocomplete="off"></div></div>';
   html += '<button class="btn green" id="airAdd">Add airline ID</button>';
   html += '</div>';
   if(list.length){
@@ -181,8 +181,8 @@ function viewAirIds(){
     list.forEach(function(a){
       var shown = !!airShow[a.id];
       html += '<tr><td><b>'+esc(a.name)+'</b>'+(a.link?' <button class="del air-open" data-id="'+esc(a.id)+'" title="Open login page" style="background:var(--green-bg); color:var(--green);">↗</button>':'')+(a.note?'<div style="font-size:12px; color:var(--muted);">'+esc(a.note)+'</div>':'')+'</td>'
-            + '<td style="font-family:monospace; word-break:break-all;">'+esc(a.login)+' <button class="del air-copy" data-id="'+esc(a.id)+'" data-f="login" style="background:var(--blue-bg); color:var(--blue);" title="Copy">⧉</button></td>'
-            + '<td style="font-family:monospace; word-break:break-all;">'+(shown?esc(a.pass):'••••••••')+' <button class="del air-copy" data-id="'+esc(a.id)+'" data-f="pass" style="background:var(--blue-bg); color:var(--blue);" title="Copy">⧉</button>'
+            + '<td data-preserve-case style="font-family:monospace; word-break:break-all;">'+esc(a.login)+' <button class="del air-copy" data-id="'+esc(a.id)+'" data-f="login" style="background:var(--blue-bg); color:var(--blue);" title="Copy">⧉</button></td>'
+            + '<td data-preserve-case style="font-family:monospace; word-break:break-all;">'+(shown?esc(a.pass):'••••••••')+' <button class="del air-copy" data-id="'+esc(a.id)+'" data-f="pass" style="background:var(--blue-bg); color:var(--blue);" title="Copy">⧉</button>'
             + '<button class="del air-show" data-id="'+esc(a.id)+'" style="background:#64748b; color:#fff; margin-left:4px;">'+(shown?'Hide':'Show')+'</button></td>'
             + '<td><button class="del air-edit" data-id="'+esc(a.id)+'" style="background:var(--blue-bg); color:var(--blue); margin-right:4px;"><svg class="ib" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button class="del air-del" data-id="'+esc(a.id)+'">✕</button></td></tr>';
     });

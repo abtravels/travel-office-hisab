@@ -828,6 +828,7 @@
   /* Har text input aur data cell ke words CAPITAL — purani entries bhi. */
   input[type="text"], input[type="search"], input[type="tel"], input:not([type]), textarea{text-transform:uppercase;}
   #app td, #app th, .sheet-grid td{text-transform:uppercase;}
+  #app [data-preserve-case]{text-transform:none;}
 
   /* ---------- Motion (spring physics) ----------
      Asli motion designer ki tarah: har cheez ek narm spring par chalti he — tez

@@ -845,6 +845,7 @@
   /* Har text input aur data cell ke words CAPITAL — purani entries bhi. */
   input[type="text"], input[type="search"], input[type="tel"], input:not([type]), textarea{text-transform:uppercase;}
   #app td, #app th, .sheet-grid td{text-transform:uppercase;}
+  #app [data-preserve-case]{text-transform:none;}
 
   /* ---------- Motion (spring physics) ----------
      Asli motion designer ki tarah: har cheez ek narm spring par chalti he — tez
@@ -1054,7 +1055,7 @@ document.addEventListener("DOMContentLoaded", function(){
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v4.00</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v4.01</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu">✈</button>
@@ -1125,7 +1126,7 @@ document.addEventListener("DOMContentLoaded", function(){
 <script>
 /* ================= DATA ================= */
 var KEY = "travelOfficeHisab";
-var APP_VER = "4.00";
+var APP_VER = "4.01";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -4558,10 +4559,10 @@ function viewAirIds(){
   var html = '<div class="card"><h2>Airline IDs &amp; passwords</h2>';
   html += '<div class="hint">Office use only. This section locks again as soon as you switch to another tab.</div>';
   html += '<div class="row" style="margin-top:8px;"><div><label for="airName">Airline</label><select id="airName">'+airNameOpts()+'</select></div>'
-        + '<div><label for="airLogin">Login / ID</label><input id="airLogin" placeholder="Agent ID / email" autocomplete="off"></div></div>';
-  html += '<div class="row" style="margin-top:8px;"><div><label for="airPass">Password</label><input id="airPass" placeholder="Password" autocomplete="off"></div>'
+        + '<div><label for="airLogin">Login / ID</label><input id="airLogin" data-preserve-case autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Agent ID / email" autocomplete="off"></div></div>';
+  html += '<div class="row" style="margin-top:8px;"><div><label for="airPass">Password</label><input id="airPass" type="password" data-preserve-case autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Password" autocomplete="off"></div>'
         + '<div><label for="airNote">Note (optional)</label><input id="airNote" placeholder="e.g. agent account" autocomplete="off"></div></div>';
-  html += '<div class="row" style="margin-top:8px;"><div><label for="airLink">Login page link (optional — you add it yourself)</label><input id="airLink" placeholder="https://www.airline.com/login" autocomplete="off"></div></div>';
+  html += '<div class="row" style="margin-top:8px;"><div><label for="airLink">Login page link (optional — you add it yourself)</label><input id="airLink" type="url" data-preserve-case autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://www.airline.com/login" autocomplete="off"></div></div>';
   html += '<button class="btn green" id="airAdd">Add airline ID</button>';
   html += '</div>';
   if(list.length){
@@ -4569,8 +4570,8 @@ function viewAirIds(){
     list.forEach(function(a){
       var shown = !!airShow[a.id];
       html += '<tr><td><b>'+esc(a.name)+'</b>'+(a.link?' <button class="del air-open" data-id="'+esc(a.id)+'" title="Open login page" style="background:var(--green-bg); color:var(--green);">↗</button>':'')+(a.note?'<div style="font-size:12px; color:var(--muted);">'+esc(a.note)+'</div>':'')+'</td>'
-            + '<td style="font-family:monospace; word-break:break-all;">'+esc(a.login)+' <button class="del air-copy" data-id="'+esc(a.id)+'" data-f="login" style="background:var(--blue-bg); color:var(--blue);" title="Copy">⧉</button></td>'
-            + '<td style="font-family:monospace; word-break:break-all;">'+(shown?esc(a.pass):'••••••••')+' <button class="del air-copy" data-id="'+esc(a.id)+'" data-f="pass" style="background:var(--blue-bg); color:var(--blue);" title="Copy">⧉</button>'
+            + '<td data-preserve-case style="font-family:monospace; word-break:break-all;">'+esc(a.login)+' <button class="del air-copy" data-id="'+esc(a.id)+'" data-f="login" style="background:var(--blue-bg); color:var(--blue);" title="Copy">⧉</button></td>'
+            + '<td data-preserve-case style="font-family:monospace; word-break:break-all;">'+(shown?esc(a.pass):'••••••••')+' <button class="del air-copy" data-id="'+esc(a.id)+'" data-f="pass" style="background:var(--blue-bg); color:var(--blue);" title="Copy">⧉</button>'
             + '<button class="del air-show" data-id="'+esc(a.id)+'" style="background:#64748b; color:#fff; margin-left:4px;">'+(shown?'Hide':'Show')+'</button></td>'
             + '<td><button class="del air-edit" data-id="'+esc(a.id)+'" style="background:var(--blue-bg); color:var(--blue); margin-right:4px;"><svg class="ib" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button class="del air-del" data-id="'+esc(a.id)+'">✕</button></td></tr>';
     });
@@ -16374,6 +16375,7 @@ setInterval(function(){ if(!document.hidden) autoUpdateCheck(); }, 15 * 60 * 100
 (function(){
   function upInput(el){
     if(!el || (el.tagName !== "INPUT" && el.tagName !== "TEXTAREA")) return;
+    if(el.hasAttribute("data-preserve-case")) return;
     var t = String(el.getAttribute("type") || "text").toLowerCase();
     if(t !== "text" && t !== "search" && t !== "tel") return;
     var v = String(el.value || "");

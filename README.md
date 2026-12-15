@@ -1,5 +1,8 @@
 # Travel Office Hisab - AB Travels
 
+## Airline IDs (v4.01)
+Login IDs, passwords and login links retain their original case when typed or pasted. Saved IDs and revealed passwords display the stored case.
+
 ## Workspace & fare planning (v4.00)
 
 - **Search:** magnifier, Ctrl/⌘ + K or `/`. Search across months by name, ticket number, passport, phone, file or PNR. Select a match to jump to it. Arrow keys + Enter work in the palette. Use Customise for density and up to four device-local shortcuts (Alt + 1–4), also available on Summary.
@@ -1231,7 +1234,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **4.00** - Workspace search, automatic history, 30-day calendar, price graph, saved routes and five-flight searches.
+Current version: **4.01** - Preserve case in Airline IDs.
 
 ## Tracker: price barhne par bhi alert (v3.83)
 - **Masla:** worker sirf price **girne** (Rs 1+) ya **target poora** hone par message bhejta tha. Price barhne par jaan bujh kar chup rehta tha — is liye rate barhne ki khabar nahi aati thi.

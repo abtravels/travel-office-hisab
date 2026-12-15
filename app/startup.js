@@ -48,6 +48,7 @@ setInterval(function(){ if(!document.hidden) autoUpdateCheck(); }, 15 * 60 * 100
 (function(){
   function upInput(el){
     if(!el || (el.tagName !== "INPUT" && el.tagName !== "TEXTAREA")) return;
+    if(el.hasAttribute("data-preserve-case")) return;
     var t = String(el.getAttribute("type") || "text").toLowerCase();
     if(t !== "text" && t !== "search" && t !== "tel") return;
     var v = String(el.value || "");
