@@ -1,7 +1,7 @@
 {
   "v": 1,
   "provider": "sasta",
-  "observed_at": "2026-12-14T08:20:41.365Z",
+  "observed_at": "2026-12-15T05:45:02.356Z",
   "results": [
     {
       "origin": "KHI",
@@ -12,7 +12,7 @@
     {
       "origin": "LHE",
       "destination": "DXB",
-      "amount": 70010,
+      "amount": 68260,
       "file": "data/sasta/lhe-dxb.json"
     },
     {
@@ -24,19 +24,19 @@
     {
       "origin": "KHI",
       "destination": "JED",
-      "amount": 72647,
+      "amount": 67904,
       "file": "data/sasta/khi-jed.json"
     },
     {
       "origin": "LHE",
       "destination": "JED",
-      "amount": 89790,
+      "amount": 103895,
       "file": "data/sasta/lhe-jed.json"
     },
     {
       "origin": "MUX",
       "destination": "DXB",
-      "amount": 67710,
+      "amount": 61463,
       "file": "data/sasta/mux-dxb.json"
     },
     {
@@ -48,37 +48,37 @@
     {
       "origin": "KHI",
       "destination": "ISB",
-      "amount": 20550,
+      "amount": 23000,
       "file": "data/sasta/khi-isb.json"
     },
     {
       "origin": "LHE",
       "destination": "KHI",
-      "amount": 22050,
+      "amount": 23000,
       "file": "data/sasta/lhe-khi.json"
     },
     {
       "origin": "ISB",
       "destination": "KHI",
-      "amount": 24050,
+      "amount": 26050,
       "file": "data/sasta/isb-khi.json"
     },
     {
       "origin": "KHI",
       "destination": "PEW",
-      "amount": 19110,
+      "amount": 20562,
       "file": "data/sasta/khi-pew.json"
     },
     {
       "origin": "KHI",
       "destination": "DOH",
-      "amount": 56361,
+      "amount": 55495,
       "file": "data/sasta/khi-doh.json"
     },
     {
       "origin": "KHI",
       "destination": "AUH",
-      "amount": 62650,
+      "amount": 45063,
       "file": "data/sasta/khi-auh.json"
     },
     {
@@ -90,13 +90,13 @@
     {
       "origin": "KHI",
       "destination": "RUH",
-      "amount": 53348,
+      "amount": 52506,
       "file": "data/sasta/khi-ruh.json"
     },
     {
       "origin": "KHI",
       "destination": "MED",
-      "amount": 62363,
+      "amount": 73223,
       "file": "data/sasta/khi-med.json"
     }
   ],
