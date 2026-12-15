@@ -234,7 +234,7 @@ function downloadBackup(){
   save();
 }
 /* ---------- Delete se pehle lazmi auto-backup (file + in-app Undo) ---------- */
-var SNAP_KEY = "ab_last_snapshot";
+var SNAP_KEY = OFFICE_TEST ? 'qa_ab_last_snapshot' : 'ab_last_snapshot';
 var undoInfo = null;
 /* Purana snapshot (pichhle session ka) localStorage bhar deta hai — shuru mein saaf kar dein */
 try{ localStorage.removeItem(SNAP_KEY); }catch(e){}

@@ -95,6 +95,27 @@ function device(gh, state, clock) {
   assert.ok(!byId(other.S(),'t0'));
 }
 
+// Test offline writes, damaged pulls, equal-count replacements and a production save.
+{
+  const good=start();good.clients=Array.from({length:10},(_,i)=>({id:'c'+i}));
+  const gh=makeGitHub(good), dev=device(gh,good,{t:3000});
+  dev.run('var OFFICE_TEST=true');
+  assert.equal(await dev.push(),false);
+  assert.equal(gh.puts,0);
+  dev.run('OFFICE_TEST=false');await dev.pull();
+  gh.file.clients=[];gh.sha++;
+  assert.equal((await dev.pull()).ok,false);
+  assert.equal(dev.S().clients.length,10);
+  assert.equal(JSON.parse(dev.store.get('ab_sync_base')).clients.length,10);
+  dev.store.set('k',JSON.stringify(good));
+  dev.run('var window={},alert=()=>{};'+grab('function saveLocal(){','function save(){'));
+  dev.S().tickets=good.tickets.map(t=>({...t,id:'replacement'+t.id}));
+  assert.throws(()=>dev.run('saveLocal()'),/sales would disappear/);
+  assert.equal(tids(dev.S()),tids(good));
+  assert.equal(tids(JSON.parse(dev.store.get('k'))),tids(good));
+  assert.equal(gh.puts,0);
+}
+
 /* ================= 1. Aaj wala masla: purana mobile PC ka kaam na mitaye ================= */
 {
   const clock = { t: 2000 };

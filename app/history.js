@@ -15,7 +15,7 @@ var OfficeHistory = (function(){
   }
   function open(){
     if(!db) db = new Promise((resolve,reject)=>{
-      const req = indexedDB.open('hisab-history',1);
+      const req = indexedDB.open(OFFICE_TEST?'qa-hisab-history':'hisab-history',1);
       req.onupgradeneeded = ()=>req.result.createObjectStore('copies',{keyPath:'id',autoIncrement:true});
       req.onerror = ()=>reject(req.error);
       req.onsuccess = ()=>resolve(req.result);
@@ -108,11 +108,12 @@ var OfficeHistory = (function(){
         collections.forEach(k=>restored[k]=data[k]);
         settings.forEach(k=>{if(k in data.settings) restored.settings[k]=data.settings[k];});
         restored.__ts=Date.now();
+        if(!OFFICE_TEST) syncGuardSales(S,restored);
         localStorage.setItem(KEY,JSON.stringify(restored));
         S=restored; window.__loadCorrupt=false; _monthAgg=null; selectedMonth=null; ticketFilter='all'; clEditId=null;
         syncPush(); undoInfo=null; localStorage.removeItem(SNAP_KEY); document.getElementById('undoToast')?.remove();
         OfficeUI.close(); render(); appToast('✓ Accounts restored');
-      }catch(e){ this.textContent='Restore failed — check device storage'; }
+      }catch(e){ this.textContent=e.syncBlocked ? e.message : 'Restore failed — check device storage'; }
     };
   }
   return {snapshot,capture,schedule,show,warn};

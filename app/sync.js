@@ -47,6 +47,7 @@ function ghSyncBase64Decode(content){
   return new TextDecoder("utf-8").decode(bytes);
 }
 function githubSyncConfigured(){
+  if(typeof OFFICE_TEST !== 'undefined' && OFFICE_TEST) return false;
   return !!String(S.settings.githubPat || "").trim();
 }
 /* Har render par dikhne wala permanent connection badge — save ke baad green message gayab nahi hota */
@@ -245,7 +246,7 @@ function fileRefreshList(cb){
    Ab har device yaad rakhta he ke pichhli dafa GitHub par kya tha ("base"), aur sirf
    apni TABDEELIYAN (nayi entry / badli hui field / delete) GitHub ke taza data par
    lagata he. Dono devices ka kaam bachta he. */
-var SYNC_BASE_KEY = "ab_sync_base";
+var SYNC_BASE_KEY = typeof OFFICE_TEST !== 'undefined' && OFFICE_TEST ? 'qa_ab_sync_base' : 'ab_sync_base';
 var syncLastRemote = null;
 function syncSampleSales(s){
   var rows = s && Array.isArray(s.tickets) ? s.tickets : [];
@@ -254,11 +255,19 @@ function syncSampleSales(s){
   });
 }
 function syncGuardSales(before, after){
-  if(syncSampleSales(after)) throw new Error("Sample data detected. Sync paused; reload the latest version.");
-  if(!before || !Array.isArray(before.tickets) || before.tickets.length<10) return;
-  var ids = new Set((after.tickets||[]).map(function(t){return t.id;}));
-  var lost = before.tickets.filter(function(t){return !ids.has(t.id);}).length;
-  if(lost >= before.tickets.length/2) throw new Error("Sync paused: "+lost+" sales would disappear. Check backup history.");
+  function block(msg){ throw Object.assign(new Error(msg),{syncBlocked:true}); }
+  if(syncSampleSales(after)) block('Sample sales detected. Sync paused.');
+  if(!before) return;
+  ['tickets','clients'].forEach(function(key){
+    var old=before[key], next=after[key];
+    if(!Array.isArray(old) || !old.length) return;
+    if(!Array.isArray(next)) block('Missing '+key+' list. Sync paused.');
+    var ids=new Set(next.map(function(x){return x && x.id;}));
+    var lost=Math.max(old.length-next.length,old.filter(function(x){return x && x.id && !ids.has(x.id);}).length);
+    if(lost>=2 && lost*2>=old.length){
+      block('Sync paused: '+lost+' '+(key==='tickets'?'sales':'clients')+' would disappear. Check backup history.');
+    }
+  });
 }
 function syncRecoveredLocal(local, remote){
   // Only remove the exact QA fixture when the restored register is available.
@@ -439,17 +448,19 @@ function syncFetchMerge(){
     var data = JSON.parse(ghSyncBase64Decode((j && j.content) || ""));
     if(!data || !data.settings) throw new Error("The GitHub sync file is not valid app data");
     var base = syncBaseRead();
-    syncGuardSales(base, data);
+    if(!syncSampleSales(base)) syncGuardSales(base, data);
+    else syncGuardSales(null,data);
     var local = syncRecoveredLocal(S,data);
     if(syncSampleSales(local)) throw new Error('Sync paused: waiting for verified sales recovery.');
-    syncLastRemote = data;
-    ghSyncSha = j && j.sha ? j.sha : null;
-    if(!syncHasData(data)) return { adopted:false, needPush:syncHasData(S), empty:true };
+    if(!syncHasData(data)){
+      syncLastRemote=data; ghSyncSha=j.sha;
+      return { adopted:false, needPush:syncHasData(S), empty:true };
+    }
     if(local !== S && base) base=Object.assign({},base,{tickets:[],clients:[],qarzaPaid:[]});
     var merged = syncMergeStates(base, local, data);
     syncGuardSales(data,merged);
     syncGuardSales(local,merged);
-    if(merged.tickets.length>=100) merged.fileTickets=merged.fileTickets.filter(function(f){
+    if((merged.tickets||[]).length>=100) merged.fileTickets=merged.fileTickets.filter(function(f){
       return !(f.file==='tickets/test.pdf' && ['Alpha','Beta'].includes(f.id));
     });
     mergeMissingAppData(merged, S);   // purani sync file se naye sections mat mitayein
@@ -458,6 +469,14 @@ function syncFetchMerge(){
     if(!base && typeof mergeEditedTickets === "function") mergeEditedTickets(merged, S);
     var mergedCmp = syncComparable(merged);
     var r = { adopted: mergedCmp !== syncComparable(S), needPush: mergedCmp !== syncComparable(data), empty:false };
+    // Do not advance the merge base if local persistence failed.
+    if(r.adopted || r.needPush){
+      if(r.needPush) merged.__ts=Date.now();
+      var stored=JSON.parse(localStorage.getItem(KEY)||'null');
+      if(!syncSampleSales(stored)) syncGuardSales(stored,merged);
+      localStorage.setItem(KEY,JSON.stringify(merged));
+    }
+    syncLastRemote=data; ghSyncSha=j.sha;
     syncBaseWrite(ghStripSecretsForSave(data));
     if(r.adopted){
       if(typeof OfficeHistory !== "undefined") OfficeHistory.capture("Before sync").catch(OfficeHistory.warn);
@@ -467,8 +486,7 @@ function syncFetchMerge(){
       _monthAgg = null;
       migrateAutoQarza();
     }
-    if(r.needPush) S.__ts = Date.now();
-    if(r.adopted || r.needPush){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+    if(r.needPush) S.__ts = merged.__ts;
     return r;
   });
 }
@@ -481,6 +499,7 @@ function syncAfterAdopt(){
   }catch(e){}
 }
 function doPush(after, tries){
+  if(typeof OFFICE_TEST !== 'undefined' && OFFICE_TEST){ if(after) after(false); return; }
   var pat = String(S.settings.githubPat || "").trim();
   if(!pat){ if(after) after(false); return; }
   setSyncStatus("Syncing to GitHub…");
@@ -513,10 +532,12 @@ function doPush(after, tries){
     /* GitHub par kisi aur device ne beech mein likh diya -> us ka data mila kar dobara */
     if(shaMismatch(e) && tries < 3){ ghSyncSha = null; return doPush(after, tries + 1); }
     setSyncStatus("Sync failed — " + ((e && e.message) || e), true);
+    if(e.syncBlocked && typeof appToast==='function') appToast(e.message,true);
     if(after) after(false);
   });
 }
 function syncPush(){
+  if(typeof OFFICE_TEST !== 'undefined' && OFFICE_TEST) return;
   var pat = String(S.settings.githubPat || "").trim(); if(!pat) return;
   if(syncTimer) clearTimeout(syncTimer);
   syncTimer = setTimeout(function(){ doPush(); }, 2000);
@@ -524,6 +545,7 @@ function syncPush(){
 /* cb(ok, info): ok = is device par naya data aaya. info sirf tab jab GitHub se baat ho gayi
    (info na ho = error). */
 function syncPull(cb){
+  if(typeof OFFICE_TEST !== 'undefined' && OFFICE_TEST){ if(cb) cb(false); return; }
   var pat = String(S.settings.githubPat || "").trim();
   if(!pat){ if(cb) cb(false); return; }
   setSyncStatus("Loading latest data from GitHub…");
@@ -560,6 +582,7 @@ function syncPull(cb){
         return;
       }
       setSyncStatus("Could not load data from GitHub — " + msg, true);
+      if(e.syncBlocked && typeof appToast==='function') appToast(msg,true);
       if(cb) cb(false);
     });
 }
@@ -722,6 +745,7 @@ function ghCreateSetupLink(){
   });
 }
 function ghSetupFromLink(){
+  if(OFFICE_TEST) return;
   var encoded = ghGetTokenSetupParam();
   if(!encoded) return;
   setTimeout(function(){
@@ -759,6 +783,7 @@ function ghSetupFromLink(){
 
 /* Trusted sync-link bootstrap: GAS se private GitHub credentials fetch karke token auto-configure */
 function ghAutoFromSyncUrl(cb){
+  if(OFFICE_TEST) return Promise.resolve(false);
   var url = String(S.settings.syncUrl || "").trim();
   if(S.settings.githubPat){ if(cb) cb(false); return Promise.resolve(false); }
   if(!url){ if(cb) cb(false); return Promise.resolve(false); }

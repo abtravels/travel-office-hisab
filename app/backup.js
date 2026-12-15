@@ -19,6 +19,7 @@ function ghRepo(){
   return r;
 }
 function ghApi(path, method, body){
+  if(OFFICE_TEST) return Promise.reject(new Error('Offline test mode'));
   var pat = String(S.settings.githubPat||"").trim();
   if(!pat) return Promise.reject(new Error("Token missing — pehle Settings mein GitHub token save karein."));
   var init = { method: method||"GET",
@@ -40,6 +41,7 @@ function applyBackupData(data){
   var bakUrl = data.settings.syncUrl || "", bakId = data.settings.importId || "", bakRepo = data.settings.githubRepo || "";
 
   mergeMissingAppData(data, S);   // purane backup file mein naye sections na hon to local data bachayein
+  if(!OFFICE_TEST) syncGuardSales(S,data);
   S = data;
   ensureSettings(S);
   // Is device ka Google sync + GitHub backup token barqarar rakhein (backup mein token nahi hota)

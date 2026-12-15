@@ -1,6 +1,6 @@
 /* ================= DATA ================= */
-var KEY = "travelOfficeHisab";
-var APP_VER = "4.02";
+var KEY = OFFICE_TEST ? "qa_travelOfficeHisab" : "travelOfficeHisab";
+var APP_VER = "4.03";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -164,6 +164,7 @@ if(window.__loadCorrupt){
 // ?sync=<url>&ssid=<fileId> ke saath link khola jaye to import setup khud ho jaye.
 // The same link is also the bootstrap for private GitHub sync (trusted deployments only).
 (function(){
+  if(OFFICE_TEST) return;
   try{
     var m = location.search.match(/[?&]sync=([^&]+)/);
     if(m && m[1]){
@@ -188,6 +189,19 @@ if(window.__loadCorrupt){
 }());
 function saveLocal(){
   _monthAgg = null;
+  if(!OFFICE_TEST){
+    var previous;
+    try{
+      previous = JSON.parse(localStorage.getItem(KEY) || 'null');
+      syncGuardSales(previous,S);
+    }catch(e){
+      if(previous && previous.settings){ S=previous; ensureSettings(S); }
+      if(syncTimer) clearTimeout(syncTimer);
+      if(previous && typeof render==='function') setTimeout(render,0);
+      alert('Save stopped. The previous records were kept. '+(e.syncBlocked ? e.message : 'Check backup history.'));
+      throw e;
+    }
+  }
   var json = JSON.stringify(S);
   try{
     localStorage.setItem(KEY, json);
@@ -202,6 +216,7 @@ function saveLocal(){
       window.__saveWarned = true;
       alert("⚠ Data save nahi ho saka — browser ki storage bhar gayi hai.\n\n1) Settings se backup download karein\n2) Purani saved invoices delete karein\n3) Phir dobara try karein.\n\n(Yeh warning ek dafa dikhegi.)");
     }
+    throw e;
   }
 }
 function save(){ S.__ts = Date.now(); saveLocal(); OfficeHistory.schedule(); syncPush(); }

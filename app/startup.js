@@ -1,4 +1,8 @@
 OfficeUI.init();
+if(OFFICE_TEST){
+  document.querySelector('header h1').prepend('OFFLINE TEST · ');
+  document.title='OFFLINE TEST — '+document.title;
+}
 migrateAutoQarza();
 /* Har dafa app khulne par Sales tab (default) — pichhla tab yaad nahi rakhte */
 currentTab = "tickets";

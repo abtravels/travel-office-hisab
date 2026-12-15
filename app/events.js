@@ -1865,7 +1865,7 @@ function bind(){
         if(!takeAutoBackup("Backup file restore")){ alert("Auto-backup nahi ban saka — restore rok diya gaya."); return; }
         applyBackupData(data);
         alert("Backup restored.");
-      }catch(e){ alert("This file is not valid. Choose a backup file only."); }
+      }catch(e){ alert(e.syncBlocked ? e.message : "This file is not valid. Choose a backup file only."); }
     };
     reader.readAsText(f);
   };
