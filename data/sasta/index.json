@@ -1,7 +1,7 @@
 {
   "v": 1,
   "provider": "sasta",
-  "observed_at": "2026-12-15T05:45:02.356Z",
+  "observed_at": "2026-12-16T01:38:17.604Z",
   "results": [
     {
       "origin": "KHI",
@@ -12,7 +12,7 @@
     {
       "origin": "LHE",
       "destination": "DXB",
-      "amount": 68260,
+      "amount": 65635,
       "file": "data/sasta/lhe-dxb.json"
     },
     {
@@ -24,31 +24,31 @@
     {
       "origin": "KHI",
       "destination": "JED",
-      "amount": 67904,
+      "amount": 69299,
       "file": "data/sasta/khi-jed.json"
     },
     {
       "origin": "LHE",
       "destination": "JED",
-      "amount": 103895,
+      "amount": 105390,
       "file": "data/sasta/lhe-jed.json"
     },
     {
       "origin": "MUX",
       "destination": "DXB",
-      "amount": 61463,
+      "amount": 73106,
       "file": "data/sasta/mux-dxb.json"
     },
     {
       "origin": "KHI",
       "destination": "LHE",
-      "amount": 22050,
+      "amount": 38648,
       "file": "data/sasta/khi-lhe.json"
     },
     {
       "origin": "KHI",
       "destination": "ISB",
-      "amount": 23000,
+      "amount": 27406,
       "file": "data/sasta/khi-isb.json"
     },
     {
@@ -60,13 +60,13 @@
     {
       "origin": "ISB",
       "destination": "KHI",
-      "amount": 26050,
+      "amount": 27509,
       "file": "data/sasta/isb-khi.json"
     },
     {
       "origin": "KHI",
       "destination": "PEW",
-      "amount": 20562,
+      "amount": 21980,
       "file": "data/sasta/khi-pew.json"
     },
     {
@@ -78,7 +78,7 @@
     {
       "origin": "KHI",
       "destination": "AUH",
-      "amount": 45063,
+      "amount": 29603,
       "file": "data/sasta/khi-auh.json"
     },
     {
@@ -90,13 +90,13 @@
     {
       "origin": "KHI",
       "destination": "RUH",
-      "amount": 52506,
+      "amount": 61181,
       "file": "data/sasta/khi-ruh.json"
     },
     {
       "origin": "KHI",
       "destination": "MED",
-      "amount": 73223,
+      "amount": 103770,
       "file": "data/sasta/khi-med.json"
     }
   ],
