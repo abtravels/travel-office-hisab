@@ -1,14 +1,8 @@
 {
   "v": 1,
   "provider": "sasta",
-  "observed_at": "2026-12-16T01:38:17.604Z",
+  "observed_at": "2026-12-16T12:56:26.285Z",
   "results": [
-    {
-      "origin": "KHI",
-      "destination": "DXB",
-      "amount": 43770,
-      "file": "data/sasta/khi-dxb.json"
-    },
     {
       "origin": "LHE",
       "destination": "DXB",
@@ -18,7 +12,7 @@
     {
       "origin": "ISB",
       "destination": "DXB",
-      "amount": 68260,
+      "amount": 70010,
       "file": "data/sasta/isb-dxb.json"
     },
     {
@@ -66,13 +60,13 @@
     {
       "origin": "KHI",
       "destination": "PEW",
-      "amount": 21980,
+      "amount": 20970,
       "file": "data/sasta/khi-pew.json"
     },
     {
       "origin": "KHI",
       "destination": "DOH",
-      "amount": 55495,
+      "amount": 55242,
       "file": "data/sasta/khi-doh.json"
     },
     {
@@ -100,5 +94,11 @@
       "file": "data/sasta/khi-med.json"
     }
   ],
-  "errors": []
+  "errors": [
+    {
+      "origin": "KHI",
+      "destination": "DXB",
+      "error": "page.goto: Timeout 40000ms exceeded.\nCall log:\n  - navigating to \"https://www.sastaticket.pk/flights/cheap-flights-from-karachi-to-dubai\", waiting until \"domcontentloaded\"\n"
+    }
+  ]
 }
