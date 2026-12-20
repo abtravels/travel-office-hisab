@@ -4,11 +4,11 @@
   "origin": "LHE",
   "destination": "JED",
   "currency": "PKR",
-  "amount": 101343,
+  "amount": 115350,
   "price_basis": "per_person",
   "taxes_included": null,
   "fare_breakdown": null,
   "source_url": "https://www.sastaticket.pk/flights/cheap-flights-from-lahore-to-jeddah",
-  "observed_at": "2026-12-19T23:06:31.453Z",
-  "headline": "Cheap Flights from Lahore (LHE) to Jeddah (JED) (PKR 101,343)"
+  "observed_at": "2026-12-20T01:58:31.788Z",
+  "headline": "Cheap Flights from Lahore (LHE) to Jeddah (JED) (PKR 115,350)"
 }
