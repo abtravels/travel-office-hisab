@@ -1,5 +1,13 @@
 # Travel Office Hisab - AB Travels
 
+## Flexible dates: scrollable date strip (v4.07)
+- The flexible-dates strip under Price Lookup now **scrolls sideways** instead of showing only ±3 days. Swiping to either end (or pressing the `‹` `›` arrows) loads and searches three more dates on that side, up to ±14 days (`MEZ_FLEX_STEP`, `MEZ_FLEX_MAX`). Every extra date is still one Meezab search, so the strip says so in its hint.
+- Scrolling keeps its place: the strip re-renders on every date result, so the first visible date is remembered and restored (`anchor`); the first render centres the chosen date. Snap scrolling, a thin scrollbar and 44px arrows on touch.
+- The date-searching lanes were rewritten as `mezFlexPump`/`mezFlexSettle`: two lanes pick pending dates as they appear (so new dates start searching immediately), a `Stop` (or budget cap) leaves the remaining dates marked as failed with the existing per-date retry, and a request aborted by tapping a date is retried once instead of being reported as a failure.
+- Past dates are never loaded; the left side marks itself finished when it reaches today.
+- Tests: `tests/fare_invoice_flex_checks.mjs` (strip build, extend both ways, ±14 day cap, past dates, wiring/CSS).
+- Build: `app/fare-flex.js`, `app/base.css`, `app/fares.js` (checkbox label), `python tools/embed_worker.py` regenerated `index.html`. Version bump: `APP_VER` and `#verBadge` to v4.07. App only — worker unchanged.
+
 ## Stop search + compact buttons (v4.06)
 - **Stop Meezab search:** while a search, refresh, country list or flexible-dates run is active, a compact **Stop** button appears next to the search button, in the loading card, in the country panel and in the flexible-dates card. It aborts in-flight requests, stops waiting lanes, keeps completed airport/date results and clears the pending-resume record.
 - **Button hierarchy:** one quiet outlined secondary style, an ink-filled primary (no blue slabs), and soft green actions. Buttons are inline-flex and auto-width instead of full-width bars; app controls stay 32–40px with 44px touch targets. Primary buttons are no longer bright blue full-width blocks.

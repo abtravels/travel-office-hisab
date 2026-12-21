@@ -52,7 +52,7 @@ function viewFares(){
         + MEZ_AIRLINE_OPTIONS.map(function(a){ return '<option value="'+a[0]+'">'+esc(a[1])+' ('+a[0]+')</option>'; }).join('')
         + '</select></div></div>';
   html += '<label class="fa-nonstop"><input type="checkbox" id="faNonStop" style="width:auto;"> Non-stop only</label>';
-  html += '<label class="fa-nonstop" title="Sirf ek airport ki one-way / round trip search par. Har tareekh ek alag Meezab search he."><input type="checkbox" id="faFlex" style="width:auto;"> Meri dates flexible hain (±3 din — sab se sasti tareekh hari)</label>';
+  html += '<label class="fa-nonstop" title="Sirf ek airport ki one-way / round trip search par. Har tareekh ek alag Meezab search he. Patti ko side se scroll karein to aage peeche ki aur tareekhein khud load hoti hein."><input type="checkbox" id="faFlex" style="width:auto;"> Meri dates flexible hain (±3 din — scroll par aur, sab se sasti hari)</label>';
   /* Tax (pehle "commission") — price mein hi shamil, aur arrow se minimise (v3.05) */
   var taxNow = mezComm();
   html += '<details class="fa-more" id="faTax"><summary><span id="faTaxText">Tax / person (Rs)</span>'

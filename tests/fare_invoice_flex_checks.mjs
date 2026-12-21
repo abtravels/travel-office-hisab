@@ -24,7 +24,10 @@ const source =
 const ctx = vm.createContext({
   MEZ: { flex: null, info: null },
   today: () => "2026-12-20",
-  mezRenderFlex() {}
+  mezRenderFlex() {},
+  mezSyncStopBtn() {},
+  mezAbortNew: () => null,
+  mezFetchSearch: async () => ({ fares: [{ amount: 1000 }] })
 });
 vm.runInContext(source, ctx);
 const run = (code) => vm.runInContext(code, ctx);
@@ -98,6 +101,36 @@ const k3 = run("mezFlexKey({ origin:'KHI', destination:'DXB', trip_type:'round',
 assert.equal(k1, k2, "same trip length on another day keeps the strip");
 assert.notEqual(k1, k3, "a different trip length starts a new strip");
 
+/* ---------- v4.07: patti scroll par aur tareekhein ---------- */
+assert.equal(run(`MEZ.flex = { base:{ departure_date:'2026-12-27', trip_type:'round' }, stay:3,
+  spanL:3, spanR:3, lanes:0, busy:false, stop:false, days:[] };
+  MEZ.flex.days = mezFlexDates('2026-12-27').map(function(d){ return mezFlexNewDay(MEZ.flex, d); });
+  MEZ.flex.days.length;`), 7, "the strip starts with ±3 days");
+assert.equal(run("MEZ.flex.days[0].ret"), "2026-12-27", "an earlier date keeps the same trip length");
+assert.equal(run("mezFlexExtend(1)"), 3, "scrolling right does not add three days");
+assert.equal(run("MEZ.flex.spanR"), 6, "the right edge did not move");
+assert.equal(run("MEZ.flex.days[MEZ.flex.days.length-1].date"), "2027-01-02", "the last loaded date is wrong");
+assert.equal(run("mezFlexExtend(-1)"), 3, "scrolling left does not add three days");
+assert.equal(run("MEZ.flex.days[0].date"), "2026-12-21", "the first loaded date is wrong");
+assert.equal(run("MEZ.flex.days.length"), 13, "days were duplicated or lost");
+run("MEZ.flex.spanR = MEZ_FLEX_MAX;");
+assert.equal(run("mezFlexExtend(1)"), 0, "dates load past the ±14 day limit");
+
+/* guzri hui tareekhein dobara nahi aatin — left side band ho jata he */
+assert.equal(run("mezFlexDates('2026-12-21').length"), 5, "past dates are skipped when the strip is built");
+run(`MEZ.flex = { base:{ departure_date:'2026-12-21', trip_type:'oneway' }, stay:0,
+  spanL:3, spanR:3, lanes:0, busy:false, stop:false, days:[] };
+  MEZ.flex.days = mezFlexDates('2026-12-21').map(function(d){ return mezFlexNewDay(MEZ.flex, d); });`);
+assert.equal(run("mezFlexExtend(-1)"), 0, "a date before today was loaded");
+assert.equal(run("MEZ.flex.spanL"), 14, "the left side is not marked finished");
+
+/* wiring: scroll + ‹ › arrows */
+assert.ok(html.includes('id="mezFlexStrip"') && html.includes('data-mez-flex-more="-1"'),
+  "the dates strip has no scroll container and arrows");
+assert.ok(/\.mez-flex\{[^}]*overflow-x:auto/.test(html), "the dates strip does not scroll sideways");
+assert.ok(/\.mez-flex-nav\[disabled\]/.test(html), "the arrows have no disabled state");
+assert.ok(html.includes("function mezFlexScrollCheck("), "reaching the edge does not load more dates");
+
 /* wiring */
 assert.ok(html.includes('id="faFlex"') && html.includes('id="faMeezabFlex"'), "flexible dates checkbox + strip host");
 assert.ok(html.includes('var flexOn = flexRequested && trip !== "multi" && picks.length === 1;'),
@@ -146,4 +179,4 @@ assert.ok(/Error " \+ \(r\.status === 503 \? "1102"/.test(fetchSrc), "the failur
 assert.ok(/const st = await mezPoll\(cookie, pageBody\(1, 1\)\);/.test(worker), "worker poll loop is not streaming");
 assert.ok(!/PAGE_BATCH/.test(worker), "worker still fetches pages in a batch (memory limit)");
 
-console.log("Fare-to-invoice + flexible dates checks passed (legs, connection, baggage, pax; date strip, trip length; Meezab state fixes)");
+console.log("Fare-to-invoice + flexible dates checks passed (legs, connection, baggage, pax; date strip, trip length, edge loading; Meezab state fixes)");
