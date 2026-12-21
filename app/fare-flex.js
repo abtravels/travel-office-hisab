@@ -51,6 +51,7 @@ function mezFlexRetry(date){
   if(F.base.max_stops !== 0) p.pages = 2;
   if(day.ret) p.return_date = day.ret;
   day.state = "searching";
+  mezAbortNew();
   mezRenderFlex();
   mezFetchSearch(p).then(function(r){
     if(MEZ.flex !== F) return;
@@ -75,7 +76,7 @@ function mezFlexStart(payload, j){
   }
   var stay = mezFlexStay(payload);
   var F = MEZ.flex = { key:key, base:Object.assign({}, payload), stay:stay, sel:payload.departure_date,
-    pax:mezPaxFromPayload(payload), busy:true,
+    pax:mezPaxFromPayload(payload), busy:true, stop:false,
     days:mezFlexDates(payload.departure_date).map(function(d){
       return { date:d, ret:(payload.trip_type === "round") ? invIsoAddDays(d, stay) : "",
         state:"pending", cheapest:null, error:"" };
@@ -83,6 +84,7 @@ function mezFlexStart(payload, j){
   mezFlexNote(payload, j);
   var todo = F.days.filter(function(d){ return d.state === "pending"; });
   var next = 0;
+  mezAbortNew();
   async function lane(){
     while(true){
       if(MEZ.flex !== F || F.stop) return;
@@ -97,11 +99,11 @@ function mezFlexStart(payload, j){
         if(F.base.max_stops !== 0) p.pages = 2;
         if(day.ret) p.return_date = day.ret;
         var r = await mezFetchSearch(p);
-        if(MEZ.flex !== F) return;
+        if(MEZ.flex !== F || F.stop) return;
         day.cheapest = mezCheapest(r);
         day.state = "ok";
       }catch(e){
-        if(MEZ.flex !== F) return;
+        if(MEZ.flex !== F || F.stop) return;
         day.state = "err";
         day.error = (e && e.message) || "search fail";
         if(e && e.code === "budget") F.stop = true;   // aaj ki limit khatam — baqi na chalayein
@@ -109,11 +111,13 @@ function mezFlexStart(payload, j){
       mezRenderFlex();
     }
   }
+  mezSyncStopBtn();
   mezRenderFlex();
   Promise.all([lane(), lane()]).then(function(){
-    if(MEZ.flex !== F) return;
+    if(MEZ.flex !== F || F.stop) return;
     F.busy = false;
     F.days.forEach(function(d){ if(d.state === "pending"){ d.state = "err"; d.error = "aaj ki Meezab limit khatam"; } });
+    mezSyncStopBtn();
     mezRenderFlex();
   });
 }
@@ -147,6 +151,7 @@ function mezRenderFlex(){
   });
   var failed = F.days.filter(function(d){ return d.state === "err"; });
   h += '</div>';
+  if(F.busy) h += '<div style="margin-top:8px;"><button type="button" class="btn small mez-stop" id="mezFlexStop" aria-label="Stop flexible dates search">Stop flexible dates</button></div>';
   if(failed.length && !F.busy) h += '<div class="hint" style="margin-top:6px; color:var(--red); font-weight:600;">'
     + failed.length + ' tareekh ki search nahi ho saki: ' + esc(failed[0].error) + '</div>'
     + '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">'
@@ -172,6 +177,8 @@ function mezRenderFlex(){
       meezabLookup();
     };
   }
+  var fstop = host.querySelector("#mezFlexStop");
+  if(fstop) fstop.onclick = function(){ mezStopSearch(); };
   var rbtns = host.querySelectorAll("[data-mez-flex-retry]");
   for(var k = 0; k < rbtns.length; k++){
     rbtns[k].onclick = function(e){

@@ -487,6 +487,7 @@ function render(){
     mezRenderFlex();
     var mezBtn = document.getElementById("faMeezab");
     if(mezBtn && MEZ.busy) mezSetBtnBusy(true);
+    if(typeof mezSyncStopBtn === "function") mezSyncStopBtn();
   }
   /* Price Tracker: tab khulte hi server se list le aayein (max 15 sec mein ek dafa). */
   if(currentTab === "tracker") trackerMaybeLoad();

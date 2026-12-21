@@ -1,5 +1,11 @@
 # Travel Office Hisab - AB Travels
 
+## Stop search + compact buttons (v4.06)
+- **Stop Meezab search:** while a search, refresh, country list or flexible-dates run is active, a compact **Stop** button appears next to the search button, in the loading card, in the country panel and in the flexible-dates card. It aborts in-flight requests, stops waiting lanes, keeps completed airport/date results and clears the pending-resume record.
+- **Button hierarchy:** one quiet outlined secondary style, an ink-filled primary (no blue slabs), and soft green actions. Buttons are inline-flex and auto-width instead of full-width bars; app controls stay 32–40px with 44px touch targets. Primary buttons are no longer bright blue full-width blocks.
+- Tests: `tests/stop_search_checks.mjs` plus updated contrast/fare checks.
+- Version bump: `APP_VER` and `#verBadge` to v4.06.
+
 ## Hallmark design polish (v4.05)
 - Design tokens lifted into theme-aware `:root` blocks (`:root[data-theme="dark"]`, `:root[data-theme="oled"]`); light, dark and tinted-OLED palettes keep accessible contrast.
 - Inline SVG line icons replace emoji in the header, sidebar, bottom bar and flights menu.
@@ -1250,7 +1256,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **4.05** - Hallmark design polish, inline SVG icons, mobile Sales priority cards, grouped Settings, v4.04 layover sort, offline test isolation.
+Current version: **4.06** - Stop Meezab search button, compact/ink button hierarchy, Hallmark design polish, inline SVG icons, mobile Sales priority cards, grouped Settings.
 
 ## Tracker: price barhne par bhi alert (v3.83)
 - **Masla:** worker sirf price **girne** (Rs 1+) ya **target poora** hone par message bhejta tha. Price barhne par jaan bujh kar chup rehta tha — is liye rate barhne ki khabar nahi aati thi.

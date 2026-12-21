@@ -62,8 +62,13 @@ function viewFares(){
         + '<input id="mezComm" class="fa-comm" type="number" min="0" step="500" inputmode="numeric" value="' + (taxNow ? esc(String(taxNow)) : "") + '" placeholder="0">'
         + '<div class="hint" style="margin-top:6px;">Tax is already added to every price below - it is never shown as a separate line, so a screenshot does not reveal it.</div>'
         + '</div></details>';
-  html += '<button class="btn primary" id="faMeezab" style="width:100%; margin-top:12px;">Meezab Air — live PKR fares</button>';
-  if(configured) html += '<button class="btn" id="faSearch" style="width:100%; margin-top:8px; background:var(--ignav-bg); color:var(--on-accent);">Ignav search</button>';
+  var faBusyNow = (typeof MEZ !== "undefined" && (MEZ.busy || (MEZ.flex && MEZ.flex.busy) || (MEZ.country && MEZ.country.busy)));
+  var mezBusyNow = (typeof MEZ !== "undefined" && !!MEZ.busy);
+  html += '<div class="fa-actions">'
+        + '<button class="btn primary" id="faMeezab"'+(mezBusyNow ? ' disabled aria-busy="true"' : '')+'>'+(mezBusyNow ? 'Meezab ? search chal rahi he?' : 'Meezab Air ? live PKR fares')+'</button>'
+        + '<button type="button" class="btn small mez-stop" id="faMeezabStop"'+(faBusyNow ? '' : ' hidden')+'>Stop search</button>'
+        + (configured ? '<button class="btn" id="faSearch">Ignav search</button>' : '')
+        + '</div>';
   html += '<div class="hint" style="margin-top:6px;">Meezab: PKR mein <b>saari</b> flights, total poore party ka. Fares portal ke Economy-class ke hote hain.</div>';
   html += '<div id="mezMsg" role="alert" class="hint" style="margin-top:6px; font-weight:600;"></div>';
   html += '<div id="faStatus" role="status" class="hint" style="margin-top:6px; font-weight:600;"></div>';

@@ -198,7 +198,7 @@ function viewTickets(){
     html += '<div class="hint" style="margin-top:0;">If an import brought sales with the wrong month, move all sales of one month to another month here (the day stays the same). To change a single sale&rsquo;s date, press the date button in the table.</div>';
     html += '<div class="row"><select id="tkFrom" aria-label="Move sales — from month">'+shiftMids.map(function(m){ return '<option value="'+m+'"'+(m===ticketFilter?" selected":"")+'>'+monthLabel(m)+' — from</option>'; }).join("")+'</select>'
           + '<select id="tkTo" aria-label="Move sales — to month">'+shiftMids.map(function(m){ return '<option value="'+m+'">'+monthLabel(m)+' — to</option>'; }).join("")+'</select></div>';
-    html += '<button class="btn small" id="tkShift" style="width:100%;">Move sales</button>';
+    html += '<button class="btn small" id="tkShift" >Move sales</button>';
     html += '</div>';
   }
 
@@ -207,7 +207,7 @@ function viewTickets(){
   if(all.length){
     html += '<div class="card" data-collapse="tkdup" data-open="0"><h2>Clean up sales</h2>';
     html += '<div class="hint" style="margin-top:0;">If the same sale appears twice (same client + cost + sale), the oldest date is kept and the other copies are removed.</div>';
-    html += '<button class="btn small green" id="dedupeTickets" style="width:100%;">Remove duplicate sales</button>';
+    html += '<button class="btn small green" id="dedupeTickets" >Remove duplicate sales</button>';
     html += '<button class="btn btn-del" id="clearTickets">'+esc(T("cleartk"))+'</button>';
     html += '</div>';
   }

@@ -2105,6 +2105,8 @@ function bind(){
   }
   var faMeezabBtn = document.getElementById("faMeezab");
   if(faMeezabBtn) faMeezabBtn.onclick = meezabLookup;
+  var faMeezabStop = document.getElementById("faMeezabStop");
+  if(faMeezabStop) faMeezabStop.onclick = function(){ if(typeof mezStopSearch === "function") mezStopSearch(); };
   /* Auto-refresh timer hamesha chalta rahe — tick khud check karta he ke kuch karna he ya nahi. */
   mezAutoStart();
   var faTripSel = document.getElementById("faTrip");

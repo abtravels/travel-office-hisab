@@ -35,7 +35,7 @@ function viewMonth(){
   } else html += '<div class="empty">No income added for this month.</div>';
   html += '</div>';
 
-  html += '<div class="card"><h2>'+esc(T("kharcha"))+'</h2><button class="btn small primary" id="fixBtn" style="width:100%; margin-top:2px;">'+esc(T("fixbtn"))+'</button>';
+  html += '<div class="card"><h2>'+esc(T("kharcha"))+'</h2><button class="btn small primary" id="fixBtn" style=" margin-top:2px">'+esc(T("fixbtn"))+'</button>';
   html += '<div class="row"><input id="exDesc" aria-label="Expense description" placeholder="'+esc(T("exdesc"))+'"><input id="exAmt" type="number" min="0" inputmode="decimal" aria-label="Expense amount (Rs)" placeholder="Amount"><button class="btn small" id="addExpense" style="flex:0 0 auto; margin-top:0; background:var(--red); color:var(--on-accent);">'+esc(T("jamak"))+'</button></div>';
   if((m.expenses||[]).length){
     html += '<table><tr><th>Description</th><th>Amount</th><th></th></tr>';
@@ -80,13 +80,13 @@ function viewMonth(){
   html += '<div class="hint" style="margin-top:0;">Leave blank to use the rates from Settings (charity '+st.charityRate+'%, loan '+st.loanRate+'%). If some months use a different split (e.g. <b>50% loan, 25%-25% partners</b>), enter <b>Charity %</b> and <b>Loan %</b> here — whatever remains is split equally between the partners.</div>';
   html += '<div class="row"><div><label for="mCharity">Charity %</label><input id="mCharity" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="'+esc(st.charityRate)+'" value="'+(m.charityRate===undefined||m.charityRate===null?"":esc(m.charityRate))+'"></div>'
         + '<div><label for="mLoan">Loan %</label><input id="mLoan" type="number" min="0" max="100" step="1" inputmode="decimal" placeholder="'+esc(st.loanRate)+'" value="'+(m.loanRate===undefined||m.loanRate===null?"":esc(m.loanRate))+'"></div></div>';
-  html += '<button class="btn small primary" id="saveMRates" style="margin-top:8px; width:100%;">Save this month&rsquo;s rates</button>';
+  html += '<button class="btn small primary" id="saveMRates" style="margin-top:8px">Save this month&rsquo;s rates</button>';
   if(c.applied){
-    html += '<button class="btn small primary" id="reapplyMonthBtn" style="margin-top:8px; width:100%;">Re-apply split with new rates</button>';
+    html += '<button class="btn small primary" id="reapplyMonthBtn" style="margin-top:8px">Re-apply split with new rates</button>';
   } else if(c.net > 0){
     /* Mahina abhi taqseem nahi hua (naya mahina / purana data) — yahan se bhi
        ek tap par taqseem ho sake; pehle ye button sirf code mein tha. */
-    html += '<button class="btn small green" id="applyMonth" style="margin-top:8px; width:100%;">Split this month now</button>';
+    html += '<button class="btn small green" id="applyMonth" style="margin-top:8px">Split this month now</button>';
   }
   html += '</div>';
 
@@ -105,7 +105,7 @@ function viewMonth(){
         + '<select id="expFrom" aria-label="Move expenses from month">'+allMids.map(function(x){ return '<option value="'+x+'"'+(x===mid?" selected":"")+'>'+monthLabel(x)+' — from</option>'; }).join("")+'</select>'
         + '<select id="expTo" aria-label="Move expenses to month">'+allMids.map(function(x){ return '<option value="'+x+'">'+monthLabel(x)+' — to</option>'; }).join("")+'</select>'
         + '</div>';
-  html += '<button class="btn small" id="expShift" style="width:100%;">Move all expenses</button>';
+  html += '<button class="btn small" id="expShift" >Move all expenses</button>';
   html += '</div>';
   return html;
 }

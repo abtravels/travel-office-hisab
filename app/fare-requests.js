@@ -1,11 +1,38 @@
 /* ---------- Search flow: ek airport ya poora country ---------- */
+/* User "Stop search" dabaye to har live request ka signal abort karein. */
+var MEZ_ABORTS = [];
+function mezAbortNew(){
+  try{
+    if(typeof AbortController !== "undefined"){
+      var ac = new AbortController();
+      MEZ_ABORTS.push(ac);
+      return ac;
+    }
+  }catch(e){}
+  return null;
+}
+function mezAbortAll(){
+  var list = MEZ_ABORTS.slice();
+  MEZ_ABORTS = [];
+  for(var i = 0; i < list.length; i++){ try{ list[i].abort(); }catch(e){} }
+}
+function mezFetchSignal(){
+  var sigs = [];
+  try{ if(typeof AbortSignal !== "undefined" && AbortSignal.timeout) sigs.push(AbortSignal.timeout(300000)); }catch(e){}
+  for(var i = 0; i < MEZ_ABORTS.length; i++){
+    try{ var s = MEZ_ABORTS[i] && MEZ_ABORTS[i].signal; if(s && !s.aborted) sigs.push(s); }catch(e){}
+  }
+  if(!sigs.length) return undefined;
+  if(sigs.length === 1) return sigs[0];
+  try{ if(typeof AbortSignal !== "undefined" && typeof AbortSignal.any === "function") return AbortSignal.any(sigs); }catch(e){}
+  return sigs[sigs.length - 1];
+}
 /* Ek POST — network fail ("Failed to fetch") par ek dafa dobara try (v3.39). */
 function mezPostSearch(body){
-  return fetch(tgRelayUrl() + "/meezab/search", {
-    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body),
-    /* Round trip / multi-city portal par 60–120s lete hain, is liye 5 minute. */
-    signal:AbortSignal.timeout(300000)
-  });
+  var opts = { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) };
+  var sig = mezFetchSignal();
+  if(sig) opts.signal = sig;
+  return fetch(tgRelayUrl() + "/meezab/search", opts);
 }
 async function mezFetchSearch(payload, opts){
   var body = Object.assign({}, payload);
@@ -128,7 +155,8 @@ function mezWaitCard(title, note){
 function mezLoadingCard(note){
   return '<div class="card mez-loading">'
     + '<div class="mez-load-top"><b>Meezab — live fares</b>'
-    + '<span id="mezWaitSec" class="mez-load-sec">0s</span></div>'
+    + '<span id="mezWaitSec" class="mez-load-sec">0s</span>'
+    + '<button type="button" class="btn small mez-stop" id="mezStopBtn" aria-label="Stop Meezab search">Stop</button></div>'
     + '<div class="mez-load-bar"><i></i></div>'
     + (typeof abSkeleton === 'function' ? abSkeleton(2) : '')
     + (note ? '<div role="status" class="hint mez-load-note">' + note + '</div>' : '')
@@ -301,6 +329,8 @@ function mezPanelHtml(){
 }
 /* Resume card ke buttons jodna — panel jab bhi bane, unhein chalu kar dein. */
 function mezBindPanel(){
+  var sb = document.getElementById("mezStopBtn");
+  if(sb) sb.onclick = function(){ mezStopSearch(); };
   var b = document.getElementById("mezResumeBtn");
   if(b) b.onclick = function(){
     var pd = mezPendRead();
@@ -367,12 +397,20 @@ function mezWaitStart(){
   }, 1000);
 }
 /* Search ke dauran button ka haal dono jagah se ek jaisa rakhein. */
+function mezSyncStopBtn(){
+  var stop = document.getElementById("faMeezabStop");
+  if(!stop) return;
+  var busy = !!(MEZ.busy || (MEZ.country && MEZ.country.busy) || (MEZ.flex && MEZ.flex.busy));
+  stop.hidden = !busy;
+}
 function mezSetBtnBusy(on){
   var b = document.getElementById("faMeezab");
-  if(!b) return;
-  b.disabled = !!on;
-  b.setAttribute("aria-busy", String(!!on));
-  b.textContent = on ? "Meezab — search chal rahi he…" : MEZAB_BTN_LABEL;
+  if(b){
+    b.disabled = !!on;
+    b.setAttribute("aria-busy", String(!!on));
+    b.textContent = on ? "Meezab — search chal rahi he…" : MEZAB_BTN_LABEL;
+  }
+  mezSyncStopBtn();
 }
 /* ---------- Adhoori search yaad rakhna (v2.82) ----------
    Tab badalne, phone sleep hone ya page reload hone par chal rahi search ka
@@ -490,7 +528,8 @@ function mezRenderCountry(){
   }
   var h = '<div class="card" id="mezCountryHead"><div style="display:flex; align-items:center; gap:8px;">'
     + '<h2 style="margin:0; flex:1;">' + esc(c.label) + ' — sab se saste fares</h2>'
-    + '<button class="del" id="mezCountryClose" title="Close country list" style="padding:4px 9px;">✕</button></div>'
+    + (c.busy ? '<button type="button" class="btn small mez-stop" id="mezCountryStop" aria-label="Stop Meezab search">Stop</button>' : '')
+    + '<button class="del" id="mezCountryClose" title="Close country list" aria-label="Close country list">✕</button></div>'
     + '<div class="hint" style="margin-top:2px;">' + esc(mezTripLabel(c.trip || "oneway")) + ' · '
     + cWhen + ' · ' + esc(mezPaxText(c.pax)) + ' · ' + c.codes.length + ' airport' + (c.codes.length === 1 ? '' : 's')
     + (c.total > c.codes.length ? ' (' + esc(String(c.total)) + ' mein se bade)' : '')
@@ -535,6 +574,8 @@ function mezRenderCountry(){
   host.querySelectorAll("[data-retry-airport]").forEach(function(button){
     button.onclick = function(){ mezRetryAirport(c, button.getAttribute("data-retry-airport")); };
   });
+  var stop = host.querySelector("#mezCountryStop");
+  if(stop) stop.onclick = function(){ mezStopSearch(); };
   var close = host.querySelector("#mezCountryClose");
   if(close) close.onclick = function(){
     MEZ.country = null;
@@ -574,16 +615,48 @@ function mezRowFill(row, j){
     row.duration_min = cheapest.duration_min; row.departure = cheapest.departure;
   }
 }
-/* Chalti hui search chhor dein (✕ dabane par) — button foran wapas chalu. */
+/* Chalti hui search chhor dein (Stop / ✕ dabane par) — button foran wapas chalu. */
 function mezCancelRun(){
-  if(!MEZ.busy) return;
   MEZ_RUN_SEQ++;
   MEZ.busy = false;
   MEZ.mixBusy = false;
   MEZ.runStart = 0;
   mezWaitStop();
-  mezSetBtnBusy(false);
+  mezAbortAll();
   mezPendClear();
+  if(MEZ.flex && MEZ.flex.busy){ MEZ.flex.stop = true; MEZ.flex.busy = false; }
+  if(MEZ.country && MEZ.country.busy){ MEZ.country.busy = false; }
+  mezSetBtnBusy(false);
+  mezSyncStopBtn();
+}
+/* "Stop search" — single search, refresh, country list aur flexible dates sab rok dein. */
+function mezStopSearch(){
+  var F = MEZ.flex, C = MEZ.country;
+  var was = !!(MEZ.busy || (F && F.busy) || (C && C.busy));
+  if(!was) return;
+  if(F && F.busy){
+    F.stop = true;
+    F.busy = false;
+    (F.days || []).forEach(function(d){
+      if(d.state === "pending" || d.state === "searching"){ d.state = "err"; d.error = "Search stopped"; }
+    });
+  }
+  if(C && C.busy) C.stopped = true;
+  mezCancelRun();
+  MEZ.stage = ""; MEZ.stageNote = ""; MEZ.error = ""; MEZ.mixNote = "";
+  if(C){
+    C.busy = false; C.stopped = true;
+    (C.rows || []).forEach(function(r){
+      if(r.state === "pending" || r.state === "searching"){ r.state = "err"; r.error = "Search stopped"; }
+    });
+    C.done = (C.rows || []).filter(function(r){ return r.state === "ok"; }).length;
+  }
+  var hostR = document.getElementById("faMeezabResults");
+  if(hostR && !MEZ.fares.length) hostR.innerHTML = "";
+  if(C) mezRenderCountry();
+  if(F) mezRenderFlex();
+  mezSyncStopBtn();
+  try{ if(typeof appToast === "function") appToast("Meezab search rok di gayi."); }catch(e){}
 }
 function mezAirportPayload(base, a){
   var perPayload = Object.assign({}, base, { destination:a.iata });
@@ -598,19 +671,20 @@ async function mezRetryAirport(c, code){
   var row = c.rows.find(function(r){ return r.destination === code && r.state === "err"; });
   if(!row) return;
   var run = ++MEZ_RUN_SEQ;
-  c.busy = MEZ.busy = true;
+  c.busy = MEZ.busy = true; c.stopped = false;
   MEZ.runStart = Date.now();
   row.state = "searching"; c.done--;
+  mezAbortNew();
   mezSetBtnBusy(true); mezRenderCountry();
   try{
     var response = await mezFetchSearch(mezAirportPayload(c.base, { iata:code }));
-    if(MEZ.country !== c || run !== MEZ_RUN_SEQ) return;
+    if(MEZ.country !== c || run !== MEZ_RUN_SEQ || c.stopped) return;
     mezRowFill(row, response);
     MEZ.error = ""; mezPendClear();
     if(!MEZ.payload && row.fares.length) mezPickDestination(code);
     else if(!MEZ.payload){ var h = document.getElementById("faMeezabResults"); if(h) h.innerHTML = ""; }
   }catch(e){
-    if(MEZ.country !== c || run !== MEZ_RUN_SEQ) return;
+    if(MEZ.country !== c || run !== MEZ_RUN_SEQ || c.stopped) return;
     row.state = "err"; row.error = e.message || "Search failed";
     c.exhausted = e.code === "budget";
   }finally{
@@ -628,22 +702,24 @@ async function mezCountryRun(plan, base, picks){
      par wohi loading card hamesha ke liye wapas aa jata tha. */
   mezClearStage();
   var C = MEZ.country = { label:plan.label, code:plan.code || "", total:plan.total || picks.length,
-    codes:picks.map(function(a){ return a.iata; }), rows:[], done:0, busy:true,
+    codes:picks.map(function(a){ return a.iata; }), rows:[], done:0, busy:true, stopped:false,
     origin:base.origin, date:base.departure_date, observed_at:"", cabin:base.cabin_class,
     nonstop: base.max_stops === 0, base: Object.assign({}, base),
     trip: base.trip_type || "oneway", ret: base.return_date || "",
     pax: mezPaxFromPayload(base) };
+  mezAbortNew();
   if(hostR) hostR.innerHTML = "";
   C.rows = picks.map(function(a){
     return { destination:a.iata, city:a.city || "", name:a.name || "", fares:[], cheapest:null,
       airline:"", airline_code:"", stops:null, duration_min:null, count:0, state:"pending" };
   });
+  mezSyncStopBtn();
   mezRenderCountry();
   var next = 0;
   async function worker(){
     while(true){
-      /* List band ho gayi ya nayi search shuru ho gayi — ye lane ruk jaye. */
-      if(MEZ.country !== C) return;
+      /* List band ho gayi, search stop hui ya nayi search shuru ho gayi — ye lane ruk jaye. */
+      if(MEZ.country !== C || C.stopped) return;
       var idx = next++;
       if(idx >= picks.length) return;
       var a = picks[idx], row = C.rows[idx];
@@ -652,11 +728,11 @@ async function mezCountryRun(plan, base, picks){
       try{
         var perPayload = mezAirportPayload(base, a);
         var j = await mezFetchSearch(perPayload);
-        if(MEZ.country !== C) return;
+        if(MEZ.country !== C || C.stopped) return;
         mezRowFill(row, j);
         if(j.observed_at) C.observed_at = j.observed_at;
       }catch(e){
-        if(MEZ.country !== C) return;
+        if(MEZ.country !== C || C.stopped) return;
         row.state = "err";
         row.error = (e && e.message) || "search fail";
         if(e && e.code === "budget"){
@@ -682,8 +758,9 @@ async function mezCountryRun(plan, base, picks){
   var parLanes = ((base.trip_type || "oneway") === "oneway") ? MEZ_COUNTRY_PAR : 2;
   for(var k = 0; k < Math.min(parLanes, picks.length); k++) lanes.push(worker());
   await Promise.all(lanes);
-  if(MEZ.country !== C) return;
+  if(MEZ.country !== C || C.stopped) return;
   C.busy = false;
+  mezSyncStopBtn();
   /* Sab airports fail hon to resume ka record rahe aur wajah saaf dikhe. */
   var okRows = C.rows.filter(function(r){ return r.state === "ok"; });
   if(okRows.length) mezPendClear();

@@ -153,14 +153,14 @@ function viewAirIds(){
       + '<div class="hint">Save your airline login IDs and passwords here. Set a password now — it will be asked every time this section is opened. The data is saved with your backup and Google Sheet like the rest of the app.</div>'
       + '<label for="airPw1">New password</label><input type="password" id="airPw1" autocomplete="new-password">'
       + '<label for="airPw2" style="margin-top:8px;">Confirm password</label><input type="password" id="airPw2" autocomplete="new-password">'
-      + '<button class="btn primary" id="airPwSave" style="margin-top:10px; width:100%;">Save password</button>'
+      + '<button class="btn primary" id="airPwSave" style="margin-top:10px">Save password</button>'
       + '</div>';
   }
   if(!airUnlocked){
     return '<div class="card" style="max-width:560px; margin:0 auto;"><h2>Airline IDs — locked</h2>'
       + '<div class="hint">Enter the password to open your airline IDs.</div>'
       + '<label for="airPwIn">Password</label><input type="password" id="airPwIn" autocomplete="current-password">'
-      + '<button class="btn primary" id="airPwGo" style="margin-top:10px; width:100%;">Unlock</button>'
+      + '<button class="btn primary" id="airPwGo" style="margin-top:10px">Unlock</button>'
       + '<div class="hint" id="airPwMsg" style="color:var(--red);"></div>'
       + '<button class="btn small" id="airPwForgot" style="margin-top:12px; background:var(--red); color:var(--on-accent);">Forgot password</button>'
       + '<div class="hint">Forgot password resets the lock and clears the saved airline IDs (they can be added again).</div>'

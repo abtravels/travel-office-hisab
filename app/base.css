@@ -27,6 +27,11 @@
   #flyMenu .fly-t{display:flex; flex-direction:column; flex:1; min-width:0;}
   #flyMenu .fly-t b{font-size:14px;}
   #flyMenu .fly-t small{font-size:11.5px; color:var(--muted);}
+  .fa-actions{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px;}
+  .fa-actions .btn{margin-top:0;}
+  .mez-stop{color:var(--red); border-color:var(--red); background:transparent;}
+  .mez-stop:hover{background:var(--red-bg); border-color:var(--red);}
+  .mez-load-top .mez-stop{margin-left:8px; flex:0 0 auto;}
   #flyMenu .fly-n{font-size:11px; font-weight:700; background:var(--gold-bg); color:var(--gold); border:1px solid var(--gold); border-radius:8px; padding:2px 8px;}
   @keyframes flyIn{from{opacity:0; transform:translateY(-6px);} to{opacity:1; transform:none;}}
   @keyframes flyUp{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
@@ -137,15 +142,19 @@
   /* Sticky header ke neeche koi card/anchor chhupay na ho */
   .card,section[id],h2[id]{scroll-margin-top:calc(var(--header-h) + 10px);}
   /* Default look har .btn ko — bina rang wale buttons ab UA ke grey dabbe nahi lagte */
-  .btn{display:inline-block; min-height:36px; border:1px solid var(--line); border-radius:10px; padding:12px 16px; font-size:15px; font-weight:700; cursor:pointer; width:100%; margin-top:12px; background:var(--stat-b); color:var(--ink); font-family:var(--font-sans); transition:background .15s, box-shadow .15s, transform .05s, border-color .15s;}
-  .btn:hover{background:var(--stat-a); border-color:var(--tone-94a3b8);}
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; width:auto !important; max-width:100%; min-height:40px; border:1px solid var(--line); border-radius:10px; padding:8px 16px; font-size:14px; font-weight:600; line-height:1.25; cursor:pointer; margin-top:8px; background:var(--card); color:var(--ink); font-family:var(--font-sans); transition:background .15s, box-shadow .15s, transform .05s, border-color .15s;}
+  .btn[hidden]{display:none !important;}
+  .btn:hover{background:var(--stat-a); border-color:var(--muted);}
   body.dark .btn:hover{border-color:var(--tone-3b4c66);}
-  .btn.primary, .btn.green{border-color:transparent;}
+  .btn.primary{border-color:var(--btn-primary-bg);}
+  .btn.green{border-color:var(--green);}
   /* Sleek button style — Settings > Appearance */
-  body.btn-sleek .btn{padding:8px 12px; font-size:13px; border-radius:8px; margin-top:8px;}
+  body.btn-sleek .btn{padding:8px 12px; font-size:13px; border-radius:10px; margin-top:8px;}
   body.btn-sleek .btn.small{min-height:32px; padding:4px 8px; font-size:12px; margin-top:0;}
-  .btn.primary{background:var(--blue); color:var(--tone-white);}
-  .btn.green{background:var(--green); color:var(--tone-white);}
+  .btn.primary{background:var(--btn-primary-bg); color:var(--btn-primary-ink); border-color:var(--btn-primary-bg);}
+  .btn.primary:hover{background:var(--btn-primary-hover-bg); border-color:var(--btn-primary-hover-bg);}
+  .btn.green{background:var(--green-bg); color:var(--green); border-color:var(--green);}
+  .btn.green:hover{background:var(--green-bg); border-color:var(--green);}
   .file-wa{background:var(--wa-bg); color:var(--wa-ink);}
   .btn.small{width:auto; min-height:32px; padding:8px 12px; font-size:13px; margin-top:0;}
   /* Phone / touch: ungli ke liye bare buttons (v3.35) — pehle 26px the, ghalat button dab jata tha.
@@ -470,6 +479,9 @@
     --line:var(--tone-22304a); --field:var(--tone-0d1727); --line-soft:var(--tone-1c2941); --field-line:var(--tone-3a4a66);
     --stat-a:var(--tone-101a2a); --stat-b:var(--tone-0c1626);
     --sheet-head-bg:var(--tone-0c1626); --sheet-head-ink:var(--tone-b6c3d6);
+    --btn-primary-bg:#e8eef7;
+    --btn-primary-ink:#121c2c;
+    --btn-primary-hover-bg:#ffffff;
     --ring:var(--tone-sky-a2);
     --card-shadow:0 1px 2px var(--tone-black-a45), 0 12px 28px -18px var(--tone-black-a95);
     --card-shadow-hover:0 1px 2px var(--tone-black-a5), 0 18px 36px -18px var(--tone-black);
@@ -489,14 +501,14 @@
   body.dark .ayat .ar{color:var(--tone-fcd34d);}
   body.dark .ayat .tr{color:var(--tone-e7c873);}
   body.dark .ayat .ur{color:var(--tone-fcd34d);}
-  body.dark .btn.green{background:var(--tone-047857); color:var(--tone-white);}
+  body.dark .btn.green{background:var(--green-bg); color:var(--green); border-color:var(--green);}
   body.dark .btn[style*="var(--gold)"]{background:var(--tone-b45309) !important; color:var(--tone-white) !important;}
   body.dark .btn[style*="var(--green)"]{background:var(--tone-047857) !important; color:var(--tone-white) !important;}
   body.dark .btn[style*="var(--red)"]{background:var(--tone-b91c1c) !important; color:var(--tone-white) !important;}
   body.dark .ok-msg{background:var(--tone-0d2a22); color:var(--tone-6ee7b7);}
-  body.dark .btn.primary{background:var(--tone-2563eb); box-shadow:0 1px 3px var(--tone-black-a35); color:var(--tone-white);}
-  body.dark .btn.primary:hover{background:var(--tone-1d4ed8); box-shadow:0 2px 6px var(--tone-black-a4);}
-  body.dark .btn.primary:active{background:var(--tone-1e40af); transform:translateY(1px);}
+  body.dark .btn.primary{background:var(--btn-primary-bg); color:var(--btn-primary-ink); border-color:var(--btn-primary-bg); box-shadow:none;}
+  body.dark .btn.primary:hover{background:var(--btn-primary-hover-bg); border-color:var(--btn-primary-hover-bg); box-shadow:none;}
+  body.dark .btn.primary:active{background:var(--btn-primary-hover-bg); transform:translateY(1px);}
   body.dark .card{border-color:var(--tone-20304c); transition:border-color .15s;}
   body.dark .card:hover{border-color:var(--tone-31456b);}
   body.dark .stat{border-color:var(--tone-20304c);}
@@ -511,6 +523,9 @@
     --line:var(--tone-1e2028); --field:var(--tone-090b10); --line-soft:var(--tone-181a21); --field-line:var(--tone-343846);
     --stat-a:var(--tone-0a0c11); --stat-b:var(--tone-07090d);
     --sheet-head-bg:var(--tone-07090d); --sheet-head-ink:var(--tone-b6c3d6);
+    --btn-primary-bg:#e9edf5;
+    --btn-primary-ink:#0c0d12;
+    --btn-primary-hover-bg:#ffffff;
     --ring:var(--tone-sky-a24);
     --card-shadow:none;
     --card-shadow-hover:none;
@@ -532,6 +547,9 @@
     --line:#c2c9d4; --radius:16px; --radius-sm:12px;
     --field:#ffffff; --field-line:#7a8696; --line-soft:#d5dae3; --stat-a:#f3f6fa; --stat-b:#eef2f8;
     --sheet-head-bg:#e7ecf3; --sheet-head-ink:#3b475a;
+    --btn-primary-bg:#1f2937;
+    --btn-primary-ink:#ffffff;
+    --btn-primary-hover-bg:#0e1729;
     --ring:rgba(37,99,235,.16);
     --card-shadow:0 1px 2px rgba(16,24,40,.05), 0 10px 24px -16px rgba(16,24,40,.38);
     --card-shadow-hover:0 2px 4px rgba(16,24,40,.06), 0 18px 34px -18px rgba(16,24,40,.5);
@@ -738,9 +756,9 @@
   body.oled .card:hover{border-color:var(--tone-2a2a33);}
   body.oled .stat{border-color:var(--tone-191920);}
   body.oled .ayat{background:var(--tone-0a0803); border-color:var(--tone-332a10);}
-  body.oled .btn.primary{background:var(--tone-2563eb); box-shadow:none; text-shadow:none;}
-  body.oled .btn.primary:hover{background:var(--tone-1d4ed8); box-shadow:none;}
-  body.oled .btn.green{background:var(--tone-047857); box-shadow:none;}
+  body.oled .btn.primary{background:var(--btn-primary-bg); color:var(--btn-primary-ink); border-color:var(--btn-primary-bg); box-shadow:none; text-shadow:none;}
+  body.oled .btn.primary:hover{background:var(--btn-primary-hover-bg); border-color:var(--btn-primary-hover-bg); box-shadow:none;}
+  body.oled .btn.green{background:var(--green-bg); color:var(--green); border-color:var(--green); box-shadow:none;}
   body.oled input, body.oled select, body.oled textarea{background-color:var(--field);}
   body.oled input:focus, body.oled select:focus, body.oled textarea:focus{outline:2px solid var(--blue); outline-offset:1px; border-color:var(--blue); box-shadow:0 0 0 3px var(--ring);}
   body.oled .card-head .collapse-arrow{background:var(--field);}
@@ -887,15 +905,13 @@
   .card.ayat{padding:20px 16px;}
 
   /* Buttons */
-  .btn{border-radius:var(--radius-sm);}
-  .btn.small{border-radius:10px;}
+  .btn{border-radius:10px;}
+  .btn.small{border-radius:8px;}
   .btn .ib, .del .ib{width:15px; height:15px; display:block; margin:0 auto; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round;}
-  .btn.primary{box-shadow:0 1px 2px var(--tone-navy-a18), 0 2px 6px var(--tone-navy-a12);}
-  .btn.green{box-shadow:0 1px 2px var(--tone-navy-a18), 0 2px 6px var(--tone-navy-a12);}
+  .btn.primary{box-shadow:none;}
+  .btn.green{box-shadow:none;}
   .btn:active{transform:translateY(1px) scale(.995);}
-  body.dark .btn.primary, body.oled .btn.primary{box-shadow:0 1px 2px var(--tone-black-a45);}
-  body.dark .btn.green, body.oled .btn.green{box-shadow:0 1px 2px var(--tone-black-a45);}
-  body.oled .btn.primary, body.oled .btn.green{box-shadow:none;}
+  body.dark .btn.primary, body.oled .btn.primary, body.dark .btn.green, body.oled .btn.green{box-shadow:none;}
 
   /* Fields — focus par outline ring */
   input,select,textarea{border-radius:var(--radius-sm); border-color:var(--field-line);}

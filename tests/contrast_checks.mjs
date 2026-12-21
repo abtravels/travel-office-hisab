@@ -94,13 +94,25 @@ assert.ok(
   `white text on --green ${token[1]} is ${greenOnWhite.toFixed(2)}:1, needs ${MIN}:1`
 );
 
-// 3. The dark and OLED themes keep their own darker green for buttons.
-const darkGreenM = rule("body.dark .btn.green").match(/background\s*:\s*([^;]+)/);
-assert.ok(darkGreenM, "body.dark .btn.green has no background");
-const darkGreen = hexOf(darkGreenM[1]);
+// 3. The dark and OLED themes keep their own green for the soft green buttons.
+const darkGreenRule = rule("body.dark .btn.green");
+const darkGreenBgM = darkGreenRule.match(/background\s*:\s*([^;]+)/);
+const darkGreenFgM = darkGreenRule.match(/color\s*:\s*([^;]+)/);
+assert.ok(darkGreenBgM && darkGreenFgM, "body.dark .btn.green needs background and color");
+const darkGreenBg = hexOf(darkGreenBgM[1]);
+const darkGreenFg = hexOf(darkGreenFgM[1]);
 assert.ok(
-  contrast(rgb(darkGreen), rgb("#ffffff")) >= MIN,
-  `white text on body.dark green ${darkGreen} is below ${MIN}:1`
+  contrast(rgb(darkGreenBg), rgb(darkGreenFg)) >= MIN,
+  `body.dark green button ${darkGreenFg} on ${darkGreenBg} is below ${MIN}:1`
+);
+// Primary buttons use the ink fill in dark mode too, so their label stays readable.
+const darkPrimaryRule = rule("body.dark .btn.primary");
+const darkPrimaryBgM = darkPrimaryRule.match(/background\s*:\s*([^;]+)/);
+const darkPrimaryFgM = darkPrimaryRule.match(/color\s*:\s*([^;]+)/);
+assert.ok(darkPrimaryBgM && darkPrimaryFgM, "body.dark .btn.primary needs background and color");
+assert.ok(
+  contrast(rgb(hexOf(darkPrimaryBgM[1])), rgb(hexOf(darkPrimaryFgM[1]))) >= MIN,
+  "body.dark primary button label contrast is below threshold"
 );
 
 console.log("contrast checks: ok");

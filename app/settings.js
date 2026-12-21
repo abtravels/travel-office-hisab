@@ -17,7 +17,7 @@ function viewSettings(){
   // Naya version — check for updates
   html += '<div class="card" data-collapse="set-version" data-open="0"><h2>App version (update)</h2>';
   html += '<div class="hint" style="margin-top:0;">Your version: <b>v'+esc(APP_VER)+'</b>. The app now checks automatically when it opens, when you return to the tab, and every 15 minutes — if a new version is live you will get an “Update now” prompt. You can also press this button. If it still shows the old number, clear the browser cache (Chrome: Settings → Privacy → Clear browsing data → Cached images and files).</div>';
-  html += '<button class="btn small primary" id="checkUpdates" style="width:100%;">Check for Updates</button>';
+  html += '<button class="btn small primary" id="checkUpdates" >Check for Updates</button>';
   html += '<div class="hint" id="updStatus"></div></div>';
 
   html += '<div class="set-group-title">Money &amp; office</div>';
@@ -96,11 +96,11 @@ function viewSettings(){
         + '</div>'
         + '<div class="hint" id="syncStatus" style="margin-top:8px; font-weight:600;"></div>'
         + '<div class="hint">Naya device: app khol kar same token aur repo paste karein, phir &ldquo;Save token &amp; sync&rdquo; — data khud load ho jayega. Token kisi ko bhi mat bhejein; backup file mein token kabhi nahi jata.</div>'
-        + '<button class="btn small" id="ghSetupLink" style="margin-top:6px; width:100%;">Create password-protected token setup link</button>'
+        + '<button class="btn small" id="ghSetupLink" style="margin-top:6px">Create password-protected token setup link</button>'
         + '<div id="ghSetupOut" style="display:none; margin-top:8px;">'
         +   '<label for="ghSetupUrl">Setup link — send via WhatsApp / SMS</label>'
         +   '<textarea id="ghSetupUrl" readonly rows="3"></textarea>'
-        +   '<button class="btn small primary" id="ghSetupCopy" style="margin-top:6px; width:100%;">Copy setup link</button>'
+        +   '<button class="btn small primary" id="ghSetupCopy" style="margin-top:6px">Copy setup link</button>'
         +   '<div class="hint">Password alag bhejein (call/SMS), link ke saath kabhi nahi. Link mein encrypted token hota hai — jiske paas link + password dono hon, wo token use kar sakta hai.</div>'
         + '</div>'
         + '</div>';
@@ -116,10 +116,10 @@ function viewSettings(){
         + '<button class="btn small" id="testSync" style="flex:0 0 auto; margin-top:0;">Test import</button>'
         + '<span class="hint hint-status" id="importStatus" style="flex:2; margin-top:0;"></span>'
         + '</div>';
-  html += '<button class="btn small primary" id="importSheet" style="margin-top:10px; width:100%;">Import old Google Sheet data (tickets + expenses + loan)</button>';
+  html += '<button class="btn small primary" id="importSheet" style="margin-top:10px">Import old Google Sheet data (tickets + expenses + loan)</button>';
   html += '<textarea id="batchIds" rows="3" aria-label="Sheet File IDs, one per line" placeholder="Optional: paste File IDs, one per line (leave empty to use the list saved in the app)" style="margin-top:8px; width:100%; font-size:11px; font-family:monospace; border:1px solid var(--line); border-radius:10px; padding:8px;"></textarea>';
-  html += '<button class="btn small" id="importAll" style="margin-top:8px; width:100%;">Re-import all files (one click — old rows skipped, new duplicates marked)</button>';
-  html += '<button class="btn small" id="copyShare" style="margin-top:8px; width:100%;">Copy sync link (trusted people only)</button>';
+  html += '<button class="btn small" id="importAll" style="margin-top:8px">Re-import all files (one click — old rows skipped, new duplicates marked)</button>';
+  html += '<button class="btn small" id="copyShare" style="margin-top:8px">Copy sync link (trusted people only)</button>';
   html += '<div class="hint" style="font-weight:600;">Warning: this link grants automatic import + auto GitHub setup on the device that opens it. Share ONLY with people you fully trust — anyone with the link and your Apps Script URL can get the GitHub token and all app data.</div>';
   html += '<div id="syncReport" class="hint" style="margin-top:10px; line-height:1.7; word-break:break-word; background:var(--field); border:1px solid var(--line); border-radius:10px; padding:10px;"></div>';
   html += '<div class="hint">If import fails: (1) the deployment must have <b>Who has access: Anyone</b>, (2) the URL must end with <b>/exec</b> (not …/dev), (3) copy the URL again and paste it. The &ldquo;Test import&rdquo; button will tell you what is wrong. Main sync hamesha GitHub par hota hai.</div>';
@@ -155,7 +155,7 @@ function viewSettings(){
             return '<option value="'+p[0]+'"'+((st.ignavMarket||"PK")===p[0]?" selected":"")+'>'+esc(p[1])+'</option>';
           }).join("")
         + '</select></div></div>';
-  html += '<button class="btn small primary" id="saveIgnav" style="margin-top:8px; width:100%;">Save &amp; test connection</button>';
+  html += '<button class="btn small primary" id="saveIgnav" style="margin-top:8px">Save &amp; test connection</button>';
   html += '<div class="hint" id="ignavStatus" style="margin-top:6px; font-weight:600;"></div>';
   html += '<div class="hint">Prices <b>indicative</b> hain — booking consolidator/airline portal se hoti hai. Har search ek credit use karti hai.</div>';
   html += '</div>';
@@ -186,8 +186,8 @@ function viewSettings(){
   html += '<select id="repMonth"><option value="all">All months (one file)</option>';
   reportMonthList().forEach(function(m){ html += '<option value="'+m+'">'+esc(monthLabel(m))+'</option>'; });
   html += '</select>';
-  html += '<button class="btn small" id="repBtn" style="margin-top:8px; width:100%;">Download Excel report (selected month)</button>';
-  html += '<button class="btn small" id="repAllBtn" style="margin-top:8px; width:100%;">Download each month separately (one file per month)</button>';
+  html += '<button class="btn small" id="repBtn" style="margin-top:8px">Download Excel report (selected month)</button>';
+  html += '<button class="btn small" id="repAllBtn" style="margin-top:8px">Download each month separately (one file per month)</button>';
   html += '<div class="hint">Report ab organized ledger ki shakal mein hai: shuru mein Profit &amp; Loss summary, phir har mahine ke alag sections (Income, Expenses, Ticket/Umrah Sales, Withdrawals) sab totals ke saath — tax lawyer ko direct bhejne ke liye tayyar.</div>';
   html += '<label for="importData" style="margin-top:14px;">'+esc(T("imlbl"))+'</label><input type="file" id="importData" accept=".json">';
   html += '<div class="hint">Data is saved on this device, synced to GitHub, and snapshot backups are available. Take a backup every month.</div>';
@@ -200,7 +200,7 @@ function viewSettings(){
         +   '<button class="btn small" id="ghBakShow" style="flex:1; margin-top:0;">Show backups…</button>'
         + '</div>'
         + '<select id="ghBakList" aria-label="GitHub backup snapshots" style="margin-top:8px; width:100%; display:none;"></select>'
-        + '<button class="btn small" id="ghBakRestore" style="margin-top:8px; display:none; width:100%;">↩ Restore selected backup</button>'
+        + '<button class="btn small" id="ghBakRestore" style="margin-top:8px; display:none">↩ Restore selected backup</button>'
         + '<div class="hint" id="ghStatus" style="margin-top:6px; font-weight:600;"></div>'
         + '<div class="hint">Token kaise banayein: GitHub → Settings → Developer settings → <b>Personal access tokens</b>. <b>Fine-grained</b> PAT — repository <code>travel-office-hisab-backup</code>, permission <b>Contents → Read and write</b>. (Ya classic token with <b>repo</b> scope.) Token is device par hi stored hai — backup/sync/report files mein koi nahi jata.</div>'
         + '</div>';

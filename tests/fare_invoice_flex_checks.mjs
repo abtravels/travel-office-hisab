@@ -107,7 +107,7 @@ assert.ok(html.indexOf('id="faTrip"') < html.indexOf('id="faDate"'), "trip box s
 
 /* Meezab fixes */
 assert.ok(html.includes("else if(!MEZ.fares.length && !MEZ.country) mezShowResults();"), "zero fares shows the empty card, not a spinner");
-assert.ok(/if\(MEZ\.country !== C\) return;/.test(html), "a closed country list stops its lanes");
+assert.ok(/if\(MEZ\.country !== C(?: \|\| C\.stopped)?\) return;/.test(html), "a closed or stopped country list stops its lanes");
 assert.ok(html.includes("if(okRows.length) mezPendClear();"), "all-failed country run keeps the resume record");
 assert.ok(html.includes('"korea":"KR"'), "Korea means South Korea");
 assert.ok(html.includes('e1.name === "TimeoutError"'), "a timeout is not retried as a network failure");

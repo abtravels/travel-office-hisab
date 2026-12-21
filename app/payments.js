@@ -292,7 +292,7 @@ function viewBakaya(){
   htmlX += '<div class="row" style="margin-top:8px;"><label for="rvNote" style="width:100%;">'+esc(T("tafseel"))+'</label><input id="rvNote" placeholder="e.g. Umrah package booking"></div>';
   htmlX += '<div class="row" style="margin-top:8px;"><label for="rvPhone" style="width:100%;">Contact number / name (for reminders)</label><input id="rvPhone" type="text" inputmode="text" autocomplete="off" placeholder="03xx-xxxxxxx ya naam"></div>';
   htmlX += '<div class="row" style="margin-top:8px;"><label for="rvTotal" style="width:100%;">'+esc(T("kulraqam"))+'</label><input id="rvTotal" type="number" min="0" inputmode="decimal" placeholder="Rs"><input id="rvDate" type="date" aria-label="Entry date" value="'+today()+'" style="max-width:160px;"></div>';
-  htmlX += '<button class="btn small primary" id="addRv" style="width:100%;">'+esc(T("addk"))+'</button>';
+  htmlX += '<button class="btn small primary" id="addRv" >'+esc(T("addk"))+'</button>';
   htmlX += '</div>';
   html += htmlX;
 

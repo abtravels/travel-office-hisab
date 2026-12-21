@@ -399,7 +399,7 @@ function viewDash(){
   html += '<div class="hint" style="margin-top:0; margin-bottom:8px;">Jab bhi sadqa diya jaye, neeche amount aur date likh kar Save dabayen. Remaining = accrued &minus; paid.</div>';
   html += '<div class="row"><input id="chAmt" type="number" min="0" inputmode="decimal" aria-label="Charity amount (Rs)" placeholder="'+esc(T("raqamph"))+'"><input id="chDate" type="date" aria-label="Charity date" value="'+today()+'" style="max-width:160px;"></div>';
   html += '<input id="chNote" aria-label="Charity note" placeholder="'+esc(T("thw"))+'" style="margin-top:8px;">';
-  html += '<button class="btn small primary" id="addCh" style="width:100%;">'+esc(T("savek"))+'</button>';
+  html += '<button class="btn small primary" id="addCh" >'+esc(T("savek"))+'</button>';
   if(chL.length){
     html += '<table style="margin-top:8px;"><tr><th>'+esc(T("thdate"))+'</th><th>'+esc(T("thw"))+'</th><th>'+esc(T("raqamh"))+'</th><th></th></tr>';
     chL.forEach(function(x){

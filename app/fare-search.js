@@ -60,13 +60,16 @@ async function meezabLookup(){
   var airline = val("faAirline");
   var flexRequested = !!(document.getElementById("faFlex")||{}).checked;
   mezFormSave();
+  var seq0 = MEZ_RUN_SEQ;
   MEZ.busy = true;
   mezSetBtnBusy(true);
   mezSetStage("Airports ki list load ho rahi he…");
   host.innerHTML = mezPanelHtml();
+  mezBindPanel();
   try{ await mezAirportsReady(); }
-  catch(e){ MEZ.busy = false; mezAbortStage(); mezMsg("Airport list load nahi hui. Dobara try karein."); return; }
-  finally{ MEZ.busy = false; mezSetBtnBusy(false); }
+  catch(e){ if(seq0 !== MEZ_RUN_SEQ) return; MEZ.busy = false; mezAbortStage(); mezMsg("Airport list load nahi hui. Dobara try karein."); return; }
+  finally{ if(seq0 === MEZ_RUN_SEQ){ MEZ.busy = false; mezSetBtnBusy(false); } }
+  if(seq0 !== MEZ_RUN_SEQ) return;
   var plan = null;
   /* "USA" / "KSA" / "UAE" airport codes bhi hain (Concord, Kassala) — lekin log in se
      mulk chahte hain. Alias pehle, phir asli IATA airport, warna country/city naam. */
@@ -116,6 +119,8 @@ async function meezabLookup(){
     mezRenderFlex();
   }
   var run = ++MEZ_RUN_SEQ;
+  mezAbortAll();
+  mezAbortNew();
   MEZ.busy = true;
   MEZ.runStart = Date.now();
   MEZ.error = "";
@@ -145,7 +150,7 @@ async function meezabLookup(){
       var ch = document.getElementById("faMeezabCountry"); if(ch) ch.innerHTML = "";
       mezSetStage("Login ho raha he, phir saari flights load hongi. Round trip mein thora zyada waqt lagta he — aap doosre tab par bhi ja sakte hain.");
       host = document.getElementById("faMeezabResults");
-      if(host) host.innerHTML = mezPanelHtml();
+      if(host){ host.innerHTML = mezPanelHtml(); mezBindPanel(); }
       /* Domestic round trip: alag flights (2 tickets) ka jor bhi ISI WAQT —
          do one-way search round trip ke sath sath (parallel) chalti hain, is liye
          jor results ke sath hi tayyar hota he (v3.95). */
@@ -258,6 +263,7 @@ async function mezRefresh(auto){
     return;
   }
   MEZ.busy = true;
+  mezAbortNew();
   mezSetBtnBusy(true);
   if(auto) mezAutoBudgetUse();
   var payload = MEZ.payload, refreshRun = MEZ_RUN_SEQ;

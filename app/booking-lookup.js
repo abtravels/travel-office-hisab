@@ -103,7 +103,7 @@
        + '<div><label for="lkName">Last name</label><input id="lkName" placeholder="KHAN" autocomplete="off" style="text-transform:uppercase;" value="'+esc(last.name)+'"></div>'
        + '</div>';
     h += '<button class="btn primary" id="lkGo">Open Manage Booking</button>';
-    h += '<button class="btn small green" id="lkSt" style="margin-top:8px; width:100%;">Open Flight Status</button>';
+    h += '<button class="btn small green" id="lkSt" style="margin-top:8px">Open Flight Status</button>';
     h += '<div class="hint" id="lkMsg">'+flash+'</div></div>';
 
     var r = recent();
