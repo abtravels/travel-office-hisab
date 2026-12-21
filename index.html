@@ -10913,9 +10913,11 @@ function mezFlexNavState(host){
 function mezFlexScrollCheck(F, strip){
   if(MEZ.flex !== F || !strip) return;
   var host = document.getElementById("faMeezabFlex");
-  var max = strip.scrollWidth - strip.clientWidth;
-  if(strip.scrollLeft >= max - 24 && F.spanR < MEZ_FLEX_MAX) mezFlexExtend(1);
-  else if(strip.scrollLeft <= 24 && F.spanL < MEZ_FLEX_MAX) mezFlexExtend(-1);
+  /* Snap scrolling kinare tak pahunchne se pehle hi ruk jati he, is liye hadd
+     poori tarah kinare ki bajaye thori pehle — screen ke paanchve hisse par. */
+  var near = Math.max(40, Math.round(strip.clientWidth * 0.2));
+  if(strip.scrollLeft >= strip.scrollWidth - strip.clientWidth - near && F.spanR < MEZ_FLEX_MAX) mezFlexExtend(1);
+  else if(strip.scrollLeft <= near && F.spanL < MEZ_FLEX_MAX) mezFlexExtend(-1);
   mezFlexNavState(host);
 }
 function mezRenderFlex(){
