@@ -124,7 +124,7 @@ function mezPageButtons(cur, total){
   }
   return list.map(function(p){
     if(p === "…") return '<span class="gap">…</span>';
-    return '<button data-mez-page="' + p + '"' + (p === cur ? ' class="on"' : '') + '>' + p + '</button>';
+    return '<button class="pg' + (p === cur ? ' on' : '') + '" data-mez-page="' + p + '">' + p + '</button>';
   }).join("");
 }
 function mezGo(p){

@@ -238,9 +238,9 @@ function flyMenuOpen(anchor){
   wrap.id = "flyMenu";
   wrap.innerHTML = '<div class="fly-back"></div>'
     + '<div class="fly-pop" role="menu" aria-label="Flights">'
-    + '<button type="button" role="menuitem" data-fly="fares"><span class="fly-ic">🔍</span><span class="fly-t"><b>Price Lookup</b><small>Fares search karein</small></span></button>'
-    + '<button type="button" role="menuitem" data-fly="tracker"><span class="fly-ic">📈</span><span class="fly-t"><b>Flight Tracker</b><small>Price girne par alert</small></span>' + (trk ? '<span class="fly-n">' + trk + '</span>' : '') + '</button>'
-    + '<button type="button" role="menuitem" data-fly="alerts"><span class="fly-ic">⏰</span><span class="fly-t"><b>Booking alerts</b><small>PNR expiry reminder</small></span>' + (bk ? '<span class="fly-n">' + bk + '</span>' : '') + '</button>'
+    + '<button type="button" role="menuitem" data-fly="fares"><svg class="fly-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-price"></use></svg><span class="fly-t"><b>Price Lookup</b><small>Fares search karein</small></span></button>'
+    + '<button type="button" role="menuitem" data-fly="tracker"><svg class="fly-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-chart"></use></svg><span class="fly-t"><b>Flight Tracker</b><small>Price girne par alert</small></span>' + (trk ? '<span class="fly-n">' + trk + '</span>' : '') + '</button>'
+    + '<button type="button" role="menuitem" data-fly="alerts"><svg class="fly-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-bell"></use></svg><span class="fly-t"><b>Booking alerts</b><small>PNR expiry reminder</small></span>' + (bk ? '<span class="fly-n">' + bk + '</span>' : '') + '</button>'
     + '</div>';
   document.body.appendChild(wrap);
   var pop = wrap.querySelector(".fly-pop");

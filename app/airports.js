@@ -240,12 +240,12 @@ function bindAirportField(inputId){
     activeIdx = -1;
     drop = document.createElement("div");
     drop.className = "airport-options";
-    drop.style.cssText = "border:1px solid var(--line); border-radius:10px; max-height:240px; overflow-y:auto; background:var(--card); color:var(--ink); box-shadow:0 8px 24px rgba(0,0,0,.28);";
+    drop.style.cssText = "border:1px solid var(--line); border-radius:10px; max-height:240px; overflow-y:auto; background:var(--card); color:var(--ink); box-shadow:var(--dropdown-shadow);";
     if(countries.length){
       countries.forEach(function(c){
         var row = document.createElement("div");
-        row.style.cssText = "padding:8px 10px; cursor:pointer; border-bottom:1px solid var(--line-soft); font-size:13px; background:rgba(251,191,36,.07);";
-        row.innerHTML = "<b>"+esc(c.name)+"</b> <span style='color:#94a3b8;'>— poore mulk ke fares ("
+        row.style.cssText = "padding:8px 10px; cursor:pointer; border-bottom:1px solid var(--line-soft); font-size:13px; background:var(--suggest-bg);";
+        row.innerHTML = "<b>"+esc(c.name)+"</b> <span style='color:var(--muted);'>— poore mulk ke fares ("
           + airportCountInCountry(list, c.name) + " airports)</span>";
         row.onmousedown = function(){
           inp.value = c.name;
@@ -260,7 +260,7 @@ function bindAirportField(inputId){
     matches.forEach(function(a){
       var row = document.createElement("div");
       row.style.cssText = "padding:8px 10px; cursor:pointer; border-bottom:1px solid var(--line-soft); font-size:13px;";
-      row.innerHTML = "<b>"+esc(a.iata)+"</b> — "+esc(a.name)+" <span style='color:#94a3b8;'>("+esc(a.city)+", "+esc(a.country)+")</span>";
+      row.innerHTML = "<b>"+esc(a.iata)+"</b> — "+esc(a.name)+" <span style='color:var(--muted);'>("+esc(a.city)+", "+esc(a.country)+")</span>";
       row.onmousedown = function(){ pick(a); };
       drop.appendChild(row);
     });
@@ -273,7 +273,7 @@ function bindAirportField(inputId){
     arr.forEach(function(a, j){
       var r = drop.children[j];
       if(!r) return;
-      r.style.background = (j === i) ? "rgba(37,99,235,.16)" : "";
+      r.style.background = (j === i) ? "var(--blue-bg)" : "";
     });
     activeIdx = i;
     var r = drop.children[i];
@@ -306,7 +306,7 @@ function bindAirportField(inputId){
       if(list && list.length){ openDrop(list, self.value); }
       else {
         drop = document.createElement("div");
-        drop.style.cssText = "padding:8px 10px; font-size:12px; color:#64748b; border:1px solid var(--line); border-radius:10px; background:var(--card);";
+        drop.style.cssText = "padding:8px 10px; font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:10px; background:var(--card);";
         drop.textContent = "Airport list unavailable. Enter a 3-letter airport code.";
         abDropMount(drop, inp, closeDrop);
       }

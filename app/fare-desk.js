@@ -149,7 +149,7 @@ var FareDesk = (function(){
         const expired=d.at && Date.now()-d.at>=900000;
         const text=d.state==='busy'?'…':expired?'Refresh':d.price?Math.round(d.price).toLocaleString('en-US'):({idle:'—',error:'Retry',empty:'None'})[d.state];
         const label=dmy(d.q.departure_date)+(d.q.return_date?' – '+dmy(d.q.return_date):'')+' · '+(!expired&&d.price?money(d.price):text)+(d.partial?' · partial':'');
-        return '<button type="button" data-day="'+i+'" aria-label="'+esc(label)+'" title="'+esc(label)+'" class="'+(!expired&&d.price===best?'lowest ': '')+d.state+'" '+(!i?'style="grid-column-start:'+(offset+1)+'"':'')+'><small>'+esc(mezFlexLabel(d.q.departure_date).slice(4))+'</small><b>'+text+(d.partial?'*':'')+'</b></button>';
+        return '<button type="button" data-day="'+i+'" aria-label="'+esc(label)+'" title="'+esc(label)+'" class="office-day '+(!expired&&d.price===best?'lowest ': '')+d.state+'" '+(!i?'style="grid-column-start:'+(offset+1)+'"':'')+'><small>'+esc(mezFlexLabel(d.q.departure_date).slice(4))+'</small><b>'+text+(d.partial?'*':'')+'</b></button>';
       }).join('')+'</div><p class="office-sub">'+(isFinite(best)?'Lowest '+money(best)+' · ':'')+'Green = lowest · * partial · saved prices under 15 min old.</p>'
       +'<div class="office-tools"><button class="btn primary" id="scanDays" '+(running?.stop?'disabled':'')+'>'+(running?(running.stop?'Stopping…':'Stop scan'):count?'Scan '+count+' dates':'Refresh all 30')+'</button><span role="status">'+(running?running.checked+' / '+running.total+' checked':(count||30)+' searches · retries may use more')+'</span></div>'
       +'<div class="hint">'+esc(calendar.message||'Two dates at a time. Stop keeps completed prices.')+'</div>';

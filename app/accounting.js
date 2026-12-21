@@ -258,9 +258,9 @@ function undoToast(){
   if(!undoInfo) return;
   var el = document.createElement("div");
   el.id = "undoToast";
-  el.style.cssText = "position:fixed; left:12px; right:12px; bottom:14px; z-index:9999; background:#0f172a; color:#fff; border-radius:12px; padding:10px 14px; display:flex; gap:10px; align-items:center; box-shadow:0 8px 24px rgba(0,0,0,.28); font-size:13px;";
+  el.style.cssText = "position:fixed; left:12px; right:12px; bottom:14px; z-index:9999; background:var(--undo-bg); color:var(--toast-ink); border-radius:12px; padding:12px 16px; display:flex; gap:12px; align-items:center; box-shadow:var(--undo-shadow); font-size:13px;";
   el.innerHTML = '<span style="flex:1;">Backup liya gaya — ' + esc(undoInfo.label) + (undoInfo.canUndo ? '' : ' (backup file download hui hai)') + '</span>'
-    + (undoInfo.canUndo ? '<button class="btn small" id="undoToastBtn" style="background:#fff; color:#0f172a; font-weight:700; padding:5px 10px; flex:0 0 auto;">↩ Undo</button>' : '');
+    + (undoInfo.canUndo ? '<button class="btn small" id="undoToastBtn" style="background:var(--on-accent); color:var(--tone-0f172a); font-weight:700; padding:8px 12px; flex:0 0 auto;">↩ Undo</button>' : '');
   document.body.appendChild(el);
   var b = el.querySelector("#undoToastBtn");
   if(b) b.onclick = function(){ restoreLastSnapshot(); };
@@ -352,13 +352,13 @@ function receiptOffer(msg, text, phone){
   a.rel = "noopener";
   a.className = "btn small";
   a.textContent = "Receipt";
-  a.style.cssText = "background:#fff; color:#0f172a; font-weight:700; padding:5px 10px; flex:0 0 auto; margin-top:0; text-decoration:none;";
+  a.style.cssText = "background:var(--on-accent); color:var(--tone-0f172a); font-weight:700; padding:8px 12px; flex:0 0 auto; margin-top:0; text-decoration:none;";
   a.onclick = function(){ setTimeout(close, 300); };
   var x = document.createElement("button");
   x.type = "button";
   x.setAttribute("aria-label", "Close");
   x.textContent = "✕";
-  x.style.cssText = "background:transparent; color:#fff; border:0; font-size:15px; cursor:pointer; flex:0 0 auto; padding:4px 6px;";
+  x.style.cssText = "background:transparent; color:var(--toast-ink); border:0; font-size:15px; cursor:pointer; flex:0 0 auto; padding:4px 8px;";
   x.onclick = close;
   el.appendChild(sp); el.appendChild(a); el.appendChild(x);
   document.body.appendChild(el);
@@ -476,10 +476,11 @@ function printDoc(title, html){
   document.body.appendChild(f);
   var doc = f.contentWindow.document;
   doc.open();
-  doc.write('<html><head><title>' + esc(title) + '</title><style>@page{size:A4 portrait; margin:12mm;} body{margin:0; color:#111827; font-family:-apple-system,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;}'
-    + ' table{width:100%; border-collapse:collapse; font-size:12px;} th,td{border:1px solid #374151; padding:5px 6px; text-align:left; vertical-align:top;}'
-    + ' th{font-size:10.5px; letter-spacing:.6px; text-transform:uppercase;} tr{page-break-inside:avoid;}</style></head><body>' + html + '</body></html>');
+  doc.write('<!DOCTYPE html><html><head><title>' + esc(title) + '</title></head><body>' + html + '</body></html>');
   doc.close();
+  var st = doc.createElement("style");
+  st.textContent = "@page{size:A4 portrait; margin:12mm;} body{margin:0; color:#111827; font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;} table{width:100%; border-collapse:collapse; font-size:12px;} th,td{border:1px solid #374151; padding:4px 8px; text-align:left; vertical-align:top;} th{font-size:11px; font-weight:700;} tr{page-break-inside:avoid;}";
+  doc.head.appendChild(st);
   var oldTitle = document.title;
   document.title = title;
   setTimeout(function(){

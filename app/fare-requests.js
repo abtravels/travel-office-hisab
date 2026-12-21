@@ -269,7 +269,7 @@ function mezPanelHtml(){
       : (MEZ.stageNote || "Search chal rahi he…"));
   }
   var pd = mezPendRead();
-  var resumeBtn = '<button class="btn primary" id="mezResumeBtn" style="margin:0; background:#2563eb; color:#fff;">Dobara search karein</button>';
+  var resumeBtn = '<button class="btn primary" id="mezResumeBtn" style="margin:0;">Dobara search karein</button>';
   var dropBtn = '<button class="btn" id="mezResumeDrop" style="margin:0;">Hata dein</button>';
   /* Search beech mein ruk gayi (tab switch / phone sleep / reload) — ek tap se resume. */
   if(pd && !MEZ.fares.length){

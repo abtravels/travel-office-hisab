@@ -36,7 +36,7 @@ function viewMonth(){
   html += '</div>';
 
   html += '<div class="card"><h2>'+esc(T("kharcha"))+'</h2><button class="btn small primary" id="fixBtn" style="width:100%; margin-top:2px;">'+esc(T("fixbtn"))+'</button>';
-  html += '<div class="row"><input id="exDesc" aria-label="Expense description" placeholder="'+esc(T("exdesc"))+'"><input id="exAmt" type="number" min="0" inputmode="decimal" aria-label="Expense amount (Rs)" placeholder="Amount"><button class="btn small" id="addExpense" style="flex:0 0 auto; margin-top:0; background:var(--red); color:#fff;">'+esc(T("jamak"))+'</button></div>';
+  html += '<div class="row"><input id="exDesc" aria-label="Expense description" placeholder="'+esc(T("exdesc"))+'"><input id="exAmt" type="number" min="0" inputmode="decimal" aria-label="Expense amount (Rs)" placeholder="Amount"><button class="btn small" id="addExpense" style="flex:0 0 auto; margin-top:0; background:var(--red); color:var(--on-accent);">'+esc(T("jamak"))+'</button></div>';
   if((m.expenses||[]).length){
     html += '<table><tr><th>Description</th><th>Amount</th><th></th></tr>';
     m.expenses.forEach(function(x,i){
@@ -82,11 +82,11 @@ function viewMonth(){
         + '<div><label for="mLoan">Loan %</label><input id="mLoan" type="number" min="0" max="100" step="1" inputmode="decimal" placeholder="'+esc(st.loanRate)+'" value="'+(m.loanRate===undefined||m.loanRate===null?"":esc(m.loanRate))+'"></div></div>';
   html += '<button class="btn small primary" id="saveMRates" style="margin-top:8px; width:100%;">Save this month&rsquo;s rates</button>';
   if(c.applied){
-    html += '<button class="btn small" id="reapplyMonthBtn" style="margin-top:8px; width:100%; background:var(--gold); color:#fff;">Re-apply split with new rates</button>';
+    html += '<button class="btn small primary" id="reapplyMonthBtn" style="margin-top:8px; width:100%;">Re-apply split with new rates</button>';
   } else if(c.net > 0){
     /* Mahina abhi taqseem nahi hua (naya mahina / purana data) — yahan se bhi
        ek tap par taqseem ho sake; pehle ye button sirf code mein tha. */
-    html += '<button class="btn small" id="applyMonth" style="margin-top:8px; width:100%; background:var(--green); color:#fff;">Split this month now</button>';
+    html += '<button class="btn small green" id="applyMonth" style="margin-top:8px; width:100%;">Split this month now</button>';
   }
   html += '</div>';
 

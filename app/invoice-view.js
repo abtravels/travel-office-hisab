@@ -18,7 +18,7 @@ function viewInvoice(){
         + '<div class="hint" id="invLinkStatus">'+(invLinkId?'This invoice will be saved with the selected sale.':'Not every client needs an invoice — leave this empty if not needed.')+'</div></div></div>';
   html += '<label style="display:flex; gap:8px; align-items:center; margin-top:8px;"><input type="checkbox" id="invSaveIt" style="width:auto" checked> Save this invoice (default) — uncheck karein to sirf generate hogi, save nahi hogi</label>';
   html += '<div id="invUmrahWrap" style="display:none; border:1px dashed var(--line); border-radius:12px; padding:10px; margin-top:10px;">'
-        + '<div style="font-weight:800; font-size:13px; margin-bottom:6px;">Umrah package details</div>'
+        + '<div style="font-weight:700; font-size:13px; margin-bottom:6px;">Umrah package details</div>'
         + '<div class="row"><div><label for="invBed">Bed type</label><select id="invBed"><option>Single</option><option>Double</option><option>Triple</option><option>Quad</option><option>Sharing</option></select></div>'
         + '<div><label for="invBeds">Beds (quantity)</label><input type="number" id="invBeds" min="0" value="1" inputmode="numeric"></div>'
         + '<div><label for="invFlightType">Flight</label><select id="invFlightType"><option>Direct</option><option>Connecting</option></select></div></div>'
@@ -70,7 +70,7 @@ function viewInvoice(){
         + '</div></div>';
   html += '</div>';
   html += '<div id="invRetWrap" class="inv-sub" style="display:none; border:1px dashed var(--line); border-radius:12px; padding:10px; margin-top:10px;">'
-        + '<div style="font-weight:800; font-size:13px; margin-bottom:6px;">Return flight</div>'
+        + '<div style="font-weight:700; font-size:13px; margin-bottom:6px;">Return flight</div>'
         + '<div class="row"><div><label for="invRetFrom">From (airport)</label><input id="invRetFrom" placeholder="Country / city / code" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '<div class="inv-arrow" style="flex:0 0 auto; text-align:center; color:var(--muted);">→</div>'
         + '<div><label for="invRetTo">To (airport)</label><input id="invRetTo" placeholder="Country / city / code" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div></div>'
@@ -97,14 +97,14 @@ function viewInvoice(){
   html += '<button class="btn primary" id="genInv">Generate Invoice</button>';
   html += '<div class="hint" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">Jo likhte hain wo is device par khud mehfooz rehta he — WhatsApp dekh kar wapas aayein to form wahin se milega.'
         + '<button type="button" class="btn small" id="invDraftReset" style="margin-top:0;">Form khali karein</button></div>';
-  html += '<button class="btn" id="invPrintBtn" style="display:none; background:var(--gold); color:#fff;">Print / Save as PDF (A4)</button>';
+  html += '<button class="btn" id="invPrintBtn" style="display:none; background:var(--blue); color:var(--on-accent);">Print / Save as PDF (A4)</button>';
   html += '<div id="invShareRow" style="display:none; gap:6px; margin-top:8px; flex-wrap:nowrap;">'
-        + '<button class="btn small" id="invShareWa" data-label="WhatsApp" style="flex:1 1 0; min-width:0; margin-top:0; background:#25D366; color:#fff; padding:8px 3px; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">WhatsApp</button>'
-        + '<button class="btn small" id="invShareEmail" data-label="Email" style="flex:1 1 0; min-width:0; margin-top:0; background:#2563eb; color:#fff; padding:8px 3px; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Email</button>'
-        + '<button class="btn small" id="invShareFile" data-label="Files" title="Save this invoice to the shared Ticket Files" style="flex:1 1 0; min-width:0; margin-top:0; background:#0f766e; color:#fff; padding:8px 3px; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Files</button>'
-        + '<button class="btn small" id="invShareBlip" data-label="Blip" style="flex:1 1 0; min-width:0; margin-top:0; background:#7c3aed; color:#fff; padding:8px 3px; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Blip</button>'
+        + '<button class="btn small" id="invShareWa" data-label="WhatsApp" style="flex:1 1 0; min-width:0; margin-top:0; background:var(--wa-bg); color:var(--wa-ink); padding:8px 3px; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">WhatsApp</button>'
+        + '<button class="btn small" id="invShareEmail" data-label="Email" style="flex:1 1 0; min-width:0; margin-top:0; background:var(--blue); color:var(--on-accent); padding:8px 3px; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Email</button>'
+        + '<button class="btn small" id="invShareFile" data-label="Files" title="Save this invoice to the shared Ticket Files" style="flex:1 1 0; min-width:0; margin-top:0; background:var(--file-bg); color:var(--wa-ink); padding:8px 3px; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Files</button>'
+        + '<button class="btn small" id="invShareBlip" data-label="Blip" style="flex:1 1 0; min-width:0; margin-top:0; background:var(--blip-bg); color:var(--on-accent); padding:8px 3px; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Blip</button>'
         + '</div>';
-  html += '<button class="btn" id="invCloseBtn" style="display:none; background:var(--red); color:#fff;">✕ Close invoice — naya banayein</button>';
+  html += '<button class="btn" id="invCloseBtn" style="display:none; background:var(--red); color:var(--on-accent);">✕ Close invoice — naya banayein</button>';
   html += '<div class="hint" id="invShareStatus" style="color:var(--green);"></div>';
   html += '<div class="hint" id="invShareHint" style="display:none;">Phone par PDF share sheet khulti hai — WhatsApp / Email / Blip choose karein. Computer par PDF download hoti hai. <b>Files</b> button invoice ko shared Ticket Files mein save karta hai — phir mobile, Sarmad ya staff kisi bhi device se WhatsApp/Share kar sakta hai (LocalSend ki zaroorat nahi). <b>Email</b> button Gmail compose kholta hai (PDF manually attach karni hoti hai — browser auto-attach allow nahi karta). Blip ko browser direct nahi khol sakta; PDF download karke app mein file select karein.</div>';
   html += '<div class="hint">To send it to the client: press Generate, then use the share buttons or Print / Save as PDF. The non-refundable stamp is manual — tick it only when needed.</div>';
@@ -162,7 +162,7 @@ function viewAirIds(){
       + '<label for="airPwIn">Password</label><input type="password" id="airPwIn" autocomplete="current-password">'
       + '<button class="btn primary" id="airPwGo" style="margin-top:10px; width:100%;">Unlock</button>'
       + '<div class="hint" id="airPwMsg" style="color:var(--red);"></div>'
-      + '<button class="btn small" id="airPwForgot" style="margin-top:12px; background:var(--red); color:#fff;">Forgot password</button>'
+      + '<button class="btn small" id="airPwForgot" style="margin-top:12px; background:var(--red); color:var(--on-accent);">Forgot password</button>'
       + '<div class="hint">Forgot password resets the lock and clears the saved airline IDs (they can be added again).</div>'
       + '</div>';
   }
@@ -183,7 +183,7 @@ function viewAirIds(){
       html += '<tr><td><b>'+esc(a.name)+'</b>'+(a.link?' <button class="del air-open" data-id="'+esc(a.id)+'" title="Open login page" style="background:var(--green-bg); color:var(--green);">↗</button>':'')+(a.note?'<div style="font-size:12px; color:var(--muted);">'+esc(a.note)+'</div>':'')+'</td>'
             + '<td data-preserve-case style="font-family:monospace; word-break:break-all;">'+esc(a.login)+' <button class="del air-copy" data-id="'+esc(a.id)+'" data-f="login" style="background:var(--blue-bg); color:var(--blue);" title="Copy">⧉</button></td>'
             + '<td data-preserve-case style="font-family:monospace; word-break:break-all;">'+(shown?esc(a.pass):'••••••••')+' <button class="del air-copy" data-id="'+esc(a.id)+'" data-f="pass" style="background:var(--blue-bg); color:var(--blue);" title="Copy">⧉</button>'
-            + '<button class="del air-show" data-id="'+esc(a.id)+'" style="background:#64748b; color:#fff; margin-left:4px;">'+(shown?'Hide':'Show')+'</button></td>'
+            + '<button class="del air-show" data-id="'+esc(a.id)+'" style="background:var(--tone-64748b); color:var(--on-accent); margin-left:4px;">'+(shown?'Hide':'Show')+'</button></td>'
             + '<td><button class="del air-edit" data-id="'+esc(a.id)+'" style="background:var(--blue-bg); color:var(--blue); margin-right:4px;"><svg class="ib" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button class="del air-del" data-id="'+esc(a.id)+'">✕</button></td></tr>';
     });
     html += '</table><button class="btn small" id="airPwChange" style="margin-top:10px;">Change password</button></div>';
@@ -347,8 +347,18 @@ function printInvoice(){
   var doc = f.contentWindow.document;
   doc.open();
   // PDF ka suggested filename: PassengerName-PNR
-  doc.write('<html><head><title>'+esc(fileName)+'</title><style>@page{size:A4 portrait; margin:12mm;} body{margin:0; font-family:-apple-system,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;}</style></head><body>'+html+'</body></html>');
+  doc.open();
+  doc.write('<!DOCTYPE html><html><head><title>'+esc(fileName)+'</title></head><body>'+html+'</body></html>');
   doc.close();
+  /* Print iframe ke liye invoice tokens copy karein (CSS variables iframe mein inherit nahi hote). */
+  try{
+    var invTok = ["--font-sans","--inv-ink","--inv-text","--inv-ink-2","--inv-body","--inv-muted","--inv-faint","--inv-line","--inv-line-2","--inv-row","--inv-soft","--inv-dash","--inv-paper","--inv-blue","--inv-blue-bg","--inv-blue-deep","--inv-blue-border","--inv-return","--inv-return-bg","--inv-return-border","--inv-red","--inv-red-bg","--inv-red-border","--inv-amber","--inv-amber-bg","--inv-amber-ink","--inv-bw-ink"];
+    var cs = getComputedStyle(document.documentElement), tokCss = "";
+    for(var ti = 0; ti < invTok.length; ti++) tokCss += invTok[ti] + ":" + cs.getPropertyValue(invTok[ti]).trim() + ";";
+    var pst = doc.createElement("style");
+    pst.textContent = "@page{size:A4 portrait; margin:12mm;} :root{" + tokCss + "} body{margin:0; font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;}";
+    doc.head.appendChild(pst);
+  }catch(e){}
   // Auto-fit: shrink just enough so the invoice always prints on one A4 page
   try{
     var pg = doc.getElementById("invPrint");
@@ -440,7 +450,7 @@ function invPdfBlob(){
     var node = src.cloneNode(true);
     node.style.margin = "0"; node.style.width = "640px"; node.style.borderRadius = "0";
     var holder = document.createElement("div");
-    holder.style.cssText = "position:fixed; left:-20000px; top:0; width:640px; background:#fff; z-index:-1;";
+    holder.style.cssText = "position:fixed; left:-20000px; top:0; width:640px; background:var(--inv-paper); z-index:-1;";
     holder.appendChild(node);
     document.body.appendChild(holder);
     return window.html2canvas(node, { scale: 2, backgroundColor:"#ffffff", useCORS:true, logging:false, windowWidth:640 })

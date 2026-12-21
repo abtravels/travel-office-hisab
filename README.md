@@ -1,5 +1,13 @@
 # Travel Office Hisab - AB Travels
 
+## Hallmark design polish (v4.05)
+- Design tokens lifted into theme-aware `:root` blocks (`:root[data-theme="dark"]`, `:root[data-theme="oled"]`); light, dark and tinted-OLED palettes keep accessible contrast.
+- Inline SVG line icons replace emoji in the header, sidebar, bottom bar and flights menu.
+- Solid, sentence-case labels; stronger focus rings; disabled controls use fill, ink and cursor; touch controls stay 32px or taller.
+- Mobile Sales register uses priority cards (date, client, cost, sale, profit, status, actions) with no clipped COST column.
+- Settings is grouped into collapsible sections with one filled primary action per card.
+- Version bump to v4.05 (`app/state.js`, `#verBadge` in `app/shell.html`).
+
 ## Price Lookup: Layover (lowest first) sort (v4.04)
 - Sort dropdown (Price Lookup results) mein naya option **`Layover (lowest first)`**.
 - Har fare ka kul connection wait (segments ke `layover_min` ka jod; round trip / multi-city mein har leg ka layover bhi) chhota pehle. Jis mein layover nahi (non-stop), wo 0 — is liye sab se pehle.
@@ -1242,7 +1250,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **4.03** - Offline test isolation and local/cloud sales and client loss protection.
+Current version: **4.05** - Hallmark design polish, inline SVG icons, mobile Sales priority cards, grouped Settings, v4.04 layover sort, offline test isolation.
 
 ## Tracker: price barhne par bhi alert (v3.83)
 - **Masla:** worker sirf price **girne** (Rs 1+) ya **target poora** hone par message bhejta tha. Price barhne par jaan bujh kar chup rehta tha — is liye rate barhne ki khabar nahi aati thi.

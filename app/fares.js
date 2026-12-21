@@ -22,7 +22,7 @@ function viewFares(){
         + '</div>';
   html += '<div style="display:flex; justify-content:flex-end; margin-top:4px;"><button type="button" class="btn small" id="faSwap" title="From aur To badal dein" style="margin:0; padding:4px 10px; font-size:12px;">⇄ Swap</button></div>';
   html += '<div id="faLeg2Wrap" style="display:none; border:1px dashed var(--line); border-radius:12px; padding:10px; margin-top:8px;">'
-        + '<div style="font-weight:800; font-size:13px; margin-bottom:2px;">Second leg — multi-city</div>'
+        + '<div style="font-weight:700; font-size:13px; margin-bottom:2px;">Second leg — multi-city</div>'
         + '<div class="hint" style="margin-top:0;">Add up to 5 flights. Each departure can be a different airport.</div>'
         + '<div class="row" style="margin-top:8px; align-items:flex-start;">'
         + '<div><label for="faFrom2">From (leg 2)</label><input id="faFrom2" placeholder="DXB / Dubai" autocomplete="off" style="text-transform:uppercase; font-weight:700;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
@@ -62,8 +62,8 @@ function viewFares(){
         + '<input id="mezComm" class="fa-comm" type="number" min="0" step="500" inputmode="numeric" value="' + (taxNow ? esc(String(taxNow)) : "") + '" placeholder="0">'
         + '<div class="hint" style="margin-top:6px;">Tax is already added to every price below - it is never shown as a separate line, so a screenshot does not reveal it.</div>'
         + '</div></details>';
-  html += '<button class="btn primary" id="faMeezab" style="width:100%; margin-top:10px; background:#2563eb; color:#fff;">Meezab Air — live PKR fares</button>';
-  if(configured) html += '<button class="btn" id="faSearch" style="width:100%; margin-top:8px; background:#4b5563; color:#fff;">Ignav search</button>';
+  html += '<button class="btn primary" id="faMeezab" style="width:100%; margin-top:12px;">Meezab Air — live PKR fares</button>';
+  if(configured) html += '<button class="btn" id="faSearch" style="width:100%; margin-top:8px; background:var(--ignav-bg); color:var(--on-accent);">Ignav search</button>';
   html += '<div class="hint" style="margin-top:6px;">Meezab: PKR mein <b>saari</b> flights, total poore party ka. Fares portal ke Economy-class ke hote hain.</div>';
   html += '<div id="mezMsg" role="alert" class="hint" style="margin-top:6px; font-weight:600;"></div>';
   html += '<div id="faStatus" role="status" class="hint" style="margin-top:6px; font-weight:600;"></div>';
@@ -192,7 +192,7 @@ function faOfferCard(o, curr){
     var via = segs.slice(0, -1).map(function(s){ return s.arrival_airport; }).filter(Boolean).join(", ");
     var dur = faDurMins(x.d.duration_minutes);
     return '<div style="margin-top:7px; padding-top:6px; border-top:1px solid var(--line-soft);">'
-      + (rawLegs.length > 1 ? '<div style="font-size:9.5px; font-weight:800; letter-spacing:1.3px; color:var(--muted); margin-bottom:2px;">'+esc(x.label)+'</div>' : '')
+      + (rawLegs.length > 1 ? '<div style="font-size:9.5px; font-weight:700; letter-spacing:1.3px; color:var(--muted); margin-bottom:2px;">'+esc(x.label)+'</div>' : '')
       + '<div style="font-size:13px; font-weight:600;">'+esc(a.departure_airport)+' '+esc(faTimeOnly(a.departure_time_local))+' → '+esc(z.arrival_airport)+' '+esc(faTimeOnly(z.arrival_time_local))+'</div>'
       + '<div style="font-size:11.5px; color:var(--muted); margin-top:2px;">'
       +   esc(a.departure_airport)+' → '+esc(z.arrival_airport)
@@ -227,11 +227,11 @@ function faOfferCard(o, curr){
   var googleUrl = "https://www.google.com/travel/flights?q=" + encodeURIComponent(googleQuery);
   return '<div class="fa-offer" style="border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px;">'
     + '<div style="display:flex; gap:12px; align-items:center;">'
-    +   '<img src="airlines/'+esc(code)+'.png" alt="'+esc(code)+'" onerror="this.style.display=\'none\'" style="width:42px; height:42px; object-fit:contain; flex:0 0 auto; background:#fff; border-radius:8px;">'
+    +   '<img src="airlines/'+esc(code)+'.png" alt="'+esc(code)+'" onerror="this.style.display=\'none\'" style="width:42px; height:42px; object-fit:contain; flex:0 0 auto; background:var(--tone-white); border-radius:8px;">'
     +   '<div style="flex:1; min-width:0;">'
     +     '<div style="display:flex; justify-content:space-between; gap:8px; align-items:baseline; flex-wrap:wrap;">'
     +       '<div><b>'+esc(code)+(first.flight_number ? ' '+esc(first.flight_number) : '')+'</b> <span style="color:var(--muted); font-size:12px;">'+esc(airlineName)+(rawLegs.length > 2 ? ' · '+rawLegs.length+' legs' : '')+'</span></div>'
-    +       '<div style="font-size:19px; font-weight:800; color:var(--blue); white-space:nowrap;">'+esc(priceOut)+'</div>'
+    +       '<div style="font-size:19px; font-weight:700; color:var(--blue); white-space:nowrap;">'+esc(priceOut)+'</div>'
     +     '</div>'
     +     legsHtml
     +     '<div style="font-size:11.5px; color:var(--muted); margin-top:3px;">'
@@ -243,7 +243,7 @@ function faOfferCard(o, curr){
     + '<div class="fa-act" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">'
     +   '<button class="btn small fa-copy" data-fa="'+esc(copyTxt)+'" style="margin:0; background:var(--blue-bg); color:var(--blue);">Copy fare</button>'
     +   '<button class="btn small fa-ss" style="margin:0;">SS share</button>'
-    +   '<button class="btn small fa-book" data-id="'+esc(o.ignav_id || "")+'" style="margin:0; background:var(--green); color:#fff;">Book / links</button>'
+    +   '<button class="btn small fa-book" data-id="'+esc(o.ignav_id || "")+'" style="margin:0; color:var(--on-accent);">Book / links</button>'
     +   '<a class="btn small" href="'+esc(sastaUrl)+'" target="_blank" rel="noopener noreferrer" style="margin:0; background:var(--gold-bg); color:var(--gold); text-decoration:none;">Sasta Ticket ↗</a>'
     +   '<a class="btn small" href="'+esc(googleUrl)+'" target="_blank" rel="noopener noreferrer" style="margin:0; background:var(--field); color:var(--ink); text-decoration:none;">Google Flights ↗</a>'
     +   '<a class="btn small" href="'+esc(sky)+'" target="_blank" rel="noopener noreferrer" style="margin:0; background:var(--blue-bg); color:var(--blue); text-decoration:none;">Skyscanner ↗</a>'
@@ -347,7 +347,7 @@ function faRenderSasta(){
     + '<span class="pill" style="background:var(--gold-bg); color:var(--gold);">External / indicative</span>'
     + '<button class="del" id="faSastaClear" title="Clear Sasta result" style="background:var(--red-bg); color:var(--red); padding:4px 9px;">✕</button>'
     + '</div>'
-    + '<div style="font-size:22px; font-weight:800; color:var(--blue); margin-top:8px;">'+esc(amount)+'</div>'
+    + '<div style="font-size:22px; font-weight:700; color:var(--blue); margin-top:8px;">'+esc(amount)+'</div>'
     + '<div class="hint" style="margin-top:2px;">'+esc(d.origin || "")+' → '+esc(d.destination || "")
     + (age ? ' · updated '+esc(age) : '')+' · route-level price, not date-specific</div>'
     + (src ? '<a href="'+esc(src)+'" target="_blank" rel="noopener noreferrer" class="btn small" style="margin-top:8px; display:inline-block; background:var(--gold-bg); color:var(--gold); text-decoration:none;">Open Sasta Ticket ↗</a>' : '')

@@ -216,7 +216,7 @@
     var grp = document.getElementById("navMain") || nav;
     var b = document.createElement("button");
     b.setAttribute("data-tab","lookup");
-    b.innerHTML = '<span class="ic">🔎</span><span class="lbl">PNR Lookup</span>';
+    b.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-lookup"></use></svg><span class="lbl">PNR Lookup</span>';
     grp.appendChild(b);
   }
 

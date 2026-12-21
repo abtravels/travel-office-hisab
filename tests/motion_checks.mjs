@@ -1,4 +1,4 @@
-/* v3.84: motion layer — spring physics, tab enter, stat bump, reduced-motion.
+/* v4.05: motion is ease-out without overshoot; tab enter, stat bump, reduced-motion.
    Run: node tests/motion_checks.mjs */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -6,8 +6,8 @@ import vm from "node:vm";
 
 const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
-/* Spring tokens aur keyframes mojood hon */
-assert.ok(html.includes("--spring:cubic-bezier(.34,1.56,.64,1)"), "spring token with overshoot");
+/* Motion tokens aur keyframes mojood hon (no overshoot) */
+assert.ok(html.includes("--spring:cubic-bezier(.16,1,.3,1)"), "spring token (ease-out, no overshoot)");
 assert.ok(html.includes("--spring-soft:cubic-bezier(.22,1,.36,1)"), "soft spring token");
 for (const k of ["abRise", "abPop", "abToastIn"]) assert.ok(html.includes("@keyframes " + k), "keyframes " + k);
 

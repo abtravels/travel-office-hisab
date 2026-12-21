@@ -76,7 +76,7 @@ assert.ok(html.includes("html += '<table><tr><th>'+esc(T(\"thm\"))"), "monthly t
 
 /* ---- palette tokens exist for all three themes ---- */
 assert.ok(/--trend-series:#2563eb;/.test(html), "light series token");
-assert.equal((html.match(/--trend-series:#3b82f6;/g) || []).length, 2, "dark + OLED series token");
+assert.equal((html.match(/--trend-series:#3a80f2;/g) || []).length, 2, "dark + OLED series token");
 
 /* ---- form labels ---- */
 assert.ok(html.includes('<label for="tkDate">'), "date label paired");

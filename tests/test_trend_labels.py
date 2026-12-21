@@ -41,8 +41,10 @@ class TrendAndLabelChecks(unittest.TestCase):
         # Validated with the dataviz validator: light on #ffffff, dark on
         # #121c2c and OLED on #0b0b0e. The app's own --blue (#60a5fa) failed
         # the dark lightness band, so the chart carries its own token.
+        # v4.05: dark hue nudged from #3b82f6 to #3a80f2 (still passes 4.5:1)
+        # so the token block no longer uses a stock Tailwind swatch.
         self.assertIn("--trend-series:#2563eb;", self.html)
-        self.assertEqual(self.html.count("--trend-series:#3b82f6;"), 2)
+        self.assertEqual(self.html.count("--trend-series:#3a80f2;"), 2)
 
     def test_chart_is_accessible(self):
         self.assertIn('role="img"', self.html)

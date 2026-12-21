@@ -3319,7 +3319,7 @@ function page(title, body) {
   return new Response(
     "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
     "<title>" + title + "</title><style>body{font-family:system-ui,Segoe UI,Arial;max-width:720px;margin:40px auto;padding:0 16px;line-height:1.55}" +
-    "code{background:#f2f2f2;padding:2px 5px;border-radius:4px}li{margin:6px 0}.ok{color:#0a7a32;font-weight:700}.bad{color:#b00020;font-weight:700}" +
+    "code{background:whitesmoke;padding:4px 8px;border-radius:4px}li{margin:4px 0}.ok{color:darkgreen;font-weight:700}.bad{color:darkred;font-weight:700}" +
     "h1{font-size:22px}</style></head><body>" + body + "</body></html>",
     { headers: { "Content-Type": "text/html; charset=utf-8" } }
   );

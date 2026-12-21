@@ -119,12 +119,14 @@ function themeDark(){
 function applyTheme(){
   var mode = themeMode();
   var dark = mode !== "light";
+  if(document.documentElement && document.documentElement.setAttribute) document.documentElement.setAttribute("data-theme", mode);
   document.body.classList.toggle("dark", dark);
   document.body.classList.toggle("oled", mode === "oled");
   var b = document.getElementById("themeBtn");
   if(b){
     var next = mode === "light" ? "dark" : (mode === "dark" ? "oled" : "light");
-    b.textContent = mode === "light" ? "\uD83C\uDF19" : (mode === "dark" ? "\u2B1B" : "\u2600\uFE0F");
+    var ic = mode === "light" ? "i-moon" : (mode === "dark" ? "i-contrast" : "i-sun");
+    b.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#' + ic + '"></use></svg>';
     b.title = "Theme: " + mode.toUpperCase() + " — tap for " + next.toUpperCase();
     b.setAttribute("aria-label", b.title);
   }

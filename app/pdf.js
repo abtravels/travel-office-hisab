@@ -625,7 +625,7 @@ async function pwConvertExact(file, onMsg, onProg){
     var canvas = document.createElement("canvas");
     canvas.width = Math.ceil(vp.width); canvas.height = Math.ceil(vp.height);
     var ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "white"; ctx.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({ canvasContext: ctx, viewport: vp }).promise;
     var img = canvas.toDataURL("image/png");
     var tc = await page.getTextContent();

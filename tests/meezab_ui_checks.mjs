@@ -414,9 +414,9 @@ assert.ok(cOut.includes("Meezab daily limit"), "country error row missing");
 assert.ok(/SHJ[\s\S]*koi fare nahi mila/.test(cOut), "empty country row message missing");
 
 /* Quick fare buttons: header brand ke sath plane + mobile bottom bar ke beech mein bhi (v2.80) */
-const brandBtn = html.match(/<button id="brandFares"[^>]*>([\s\S]{0,40}?)<\/button>/);
+const brandBtn = html.match(/<button id="brandFares"[^>]*>([\s\S]{0,220}?)<\/button>/);
 assert.ok(brandBtn, "header plane button missing");
-assert.ok(/✈/.test(brandBtn[1]), "header plane button icon missing");
+assert.ok(/href="#i-plane"/.test(brandBtn[1]) && /<svg\b[^>]*aria-hidden="true"/.test(brandBtn[1]), "header plane button icon missing");
 assert.ok(/class="brand-fares"/.test(brandBtn[0]), "header plane button class missing");
 /* v3.27: plane ab menu kholta he (Price Lookup / Flight Tracker / Booking alerts) */
 assert.ok(/aria-label="Flights menu"/.test(brandBtn[0]) && /aria-haspopup="menu"/.test(brandBtn[0]), "header plane button is not labelled as the flights menu");
@@ -427,7 +427,7 @@ const bnBtns = bnBlock.match(/<button[\s\S]*?<\/button>/g) || [];
 assert.equal(bnBtns.length, 7, "bottom bar should have 7 buttons (plane in the middle)");
 assert.ok(/id="bnFares"[^>]*data-tab="fares"/.test(bnBlock), "bottom bar plane button does not open Price Lookup");
 assert.equal(bnBtns[3].indexOf("bnFares") >= 0, true, "bottom bar plane button is not in the middle");
-assert.ok(/<span class="bf-circle">✈<\/span>/.test(bnBlock), "bottom bar plane icon missing");
+assert.ok(/<span class="bf-circle">[\s\S]{0,180}?href="#i-plane"/.test(bnBlock), "bottom bar plane icon missing");
 assert.ok(/function switchTab\(k\)/.test(html), "switchTab missing");
 assert.ok(/getElementById\("brandFares"\)[\s\S]{0,300}flyMenuOpen\(bf\)/.test(html), "header plane button does not open the flights menu");
 assert.ok(/function flyGo\(where\)[\s\S]{0,300}switchTab\("fares"\)/.test(html), "menu Price Lookup option does not call switchTab('fares')");

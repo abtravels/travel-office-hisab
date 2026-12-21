@@ -80,7 +80,7 @@ function bindClientSuggest(inputId, fillNicId, fillPhoneId){
     if(!matches.length){ closeDrop(); return; }
     closeDrop();
     drop = document.createElement("div");
-    drop.style.cssText = "position:absolute; border:1px solid var(--line); border-radius:10px; max-height:190px; overflow-y:auto; background:var(--card); color:var(--ink); box-shadow:0 8px 24px rgba(0,0,0,.28); z-index:45;";
+    drop.style.cssText = "position:absolute; border:1px solid var(--line); border-radius:10px; max-height:190px; overflow-y:auto; background:var(--card); color:var(--ink); box-shadow:var(--dropdown-shadow); z-index:45;";
     matches.forEach(function(c){
       var row = document.createElement("div");
       row.style.cssText = "padding:8px 10px; cursor:pointer; border-bottom:1px solid var(--line-soft); font-size:13px;";

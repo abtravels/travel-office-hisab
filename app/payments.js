@@ -246,13 +246,13 @@ function clientStatementHtml(name){
   var lg = clientLedger(name);
   var co = String((S.settings && S.settings.invCompany) || "AB Travels").trim();
   var p1 = S.settings.invPhone1 || "", p2 = S.settings.invPhone2 || "";
-  return '<div style="border-bottom:2px solid #111827; padding-bottom:8px; margin-bottom:10px; display:flex; align-items:flex-end; gap:12px;">'
-    + '<div style="flex:1;"><div style="font-size:19px; font-weight:800; letter-spacing:1.4px; text-transform:uppercase;">' + esc(co) + '</div>'
+  return '<div style="border-bottom:2px solid var(--inv-bw-ink); padding-bottom:8px; margin-bottom:10px; display:flex; align-items:flex-end; gap:12px;">'
+    + '<div style="flex:1;"><div style="font-size:19px; font-weight:700; letter-spacing:1.4px; text-transform:uppercase;">' + esc(co) + '</div>'
     + '<div style="font-size:12px; font-weight:700; letter-spacing:1.6px; margin-top:2px;">ACCOUNT STATEMENT</div></div>'
     + '<div style="text-align:right; font-size:11.5px; font-weight:700; line-height:1.5;">' + esc(p1) + (p2 ? '<br>' + esc(p2) : '') + '</div></div>'
     + '<div style="font-size:13px; margin-bottom:8px;"><b>' + up(name) + '</b> &nbsp;·&nbsp; ' + esc(dmy(today())) + '</div>'
     + clientStatementTable(lg)
-    + '<div style="margin-top:10px; font-size:14px; font-weight:800; text-align:right;">' + esc(clientBalanceText(lg.balance)) + '</div>'
+    + '<div style="margin-top:10px; font-size:14px; font-weight:700; text-align:right;">' + esc(clientBalanceText(lg.balance)) + '</div>'
     + '<div style="margin-top:6px; font-size:10.5px;">Debit = client ke zimme · Credit = client se mila ya refund · Balance = baqi (minus ho to client ko wapas dena he).</div>';
 }
 function pendingAgeTag(dateStr){
@@ -279,7 +279,7 @@ function viewBakaya(){
     var agBox = function(label, amt, color){
       return '<div style="flex:1 1 110px; border:1px solid var(--line); border-radius:10px; padding:8px 10px;">'
            + '<div style="font-size:11.5px; color:var(--muted);">' + label + '</div>'
-           + '<div style="font-weight:800; color:' + color + ';">' + money(amt) + '</div></div>';
+           + '<div style="font-weight:700; color:' + color + ';">' + money(amt) + '</div></div>';
     };
     html += '<div class="card" style="padding-bottom:12px;"><h2>Pending kitna purana he</h2>'
           + '<div style="display:flex; gap:8px; flex-wrap:wrap;">'
@@ -310,7 +310,7 @@ function viewBakaya(){
       html += '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">';
       html += '<div><b>'+esc(x.client)+'</b>'+pendingAgeTag(x.date)+'<div style="font-size:13px; color:var(--muted);">'+esc(dmy(x.date||""))+' • '+esc(x.detail||"")+'</div></div>';
       var xNet = ticketNet(x), xAdj = ticketAdj(x);
-      html += '<div style="text-align:right;"><div class="gld" style="font-weight:800;">'+money(rem)+'</div><div style="font-size:12px; color:var(--muted);">'+esc(T("ublbl2"))+(paid?' · Received '+money(paid)+' of '+money(xNet):' · Sale '+money(xNet))+'</div></div>';
+      html += '<div style="text-align:right;"><div class="gld" style="font-weight:700;">'+money(rem)+'</div><div style="font-size:12px; color:var(--muted);">'+esc(T("ublbl2"))+(paid?' · Received '+money(paid)+' of '+money(xNet):' · Sale '+money(xNet))+'</div></div>';
       html += '</div>';
       if(xAdj) html += '<div class="hint" style="margin-top:5px;">⇄ Change: sale '+money(x.sale)+' − adj '+money(xAdj)+' = <b>'+money(ticketBilled(x))+'</b>'+(x.prevRef?' · previous '+esc(x.prevRef):'')+'</div>';
       if(ticketRefCli(x)) html += '<div class="hint" style="margin-top:5px;">↩ Refund: '+money(ticketBilled(x))+' − refund '+money(ticketRefCli(x))+' = <b>'+money(xNet)+'</b></div>';
@@ -352,7 +352,7 @@ function viewBakaya(){
       html += '<div style="border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px;">';
       html += '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">';
       html += '<div><b>'+esc(r.client)+'</b>'+(rem > 0 ? pendingAgeTag(r.date) : '')+'<div style="font-size:13px; color:var(--muted);">'+esc(r.date ? dmy(r.date) : "old entry (no date)")+(r.note ? " • "+esc(r.note) : "")+'</div></div>';
-      html += '<div style="text-align:right;"><div class="'+(rem<=0?"pos":"gld")+'" style="font-weight:800;">'+money(rem)+'</div><div style="font-size:12px; color:var(--muted);">Total '+money(r.total)+' • Received '+money(paid)+'</div></div>';
+      html += '<div style="text-align:right;"><div class="'+(rem<=0?"pos":"gld")+'" style="font-weight:700;">'+money(rem)+'</div><div style="font-size:12px; color:var(--muted);">Total '+money(r.total)+' • Received '+money(paid)+'</div></div>';
       html += '</div>';
       if(rem > 0){
         html += '<div class="row" style="margin-top:10px;">';
@@ -395,9 +395,9 @@ function viewBakaya(){
             + '<div><b>'+esc(x.client)+'</b>'+pendingAgeTag(rf.date)
             + '<div style="font-size:13px; color:var(--muted);">Refund '+esc(dmy(rf.date||""))+' • sale '+esc(dmy(x.date||""))+(x.detail ? ' • '+esc(x.detail) : '')+'</div></div>'
             + '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">'
-            + '<div style="flex:1 1 130px;"><div style="font-size:11.5px; color:var(--muted);">Airline se aana he</div><div style="font-weight:800;" class="'+(sd > 0 ? "gld" : "pos")+'">'+(sd > 0 ? money(sd) : "✓ mil gaya")+'</div>'
+            + '<div style="flex:1 1 130px;"><div style="font-size:11.5px; color:var(--muted);">Airline se aana he</div><div style="font-weight:700;" class="'+(sd > 0 ? "gld" : "pos")+'">'+(sd > 0 ? money(sd) : "✓ mil gaya")+'</div>'
             + '<div style="font-size:11.5px; color:var(--muted);">'+money(ticketRefSup(x))+' mein se '+money(payListSum(rf.supGot))+' mila</div></div>'
-            + '<div style="flex:1 1 130px;"><div style="font-size:11.5px; color:var(--muted);">Client ko dena he</div><div style="font-weight:800;" class="'+(cd > 0 ? "neg" : "pos")+'">'+(cd > 0 ? money(cd) : "✓ kuch nahi")+'</div>'
+            + '<div style="flex:1 1 130px;"><div style="font-size:11.5px; color:var(--muted);">Client ko dena he</div><div style="font-weight:700;" class="'+(cd > 0 ? "neg" : "pos")+'">'+(cd > 0 ? money(cd) : "✓ kuch nahi")+'</div>'
             + '<div style="font-size:11.5px; color:var(--muted);">refund '+money(ticketRefCli(x))+' · diya '+money(payListSum(rf.cliGiven))+'</div></div>'
             + '</div><div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">'
             + (sd > 0 ? '<button class="btn small rf-sup" data-id="'+esc(x.id)+'" style="flex:0 0 auto; margin-top:0;">Airline se mila</button>' : '')

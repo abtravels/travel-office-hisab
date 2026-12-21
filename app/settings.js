@@ -13,13 +13,15 @@ function viewSettings(){
         + '<button type="button" class="btn small" data-set-q="">Sab dikhayein</button>'
         + '</div>';
   html += '<div class="hint" id="setSearchHint">Ye page lamba hai — type karein to sirf milte julte cards nazar aayenge.</div></div>';
+  html += '<div class="set-group-title">App</div>';
   // Naya version — check for updates
-  html += '<div class="card"><h2>App version (update)</h2>';
+  html += '<div class="card" data-collapse="set-version" data-open="0"><h2>App version (update)</h2>';
   html += '<div class="hint" style="margin-top:0;">Your version: <b>v'+esc(APP_VER)+'</b>. The app now checks automatically when it opens, when you return to the tab, and every 15 minutes — if a new version is live you will get an “Update now” prompt. You can also press this button. If it still shows the old number, clear the browser cache (Chrome: Settings → Privacy → Clear browsing data → Cached images and files).</div>';
   html += '<button class="btn small primary" id="checkUpdates" style="width:100%;">Check for Updates</button>';
   html += '<div class="hint" id="updStatus"></div></div>';
 
-  html += '<div class="card"><h2>'+esc(T("seth"))+'</h2>';
+  html += '<div class="set-group-title">Money &amp; office</div>';
+  html += '<div class="card" data-collapse="set-rates" data-open="1"><h2>'+esc(T("seth"))+'</h2>';
   html += '<label for="setA">'+esc(st.partnerA)+'</label><input id="setA" value="'+esc(st.partnerA)+'">';
   html += '<label for="setB" style="margin-top:8px;">'+esc(st.partnerB)+'</label><input id="setB" value="'+esc(st.partnerB)+'">';
   html += '<div class="grid2" style="margin-top:8px;">'
@@ -31,7 +33,7 @@ function viewSettings(){
   html += '<div class="hint">Default: charity 2%, loan 40%. Set or correct the loan balance here.</div>';
   html += '</div>';
 
-  html += '<div class="card"><h2>'+esc(T("fixkh"))+'</h2>';
+  html += '<div class="card" data-collapse="set-fixes" data-open="1"><h2>'+esc(T("fixkh"))+'</h2>';
   (S.settings.fixes||[]).forEach(function(f){
     html += '<div class="row" style="margin-top:8px; align-items:center;">'
           + '<input class="f-label" data-f-id="'+esc(f.id)+'" aria-label="Fixed expense name — '+esc(f.label)+'" value="'+esc(f.label)+'" placeholder="Name">'
@@ -46,12 +48,13 @@ function viewSettings(){
   html += '<div class="hint" id="fixStatus">Changes save automatically when you leave a field. To apply a new amount to an existing month, open Monthly Accounts and press &ldquo;Add / fix fixed monthly expenses&rdquo;.</div>';
   html += '</div>';
 
-  html += '<div class="card"><h2>Staff portal link</h2>'
+  html += '<div class="set-group-title">Team</div>';
+  html += '<div class="card" data-collapse="set-staff" data-open="0"><h2>Staff portal link</h2>'
         + '<div class="hint" style="margin-top:0;">Waseem jaise staff ke liye alag password-protected portal. Link yahan save karein — Copy link se WhatsApp par bhej dein. Portal ka password yahan nahi rakha jata (wo Cloudflare Worker ke secret me hai).</div>'
         + '<label for="setStaffUrl">Staff portal URL (workers.dev link)</label>'
         + '<input id="setStaffUrl" value="'+esc(st.staffPortalUrl||"")+'" placeholder="https://staff-abtravels.xxx.workers.dev" autocomplete="off" style="font-family:monospace;">'
         + '<div class="row" style="margin-top:8px; align-items:center;">'
-        +   '<button class="btn small green" id="saveStaffUrl" style="flex:1.2; margin-top:0;">Save link</button>'
+        +   '<button class="btn small primary" id="saveStaffUrl" style="flex:1.2; margin-top:0;">Save link</button>'
         +   '<button class="btn small" id="openStaffPortal" style="flex:1; margin-top:0;">Open portal</button>'
         +   '<button class="btn small" id="copyStaffUrl" style="flex:1; margin-top:0;">Copy link</button>'
         + '</div>'
@@ -59,7 +62,7 @@ function viewSettings(){
         + '<div class="hint">Agar portal abhi deploy nahi hua: computer par <code>staff-worker</code> folder me <code>npm.cmd install</code>, <code>npx.cmd wrangler login</code>, phir secrets (<code>STAFF_PASSWORD</code>, <code>GITHUB_TOKEN</code>) set kar ke <code>npm.cmd run deploy</code> — URL <code>https://staff-abtravels.xxx.workers.dev</code> ban jayega. Details: staff-worker/README.md</div>'
         + '</div>';
 
-  html += '<div class="card"><h2>Team notifications (Telegram)</h2>'
+  html += '<div class="card" data-collapse="set-telegram" data-open="0"><h2>Team notifications (Telegram)</h2>'
         + '<div class="hint" style="margin-top:0;">Manual kharcha ya partner ki nikasi par team ko <b>Telegram</b> notification aayega.</div>'
         + '<label for="setTgRelay">Notification relay (Worker URL)</label>'
         + '<input id="setTgRelay" value="'+esc(st.tgRelay||"")+'" placeholder="https://ab-travels-ignav.umair5075.workers.dev" autocomplete="off" style="font-family:monospace;">'
@@ -79,7 +82,8 @@ function viewSettings(){
         + '<div class="hint">Token, chat IDs aur relay URL private GitHub data ke saath sync hote hain — har device par dobara add nahi karna padega. Sirf trusted devices/repo access walon ko dikh sakte hain.</div>'
         + '</div>';
 
-  html += '<div class="card"><h2>GitHub Sync — replaces Google Sheet sync</h2>'
+  html += '<div class="set-group-title">Sync &amp; backup</div>';
+  html += '<div class="card" data-collapse="set-github" data-open="1"><h2>GitHub Sync — replaces Google Sheet sync</h2>'
         + '<div class="hint" style="margin-top:0;">Aapka main app data ab aapke private repo ke <code>HisabData.json</code> mein sync hota hai. Token aur repo backup wale same hain; backup snapshots alag <code>backups/</code> folder mein safe rahtay hain. Google Sheet ab sirf monthly imports ke liye reh gayi hai.</div>'
         + '<label for="setGhPat">GitHub Token (PAT)</label>'
         + '<input type="password" id="setGhPat" value="'+esc(st.githubPat||"")+'" placeholder="ghp_… ya github_pat_…" autocomplete="off" style="font-family:monospace;">'
@@ -101,34 +105,35 @@ function viewSettings(){
         + '</div>'
         + '</div>';
 
-  html += '<div class="card"><h2>Google Sheets — only monthly imports</h2>';
+  html += '<div class="card" data-collapse="set-sheets" data-open="0"><h2>Google Sheets — only monthly imports</h2>';
   html += '<label for="setSyncUrl">Google link (import + auto GitHub setup — trusted people only)</label><input id="setSyncUrl" value="'+esc(st.syncUrl||"")+'" placeholder="https://script.google.com/.../exec">';
   html += '<label for="setOcrKey" style="margin-top:8px;">AI OCR key — OCR.space (free, behtar scanned reading)</label><input id="setOcrKey" value="'+esc(st.ocrApiKey||"")+'" placeholder="K h… (ocr.space/ocrapi se free key lein)" autocomplete="off">';
-  html += '<div class="row" style="margin-top:6px; align-items:center;"><button class="btn small green" id="saveOcrKey" style="flex:0 0 auto; margin-top:0;">Save key</button><span class="hint" id="ocrKeyStatus" style="flex:2; margin-top:0;"></span></div>';
+  html += '<div class="row" style="margin-top:6px; align-items:center;"><button class="btn small" id="saveOcrKey" style="flex:0 0 auto; margin-top:0;">Save key</button><span class="hint" id="ocrKeyStatus" style="flex:2; margin-top:0;"></span></div>';
   html += '<div class="hint">Ye free key NIC/Passport scan aur scanned PDF ke pages ko AI engine se parhne deti he — offline Tesseract se kafi behtar (Urdu bhi). Free key: <b>ocr.space/ocrapi</b> par email se register karein. Khaali chhorein to offline Tesseract hi chalega.</div>';
   html += '<label for="setImportId" style="margin-top:8px;">Sheet File ID (monthly imports yahan se aate hain)</label><input id="setImportId" value="'+esc(st.importId||"")+'" placeholder="Enter the File ID of the file for each month">';
   html += '<div class="hint">File ID = the long part of the file URL between /d/ and /edit. Enter the <b>January</b> file ID and save, and imports will read from the January file. Main data sync GitHub par hota hai; Google link sirf monthly Google Sheets se ticket/expense/loan import ke liye hai.</div>';
   html += '<div class="row" style="margin-top:8px; align-items:center;">'
-        + '<button class="btn small" id="testSync" style="flex:0 0 auto; margin-top:0; background:var(--gold); color:#fff;">Test import</button>'
+        + '<button class="btn small" id="testSync" style="flex:0 0 auto; margin-top:0;">Test import</button>'
         + '<span class="hint hint-status" id="importStatus" style="flex:2; margin-top:0;"></span>'
         + '</div>';
-  html += '<button class="btn small green" id="importSheet" style="margin-top:10px; width:100%;">Import old Google Sheet data (tickets + expenses + loan)</button>';
+  html += '<button class="btn small primary" id="importSheet" style="margin-top:10px; width:100%;">Import old Google Sheet data (tickets + expenses + loan)</button>';
   html += '<textarea id="batchIds" rows="3" aria-label="Sheet File IDs, one per line" placeholder="Optional: paste File IDs, one per line (leave empty to use the list saved in the app)" style="margin-top:8px; width:100%; font-size:11px; font-family:monospace; border:1px solid var(--line); border-radius:10px; padding:8px;"></textarea>';
-  html += '<button class="btn small green" id="importAll" style="margin-top:8px; width:100%;">Re-import all files (one click — old rows skipped, new duplicates marked)</button>';
-  html += '<button class="btn small primary" id="copyShare" style="margin-top:8px; width:100%;">Copy sync link (trusted people only)</button>';
+  html += '<button class="btn small" id="importAll" style="margin-top:8px; width:100%;">Re-import all files (one click — old rows skipped, new duplicates marked)</button>';
+  html += '<button class="btn small" id="copyShare" style="margin-top:8px; width:100%;">Copy sync link (trusted people only)</button>';
   html += '<div class="hint" style="font-weight:600;">Warning: this link grants automatic import + auto GitHub setup on the device that opens it. Share ONLY with people you fully trust — anyone with the link and your Apps Script URL can get the GitHub token and all app data.</div>';
   html += '<div id="syncReport" class="hint" style="margin-top:10px; line-height:1.7; word-break:break-word; background:var(--field); border:1px solid var(--line); border-radius:10px; padding:10px;"></div>';
   html += '<div class="hint">If import fails: (1) the deployment must have <b>Who has access: Anyone</b>, (2) the URL must end with <b>/exec</b> (not …/dev), (3) copy the URL again and paste it. The &ldquo;Test import&rdquo; button will tell you what is wrong. Main sync hamesha GitHub par hota hai.</div>';
   html += '</div>';
 
-  html += '<div class="card"><h2>'+esc(T("gascard"))+'</h2>';
+  html += '<div class="card" data-collapse="set-gas" data-open="0"><h2>'+esc(T("gascard"))+'</h2>';
   html += '<div class="hint">Main app sync GitHub par hota hai — Google script ab monthly imports ke saath private GitHub credentials bhi trusted devices ko bhejta hai.<br>1) Open the Google Sheet → <b>Extensions → Apps Script</b><br>2) Paste the new code below<br>3) Apps Script → <b>Project Settings → Script Properties</b> → add <b>GITHUB_TOKEN</b> = fine-grained PAT (Contents → Read and write); optional <b>GITHUB_REPO</b><br>4) <b>Deploy → Manage deployments → Edit → New version</b> (same …/exec URL), or <b>New deployment</b> with Execute as: Me, Who has access: Anyone<br>5) Trusted device opens the copied link → GitHub token/repo are saved automatically and latest data loads<br><br><b>WARNING:</b> Anyone who has this URL can call the script and receive the GitHub token. Share the link ONLY with people you fully trust.</div>';
   html += '<textarea id="gasCode" readonly aria-label="Google Apps Script code" style="width:100%; height:150px; font-size:11px; font-family:monospace; border:1px solid var(--line); border-radius:10px; padding:8px; margin-top:8px;">'+esc(GAS_CODE)+'</textarea>';
   html += '<button class="btn small primary" id="copyGas" style="margin-top:8px;">Copy code</button>';
   html += '</div>';
 
   // ===== Ignav — live flight prices (sasta ticket jaisa) =====
-  html += '<div class="card"><h2>Flight prices — Ignav API (first 1,000 requests free)</h2>';
+  html += '<div class="set-group-title">Flight prices &amp; bots</div>';
+  html += '<div class="card" data-collapse="set-ignav" data-open="0"><h2>Flight prices — Ignav API (first 1,000 requests free)</h2>';
   html += '<div class="hint"><b>Setup (ek dafa, ~5 minute, free):</b><br>'
         + '1) <b>ignav.com/signup</b> → free account, email verify → dashboard se <b>API key</b> copy karein<br>'
         + '2) <b>cloudflare.com</b> → free account → <b>Workers &amp; Pages → Create Worker</b> → neeche diya code paste karein → <b>Deploy</b><br>'
@@ -137,7 +142,7 @@ function viewSettings(){
         + '<b>Kyun proxy?</b> Ignav ki API browser se direct call manta nahi (safer hai) — is liye key server (Worker) par rehti hai aur app sirf proxy se baat karti hai. Key app/backup mein kabhi nahi aati.<br>'
         + '<b>Free:</b> first 1,000 successful requests are a one-time allowance (not monthly); after that $2 per 1,000. Failed requests are not billed.</div>';
   html += '<textarea id="ignavWorkerCode" readonly aria-label="Cloudflare Worker code" style="width:100%; height:150px; font-size:11px; font-family:monospace; border:1px solid var(--line); border-radius:10px; padding:8px; margin-top:8px;">'+esc(IGNAV_WORKER_CODE)+'</textarea>';
-  html += '<button class="btn small primary" id="copyIgnavCode" style="margin-top:8px;">Copy worker code</button>';
+  html += '<button class="btn small" id="copyIgnavCode" style="margin-top:8px;">Copy worker code</button>';
   html += '<label for="setIgnavProxy" style="margin-top:12px;">Worker URL (proxy)</label>';
   html += '<input id="setIgnavProxy" value="'+esc(st.ignavProxy||"")+'" placeholder="https://xxx.workers.dev" autocomplete="off" style="font-family:monospace;">';
   html += '<div class="hint">Worker URL private GitHub data ke saath sync hota hai — naye device par Price Lookup khud kaam karegi. Ignav API key Worker par rehti hai, app mein nahi.</div>';
@@ -150,13 +155,13 @@ function viewSettings(){
             return '<option value="'+p[0]+'"'+((st.ignavMarket||"PK")===p[0]?" selected":"")+'>'+esc(p[1])+'</option>';
           }).join("")
         + '</select></div></div>';
-  html += '<button class="btn small green" id="saveIgnav" style="margin-top:8px; width:100%;">Save &amp; test connection</button>';
+  html += '<button class="btn small primary" id="saveIgnav" style="margin-top:8px; width:100%;">Save &amp; test connection</button>';
   html += '<div class="hint" id="ignavStatus" style="margin-top:6px; font-weight:600;"></div>';
   html += '<div class="hint">Prices <b>indicative</b> hain — booking consolidator/airline portal se hoti hai. Har search ek credit use karti hai.</div>';
   html += '</div>';
 
   // ===== Telegram price bot =====
-  html += '<div class="card"><h2>Telegram price bot (apna, free)</h2>';
+  html += '<div class="card" data-collapse="set-bot" data-open="0"><h2>Telegram price bot (apna, free)</h2>';
   html += '<div class="hint">Telegram par route bhejein — bot sasta fare wapas bhejta hai. Price girne par khud alert karta hai, aur urgent ticket ke liye <b>har minute</b> check kar sakta hai.<br><br>'
         + '<b>Setup (ek dafa, free):</b><br>'
         + '1) Telegram → <b>@BotFather</b> → <code>/newbot</code> → naam + username → <b>token</b> copy karein<br>'
@@ -173,24 +178,25 @@ function viewSettings(){
   html += '<div class="hint" style="margin-top:6px;">Yahi Worker app ka proxy bhi chala deta hai — upar wale proxy field mein wahi URL daal dein.</div>';
   html += '</div>';
 
-  html += '<div class="card"><h2>'+esc(T("backuph"))+'</h2>';
-  html += '<button class="btn green" id="exportData">'+esc(T("exbtn"))+'</button>';
+  html += '<div class="set-group-title">Backups</div>';
+  html += '<div class="card" data-collapse="set-backup" data-open="0"><h2>'+esc(T("backuph"))+'</h2>';
+  html += '<button class="btn primary" id="exportData">'+esc(T("exbtn"))+'</button>';
   html += '<button class="btn" id="officeHistory">Automatic backup history</button>';
   html += '<label for="repMonth" style="margin-top:14px;">Report month</label>';
   html += '<select id="repMonth"><option value="all">All months (one file)</option>';
   reportMonthList().forEach(function(m){ html += '<option value="'+m+'">'+esc(monthLabel(m))+'</option>'; });
   html += '</select>';
-  html += '<button class="btn small primary" id="repBtn" style="margin-top:8px; width:100%;">Download Excel report (selected month)</button>';
-  html += '<button class="btn small" id="repAllBtn" style="margin-top:8px; width:100%; background:var(--green); color:#fff;">Download each month separately (one file per month)</button>';
+  html += '<button class="btn small" id="repBtn" style="margin-top:8px; width:100%;">Download Excel report (selected month)</button>';
+  html += '<button class="btn small" id="repAllBtn" style="margin-top:8px; width:100%;">Download each month separately (one file per month)</button>';
   html += '<div class="hint">Report ab organized ledger ki shakal mein hai: shuru mein Profit &amp; Loss summary, phir har mahine ke alag sections (Income, Expenses, Ticket/Umrah Sales, Withdrawals) sab totals ke saath — tax lawyer ko direct bhejne ke liye tayyar.</div>';
   html += '<label for="importData" style="margin-top:14px;">'+esc(T("imlbl"))+'</label><input type="file" id="importData" accept=".json">';
   html += '<div class="hint">Data is saved on this device, synced to GitHub, and snapshot backups are available. Take a backup every month.</div>';
   html += '</div>';
 
-  html += '<div class="card"><h2>GitHub backup — manual snapshots</h2>'
+  html += '<div class="card" data-collapse="set-snapshots" data-open="0"><h2>GitHub backup — manual snapshots</h2>'
         + '<div class="hint" style="margin-top:0;">Same private repo stores separate timestamped backup snapshots in <code>backups/</code>. Live sync runs automatically into <code>HisabData.json</code>; these snapshots are for a known-good restore point.</div>'
         + '<div class="row" style="margin-top:8px; gap:8px;">'
-        +   '<button class="btn small" id="ghBakNow" style="flex:1.15; background:var(--green); color:#fff; margin-top:0;">Save backup on GitHub now</button>'
+        +   '<button class="btn small primary" id="ghBakNow" style="flex:1.15; margin-top:0;">Save backup on GitHub now</button>'
         +   '<button class="btn small" id="ghBakShow" style="flex:1; margin-top:0;">Show backups…</button>'
         + '</div>'
         + '<select id="ghBakList" aria-label="GitHub backup snapshots" style="margin-top:8px; width:100%; display:none;"></select>'
@@ -199,7 +205,8 @@ function viewSettings(){
         + '<div class="hint">Token kaise banayein: GitHub → Settings → Developer settings → <b>Personal access tokens</b>. <b>Fine-grained</b> PAT — repository <code>travel-office-hisab-backup</code>, permission <b>Contents → Read and write</b>. (Ya classic token with <b>repo</b> scope.) Token is device par hi stored hai — backup/sync/report files mein koi nahi jata.</div>'
         + '</div>';
 
-  html += '<div class="card"><h2>Ayat of the day</h2>';
+  html += '<div class="set-group-title">Appearance &amp; invoice</div>';
+  html += '<div class="card" data-collapse="set-ayat" data-open="0"><h2>Ayat of the day</h2>';
   var aCur = ayatPick();
   html += '<div class="ayat" style="border-radius:10px; margin-bottom:10px;">'
         + '<div class="ar" dir="rtl" lang="ar">'+esc(aCur.ar)+'</div>'
@@ -213,7 +220,7 @@ function viewSettings(){
   html += '<div class="hint">A new ayat appears at the top every day automatically. Press <b>Next ayat</b> to choose another one, or <b>Daily (auto)</b> to go back to the automatic daily ayat.</div>';
   html += '</div>';
 
-  html += '<div class="card"><h2>Appearance</h2>';
+  html += '<div class="card" data-collapse="set-appearance" data-open="1"><h2>Appearance</h2>';
   var mode = themeMode();
   html += '<div class="row" style="margin-top:8px;">'
         + '<button class="btn small'+(mode==="light"?' primary':'')+'" id="thLight" style="margin-top:0;">Light</button>'
@@ -229,7 +236,7 @@ function viewSettings(){
   html += '<div class="hint">Button size across the whole app — Sleek is compact and modern, Classic is the old large style.</div>';
   html += '</div>';
 
-  html += '<div class="card"><h2>Privacy — Show totals passcode</h2>';
+  html += '<div class="card" data-collapse="set-privacy" data-open="0"><h2>Privacy — Show totals passcode</h2>';
   html += '<div class="hint" style="margin-top:0;">Profit / paise wale totals sab jagah chhupe rehte hain. <b>Show totals</b> dabane par passcode poocha jata hai.</div>';
   if(st.totalsPin){
     html += '<div class="hint" style="color:var(--green);">✓ Passcode set hai</div>'
@@ -243,7 +250,7 @@ function viewSettings(){
   }
   html += '</div>';
 
-  html += '<div class="card"><h2>Invoice / Ticket settings</h2>';
+  html += '<div class="card" data-collapse="set-invoice" data-open="0"><h2>Invoice / Ticket settings</h2>';
   html += '<label for="setInvCompany">Company name (printed on the invoice)</label><input id="setInvCompany" maxlength="40" value="'+esc(st.invCompany||"AB Travels")+'">';
   html += '<div class="row" style="margin-top:8px;"><div><label for="setInvPhone1">Phone 1</label><input id="setInvPhone1" value="'+esc(st.invPhone1||"0310-3311199")+'" inputmode="tel"></div>'
         + '<div><label for="setInvPhone2">Phone 2</label><input id="setInvPhone2" value="'+esc(st.invPhone2||"0314-3178560")+'" inputmode="tel"></div></div>';
@@ -253,7 +260,8 @@ function viewSettings(){
   html += '<div class="hint">Ye company ka naam aur numbers client wale invoice par chapte hain (Invoice tab). B&amp;W style on ho to print par safed background aur kale nishan bante hain - screen par invoice waise hi colorful dikhta hai.</div>';
   html += '</div>';
 
-  html += '<div class="card"><h2>'+esc(T("reseth"))+'</h2>';
+  html += '<div class="set-group-title">Danger zone</div>';
+  html += '<div class="card" data-collapse="set-reset" data-open="0"><h2>'+esc(T("reseth"))+'</h2>';
   html += '<button class="btn btn-del" id="resetAll">'+esc(T("resetbtn"))+'</button>';
   html += undoBanner();
   html += '</div>';

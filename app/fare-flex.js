@@ -130,7 +130,7 @@ function mezRenderFlex(){
   if(!F){ host.innerHTML = ""; return; }
   var best = null;
   F.days.forEach(function(d){ if(d.cheapest != null && (best === null || d.cheapest < best)) best = d.cheapest; });
-  var h = '<div class="card" id="mezFlexCard"><div style="font-weight:800; font-size:13px;">Flexible dates — '
+  var h = '<div class="card" id="mezFlexCard"><div style="font-weight:700; font-size:13px;">Flexible dates — '
     + esc(F.base.origin) + ' → ' + esc(F.base.destination)
     + (F.stay ? ' · ' + F.stay + ' din ka safar' : '') + '</div><div class="mez-flex">';
   F.days.forEach(function(d){

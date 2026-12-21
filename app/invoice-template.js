@@ -156,54 +156,55 @@ function invFlightBlock(leg, title, seats, bagKg){
     var arrTime = l.arrTxt || invTimeTxt(l.arr);
     return '<table style="width:100%; border-collapse:collapse;"><tr>'
       + '<td style="width:41%; vertical-align:top; text-align:left; padding:0;">'
-      + (depTime ? '<div style="font-size:20px; font-weight:800; line-height:1.15; color:#0f172a; white-space:nowrap;">'+esc(depTime)+'</div>' : '')
-      + (depDateTxt ? '<div style="font-size:11.5px; font-weight:700; color:#475569; margin-top:2px;">'+esc(depDateTxt)+'</div>' : '')
-      + '<div style="font-size:11.5px; font-weight:700; color:#64748b; margin-top:3px; line-height:1.35; text-transform:uppercase; word-break:break-word;">'+esc(fromTxt)+'</div>'
+      + (depTime ? '<div style="font-size:20px; font-weight:700; line-height:1.15; color:var(--inv-ink); white-space:nowrap;">'+esc(depTime)+'</div>' : '')
+      + (depDateTxt ? '<div style="font-size:11.5px; font-weight:700; color:var(--inv-ink-2); margin-top:2px;">'+esc(depDateTxt)+'</div>' : '')
+      + '<div style="font-size:11.5px; font-weight:700; color:var(--inv-muted); margin-top:3px; line-height:1.35; text-transform:uppercase; word-break:break-word;">'+esc(fromTxt)+'</div>'
       + '</td>'
       + '<td style="width:18%; vertical-align:middle; text-align:center; padding:0 6px;">'
-      +   '<div style="position:relative; border-top:1px dashed #cbd5e1; height:1px; margin:6px 0;">'
-      +     '<span style="position:absolute; left:50%; top:-10px; transform:translateX(-50%); background:#fff; padding:0 5px; font-size:15px; line-height:1; color:#0f172a;">&#9992;</span>'
+      +   '<div style="position:relative; border-top:1px dashed var(--inv-dash); height:1px; margin:6px 0;">'
+      +     '<span style="position:absolute; left:50%; top:-10px; transform:translateX(-50%); background:var(--inv-paper); padding:0 5px; font-size:15px; line-height:1; color:var(--inv-ink);">&#9992;</span>'
       +   '</div>'
       + '</td>'
       + '<td style="width:41%; vertical-align:top; text-align:right; padding:0;">'
-      + (arrTime ? '<div style="font-size:20px; font-weight:800; line-height:1.15; color:#0f172a; white-space:nowrap;">'+esc(arrTime)+'</div>'
-                    : (depTime ? '<div style="font-size:20px; font-weight:800; line-height:1.15;">&nbsp;</div>' : ''))
-      + (arrDateTxt ? '<div style="font-size:11.5px; font-weight:700; color:#475569; margin-top:2px;">'+esc(arrDateTxt)+'</div>' : '')
-      + '<div style="font-size:11.5px; font-weight:700; color:#64748b; margin-top:3px; line-height:1.35; text-transform:uppercase; word-break:break-word;">'+esc(toTxt)+'</div>'
+      + (arrTime ? '<div style="font-size:20px; font-weight:700; line-height:1.15; color:var(--inv-ink); white-space:nowrap;">'+esc(arrTime)+'</div>'
+                    : (depTime ? '<div style="font-size:20px; font-weight:700; line-height:1.15;">&nbsp;</div>' : ''))
+      + (arrDateTxt ? '<div style="font-size:11.5px; font-weight:700; color:var(--inv-ink-2); margin-top:2px;">'+esc(arrDateTxt)+'</div>' : '')
+      + '<div style="font-size:11.5px; font-weight:700; color:var(--inv-muted); margin-top:3px; line-height:1.35; text-transform:uppercase; word-break:break-word;">'+esc(toTxt)+'</div>'
       + '</td>'
       + '</tr></table>';
   }
-  var h = '<div style="border:1px solid #e5e7eb; border-radius:12px; padding:11px 14px 12px; margin-top:12px; page-break-inside:avoid;">';
+  var h = '<div style="border:1px solid var(--inv-line); border-radius:12px; padding:11px 14px 12px; margin-top:12px; page-break-inside:avoid;">';
   // Header: leg title on the left (prominent, colour-coded), airline logo + name on the right
   var _ret = /^RETURN/.test(String(title || ""));
-  var _accent = _ret ? "#0f766e" : "#1d4ed8";
-  var _accentBg = _ret ? "#f0fdfa" : "#eff6ff";
+  var _accent = _ret ? "var(--inv-return)" : "var(--inv-blue-deep)";
+  var _accentBg = _ret ? "var(--inv-return-bg)" : "var(--inv-blue-bg)";
+  var _accentBrd = _ret ? "var(--inv-return-border)" : "var(--inv-blue-border)";
   h += '<div style="display:flex; align-items:center; gap:8px; margin-bottom:9px;">'
      + '<div style="flex:1; min-width:0;">'
-     +   '<span style="display:inline-block; font-size:11.5px; font-weight:800; letter-spacing:1.1px; color:'+_accent+'; background:'+_accentBg+'; border:1px solid '+_accent+'22; border-radius:6px; padding:3px 8px; text-transform:uppercase;">'+esc(title)+'</span>'
+     +   '<span style="display:inline-block; font-size:11.5px; font-weight:700; letter-spacing:1.1px; color:'+_accent+'; background:'+_accentBg+'; border:1px solid '+_accentBrd+'; border-radius:6px; padding:3px 8px; text-transform:uppercase;">'+esc(title)+'</span>'
      + '</div>';
   if(air){
-    h += '<img src="'+invAirLogo(air.c)+'" alt="" onerror="if(this.getAttribute(\'data-fb\')!==\'1\'){this.setAttribute(\'data-fb\',\'1\');this.src=\'https://images.kiwi.com/airlines/64/'+encodeURIComponent(air.c)+'.png\';}else{this.style.display=\'none\';var s=this.nextElementSibling;if(s)s.style.display=\'flex\';}" style="width:26px; height:26px; object-fit:contain; border:1px solid #e5e7eb; border-radius:6px; background:#fff; flex:0 0 auto;">'
-       + '<span style="display:none; width:26px; height:26px; border:1px solid #e5e7eb; border-radius:6px; background:#f8fafc; align-items:center; justify-content:center; font-size:9px; font-weight:800; color:#2563eb; flex:0 0 auto;">'+esc(air.c)+'</span>'
-       + '<div style="font-size:11px; font-weight:800; color:#334155; white-space:nowrap; flex:0 0 auto;">'+esc(air.n)+'</div>';
+    h += '<img src="'+invAirLogo(air.c)+'" alt="" onerror="if(this.getAttribute(\'data-fb\')!==\'1\'){this.setAttribute(\'data-fb\',\'1\');this.src=\'https://images.kiwi.com/airlines/64/'+encodeURIComponent(air.c)+'.png\';}else{this.style.display=\'none\';var s=this.nextElementSibling;if(s)s.style.display=\'flex\';}" style="width:26px; height:26px; object-fit:contain; border:1px solid var(--inv-line); border-radius:6px; background:var(--inv-paper); flex:0 0 auto;">'
+       + '<span style="display:none; width:26px; height:26px; border:1px solid var(--inv-line); border-radius:6px; background:var(--inv-soft); align-items:center; justify-content:center; font-size:9px; font-weight:700; color:var(--inv-blue); flex:0 0 auto;">'+esc(air.c)+'</span>'
+       + '<div style="font-size:11px; font-weight:700; color:var(--inv-body); white-space:nowrap; flex:0 0 auto;">'+esc(air.n)+'</div>';
   }
   h += '</div>';
   h += legTable(leg);
   var seatList = (seats || []).map(function(s){ return String(s || "").trim().toUpperCase(); }).filter(Boolean);
   if(seatList.length){
-    h += '<div style="margin-top:9px; padding-top:7px; border-top:1px solid #f1f5f9; display:flex; gap:8px; align-items:baseline;">'
-       + '<span style="font-size:9.5px; font-weight:800; letter-spacing:1.4px; color:#94a3b8;">'+(seatList.length > 1 ? "SEATS" : "SEAT")+'</span>'
-       + '<span style="font-size:11.5px; font-weight:800; color:#334155; letter-spacing:0.6px;">'+esc(seatList.join(" · "))+'</span>'
+    h += '<div style="margin-top:9px; padding-top:7px; border-top:1px solid var(--inv-line-2); display:flex; gap:8px; align-items:baseline;">'
+       + '<span style="font-size:9.5px; font-weight:700; letter-spacing:1.4px; color:var(--inv-faint);">'+(seatList.length > 1 ? "SEATS" : "SEAT")+'</span>'
+       + '<span style="font-size:11.5px; font-weight:700; color:var(--inv-body); letter-spacing:0.6px;">'+esc(seatList.join(" · "))+'</span>'
        + '</div>';
   }
   if(bagKg !== null && bagKg !== undefined){
-    h += '<div style="margin-top:7px; padding-top:7px; border-top:1px solid #f1f5f9; display:flex; gap:8px; align-items:baseline;">'
-       + '<span style="font-size:9.5px; font-weight:800; letter-spacing:1.4px; color:#94a3b8;">CHECKED-IN BAG</span>'
-       + '<span style="font-size:11.5px; font-weight:800; color:#334155;">'+esc(invBagLabel(bagKg))+'</span>'
+    h += '<div style="margin-top:7px; padding-top:7px; border-top:1px solid var(--inv-line-2); display:flex; gap:8px; align-items:baseline;">'
+       + '<span style="font-size:9.5px; font-weight:700; letter-spacing:1.4px; color:var(--inv-faint);">CHECKED-IN BAG</span>'
+       + '<span style="font-size:11.5px; font-weight:700; color:var(--inv-body);">'+esc(invBagLabel(bagKg))+'</span>'
        + '</div>';
   }  if(leg.meal){
     h += '<div style="margin-top:9px; text-align:center;">'
-       + '<span style="display:inline-block; background:#f1f5f9; color:#64748b; border:1px solid #cbd5e1; border-radius:999px; padding:2px 10px; font-size:10.5px; font-weight:700;">&#127869; Meal included</span>'
+       + '<span style="display:inline-block; background:var(--inv-line-2); color:var(--inv-muted); border:1px solid var(--inv-dash); border-radius:999px; padding:2px 10px; font-size:10.5px; font-weight:700;">Meal included</span>'
        + '</div>';
   }
   h += '</div>';
@@ -226,9 +227,9 @@ function invLayoverHtml(leg1, cx){
     }
   }
   return '<div style="display:flex; align-items:center; gap:8px; margin:11px 0 10px;">'
-     + '<div style="flex:1; border-top:1px dashed #cbd5e1;"></div>'
-     + '<div style="font-size:10px; font-weight:800; letter-spacing:0.8px; color:#64748b; background:#f8fafc; border:1px solid #e5e7eb; border-radius:999px; padding:3px 10px; white-space:nowrap; text-transform:uppercase;">'+esc(txt)+'</div>'
-     + '<div style="flex:1; border-top:1px dashed #cbd5e1;"></div>'
+     + '<div style="flex:1; border-top:1px dashed var(--inv-dash);"></div>'
+     + '<div style="font-size:10px; font-weight:700; letter-spacing:0.8px; color:var(--inv-muted); background:var(--inv-soft); border:1px solid var(--inv-line); border-radius:999px; padding:3px 10px; white-space:nowrap; text-transform:uppercase;">'+esc(txt)+'</div>'
+     + '<div style="flex:1; border-top:1px dashed var(--inv-dash);"></div>'
      + '</div>';
 }
 function invLegBlocks(d, seats, isRet){
@@ -249,33 +250,33 @@ function invHtml(d, bw){
   var p1 = S.settings.invPhone1 || "0310-3311199", p2 = S.settings.invPhone2 || "0314-3178560";
   var company = (S.settings.invCompany || "AB Travels").trim();
   // B&W printer-friendly palette: white background, dark text, no ink-heavy fills
-  var stampInk  = bw ? "#111827" : "#b91c1c";
-  var pnrBg     = bw ? "#fff" : "#eff6ff";
-  var pnrBrd    = bw ? "2px dashed #000" : "1.5px dashed #2563eb";
-  var pnrTx     = bw ? "#000" : "#2563eb";
-  var warnBg    = bw ? "#fff" : "#fef2f2";
-  var warnBrd   = bw ? "2px solid #000" : "1px solid #fca5a5";
-  var warnTx    = bw ? "#000" : "#b91c1c";
-  var tmpBg     = bw ? "#fff" : "#fffbeb";
-  var tmpBrd    = bw ? "2px solid #000" : "1.5px solid #f59e0b";
-  var tmpTx     = bw ? "#000" : "#92400e";
-  var h = '<div id="invPrint" style="max-width:640px; margin:0 auto; background:#fff; border:1px solid #e5e7eb; border-radius:16px; overflow:hidden; font-family:-apple-system,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif; color:#1f2937; position:relative;">'
-    + '<div class="inv-head" style="background:#fff; padding:12px 18px; display:flex; align-items:center; gap:11px; border-bottom:1px solid #e5e7eb;">'
-    + '<img src="'+logo+'" alt="'+esc(company)+'" onerror="this.style.display=\'none\';var s=this.nextElementSibling;if(s)s.style.display=\'flex\';" style="width:44px; height:44px; border-radius:50%; object-fit:cover; border:1px solid #e5e7eb; background:#fff; flex:0 0 auto;">'
-    + '<span style="display:none; width:44px; height:44px; border-radius:50%; border:1px solid #e5e7eb; background:#0f172a; color:#fff; align-items:center; justify-content:center; font-weight:800; font-size:13px; letter-spacing:.5px; flex:0 0 auto;">AB</span>'
+  var stampInk  = bw ? "var(--inv-bw-ink)" : "var(--inv-red)";
+  var pnrBg     = bw ? "var(--inv-paper)" : "var(--inv-blue-bg)";
+  var pnrBrd    = bw ? "2px dashed var(--inv-bw-ink)" : "1.5px dashed var(--inv-blue)";
+  var pnrTx     = bw ? "var(--inv-bw-ink)" : "var(--inv-blue)";
+  var warnBg    = bw ? "var(--inv-paper)" : "var(--inv-red-bg)";
+  var warnBrd   = bw ? "2px solid var(--inv-bw-ink)" : "1px solid var(--inv-red-border)";
+  var warnTx    = bw ? "var(--inv-bw-ink)" : "var(--inv-red)";
+  var tmpBg     = bw ? "var(--inv-paper)" : "var(--inv-amber-bg)";
+  var tmpBrd    = bw ? "2px solid var(--inv-bw-ink)" : "1.5px solid var(--inv-amber)";
+  var tmpTx     = bw ? "var(--inv-bw-ink)" : "var(--inv-amber-ink)";
+  var h = '<div id="invPrint" style="max-width:640px; margin:0 auto; background:var(--inv-paper); border:1px solid var(--inv-line); border-radius:16px; overflow:hidden; font-family:var(--font-sans); color:var(--inv-text); position:relative;">'
+    + '<div class="inv-head" style="background:var(--inv-paper); padding:12px 18px; display:flex; align-items:center; gap:11px; border-bottom:1px solid var(--inv-line);">'
+    + '<img src="'+logo+'" alt="'+esc(company)+'" onerror="this.style.display=\'none\';var s=this.nextElementSibling;if(s)s.style.display=\'flex\';" style="width:44px; height:44px; border-radius:50%; object-fit:cover; border:1px solid var(--inv-line); background:var(--inv-paper); flex:0 0 auto;">'
+    + '<span style="display:none; width:44px; height:44px; border-radius:50%; border:1px solid var(--inv-line); background:var(--inv-ink); color:var(--inv-paper); align-items:center; justify-content:center; font-weight:700; font-size:13px; letter-spacing:.5px; flex:0 0 auto;">AB</span>'
     + '<div style="flex:1; min-width:0;">'
-    + '<div style="color:#0f172a; font-weight:800; font-size:19px; letter-spacing:1.6px; line-height:1.1; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">'+esc(company)+'</div>'
+    + '<div style="color:var(--inv-ink); font-weight:700; font-size:19px; letter-spacing:1.6px; line-height:1.1; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">'+esc(company)+'</div>'
     + '</div>'
-    + '<div style="text-align:right; font-size:11.5px; line-height:1.55; color:#334155; font-weight:700; flex:0 0 auto;">'
+    + '<div style="text-align:right; font-size:11.5px; line-height:1.55; color:var(--inv-body); font-weight:700; flex:0 0 auto;">'
     + '<div>'+esc(p1)+'</div>'
     + '<div>'+esc(p2)+'</div>'
     + '</div></div>'
     + '<div style="padding:18px;">'
     + '<div style="display:flex; align-items:center; justify-content:flex-start; gap:10px;">'
-    + '<div style="font-weight:800; letter-spacing:2px; font-size:12px; color:#64748b;">'+(d.docType === "umrah" ? "UMRAH PACKAGE — BOOKING CONFIRMATION" : "PNR / BOOKING REFERENCE NO:")+'</div>'
-    + (d.trip === "round" && d.docType !== "umrah" ? '<span style="display:inline-block; background:#fff; border:2px solid #111827; border-radius:7px; padding:2px; flex:0 0 auto;"><span style="display:block; border:1px solid #111827; border-radius:5px; padding:3px 9px 4px; color:#111827; font-weight:900; font-size:9px; letter-spacing:1.7px; line-height:1; white-space:nowrap;">ROUND TRIP</span></span>' : '')
+    + '<div style="font-weight:700; letter-spacing:2px; font-size:12px; color:var(--inv-muted);">'+(d.docType === "umrah" ? "UMRAH PACKAGE — BOOKING CONFIRMATION" : "PNR / BOOKING REFERENCE NO:")+'</div>'
+    + (d.trip === "round" && d.docType !== "umrah" ? '<span style="display:inline-block; background:var(--inv-paper); border:2px solid var(--inv-bw-ink); border-radius:7px; padding:2px; flex:0 0 auto;"><span style="display:block; border:1px solid var(--inv-bw-ink); border-radius:5px; padding:3px 9px 4px; color:var(--inv-bw-ink); font-weight:700; font-size:9px; letter-spacing:1.7px; line-height:1; white-space:nowrap;">ROUND TRIP</span></span>' : '')
     + '<div style="flex:1; min-width:0;"></div>'
-    + (d.nr ? '<span style="display:inline-block; background:#fff; border:2px solid '+stampInk+'; border-radius:7px; padding:2px; flex:0 0 auto;"><span style="display:block; border:1px solid '+stampInk+'; border-radius:5px; padding:3px 9px 4px; color:'+stampInk+'; font-weight:900; font-size:9px; letter-spacing:1.7px; line-height:1; white-space:nowrap;">NON-REFUNDABLE</span></span>' : '')
+    + (d.nr ? '<span style="display:inline-block; background:var(--inv-paper); border:2px solid '+stampInk+'; border-radius:7px; padding:2px; flex:0 0 auto;"><span style="display:block; border:1px solid '+stampInk+'; border-radius:5px; padding:3px 9px 4px; color:'+stampInk+'; font-weight:700; font-size:9px; letter-spacing:1.7px; line-height:1; white-space:nowrap;">NON-REFUNDABLE</span></span>' : '')
     + '</div>';
   if(d.docType === "umrah"){
     var uPax = Math.max(1, Number(d.pax)||1);
@@ -283,8 +284,8 @@ function invHtml(d, bw){
     var uChild = d.child ? (Number(d.childPrice)||0) : 0;
     var uTotal = uPkg * uPax + uChild;
     var uPaid = Number(d.paid)||0;
-    h += '<div style="border:1px solid #e5e7eb; border-radius:12px; padding:12px 14px; margin-top:12px;">'
-       + '<div style="font-size:10.5px; font-weight:800; letter-spacing:2px; color:#94a3b8; margin-bottom:8px;"> PACKAGE DETAILS</div>'
+    h += '<div style="border:1px solid var(--inv-line); border-radius:12px; padding:12px 14px; margin-top:12px;">'
+       + '<div style="font-size:10.5px; font-weight:700; letter-spacing:2px; color:var(--inv-faint); margin-bottom:8px;"> PACKAGE DETAILS</div>'
        + '<table style="width:100%; border-collapse:collapse; font-size:13.5px;">'
        + invRowAlways("Bed type", d.bed)
        + (d.beds ? invRowAlways("Beds (quantity)", String(d.beds)) : "")
@@ -301,8 +302,8 @@ function invHtml(d, bw){
        + (uPaid ? invRow("Advance paid", money(uPaid)) : "")
        + (uPaid ? invRowAlways("Remaining", money(Math.max(0, uTotal - uPaid))) : "")
        + '</table></div>';
-    h += '<div style="border:1px solid #e5e7eb; border-radius:12px; padding:12px 14px; margin-top:12px;">'
-       + '<div style="font-size:10.5px; font-weight:800; letter-spacing:2px; color:#94a3b8; margin-bottom:8px;">PASSENGERS ('+d.pax+')</div>';
+    h += '<div style="border:1px solid var(--inv-line); border-radius:12px; padding:12px 14px; margin-top:12px;">'
+       + '<div style="font-size:10.5px; font-weight:700; letter-spacing:2px; color:var(--inv-faint); margin-bottom:8px;">PASSENGERS ('+d.pax+')</div>';
     if(d.pax <= 1){
       h += '<table style="width:100%; border-collapse:collapse; font-size:13.5px;">'
          + invRow("Passenger", d.name)
@@ -314,8 +315,8 @@ function invHtml(d, bw){
       h += '<table style="width:100%; border-collapse:collapse; font-size:13px;">';
       for(var i = 0; i < n; i++){
         var nm = names[i]||"—", idn = nics[i]||"—";
-        h += '<tr><td style="padding:6px 4px; border-bottom:1px solid #f3f4f6; text-align:left; white-space:normal;"><b>'+up(nm)+'</b>'
-           + '<div style="font-size:11.5px; color:#64748b;">'+up(idn)+'</div>'
+        h += '<tr><td style="padding:6px 4px; border-bottom:1px solid var(--inv-row); text-align:left; white-space:normal;"><b>'+up(nm)+'</b>'
+           + '<div style="font-size:11.5px; color:var(--inv-muted);">'+up(idn)+'</div>'
            + '</td></tr>';
       }
       h += '</table>';
@@ -325,12 +326,12 @@ function invHtml(d, bw){
   } else {
     var outSeats = (d.paxSeats && d.paxSeats.length) ? d.paxSeats : (d.seat ? [d.seat] : []);
     var retSeats = (d.paxRetSeats && d.paxRetSeats.length) ? d.paxRetSeats : (d.retSeat ? [d.retSeat] : []);
-    h += '<div style="text-align:center; margin-top:8px;"><span style="display:inline-block; background:'+pnrBg+'; border:'+pnrBrd+'; border-radius:10px; padding:6px 18px; font-weight:800; font-size:22px; letter-spacing:3px; color:'+pnrTx+';">'+up(d.pnr)+'</span></div>'
+    h += '<div style="text-align:center; margin-top:8px;"><span style="display:inline-block; background:'+pnrBg+'; border:'+pnrBrd+'; border-radius:10px; padding:6px 18px; font-weight:700; font-size:22px; letter-spacing:3px; color:'+pnrTx+';">'+up(d.pnr)+'</span></div>'
     + invLegBlocks(d, outSeats, false)
     + invLegBlocks(d, retSeats, true);
     // Passengers
-    h += '<div style="border:1px solid #e5e7eb; border-radius:12px; padding:12px 14px; margin-top:12px;">'
-       + '<div style="font-size:10.5px; font-weight:800; letter-spacing:2px; color:#94a3b8; margin-bottom:8px;">PASSENGERS ('+d.pax+')</div>';
+    h += '<div style="border:1px solid var(--inv-line); border-radius:12px; padding:12px 14px; margin-top:12px;">'
+       + '<div style="font-size:10.5px; font-weight:700; letter-spacing:2px; color:var(--inv-faint); margin-bottom:8px;">PASSENGERS ('+d.pax+')</div>';
     if(d.pax <= 1){
       h += '<table style="width:100%; border-collapse:collapse; font-size:13.5px;">'
          + invRow("Passenger", d.name)
@@ -343,8 +344,8 @@ function invHtml(d, bw){
       h += '<table style="width:100%; border-collapse:collapse; font-size:13px;">';
       for(var j = 0; j < n2; j++){
         var nm2 = names2[j]||"—", idn2 = nics2[j]||"—";
-        h += '<tr><td style="padding:6px 4px; border-bottom:1px solid #f3f4f6; text-align:left; white-space:normal;"><b>'+up(nm2)+'</b>'
-           + '<div style="font-size:11.5px; color:#64748b;">'+up(idn2)+'</div>'
+        h += '<tr><td style="padding:6px 4px; border-bottom:1px solid var(--inv-row); text-align:left; white-space:normal;"><b>'+up(nm2)+'</b>'
+           + '<div style="font-size:11.5px; color:var(--inv-muted);">'+up(idn2)+'</div>'
            + '</td></tr>';
       }
       h += '</table>';
@@ -354,17 +355,17 @@ function invHtml(d, bw){
     // Baggage — jaane aur aane ka weight alag ho to per-flight block mein print hota he
     var bag = invBagLabel(d.bag);
     var split = invBagSplit(d);
-    h += '<div style="margin-top:10px; border:1px solid #e5e7eb; border-radius:10px; padding:7px 12px; display:flex; gap:14px; font-size:11.3px; color:#334155;">'
-       + '<div style="flex:1;"><span style="color:#94a3b8; font-weight:700; letter-spacing:1px; font-size:9.5px;">HAND CARRY</span> &nbsp;<b>'+esc(d.hand)+' kg</b></div>'
-       + (split ? '' : '<div style="flex:1;"><span style="color:#94a3b8; font-weight:700; letter-spacing:1px; font-size:9.5px;">CHECKED-IN</span> &nbsp;<b>'+esc(bag)+'</b></div>')
+    h += '<div style="margin-top:10px; border:1px solid var(--inv-line); border-radius:10px; padding:7px 12px; display:flex; gap:14px; font-size:11.3px; color:var(--inv-body);">'
+       + '<div style="flex:1;"><span style="color:var(--inv-faint); font-weight:700; letter-spacing:1px; font-size:9.5px;">HAND CARRY</span> &nbsp;<b>'+esc(d.hand)+' kg</b></div>'
+       + (split ? '' : '<div style="flex:1;"><span style="color:var(--inv-faint); font-weight:700; letter-spacing:1px; font-size:9.5px;">CHECKED-IN</span> &nbsp;<b>'+esc(bag)+'</b></div>')
        + '</div>';
   }
-  if(d.nr && d.docType !== "umrah") h += '<div style="margin-top:8px; font-size:11.3px; line-height:1.5; color:#334155;">⚠ Non-refundable — refund and change charges depend solely on the airline&rsquo;s policy.</div>';
-  if(d.tmp && d.docType !== "umrah") h += '<div style="margin-top:4px; font-size:11.3px; line-height:1.5; color:#334155;">Temporary booking only — this booking can be cancelled at any time.</div>';
+  if(d.nr && d.docType !== "umrah") h += '<div style="margin-top:8px; font-size:11.3px; line-height:1.5; color:var(--inv-body);">⚠ Non-refundable — refund and change charges depend solely on the airline&rsquo;s policy.</div>';
+  if(d.tmp && d.docType !== "umrah") h += '<div style="margin-top:4px; font-size:11.3px; line-height:1.5; color:var(--inv-body);">Temporary booking only — this booking can be cancelled at any time.</div>';
   if(d.docType !== "umrah"){
-    h += '<div style="margin-top:12px; border:1px solid #e5e7eb; border-radius:12px; padding:10px 14px; background:#f8fafc;">'
-       + '<div style="font-size:10.5px; font-weight:800; letter-spacing:2px; color:#94a3b8; margin-bottom:6px;">TRAVEL GUIDELINES</div>'
-       + '<ul style="margin:0 0 0 16px; padding:0; font-size:11.3px; line-height:1.5; color:#334155;">'
+    h += '<div style="margin-top:12px; border:1px solid var(--inv-line); border-radius:12px; padding:10px 14px; background:var(--inv-soft);">'
+       + '<div style="font-size:10.5px; font-weight:700; letter-spacing:2px; color:var(--inv-faint); margin-bottom:6px;">TRAVEL GUIDELINES</div>'
+       + '<ul style="margin:0 0 0 16px; padding:0; font-size:11.3px; line-height:1.5; color:var(--inv-body);">'
        + '<li>Carry your original passport and valid visa (international) or original CNIC (domestic).</li>'
        + '<li>Arrive at the airport at least <b>4 hours</b> before international and <b>2 hours</b> before domestic departure.</li>'
        + '<li>Check-in closes about <b>60&ndash;90 minutes</b> before departure (international flights may close earlier).</li>'
@@ -373,9 +374,9 @@ function invHtml(d, bw){
        + '<li>Refund and change charges depend solely on the airline&rsquo;s policy.</li>'
        + '</ul></div>';
   } else {
-    h += '<div style="margin-top:12px; border:1px solid #e5e7eb; border-radius:12px; padding:10px 14px; background:#f8fafc;">'
-       + '<div style="font-size:10.5px; font-weight:800; letter-spacing:2px; color:#94a3b8; margin-bottom:6px;">TERMS &amp; CONDITIONS</div>'
-       + '<ol style="margin:0 0 0 16px; padding:0; font-size:11.3px; line-height:1.5; color:#334155;">'
+    h += '<div style="margin-top:12px; border:1px solid var(--inv-line); border-radius:12px; padding:10px 14px; background:var(--inv-soft);">'
+       + '<div style="font-size:10.5px; font-weight:700; letter-spacing:2px; color:var(--inv-faint); margin-bottom:6px;">TERMS &amp; CONDITIONS</div>'
+       + '<ol style="margin:0 0 0 16px; padding:0; font-size:11.3px; line-height:1.5; color:var(--inv-body);">'
        + '<li>Send to embassy: visa charges will be charged separately.</li>'
        + '<li>No guarantee shall be provided for any decision, delay, objection, restriction, or any other matter arising from any concerned authority or airport-related authority.</li>'
        + '<li>Tickets are refundable / non-refundable subject to applicable airline policy and charges.</li>'

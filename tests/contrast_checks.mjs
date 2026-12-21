@@ -4,6 +4,8 @@
    The drawer is dark navy in every theme, so the section headings must stay
    light enough to read on it. The green buttons carry white text, so --green
    must stay dark enough for 4.5:1 (WCAG 2.2 AA, 1.4.3).
+   v4.05: colours may come from :root tokens (var(--token)); they are resolved
+   against the light token block before the ratio is measured.
    This is a value guard, not a full page audit: a browser is needed for that. */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -12,7 +14,7 @@ const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
 const NAVY = "#0f172a";   // .nav-head and .nav-group-title background (all themes)
 const DARK = "#0a1120";   // body.dark page background
-const BLACK = "#000000";  // body.oled page background
+const BLACK = "#05070b";  // body.oled page background (tinted near-black)
 const MIN = 4.5;          // normal-size text
 
 function rgb(hex) {
@@ -44,10 +46,31 @@ function rule(selector) {
   return html.slice(at, end);
 }
 
+// Tokens live in the first :root block (light values).
+const rootBlock = rule(":root");
+const tokens = {};
+for (const m of rootBlock.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) tokens[m[1]] = m[2].trim();
+function resolve(value) {
+  let out = String(value).trim();
+  for (let i = 0; i < 8; i++) {
+    const next = out.replace(/var\(\s*(--[\w-]+)\s*(?:,[^)]*)?\)/g, (_, name) => tokens[name] || "");
+    if (next === out) break;
+    out = next;
+  }
+  return out.trim();
+}
+function hexOf(value) {
+  const resolved = resolve(value);
+  const m = resolved.match(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/);
+  assert.ok(m, `no 6-digit hex colour in ${value} (resolved: ${resolved})`);
+  let h = m[1];
+  if (h.length === 3) h = h.split("").map((c) => c + c).join("");
+  return "#" + h;
+}
 function colourOf(selector) {
-  const m = rule(selector).match(/color:\s*(#[0-9a-fA-F]{6})/);
-  assert.ok(m, `no hex colour in ${selector}`);
-  return m[1];
+  const m = rule(selector).match(/(?:^|[;{\s])color\s*:\s*([^;]+)/);
+  assert.ok(m, `no colour in ${selector}`);
+  return hexOf(m[1]);
 }
 
 // 1. Drawer headings ("Menu", "Main", "Partners", "Staff", "App").
@@ -63,7 +86,7 @@ for (const selector of [".nav-head", ".nav-group-title"]) {
 }
 
 // 2. Green buttons: white text on --green.
-const token = html.match(/--green:\s*(#[0-9a-fA-F]{6})/);
+const token = rootBlock.match(/--green:\s*(#[0-9a-fA-F]{6})/);
 assert.ok(token, "--green token not found in :root");
 const greenOnWhite = contrast(rgb(token[1]), rgb("#ffffff"));
 assert.ok(
@@ -72,11 +95,12 @@ assert.ok(
 );
 
 // 3. The dark and OLED themes keep their own darker green for buttons.
-const darkGreen = rule("body.dark .btn.green").match(/background:\s*(#[0-9a-fA-F]{6})/);
-assert.ok(darkGreen, "body.dark .btn.green has no hex background");
+const darkGreenM = rule("body.dark .btn.green").match(/background\s*:\s*([^;]+)/);
+assert.ok(darkGreenM, "body.dark .btn.green has no background");
+const darkGreen = hexOf(darkGreenM[1]);
 assert.ok(
-  contrast(rgb(darkGreen[1]), rgb("#ffffff")) >= MIN,
-  `white text on body.dark green ${darkGreen[1]} is below ${MIN}:1`
+  contrast(rgb(darkGreen), rgb("#ffffff")) >= MIN,
+  `white text on body.dark green ${darkGreen} is below ${MIN}:1`
 );
 
 console.log("contrast checks: ok");

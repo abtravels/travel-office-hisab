@@ -420,7 +420,7 @@ function bkExpCard(){
             + '</div>'
             + '<div style="text-align:right; flex:0 0 auto;">'
             + '<div class="tk-exp-when">' + esc(tkExpLabel(e.expAt)) + '</div>'
-            + '<div style="font-size:11.5px; color:' + (urgent ? 'var(--red); font-weight:800' : 'var(--muted)') + ';">' + esc(tkExpLeft(e.expAt)) + '</div>'
+            + '<div style="font-size:11.5px; color:' + (urgent ? 'var(--red); font-weight:700' : 'var(--muted)') + ';">' + esc(tkExpLeft(e.expAt)) + '</div>'
             + '</div>'
             + '<div style="display:flex; gap:6px; flex:0 0 auto;">'
             + '<button class="btn small bk-exp-edit" data-id="' + esc(e.id) + '" title="Edit" style="margin-top:0;">Edit</button>'
@@ -766,17 +766,17 @@ function fileRow(f){
   else meta = esc(f.name || "") + ' · ' + fileSizeTxt(f.size);
   var buttons = "";
   if(kind === "link"){
-    buttons = '<button class="btn small file-wa" data-id="' + esc(f.id) + '" style="background:#25D366; color:#fff;">WhatsApp</button>'
+    buttons = '<button class="btn small file-wa" data-id="' + esc(f.id) + '">WhatsApp</button>'
       + '<button class="btn small file-open" data-id="' + esc(f.id) + '">Open link</button>'
       + '<button class="btn small file-copy" data-id="' + esc(f.id) + '">Copy</button>'
       + '<button class="del file-del" data-id="' + esc(f.id) + '">✕</button>';
   } else if(kind === "note"){
-    buttons = '<button class="btn small file-wa" data-id="' + esc(f.id) + '" style="background:#25D366; color:#fff;">WhatsApp</button>'
+    buttons = '<button class="btn small file-wa" data-id="' + esc(f.id) + '">WhatsApp</button>'
       + '<button class="btn small file-open" data-id="' + esc(f.id) + '">View</button>'
       + '<button class="btn small file-copy" data-id="' + esc(f.id) + '">Copy</button>'
       + '<button class="del file-del" data-id="' + esc(f.id) + '">✕</button>';
   } else {
-    buttons = '<button class="btn small file-wa" data-id="' + esc(f.id) + '" style="background:#25D366; color:#fff;">WhatsApp</button>'
+    buttons = '<button class="btn small file-wa" data-id="' + esc(f.id) + '">WhatsApp</button>'
       + '<button class="btn small file-share" data-id="' + esc(f.id) + '">Share</button>'
       + '<button class="btn small file-open" data-id="' + esc(f.id) + '">Open</button>'
       + '<button class="btn small file-save" data-id="' + esc(f.id) + '" title="Download"><svg class="ib" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg></button>'

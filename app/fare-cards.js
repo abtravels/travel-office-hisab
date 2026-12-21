@@ -348,7 +348,7 @@ function mezCardHtml(f, idx){
       + '<span style="font-weight:500;">' + esc(mezCity(g.from_city)) + '</span></div>'
       + '<div class="mez-mid"><div class="mez-rail"></div><div>' + esc(faDurMins(g.duration_min) || "—") + ' · ' + esc(mezStopsText(g)) + '</div></div>'
       + '<div class="mez-end" style="text-align:right;"><b>' + esc(mezTime(g.arrival))
-      + '<span style="display:inline; font-size:11px; color:var(--gold); font-weight:800;">' + esc(mezDayShift(g.departure, g.arrival)) + '</span></b>'
+      + '<span style="display:inline; font-size:11px; color:var(--gold); font-weight:700;">' + esc(mezDayShift(g.departure, g.arrival)) + '</span></b>'
       + '<span>' + esc(mezDate(g.arrival)) + '</span><span>' + esc(g.to || "") + '</span>'
       + '<span style="font-weight:500;">' + esc(mezCity(g.to_city)) + '</span></div>'
       + '</div>';
