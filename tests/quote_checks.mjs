@@ -1,4 +1,4 @@
-/* v3.51: fare card se WhatsApp quote.
+/* v3.51 / v4.11: fare card se quote → Ticket Files (mobile se WhatsApp).
    Run: node tests/quote_checks.mjs */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -17,15 +17,23 @@ const src = grab("function faMoney(", "function faDateTime(")
 
 function make(settings, info) {
   const opened = [], copied = [], toasts = [];
+  const state = { note: null, saved: 0, savedNow: 0 };
   const ctx = vm.createContext({
     S: { settings }, MEZ: { info: info || null },
     Intl, Number, String, Math, JSON, Date, encodeURIComponent,
     navigator: { clipboard: { writeText: (t) => { copied.push(t); return Promise.resolve(); } } },
     window: { open: (u) => { opened.push(u); } },
-    appToast: (m) => { toasts.push(m); }
+    appToast: (m) => { toasts.push(m); },
+    githubSyncConfigured: () => true,
+    fileAddLinkNote: (kind, title, url, text, client, pnr) => {
+      state.note = { kind, title, url, text, client, pnr };
+      return { id: "f-test", kind, title, text };
+    },
+    saveNow: (cb) => { state.savedNow++; if (cb) cb(); },
+    save: () => { state.saved++; }
   });
   vm.runInContext(src, ctx);
-  return { ctx, opened, copied, toasts };
+  return { ctx, opened, copied, toasts, state };
 }
 const seg = (o) => Object.assign({ flight: "PA 110", from: "KHI", to: "DXB", from_city: "Karachi", to_city: "Dubai",
   departure: "2026-12-10T09:15:00", arrival: "2026-12-10T11:00:00" }, o);
@@ -90,21 +98,27 @@ const settings = { invCompany: "AB Travels", invPhone1: "0310-3311199", invPhone
   assert.ok(t.trim().endsWith("badal sakta he."), "3: no phone line when none is saved");
 }
 
-/* ---- 4. send: WhatsApp bina number ke, text copy bhi ---- */
+/* ---- 4. add to file: quote Ticket Files note mein save, mobile se bhejne ke liye ---- */
 {
-  const { ctx, opened, copied, toasts } = make(settings);
+  const { ctx, opened, copied, toasts, state } = make(settings);
   const f = { airline: "Airblue", amount: 1000, currency: "PKR", trip_type: "oneway", segments: [seg()], departure: "2026-12-10T09:15:00", arrival: "2026-12-10T11:00:00" };
-  ctx.mezQuoteSend(f);
-  assert.equal(opened.length, 1);
-  assert.ok(opened[0].startsWith("https://wa.me/?text="), "4: opens WhatsApp without a number (user picks the client)");
-  assert.equal(decodeURIComponent(opened[0].slice("https://wa.me/?text=".length)), ctx.mezQuoteText(f), "4: the exact quote text is sent");
-  assert.equal(copied[0], ctx.mezQuoteText(f), "4: the text is copied too");
-  assert.equal(toasts.length, 1);
+  assert.equal(ctx.mezQuoteAddToFile(f), true, "4: quote saved to Ticket Files");
+  assert.ok(state.note, "4: Ticket Files note not created");
+  assert.equal(state.note.kind, "note", "4: saved as Ticket Files note");
+  assert.equal(state.note.title, "Fare quote — Karachi (KHI) → Dubai (DXB)", "4: safe route title");
+  assert.equal(state.note.text, ctx.mezQuoteText(f), "4: the exact quote text is saved");
+  assert.ok(!/cost|tax|supplier|secret/i.test(state.note.title + " " + state.note.text), "4: no cost/tax/platform leaked");
+  assert.equal(state.savedNow, 1, "4: saved and pushed to sync (mobile ko mile)");
+  assert.equal(opened.length, 0, "4: no WhatsApp window opened on PC");
+  assert.equal(copied.length, 0, "4: no clipboard side effect");
+  assert.ok(toasts.some((t) => /Ticket Files/.test(t)), "4: toast points at Ticket Files");
 }
 
-/* ---- 5. wiring ---- */
-assert.ok(html.includes('data-mez-quote="\' + esc(String(idx == null ? "" : idx)) + \'">WhatsApp quote</button>'), "5: button on every fare card");
-assert.ok(html.includes('var f = mezView()[Number(this.getAttribute("data-mez-quote"))];'), "5: button reads the fare from the visible list");
-assert.ok(html.includes("if(f) mezQuoteSend(f);"), "5: button sends the quote");
+/* ---- 5. wiring: card button is Add to file, not WhatsApp quote ---- */
+assert.ok(html.includes('data-mez-file="\' + esc(String(idx == null ? "" : idx)) + \'" title="Ticket Files mein save karein — mobile se WhatsApp bhejein">Add to file</button>'), "5: Add to file button on every fare card");
+assert.ok(html.includes('var f = mezView()[Number(this.getAttribute("data-mez-file"))];'), "5: button reads the fare from the visible list");
+assert.ok(html.includes("if(f) mezQuoteAddToFile(f);"), "5: button saves the quote to Ticket Files");
+assert.ok(!html.includes(">WhatsApp quote</button>"), "5: old WhatsApp quote button removed");
+assert.ok(!html.includes("mezQuoteSend"), "5: old direct WhatsApp send removed");
 
-console.log("Quote checks passed (one-way, round trip party total, no cost/supplier leak, no-bag, send via wa.me + clipboard)");
+console.log("Quote checks passed (one-way, round trip party total, no cost/supplier leak, no-bag, Add to file → Ticket Files)");

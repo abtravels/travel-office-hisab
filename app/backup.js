@@ -29,7 +29,7 @@ function ghApi(path, method, body){
   return fetch("https://api.github.com/repos/"+ghRepo()+path, init).then(function(r){
     return r.text().then(function(t){
       var j = null; try{ j = JSON.parse(t); }catch(e){}
-      if(!r.ok) throw new Error((j && j.message) || ("GitHub error "+r.status));
+      if(!r.ok){ var er = new Error((j && j.message) || ("GitHub error "+r.status)); er.status = r.status; throw er; }
       return j;
     });
   });

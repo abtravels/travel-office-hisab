@@ -300,12 +300,37 @@ function mezQuoteText(f){
   if(phones) L.push(phones);
   return L.join("\n");
 }
-/* Number nahi dete — WhatsApp khud poochhta he kis ko bhejna he. Text clipboard mein bhi. */
-function mezQuoteSend(f){
-  var text = mezQuoteText(f);
-  try{ if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(function(){}); }catch(e){}
-  try{ window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener"); }catch(e){}
-  try{ appToast("Quote WhatsApp mein khul raha he — client chunein. (Text copy bhi ho gaya.)"); }catch(e){}
+/* ---------- Fare quote → Ticket Files (v4.11) ----------
+   Fare card ka quote pehle WhatsApp par khola jata tha. Ab "Add to file" usay
+   Ticket Files mein note ke tor par save karta he; PC par save karein aur
+   mobile app khol kar Ticket Files se WhatsApp bhej dein. Text wahi rehta he —
+   price card jaisa, tax/supplier ka naam kabhi nahi. */
+function mezQuoteTitle(f){
+  var legs = mezQuoteLegs(f);
+  if(!legs.length) return "Fare quote";
+  var first = legs[0], last = legs[legs.length - 1];
+  return "Fare quote — " + mezQuotePlace(first.from, first.from_city) + " → " + mezQuotePlace(last.to, last.to_city)
+    + (legs.length > 1 ? " (" + legs.length + " legs)" : "");
+}
+function mezQuoteAddToFile(f){
+  if(!f) return false;
+  if(typeof githubSyncConfigured === "function" && !githubSyncConfigured()){
+    try{ appToast("GitHub sync off hai — Settings → GitHub Sync mein token save karein, phir quote mobile par jayega.", true); }catch(e){}
+    return false;
+  }
+  if(typeof fileAddLinkNote !== "function"){
+    try{ appToast("Ticket Files abhi tayyar nahi — thori der baad try karein.", true); }catch(e){}
+    return false;
+  }
+  try{
+    var e = fileAddLinkNote("note", mezQuoteTitle(f), "", mezQuoteText(f), "", "");
+    try{ saveNow(function(){}); }catch(e1){ save(); }
+    try{ appToast("✓ Fare quote Ticket Files mein save ho gaya — mobile se WhatsApp bhej dein."); }catch(e2){}
+    return !!e;
+  }catch(err){
+    try{ appToast("Fare quote save nahi hua — " + ((err && err.message) || err), true); }catch(e3){}
+    return false;
+  }
 }
 function mezCardHtml(f, idx){
   var segs = f.segments || [];
@@ -420,7 +445,7 @@ function mezCardHtml(f, idx){
   }
   /* Is fare ko tracker mein daal dein — route/date/flight khud bhar jate hain. */
   h += '<div class="mez-card-act">'
-    + '<button type="button" class="btn small" data-mez-quote="' + esc(String(idx == null ? "" : idx)) + '">WhatsApp quote</button>'
+    + '<button type="button" class="btn small" data-mez-file="' + esc(String(idx == null ? "" : idx)) + '" title="Ticket Files mein save karein — mobile se WhatsApp bhejein">Add to file</button>'
     + '<button type="button" class="btn small" data-mez-ss="' + esc(String(idx == null ? "" : idx)) + '">SS share</button>'
     + '<button type="button" class="btn small" data-mez-inv="' + esc(String(idx == null ? "" : idx)) + '">Invoice banayein</button>'
     /* Tracker sirf one-way / round trip janta he — multi-city par ye button pehli

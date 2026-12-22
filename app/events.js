@@ -1668,6 +1668,7 @@ function bind(){
   // ===== Team notifications (Telegram) =====
   var tgTokenInput = document.getElementById("setTgToken");
   var tgChatsInput = document.getElementById("setTgChats");
+  var tgDiscordInput = document.getElementById("setTgDiscord");
   var tgRelayInput = document.getElementById("setTgRelay");
   var tgStatus = function(msg, bad){
     var s = document.getElementById("tgStatus");
@@ -1683,21 +1684,28 @@ function bind(){
     var token = String((tgTokenInput && tgTokenInput.value) || "").trim();
     var chats = String((tgChatsInput && tgChatsInput.value) || "").trim().replace(/[^0-9,\s-]/g, "").replace(/\s*,\s*/g, ",");
     var relay = String((tgRelayInput && tgRelayInput.value) || "").trim().replace(/\/+$/, "");
+    var discord = String((tgDiscordInput && tgDiscordInput.value) || "").trim();
     if(relay && !/^https?:\/\//i.test(relay)) relay = "https://" + relay;
     if(!relay && !chats){ alert("Relay URL ya kam az kam aik chat ID dalhein."); return; }
+    if(discord && !/^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+/i.test(discord)){
+      alert("Discord webhook URL ghalat lag rahi he — https://discord.com/api/webhooks/… copy karein."); return;
+    }
     S.settings.tgBotToken = token;
     S.settings.tgChatIds = chats;
+    S.settings.tgDiscord = discord;
     S.settings.tgRelay = relay;
     S.settings.tgNotifyOn = !!(document.getElementById("setTgOn") || {}).checked;
     ntfyCleanup();
     if(tgTokenInput) tgTokenInput.value = token;
     if(tgChatsInput) tgChatsInput.value = chats;
+    if(tgDiscordInput) tgDiscordInput.value = discord;
     if(tgRelayInput) tgRelayInput.value = relay;
     save();
     tgStatus("Test message bhej rahe hain…");
-    tgSend("AB Travels test", "Telegram connected. Manual expenses and partner withdrawals enabled for team alerts.", { force:true }).then(function(ok){
-      tgStatus(ok ? "✓ Test bhej diya (" + tgRelayUrl() + " ke through) — apne Telegram par check karein (1-2 second)."
-                  : "✗ Test nahi gaya — " + ((S.settings && S.settings.tgLastMsg) || "relay error") + ". Relay URL / Chat IDs check karein.", !ok);
+    tgSend("AB Travels test", "Notifications connected. New sales, manual expenses and partner withdrawals enabled for team alerts.", { force:true }).then(function(ok){
+      var sum = tgResultSummary(S.settings && S.settings.tgLastInfo);
+      tgStatus(ok ? "✓ Test message bhej diya (" + tgRelayUrl() + " ke through)" + (sum ? " — " + sum : "") + " — apne Telegram/Discord par check karein (1-2 second)."
+                  : "✗ Test nahi gaya — " + ((S.settings && S.settings.tgLastMsg) || "relay error") + (sum ? " (" + sum + ")" : "") + ". Relay URL / Chat IDs / Discord webhook check karein.", !ok);
     });
   };
   if(tgTokenInput) tgTokenInput.onchange = function(){
@@ -1710,15 +1718,20 @@ function bind(){
     ntfyCleanup();
     save();
   };
+  if(tgDiscordInput) tgDiscordInput.onchange = function(){
+    S.settings.tgDiscord = String(this.value||"").trim();
+    save();
+  };
   if(tgRelayInput) tgRelayInput.onchange = function(){
     S.settings.tgRelay = String(this.value||"").trim().replace(/\/+$/, "");
     save();
   };
   var tgRemoveBtn = document.getElementById("tgRemove");
   if(tgRemoveBtn) tgRemoveBtn.onclick = function(){
-    if(!confirm("Telegram notifications remove kar dein?")) return;
+    if(!confirm("Telegram / Discord notifications remove kar dein?")) return;
     S.settings.tgBotToken = "";
     S.settings.tgChatIds = "";
+    S.settings.tgDiscord = "";
     S.settings.tgRelay = "";
     S.settings.tgNotifyOn = false;
     ntfyCleanup();

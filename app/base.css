@@ -361,13 +361,13 @@
   .mez-card-act{display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; margin-top:8px;}
   .mez-card-act .btn{margin:0;}
   /* v4.07: flexible-dates patti — side se scroll, kinare par ‹ › arrows */
-  .mez-flex-wrap{display:flex; align-items:stretch; gap:6px; margin-top:8px;}
+  .mez-flex-wrap{display:flex; align-items:stretch; gap:8px; margin-top:8px;}
   .mez-flex{flex:1 1 auto; min-width:0; display:flex; gap:8px; overflow-x:auto; overflow-y:hidden; padding:4px 2px; position:relative; -webkit-overflow-scrolling:touch; scroll-snap-type:x proximity; scrollbar-width:thin; overscroll-behavior-x:contain;}
   .mez-flex::-webkit-scrollbar{height:6px;}
   .mez-flex::-webkit-scrollbar-thumb{background:var(--line); border-radius:6px;}
   .mez-flex-nav{flex:0 0 auto; width:28px; min-width:28px; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:10px; cursor:pointer; padding:0; font-size:17px; font-weight:700; line-height:1; display:inline-flex; align-items:center; justify-content:center; transition:transform 140ms var(--spring), border-color .15s;}
   .mez-flex-nav:active:not([disabled]){transform:scale(.94);}
-  .mez-flex-nav[disabled]{opacity:.35; cursor:default;}
+  .mez-flex-nav[disabled]{background:var(--stat-b); color:var(--muted); border-color:var(--line-soft); cursor:not-allowed;}
   .mez-flex-day{flex:1 0 auto; min-width:84px; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:10px; padding:8px 8px; cursor:pointer; margin:0; text-align:center; font-size:12px; font-weight:700; scroll-snap-align:start;}
   .mez-flex-day small{display:block; font-size:11px; font-weight:600; color:var(--muted);}
   .mez-flex-day b{display:block; font-size:13px; margin-top:2px;}

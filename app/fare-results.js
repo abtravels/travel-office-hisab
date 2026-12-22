@@ -318,12 +318,13 @@ function mezRender(){
       this.classList.toggle("on", !open);
     };
   }
-  /* "WhatsApp quote" — card ka fare client ko bhejne wala message. */
-  var qBtns = host.querySelectorAll("[data-mez-quote]");
+  /* "Add to file" — card ka fare quote Ticket Files (note) mein save hota he;
+     PC par save karein, mobile app khol kar wahan se WhatsApp bhej dein. */
+  var qBtns = host.querySelectorAll("[data-mez-file]");
   for(var t4 = 0; t4 < qBtns.length; t4++){
     qBtns[t4].onclick = function(){
-      var f = mezView()[Number(this.getAttribute("data-mez-quote"))];
-      if(f) mezQuoteSend(f);
+      var f = mezView()[Number(this.getAttribute("data-mez-file"))];
+      if(f) mezQuoteAddToFile(f);
     };
   }
   /* "SS share" — card ki screenshot bana kar share sheet / download (v3.86). */

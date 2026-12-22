@@ -161,6 +161,35 @@ function tgRelayUrl(){
   if(!/^https?:\/\//i.test(s)) s = "https://" + s;
   return s;
 }
+function tgDiscordUrl(){
+  return String((S.settings && S.settings.tgDiscord) || "").trim();
+}
+function tgWhyText(s){
+  var map = {
+    origin: "Worker ne origin reject kiya — Relay URL check karein",
+    no_token: "Worker par Telegram token ya Discord webhook set nahi",
+    no_chats: "Worker par koi allowed chat nahi — bot par /start karein ya Chat IDs dalein",
+    empty: "Message khali tha",
+    rate: "Bohat zyada notifications — thori der baad try karein",
+    "POST only": "Relay URL galat hai"
+  };
+  return map[s] || s;
+}
+function tgResultSummary(info){
+  if(!info || typeof info !== "object") return "";
+  var parts = [];
+  var sent = Array.isArray(info.sent) ? info.sent.length : 0;
+  var failed = Array.isArray(info.failed) ? info.failed.length : 0;
+  var errs = Array.isArray(info.errors) ? info.errors : [];
+  if(sent || failed || errs.length){
+    parts.push("Telegram: " + sent + " sent" + (failed ? ", " + failed + " failed" : "")
+      + (errs.length ? " (" + String(errs[0]).slice(0, 90) + ")" : ""));
+  }
+  if(info.discord && typeof info.discord === "object"){
+    parts.push("Discord: " + (info.discord.ok ? "✓" : "✗ " + String(info.discord.error || "fail").slice(0, 90)));
+  }
+  return parts.join(" · ");
+}
 /* ---------- notification result tracker ----------
    Pehle relay ki ghalti chup chaap nigal li jati thi (silent catch), is liye
    "notification nahi aayi" ka koi sabab samne nahi aata tha. Ab aakhri
@@ -177,33 +206,41 @@ function tgLastHTML(){
   /* v4.10: kaunse relay aur kitne chat IDs par koshish hui — "nahi ja rahi" ka
      sabab wahin dikhe (message app ke andar nahi aata). */
   var where = 'relay: ' + esc(String(st.tgRelay || "default")) + ' · chat IDs: ' + tgChatIds().length
-    + ' · notifications: ' + (tgNotifyOn() ? "on" : "OFF");
+    + ' · notifications: ' + (tgNotifyOn() ? "on" : "OFF")
+    + (tgDiscordUrl() ? ' · Discord webhook: set' : '');
+  var detail = tgResultSummary(st.tgLastInfo);
   return line + ' <span style="color:var(--muted); font-weight:400;">(' + esc(when) + ')</span>'
-    + '<div class="hint" style="margin-top:2px; font-weight:400;">' + where + '</div>';
+    + '<div class="hint" style="margin-top:2px; font-weight:400;">' + where + '</div>'
+    + (detail ? '<div class="hint" style="margin-top:2px; font-weight:400;">' + esc(detail) + '</div>' : '');
 }
-function tgMark(ok, msg){
+function tgMark(ok, msg, info){
   try{
     if(!S.settings) S.settings = {};
     S.settings.tgLastOk = !!ok;
     S.settings.tgLastMsg = String(msg || "").slice(0, 160);
     S.settings.tgLastAt = Date.now();
+    S.settings.tgLastInfo = (info && typeof info === "object") ? info : null;
   }catch(e){}
   var box = document.getElementById("tgStatus");
   if(box) box.innerHTML = tgLastHTML();
   if(!ok && Date.now() - _tgToastAt > 8000){
     _tgToastAt = Date.now();
-    try{ appToast("⚠ Telegram notification nahi gayi — " + (msg || "relay error"), true); }catch(e){}
+    try{ appToast("⚠ Notification nahi gayi — " + (msg || "relay error"), true); }catch(e){}
   }
 }
+var _tgLastResp = null;
 function tgRelayWhy(r, txt){
   var j = null;
   try{ j = JSON.parse(txt); }catch(e){}
-  if(j && j.ok === true) return "";             // worker ne bhej di
+  if(j && j.ok === true) return "";             // worker ne bhej di (kam az kam aik channel par)
   if(j && j.error){
-    if(typeof j.error === "string") return j.error;
-    return String(j.error.message || j.error.code || "relay error");
+    if(typeof j.error === "string") return tgWhyText(j.error);
+    return tgWhyText(String(j.error.message || j.error.code || "relay error"));
   }
-  if(j && Array.isArray(j.errors) && j.errors.length) return j.errors.join("; ").slice(0,160);
+  var bits = [];
+  if(j && Array.isArray(j.errors) && j.errors.length) bits.push.apply(bits, j.errors);
+  if(j && j.discord && j.discord.ok === false && j.discord.error) bits.push("Discord: " + j.discord.error);
+  if(bits.length) return bits.join("; ").slice(0, 180);
   return "relay " + ((r && r.status) || 0);
 }
 function tgPostOnce(body){
@@ -216,14 +253,17 @@ function tgPostOnce(body){
   return fetch(tgRelayUrl() + "/notify", opts).then(function(r){
     return r.text().then(function(txt){
       var why = tgRelayWhy(r, txt);
+      var result = null;
+      try{ result = JSON.parse(txt); }catch(e){}
       if(why){
-        var err = new Error(why), result;
-        try{ result = JSON.parse(txt); }catch(e){}
+        var err = new Error(why);
         err.status = r.status;
         err.failed = result && Array.isArray(result.failed) ? result.failed : null;
         err.partial = !!(result && Array.isArray(result.sent) && result.sent.length);
+        err.resp = result;
         throw err;
       }
+      _tgLastResp = result || null;
       return true;
     });
   });
@@ -619,11 +659,14 @@ function tgSend(title, message, opts){
   // Worker relay — Cloudflare se Telegram jata he, is liye ISP block (api.telegram.org)
   // hone par bhi notification pohanchti he. Relay origin check karta he; bot token ki
   // zaroorat nahi. Explicit recipients par error ho to audience ko na badlein.
-  return tgPost({ title: ttl, text: text, chats: chats }, 0)
-    .then(function(){ tgMark(true, ""); return true; })
+  var body = { title: ttl, text: text, chats: chats };
+  var discord = tgDiscordUrl();
+  if(discord) body.discord = discord;
+  return tgPost(body, 0)
+    .then(function(){ tgMark(true, "", _tgLastResp); return true; })
     .catch(function(e){
       var msg = String((e && e.message) || e);
-      tgMark(false, msg);
+      tgMark(false, msg, e.resp || null);
       return false;
     });
 }
@@ -691,19 +734,37 @@ function fileGuess(name){
   return out;
 }
 /* ---------- upload ---------- */
+/* GitHub upload kabhi kabhi pehli koshish par transient fail hota he (network /
+   TLS warm-up / 409-5xx). Do dafa khud retry karein — user ko manually dobara
+   choose karne ki zaroorat na pade. */
+function fileUploadPath(name){
+  return "tickets/" + fileDateStamp() + "-" + Math.random().toString(36).slice(2, 8) + "-" + fileSafeName(name);
+}
 function fileUploadOne(file, meta){
   if(file.size > FILE_MAX) return Promise.reject(new Error(file.name + " is larger than 20 MB"));
   var type = file.type || (/\.pdf$/i.test(file.name) ? "application/pdf" : "application/octet-stream");
   /* SVG (aur koi bhi script-capable image) allow na karein — blob URL par script chal jati he. */
   var okType = /^application\/pdf$/i.test(type) || /^image\/(jpeg|png|webp|gif|bmp|tiff|heic|heif)$/i.test(type) || /\.pdf$/i.test(file.name);
   if(!okType) return Promise.reject(new Error(file.name + " is not a PDF or image"));
-  var path = "tickets/" + fileDateStamp() + "-" + Math.random().toString(36).slice(2, 8) + "-" + fileSafeName(file.name);
   return fileToB64(file).then(function(b64){
-    return ghApi("/contents/" + filePathEncode(path), "PUT", {
-      message: "Ticket file: " + file.name,
-      content: b64
-    });
-  }).then(function(j){
+    function put(attempt, path){
+      return ghApi("/contents/" + filePathEncode(path), "PUT", {
+        message: "Ticket file: " + file.name,
+        content: b64
+      }).then(function(j){ return { j:j, path:path }; }, function(e){
+        if(attempt < 2){
+          return new Promise(function(res, rej){
+            setTimeout(function(){
+              put(attempt + 1, fileUploadPath(file.name)).then(res, rej);
+            }, 700 * (attempt + 1));
+          });
+        }
+        throw e;
+      });
+    }
+    return put(0, fileUploadPath(file.name));
+  }).then(function(res){
+    var j = res.j, path = res.path;
     var entry = {
       id: fileUid(),
       title: file.name,

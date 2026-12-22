@@ -70,6 +70,9 @@ function viewSettings(){
         + '<label for="setTgChats" style="margin-top:8px;">Chat IDs (comma se alag)</label>'
         + '<input id="setTgChats" value="'+esc(st.tgChatIds||"")+'" placeholder="123456789, 987654321" autocomplete="off" style="font-family:monospace;">'
         + '<div class="hint">Price bot par <code>/id</code> bhej kar chat ID lein. Owner <code>/share ID</code> se member add kare. Khali chhorne par bot ki poori team ko notification jayegi.</div>'
+        + '<label for="setTgDiscord" style="margin-top:8px;">Discord webhook URL (optional)</label>'
+        + '<input type="password" id="setTgDiscord" value="'+esc(st.tgDiscord||"")+'" placeholder="https://discord.com/api/webhooks/…" autocomplete="off" style="font-family:monospace;">'
+        + '<div class="hint">Discord channel → Edit Channel → Integrations → Webhooks → New Webhook → Copy Webhook URL. Ye URL Worker ke <code>DISCORD_WEBHOOK</code> secret ka mutabadil bhi hai (Worker redeploy ke baad), aur private settings ke saath sync hoti hai.</div>'
         + (st.tgNotifyOn === false
             ? '<div class="hint" style="color:var(--red); font-weight:700; margin-top:8px;">Notifications abhi OFF hain — nayi sale, kharcha aur nikasi par kuch bhi nahi jayega. Neeche tick laga kar “Save &amp; send test” dabayein.</div>'
             : '')

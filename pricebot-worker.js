@@ -55,7 +55,7 @@ const PERIODIC_MIN_EVERY = 30; // 30+ min watches: send a price update after eve
 /* Meezab price tracker (app se chalta he): route ko har N minute check karta he.
    Har check ek poori Meezab search he (25-60s), is liye ek cron minute mein sirf
    TRACK_PER_TICK checks chalte hain — 5 minute wale tracker ke liye kaafi he. */
-const WORKER_VER = "4.00";
+const WORKER_VER = "4.11";
 const TRACK_MAX = 12;
 const TRACK_DEFAULT_EVERY = 5;      // minutes
 const TRACK_MIN_EVERY = 5;          // 1-2 min = rozana budget barbaad
@@ -195,16 +195,21 @@ async function notifyAll(env, html, extra, opts) {
 
 /* Discord webhook — Telegram jawab na de to bhi alert pohanch jaye.
    Setup: Cloudflare -> Worker -> Variables -> DISCORD_WEBHOOK = webhook URL. */
-async function discordSend(env, html) {
-  if (!env.DISCORD_WEBHOOK) throw new Error("DISCORD_WEBHOOK not set");
+function discordWebhookUrl(v) {
+  const u = String(v || "").trim();
+  return /^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+(?:\?[^\s]*)?$/i.test(u) ? u : "";
+}
+async function discordSend(env, html, urlOverride) {
+  const url = discordWebhookUrl(urlOverride || (env && env.DISCORD_WEBHOOK));
+  if (!url) throw new Error("DISCORD_WEBHOOK not set");
   const text = String(html || "")
     .replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n")
     .replace(/<[^>]+>/g, "")
     .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
     .slice(0, 1900);
-  const r = await fetch(env.DISCORD_WEBHOOK, {
+  const r = await fetch(url, {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ content: text || "(empty)" }), signal: AbortSignal.timeout(12000)
+    body: JSON.stringify({ content: text || "(empty)", allowed_mentions: { parse: [] } }), signal: AbortSignal.timeout(12000)
   });
   if (!r.ok) throw new Error("Discord HTTP " + r.status);
   return true;
@@ -3268,7 +3273,6 @@ async function notifyRelay(request, env, hdrs) {
   if (request.method !== "POST") return jres({ ok: false, error: "POST only" }, 405, hdrs);
   const internal = !!env.NOTIFY_KEY && request.headers.get("X-Notify-Key") === env.NOTIFY_KEY;
   if (!internal && !notifyOriginOk(env, request)) return jres({ ok: false, error: "origin" }, 403, hdrs);
-  if (!env.TELEGRAM_BOT_TOKEN && !env.DISCORD_WEBHOOK) return jres({ ok: false, error: "no_token" }, 500, hdrs);
 
   let body = {};
   try { body = (await request.json()) || {}; } catch (e) { body = {}; }
@@ -3276,16 +3280,23 @@ async function notifyRelay(request, env, hdrs) {
   const text = String(body.text || "").slice(0, 3500);
   if (!text.trim()) return jres({ ok: false, error: "empty" }, 400, hdrs);
 
+  /* Discord webhook: Worker secret pehle, warna app Settings se aayi valid URL.
+     Dono sirf discord.com/api/webhooks/... accept hote hain. */
+  const discordUrl = discordWebhookUrl(env.DISCORD_WEBHOOK) || discordWebhookUrl(body.discord);
+  if (!env.TELEGRAM_BOT_TOKEN && !discordUrl) return jres({ ok: false, error: "no_token" }, 500, hdrs);
+
   let chats = Array.isArray(body.chats) ? body.chats : String(body.chats || "").split(/[,;\s]+/);
   chats = chats
     .map(function (c) { return String(c == null ? "" : c).replace(/[^0-9-]/g, ""); })
     .filter(function (c) { return /^-?\d{4,20}$/.test(c); })
     .slice(0, 10);
+  /* Explicit chat IDs origin-checked app se aaye hain — inhein KV allowlist se
+     filter na karein, warna Settings mein dala hua naya chat ID chup chaap drop ho
+     jata tha. Khali ho to bot ki allowed team par jayein. */
   if (!chats.length) chats = await allowedChats(env);
-  const allowed = await allowedChats(env);
-  chats = [...new Set(chats)].filter(c => allowed.includes(c));
+  chats = [...new Set(chats)];
   /* Discord set ho to Telegram chat na hone par bhi notification jaye. */
-  if (!chats.length && !env.DISCORD_WEBHOOK) return jres({ ok: false, error: "no_chats" }, 400, hdrs);
+  if (!chats.length && !discordUrl) return jres({ ok: false, error: "no_chats" }, 400, hdrs);
 
   // soft hourly cap so a stuck page cannot spam the team
   try {
@@ -3301,14 +3312,18 @@ async function notifyRelay(request, env, hdrs) {
     reply_markup: { inline_keyboard: [[{ text: "📱 Open app", url: "https://abtravels.github.io/travel-office-hisab/" }]] }
   };
   const sent = [], failed = [], errors = [];
-  await Promise.all(chats.map(async c => {
-    try { await send(env, c, html, extra); sent.push(c); } catch (e) { failed.push(c); errors.push(String(e.message || 'Telegram send failed').slice(0,300)); }
-  }));
+  if (env.TELEGRAM_BOT_TOKEN) {
+    await Promise.all(chats.map(async c => {
+      try { await send(env, c, html, extra); sent.push(c); } catch (e) { failed.push(c); errors.push(String(e.message || 'Telegram send failed').slice(0,300)); }
+    }));
+  } else if (chats.length) {
+    errors.push("Telegram token not configured in Worker");
+  }
   /* App ki har notification (naya ticket, ticket file, invoice) Discord par bhi
      — pehle sirf Telegram jata tha (v3.40). */
   let discord = null;
-  if (env.DISCORD_WEBHOOK) {
-    try { await discordSend(env, "<b>" + title + "</b>\n" + text); discord = { ok: true }; }
+  if (discordUrl) {
+    try { await discordSend(env, "<b>" + title + "</b>\n" + text, discordUrl); discord = { ok: true }; }
     catch (e) { discord = { ok: false, error: String((e && e.message) || e).slice(0, 160) }; }
   }
   const okAll = (sent.length > 0 && failed.length === 0) || !!(discord && discord.ok);
@@ -3380,6 +3395,7 @@ async function statusPage(env) {
   rows.push("<li>Ignav key: " + (env.IGNAV_API_KEY ? "<span class=\"ok\">set</span>" : "<span class=\"bad\">missing</span>") + "</li>");
   rows.push("<li>Telegram token: " + (env.TELEGRAM_BOT_TOKEN ? "<span class=\"ok\">set</span>" : "<span class=\"bad\">missing</span>") + "</li>");
   rows.push("<li>KV binding (KV): " + (env.KV ? "<span class=\"ok\">ok</span>" : "<span class=\"bad\">missing</span>") + "</li>");
+  rows.push("<li>Discord webhook: " + (env.DISCORD_WEBHOOK ? "<span class=\"ok\">set</span>" : "<span class=\"bad\">missing</span>") + "</li>");
   let quiet = null;
   try { quiet = await getQuiet(env); } catch (e) { quiet = null; }
   rows.push("<li>Quiet hours: " + (quiet && quiet.enabled ? "<span class=\"ok\">on</span> " + esc(quiet.start + "–" + quiet.end + " PKT") : "<span class=\"bad\">off</span>") + "</li>");

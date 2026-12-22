@@ -1,5 +1,13 @@
 # Travel Office Hisab - AB Travels
 
+## Notification reliability, upload retry, quote → Ticket Files (v4.11)
+- **Notifications:** Discord webhook URL ab Settings → Team notifications mein bhi daal sakte hain (Worker `DISCORD_WEBHOOK` secret ke baghair bhi, Worker redeploy ke baad). Worker ab app ke explicit Chat IDs ko KV allowlist se drop nahi karta; Telegram token na ho to sirf Telegram skip hota hai aur Discord phir bhi jata he. Result summary Settings mein dikhta hai: `Telegram: 1 sent, 1 failed (…) · Discord: ✗ HTTP 401`; `no_chats / no_token / origin` errors saaf Roman Urdu mein. Worker status page par `Discord webhook: set/missing` bhi dikhta hai.
+- **File upload:** GitHub par transient fail (network/5xx/409) hone par upload khud 2 dafa retry karta he (fresh path ke sath) — pehli koshish ka fail hona ab upload rokta nahi.
+- **Price Lookup quote:** Card par **WhatsApp quote** ki jagah **Add to file** button he. PC par dabane se quote Ticket Files mein note ke tor par save + sync hota he; mobile app khol kar Ticket Files se WhatsApp bhej sakte hain. Text wahi rehta he (price card jaisa, cost/tax/platform nahi).
+- Worker: `pricebot-worker.js` v4.11 — **Cloudflare par redeploy zaroori** (Discord webhook input, explicit chats, status page). App GitHub Pages par khud update ho jayegi.
+- Tests: `tests/notification_reliability_checks.mjs`, `tests/file_upload_retry_checks.mjs`, updated `tests/quote_checks.mjs`.
+- Version bump: `APP_VER` and `#verBadge` to v4.11.
+
 ## Sale ki notification: khamoshi se ghayab hone wali wajah (v4.10)
 - **Report:** "sale save ki, sirf `Sale saved` likha aaya — Telegram aur Discord par kuch nahi". App ke andar "notification gaya / nahi gaya" ka koi message bhi nahi chahiye.
 - **Asli risk jo mila:** relay call `signal: AbortSignal.timeout(70000)` **unguarded** use karti thi. Purane Safari (iOS < 16.4) par ye function hota hi nahi, is liye `fetch` se pehle hi `TypeError` aata tha — aur wo `try{ tgSend(…) }catch(e){}` mein **chup** ho jata tha: na message, na error. Simulated test se confirm kiya (`AbortSignal.timeout = undefined` → `AbortSignal.timeout is not a function`).
@@ -1291,7 +1299,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **4.06** - Stop Meezab search button, compact/ink button hierarchy, Hallmark design polish, inline SVG icons, mobile Sales priority cards, grouped Settings.
+Current version: **4.11** - Notification reliability (Discord webhook + explicit chats), file upload auto-retry, fare quote Add to file ? Ticket Files, Stop Meezab search, compact button hierarchy.
 
 ## Tracker: price barhne par bhi alert (v3.83)
 - **Masla:** worker sirf price **girne** (Rs 1+) ya **target poora** hone par message bhejta tha. Price barhne par jaan bujh kar chup rehta tha — is liye rate barhne ki khabar nahi aati thi.
