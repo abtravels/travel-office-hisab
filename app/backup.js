@@ -18,7 +18,7 @@ function ghRepo(){
   if(r.indexOf("/") < 0) r = "abtravels/" + r;
   return r;
 }
-function ghApi(path, method, body){
+function ghApi(path, method, body, opts){
   if(OFFICE_TEST) return Promise.reject(new Error('Offline test mode'));
   var pat = String(S.settings.githubPat||"").trim();
   if(!pat) return Promise.reject(new Error("Token missing — pehle Settings mein GitHub token save karein."));
@@ -26,13 +26,27 @@ function ghApi(path, method, body){
     headers: { "Authorization":"token "+pat, "Accept":"application/vnd.github+json", "User-Agent":"AB-Travels" } };
   if(body !== undefined && body !== null){ init.headers["Content-Type"]="application/json"; init.body = JSON.stringify(body); }
   else init.cache = "no-store";   // GitHub GET 60s cache hota he — sync ko hamesha taza file chahiye
+  /* v4.13: upload jaise calls ke liye timeout — warna pehli koshish network par
+     latak jati thi aur user ko lagta tha file upload nahi hui. */
+  var timer = null;
+  if(opts && opts.timeoutMs && typeof AbortController !== "undefined"){
+    try{
+      var ctrl = new AbortController();
+      init.signal = ctrl.signal;
+      timer = setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, opts.timeoutMs);
+    }catch(e){}
+  }
+  function clearTm(){ if(timer){ try{ clearTimeout(timer); }catch(e){} timer = null; } }
   return fetch("https://api.github.com/repos/"+ghRepo()+path, init).then(function(r){
     return r.text().then(function(t){
       var j = null; try{ j = JSON.parse(t); }catch(e){}
       if(!r.ok){ var er = new Error((j && j.message) || ("GitHub error "+r.status)); er.status = r.status; throw er; }
       return j;
     });
-  });
+  }, function(e){
+    var aborted = e && (e.name === "AbortError" || /abort/i.test(String(e.message || "")));
+    throw new Error(aborted ? "GitHub timeout — internet check karein" : ("Network error — GitHub se rabta nahi hua (" + ((e && e.message) || e) + ")"));
+  }).then(function(j){ clearTm(); return j; }, function(e){ clearTm(); throw e; });
 }
 /* App ke backup se data wapas load — Google/file/GitHub restore teeno isi se */
 function applyBackupData(data){

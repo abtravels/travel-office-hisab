@@ -45,13 +45,26 @@ function makeCtx(ghApi) {
   assert.ok(state.timers.length >= 1 && state.timers[0] > 0, "retry should wait briefly before second attempt");
 }
 
-/* Persistent failure stops after 3 attempts and adds no entry. */
+/* Persistent failure stops after 4 attempts and adds no entry. */
 {
   const { ctx, state } = makeCtx(() => Promise.reject(Object.assign(new Error("GitHub 500"), { status: 500 })));
   await assert.rejects(ctx.fileUploadOne({ name: "a.pdf", size: 3, type: "application/pdf" }, {}), /GitHub 500/);
-  assert.equal(state.calls.length, 3, "upload should try at most 3 times");
+  assert.equal(state.calls.length, 4, "upload should try at most 4 times");
   assert.equal(state.entries.length, 0, "failed upload must not create a Ticket Files entry");
 }
+
+/* Images whose MIME is empty/octet-stream (some phone pickers) still upload by extension. */
+{
+  const { ctx, state } = makeCtx(() => Promise.resolve({ content: { sha: "imgsha" } }));
+  const e = await ctx.fileUploadOne({ name: "scan.JPG", size: 3, type: "" }, {});
+  assert.equal(e.type, "image/jpeg");
+  assert.equal(e.sha, "imgsha");
+  assert.equal(state.calls.length, 1);
+}
+
+/* PUT uses a per-attempt timeout so a hung first request does not block the upload forever. */
+assert.ok(/timeoutMs: 25000/.test(html), "upload PUT has no timeout");
+assert.ok(html.includes("GitHub timeout — internet check karein"), "ghApi timeout error is not clear");
 
 /* Oversize / wrong type still reject before any network call. */
 {

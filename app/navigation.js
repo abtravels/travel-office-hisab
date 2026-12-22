@@ -491,13 +491,15 @@ function render(){
   }
   /* Price Tracker: tab khulte hi server se list le aayein (max 15 sec mein ek dafa). */
   if(currentTab === "tracker") trackerMaybeLoad();
-  // Ticket Files tab khulte hi latest shared list GitHub se le aayein (max 20 sec mein ek dafa)
+  // Ticket Files tab khulte hi latest shared list GitHub se le aayein (max 20 sec mein ek dafa).
+  // Upload chal rahi ho to auto-refresh rok dein — warna pehli upload ke saath render/merge
+  // takra kar list adhoori lag sakti he (v4.13).
   if(currentTab === "files" && githubSyncConfigured() && Date.now() - filesSyncedAt > 20000){
     filesSyncedAt = Date.now();
     setTimeout(function(){
-      if(currentTab !== "files") return;
-      fileRefreshList(function(){ if(currentTab === "files") render(); });
-    }, 80);
+      if(currentTab !== "files" || (typeof fileUploading !== "undefined" && fileUploading)) return;
+      fileRefreshList(function(){ if(currentTab === "files" && !(typeof fileUploading !== "undefined" && fileUploading)) render(); });
+    }, 600);
   }
   applyStatPrivacy();
   abStatBump(app);

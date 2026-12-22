@@ -1365,7 +1365,7 @@ document.addEventListener("DOMContentLoaded", function(){
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v4.12</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v4.13</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-plane"></use></svg></button>
@@ -1436,7 +1436,7 @@ document.addEventListener("DOMContentLoaded", function(){
 <script>
 /* ================= DATA ================= */
 var KEY = OFFICE_TEST ? "qa_travelOfficeHisab" : "travelOfficeHisab";
-var APP_VER = "4.12";
+var APP_VER = "4.13";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -5865,13 +5865,15 @@ function render(){
   }
   /* Price Tracker: tab khulte hi server se list le aayein (max 15 sec mein ek dafa). */
   if(currentTab === "tracker") trackerMaybeLoad();
-  // Ticket Files tab khulte hi latest shared list GitHub se le aayein (max 20 sec mein ek dafa)
+  // Ticket Files tab khulte hi latest shared list GitHub se le aayein (max 20 sec mein ek dafa).
+  // Upload chal rahi ho to auto-refresh rok dein — warna pehli upload ke saath render/merge
+  // takra kar list adhoori lag sakti he (v4.13).
   if(currentTab === "files" && githubSyncConfigured() && Date.now() - filesSyncedAt > 20000){
     filesSyncedAt = Date.now();
     setTimeout(function(){
-      if(currentTab !== "files") return;
-      fileRefreshList(function(){ if(currentTab === "files") render(); });
-    }, 80);
+      if(currentTab !== "files" || (typeof fileUploading !== "undefined" && fileUploading)) return;
+      fileRefreshList(function(){ if(currentTab === "files" && !(typeof fileUploading !== "undefined" && fileUploading)) render(); });
+    }, 600);
   }
   applyStatPrivacy();
   abStatBump(app);
@@ -13000,7 +13002,7 @@ function ghRepo(){
   if(r.indexOf("/") < 0) r = "abtravels/" + r;
   return r;
 }
-function ghApi(path, method, body){
+function ghApi(path, method, body, opts){
   if(OFFICE_TEST) return Promise.reject(new Error('Offline test mode'));
   var pat = String(S.settings.githubPat||"").trim();
   if(!pat) return Promise.reject(new Error("Token missing — pehle Settings mein GitHub token save karein."));
@@ -13008,13 +13010,27 @@ function ghApi(path, method, body){
     headers: { "Authorization":"token "+pat, "Accept":"application/vnd.github+json", "User-Agent":"AB-Travels" } };
   if(body !== undefined && body !== null){ init.headers["Content-Type"]="application/json"; init.body = JSON.stringify(body); }
   else init.cache = "no-store";   // GitHub GET 60s cache hota he — sync ko hamesha taza file chahiye
+  /* v4.13: upload jaise calls ke liye timeout — warna pehli koshish network par
+     latak jati thi aur user ko lagta tha file upload nahi hui. */
+  var timer = null;
+  if(opts && opts.timeoutMs && typeof AbortController !== "undefined"){
+    try{
+      var ctrl = new AbortController();
+      init.signal = ctrl.signal;
+      timer = setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, opts.timeoutMs);
+    }catch(e){}
+  }
+  function clearTm(){ if(timer){ try{ clearTimeout(timer); }catch(e){} timer = null; } }
   return fetch("https://api.github.com/repos/"+ghRepo()+path, init).then(function(r){
     return r.text().then(function(t){
       var j = null; try{ j = JSON.parse(t); }catch(e){}
       if(!r.ok){ var er = new Error((j && j.message) || ("GitHub error "+r.status)); er.status = r.status; throw er; }
       return j;
     });
-  });
+  }, function(e){
+    var aborted = e && (e.name === "AbortError" || /abort/i.test(String(e.message || "")));
+    throw new Error(aborted ? "GitHub timeout — internet check karein" : ("Network error — GitHub se rabta nahi hua (" + ((e && e.message) || e) + ")"));
+  }).then(function(j){ clearTm(); return j; }, function(e){ clearTm(); throw e; });
 }
 /* App ke backup se data wapas load — Google/file/GitHub restore teeno isi se */
 function applyBackupData(data){
@@ -13856,20 +13872,29 @@ function fileUploadPath(name){
 function fileUploadOne(file, meta){
   if(file.size > FILE_MAX) return Promise.reject(new Error(file.name + " is larger than 20 MB"));
   var type = file.type || (/\.pdf$/i.test(file.name) ? "application/pdf" : "application/octet-stream");
-  /* SVG (aur koi bhi script-capable image) allow na karein — blob URL par script chal jati he. */
-  var okType = /^application\/pdf$/i.test(type) || /^image\/(jpeg|png|webp|gif|bmp|tiff|heic|heif)$/i.test(type) || /\.pdf$/i.test(file.name);
+  /* Kuch phone/Windows pickers image ka MIME khali chhor dete hain — naam se pehchano. */
+  var byExt = /\.(pdf|jpe?g|png|webp|gif|bmp|tiff?|heic|heif)$/i.test(file.name || "");
+  var okType = /^application\/pdf$/i.test(type) || /^image\/(jpeg|png|webp|gif|bmp|tiff|heic|heif)$/i.test(type) || byExt;
   if(!okType) return Promise.reject(new Error(file.name + " is not a PDF or image"));
+  if(/^application\/octet-stream$/i.test(type) || !type){
+    if(/\.pdf$/i.test(file.name)) type = "application/pdf";
+    else{ var ext = String(file.name).toLowerCase().match(/\.([a-z0-9]+)$/); type = ext ? "image/" + (ext[1] === "jpg" ? "jpeg" : ext[1]) : type; }
+  }
   return fileToB64(file).then(function(b64){
     function put(attempt, path){
-      return ghApi("/contents/" + filePathEncode(path), "PUT", {
-        message: "Ticket file: " + file.name,
-        content: b64
-      }).then(function(j){ return { j:j, path:path }; }, function(e){
-        if(attempt < 2){
+      var req;
+      try{
+        req = ghApi("/contents/" + filePathEncode(path), "PUT", {
+          message: "Ticket file: " + file.name,
+          content: b64
+        }, { timeoutMs: 25000 });
+      }catch(e){ req = Promise.reject(e); }
+      return req.then(function(j){ return { j:j, path:path }; }, function(e){
+        if(attempt < 3){
           return new Promise(function(res, rej){
             setTimeout(function(){
               put(attempt + 1, fileUploadPath(file.name)).then(res, rej);
-            }, 700 * (attempt + 1));
+            }, 800 * (attempt + 1));
           });
         }
         throw e;
@@ -13878,6 +13903,7 @@ function fileUploadOne(file, meta){
     return put(0, fileUploadPath(file.name));
   }).then(function(res){
     var j = res.j, path = res.path;
+    if(!j || typeof j !== "object" || !j.content) throw new Error("GitHub upload confirm nahi hua — dobara try karein");
     var entry = {
       id: fileUid(),
       title: file.name,
@@ -13952,7 +13978,10 @@ function fileUploadAll(){
     }
     var f = arr[idx++];
     setMsg("Uploading " + idx + " of " + arr.length + " — " + f.name + " (" + fileSizeTxt(f.size) + ")");
-    fileUploadOne(f, meta).then(function(){ next(); }, function(e){
+    var upP;
+    try{ upP = fileUploadOne(f, meta); }
+    catch(e){ upP = Promise.reject(e); }
+    upP.then(function(){ next(); }, function(e){
       failed++; lastErr = String((e && e.message) || e);
       console.error(e); next();
     });

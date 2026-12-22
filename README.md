@@ -1299,7 +1299,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **4.12** - File/invoice/quote notifications restored, sale-notification OFF trap fixed, auto-retry upload, Add to file, notification reliability.
+Current version: **4.13** - Upload timeout/4 tries + MIME fix, file/invoice/quote notifications restored, sale-notification OFF trap fixed, Add to file, notification reliability.
 
 ## Tracker: price barhne par bhi alert (v3.83)
 - **Masla:** worker sirf price **girne** (Rs 1+) ya **target poora** hone par message bhejta tha. Price barhne par jaan bujh kar chup rehta tha — is liye rate barhne ki khabar nahi aati thi.

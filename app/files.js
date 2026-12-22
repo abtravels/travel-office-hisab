@@ -756,20 +756,29 @@ function fileUploadPath(name){
 function fileUploadOne(file, meta){
   if(file.size > FILE_MAX) return Promise.reject(new Error(file.name + " is larger than 20 MB"));
   var type = file.type || (/\.pdf$/i.test(file.name) ? "application/pdf" : "application/octet-stream");
-  /* SVG (aur koi bhi script-capable image) allow na karein — blob URL par script chal jati he. */
-  var okType = /^application\/pdf$/i.test(type) || /^image\/(jpeg|png|webp|gif|bmp|tiff|heic|heif)$/i.test(type) || /\.pdf$/i.test(file.name);
+  /* Kuch phone/Windows pickers image ka MIME khali chhor dete hain — naam se pehchano. */
+  var byExt = /\.(pdf|jpe?g|png|webp|gif|bmp|tiff?|heic|heif)$/i.test(file.name || "");
+  var okType = /^application\/pdf$/i.test(type) || /^image\/(jpeg|png|webp|gif|bmp|tiff|heic|heif)$/i.test(type) || byExt;
   if(!okType) return Promise.reject(new Error(file.name + " is not a PDF or image"));
+  if(/^application\/octet-stream$/i.test(type) || !type){
+    if(/\.pdf$/i.test(file.name)) type = "application/pdf";
+    else{ var ext = String(file.name).toLowerCase().match(/\.([a-z0-9]+)$/); type = ext ? "image/" + (ext[1] === "jpg" ? "jpeg" : ext[1]) : type; }
+  }
   return fileToB64(file).then(function(b64){
     function put(attempt, path){
-      return ghApi("/contents/" + filePathEncode(path), "PUT", {
-        message: "Ticket file: " + file.name,
-        content: b64
-      }).then(function(j){ return { j:j, path:path }; }, function(e){
-        if(attempt < 2){
+      var req;
+      try{
+        req = ghApi("/contents/" + filePathEncode(path), "PUT", {
+          message: "Ticket file: " + file.name,
+          content: b64
+        }, { timeoutMs: 25000 });
+      }catch(e){ req = Promise.reject(e); }
+      return req.then(function(j){ return { j:j, path:path }; }, function(e){
+        if(attempt < 3){
           return new Promise(function(res, rej){
             setTimeout(function(){
               put(attempt + 1, fileUploadPath(file.name)).then(res, rej);
-            }, 700 * (attempt + 1));
+            }, 800 * (attempt + 1));
           });
         }
         throw e;
@@ -778,6 +787,7 @@ function fileUploadOne(file, meta){
     return put(0, fileUploadPath(file.name));
   }).then(function(res){
     var j = res.j, path = res.path;
+    if(!j || typeof j !== "object" || !j.content) throw new Error("GitHub upload confirm nahi hua — dobara try karein");
     var entry = {
       id: fileUid(),
       title: file.name,
@@ -852,7 +862,10 @@ function fileUploadAll(){
     }
     var f = arr[idx++];
     setMsg("Uploading " + idx + " of " + arr.length + " — " + f.name + " (" + fileSizeTxt(f.size) + ")");
-    fileUploadOne(f, meta).then(function(){ next(); }, function(e){
+    var upP;
+    try{ upP = fileUploadOne(f, meta); }
+    catch(e){ upP = Promise.reject(e); }
+    upP.then(function(){ next(); }, function(e){
       failed++; lastErr = String((e && e.message) || e);
       console.error(e); next();
     });
