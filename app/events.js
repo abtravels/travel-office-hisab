@@ -617,6 +617,9 @@ function bind(){
     ensureClientRecord(client, ((document.getElementById("tkNic")||{}).value||"").trim(), ((document.getElementById("tkPhone")||{}).value||"").trim());
     ticketFilter = String(tkDate).slice(0,7); // naya ticket foran nazar aaye
     save(); render();
+    /* Team ko khabar — nayi sale (v4.08). Sheet import aur staff booking par
+       nahi jati, ye sirf yahan se dali gayi sale par he. */
+    try{ tgSend("Nayi sale", saleNotifyText(S.tickets[S.tickets.length - 1])); }catch(e){}
     setCardOpen("tknew", false);
     if(!window.__saveWarned) appToast("✓ Sale saved");
     var sheetEl = document.getElementById("tkList");

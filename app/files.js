@@ -638,6 +638,24 @@ function drawNotifyText(partner, amount, date, note){
   return [drawPartnerName(partner) + " ne " + money(amount) + " liye", date ? dmy(date) : "", String(note || "").trim()]
     .filter(Boolean).join(" · ");
 }
+/* ---------- Nayi sale ki notification (v4.08) ----------
+   Sales tab se sale add hone par team ko Telegram / Discord par khabar jati he.
+   Pehle sirf kharcha aur partner ki nikasi notify karti thi, is liye "sale add hui
+   magar koi message nahi aaya" hota tha. Message mein kaam ki baat rehti he —
+   client, type, detail/PNR, raqam, tareekh aur paid/baqi (cost aur profit nahi,
+   kyunke usi chat mein staff bhi ho sakta he). */
+function saleNotifyText(t){
+  if(!t) return "";
+  var sale = Number(t.sale) || 0, cost = Number(t.cost) || 0;
+  var amt = sale > 0 ? money(sale) : (cost > 0 ? "cost " + money(cost) : "");
+  var state = t.paid === true ? "Paid" : "Unpaid";
+  var due = t.paid === true ? 0 : ticketRemaining(t);
+  if(due > 0) state += " — baqi " + money(due);
+  return [String(t.client || "").trim(),
+    String(t.kind || "").trim(),
+    String(t.detail || "").trim(),
+    amt, t.date ? dmy(t.date) : "", state].filter(Boolean).join(" · ");
+}
 /* ---------- filename se client / PNR guess ---------- */
 function fileGuess(name){
   var base = String(name || "").replace(/\.[^.]+$/, "");

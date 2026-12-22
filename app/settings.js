@@ -63,7 +63,7 @@ function viewSettings(){
         + '</div>';
 
   html += '<div class="card" data-collapse="set-telegram" data-open="0"><h2>Team notifications (Telegram)</h2>'
-        + '<div class="hint" style="margin-top:0;">Manual kharcha ya partner ki nikasi par team ko <b>Telegram</b> notification aayega.</div>'
+        + '<div class="hint" style="margin-top:0;">Nayi sale, manual kharcha ya partner ki nikasi par team ko <b>Telegram</b> notification aayegi. Worker par <code>DISCORD_WEBHOOK</code> set ho to wohi message <b>Discord</b> par bhi jata he.</div>'
         + '<label for="setTgRelay">Notification relay (Worker URL)</label>'
         + '<input id="setTgRelay" value="'+esc(st.tgRelay||"")+'" placeholder="https://ab-travels-ignav.umair5075.workers.dev" autocomplete="off" style="font-family:monospace;">'
         + '<div class="hint">Message pehle isi Worker ko jata he, phir Worker Telegram par bhejta he — is liye jo network <code>api.telegram.org</code> block karta he us par bhi notification chalti he. Khali chhorein to default Worker use hoga.</div>'
@@ -77,7 +77,7 @@ function viewSettings(){
         +   '<button class="btn small primary" id="tgSave" style="flex:1.2; margin-top:0;">Save &amp; send test</button>'
         +   '<button class="btn small btn-del" id="tgRemove" style="flex:1; margin-top:0;">Remove</button>'
         + '</div>'
-        + '<label style="display:flex; gap:8px; align-items:center; margin-top:10px;"><input type="checkbox" id="setTgOn" style="width:auto"'+(st.tgNotifyOn!==false?' checked':'')+'> Notify on manual expenses and partner withdrawals</label>'
+        + '<label style="display:flex; gap:8px; align-items:center; margin-top:10px;"><input type="checkbox" id="setTgOn" style="width:auto"'+(st.tgNotifyOn!==false?' checked':'')+'> Notify on new sales, manual expenses and partner withdrawals</label>'
         + '<div class="hint" id="tgStatus" style="margin-top:8px; font-weight:600;">'+tgLastHTML()+'</div>'
         + '<div class="hint">Token, chat IDs aur relay URL private GitHub data ke saath sync hote hain — har device par dobara add nahi karna padega. Sirf trusted devices/repo access walon ko dikh sakte hain.</div>'
         + '</div>';

@@ -31,6 +31,19 @@ ctx.S.settings.partnerA = "Ali"; ctx.S.settings.partnerB = "";
 assert.ok(ctx.drawNotifyText("A", 1, "2026-12-03", "").startsWith("Ali ne "), "draw: follows the partner name saved in Settings");
 assert.ok(ctx.drawNotifyText("B", 1, "2026-12-03", "").startsWith("Partner 2 ne "), "draw: fallback when the name is empty");
 
+/* ---- nayi sale (v4.08) ---- */
+ctx.ticketRemaining = (t) => (t.paid === true ? 0 : 45000);
+assert.equal(ctx.saleNotifyText({ client: "Sarmad Ali", kind: "Ticket", detail: "PK-300",
+  sale: 45000, cost: 40000, date: "2026-12-03", paid: true }),
+  "Sarmad Ali · Ticket · PK-300 · Rs 45,000 · 03/12/26 · Paid", "sale: client, type, detail, amount, date, paid");
+assert.equal(ctx.saleNotifyText({ client: "Ali", sale: 45000, date: "2026-12-03", paid: false }),
+  "Ali · Rs 45,000 · 03/12/26 · Unpaid — baqi Rs 45,000", "sale: unpaid shows what is left");
+assert.equal(ctx.saleNotifyText({ client: "Ali", cost: 40000, date: "2026-12-03", paid: true }),
+  "Ali · cost Rs 40,000 · 03/12/26 · Paid", "sale: cost-only row is labelled");
+assert.equal(ctx.saleNotifyText(null), "", "sale: no ticket, no text");
+assert.ok(!/profit|Cost/i.test(ctx.saleNotifyText({ client: "Ali", sale: 45000, cost: 40000, paid: false })),
+  "sale: profit is not broadcast to the team chat");
+
 /* ---- wiring ---- */
 const between = (a, b) => grab(a, b);
 const expBlock = between('if(exa) exa.onclick = function(){', 'app.querySelectorAll(".del[data-type=\'ticket\']")');
@@ -49,6 +62,16 @@ assert.ok(!/tgSend/.test(abbuBlock + abbuTail), "owner withdrawal does not notif
 /* notifications off ho to kuch nahi jata (tgSend ka apna guard) */
 assert.ok(html.includes("if(!opts.force && !tgNotifyOn()) return Promise.resolve(false);"), "respects the notifications on/off setting");
 assert.equal((html.match(/tgSend\("Naya kharcha"/g) || []).length, 1, "exactly one expense notification site");
+assert.equal((html.match(/tgSend\("Nayi sale"/g) || []).length, 1, "exactly one sale notification site");
+const saleBlock = between('if(at) at.onclick = function(){', '// Sales search');
+assert.ok(saleBlock.includes('tgSend("Nayi sale", saleNotifyText('), "a new sale does not notify the team");
+assert.ok(saleBlock.indexOf("save(); render();") < saleBlock.indexOf('tgSend("Nayi sale"'),
+  "the sale notification goes after the save");
+/* sale ka notification sirf form se dali gayi sale par — sheet import par nahi */
+assert.ok(!/tgSend\("Nayi sale"/.test(between("function importFromSheet(", "function addFixesToMonth(")),
+  "sheet-imported rows never notify");
+assert.ok(html.includes("Notify on new sales, manual expenses and partner withdrawals"),
+  "the notifications toggle does not mention sales");
 assert.equal((html.match(/tgSend\("Raqam nikali gayi"/g) || []).length, 1, "exactly one withdrawal notification site");
 
 console.log("Expense + withdrawal notification checks passed (texts, partner names, fixed expenses and owner draws stay silent)");

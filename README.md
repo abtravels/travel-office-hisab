@@ -1,5 +1,14 @@
 # Travel Office Hisab - AB Travels
 
+## Nayi sale par team notification (v4.08)
+- **Masla:** Sales tab se sale add hone par Telegram (aur Discord) par kuch nahi jata tha. Settings ka toggle bhi kehta tha "manual expenses and partner withdrawals" — yani sale ki notification kabhi code mein thi hi nahi (sirf kharcha, partner ki nikasi, payment reminders aur test message `tgSend` karte thay).
+- **Ab:** sale save hone ke foran baad `tgSend("Nayi sale", saleNotifyText(t))` jata he — `Sarmad Ali · Ticket · PK-300 · Rs 45,000 · 03/12/26 · Unpaid — baqi Rs 45,000`. Client, type, detail/PNR, raqam, tareekh aur paid/baqi. **Cost aur profit nahi** jate (usi chat mein staff bhi ho sakta he); sale khali ho to "cost Rs …" likha jata he.
+- Sheet import (`importFromSheet`) aur staff booking par pehle ki tarah koi sale notification nahi — sirf form se dali gayi sale par.
+- Discord: wohi message relay (`/notify`) ke zariye jata he, magar sirf tab jab Cloudflare Worker par **`DISCORD_WEBHOOK`** secret set ho. Telegram chat IDs khali hon to bhi Discord par chala jata he; dono na hon to relay `no_chats`/`no_token` kehta he aur Settings → Team notifications ki "Aakhri notification" line par laal wajah aati he.
+- Settings: toggle ab "Notify on new sales, manual expenses and partner withdrawals" kehta he, aur card par saaf likha he ke Discord ke liye Worker par `DISCORD_WEBHOOK` chahiye.
+- Tests: `tests/notify_expense_draw_checks.mjs` (sale text, paid/unpaid/baqi, cost-only, koi profit nahi, sirf ek jagah se notification, save ke baad).
+- Build: `app/files.js`, `app/events.js`, `app/settings.js` + `python tools/embed_worker.py` → `index.html`. Version bump: `APP_VER` aur `#verBadge` v4.08. Worker code same (relay pehle se Discord bhejta he).
+
 ## Flexible dates: scrollable date strip (v4.07)
 - The flexible-dates strip under Price Lookup now **scrolls sideways** instead of showing only ±3 days. Swiping to either end (or pressing the `‹` `›` arrows) loads and searches three more dates on that side, up to ±14 days (`MEZ_FLEX_STEP`, `MEZ_FLEX_MAX`). Every extra date is still one Meezab search, so the strip says so in its hint.
 - Scrolling keeps its place: the strip re-renders on every date result, so the first visible date is remembered and restored (`anchor`); the first render centres the chosen date. Snap scrolling, a thin scrollbar and 44px arrows on touch.
