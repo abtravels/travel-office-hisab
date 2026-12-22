@@ -64,19 +64,25 @@ assert.ok(html.includes("if(!opts.force && !tgNotifyOn()) return Promise.resolve
 assert.equal((html.match(/tgSend\("Naya kharcha"/g) || []).length, 1, "exactly one expense notification site");
 assert.equal((html.match(/tgSend\("Nayi sale"/g) || []).length, 1, "exactly one sale notification site");
 const saleBlock = between('if(at) at.onclick = function(){', '// Sales search');
-assert.ok(saleBlock.includes('tgSend("Nayi sale", saleNotifyText('), "a new sale does not notify the team");
+assert.ok(saleBlock.includes('tgSend("Nayi sale", text)'), "a new sale does not notify the team");
 assert.ok(saleBlock.indexOf("save(); render();") < saleBlock.indexOf('tgSend("Nayi sale"'),
   "the sale notification goes after the save");
-/* v4.09: nateeja toast mein bhi — fail hone par user ko foran pata chale */
-assert.ok(saleBlock.includes("team ko notification bhi chali gayi"), "a delivered sale notification is not confirmed");
-assert.ok(saleBlock.includes("magar notification nahi gayi"), "a failed sale notification is not reported");
-assert.ok(/if\(!tgNotifyOn\(\)\)\{ appToast\("✓ Sale saved — team notifications Settings mein off hain\."\)/.test(saleBlock),
-  "notifications switched off are reported as off, not as a failure");
+/* v4.10: app ke andar koi "gaya ya nahi" toast nahi — aur text fail ho to bhi notification jaye */
+assert.ok(!/team ko notification bhi chali gayi/.test(saleBlock), "the sale toast still chatters about the notification");
+assert.ok(!/magar notification nahi gayi/.test(saleBlock), "the sale toast still reports a failure");
+assert.ok(saleBlock.includes('try{ text = saleNotifyText(t); }'), "the sale text is not guarded");
+assert.ok(saleBlock.includes('try{ tgSend("Nayi sale", text); }'), "the sale notification is not sent with the fallback text");
 /* sale ka notification sirf form se dali gayi sale par — sheet import par nahi */
 assert.ok(!/tgSend\("Nayi sale"/.test(between("function importFromSheet(", "function addFixesToMonth(")),
   "sheet-imported rows never notify");
 assert.ok(html.includes("Notify on new sales, manual expenses and partner withdrawals"),
   "the notifications toggle does not mention sales");
+/* v4.10: purane Safari par AbortSignal.timeout nahi hota — relay call us par na giray */
+const postBlock = between("function tgPostOnce(", "function tgPost(");
+assert.ok(/typeof AbortSignal\.timeout === "function"/.test(postBlock), "the relay call still requires AbortSignal.timeout");
+assert.ok(!/signal:\s*AbortSignal\.timeout/.test(postBlock), "the relay call sets an unguarded timeout signal");
+/* off hone par Settings khud laal line dikhata he (app ke andar toast nahi) */
+assert.ok(html.includes("Notifications abhi OFF hain"), "Settings does not say the notifications are off");
 assert.equal((html.match(/tgSend\("Raqam nikali gayi"/g) || []).length, 1, "exactly one withdrawal notification site");
 
-console.log("Expense + withdrawal notification checks passed (texts, partner names, fixed expenses and owner draws stay silent)");
+console.log("Expense + sale + withdrawal notification checks passed (texts, partner names, fixed expenses and owner draws stay silent, no in-app chatter, guarded relay signal)");

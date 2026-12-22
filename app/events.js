@@ -619,19 +619,18 @@ function bind(){
     save(); render();
     /* Team ko khabar — nayi sale (v4.08). Sheet import aur staff booking par
        nahi jati, ye sirf yahan se dali gayi sale par he.
-       v4.09: nateeja toast mein bhi dikhta he — "save hui magar notification nahi
-       gayi" foran pata chale, warna dono soorat mein "Sale saved" hi aata tha. */
-    var saleAlert = null;
-    try{ saleAlert = tgSend("Nayi sale", saleNotifyText(S.tickets[S.tickets.length - 1])); }catch(e){}
+       v4.10: koi toast nahi (user ne kaha app ke andar message na aaye) aur text
+       banane mein koi ghalti ho to bhi notification chhorte nahi — sada text chala
+       dete hain, taake message zaroor jaye. */
+    (function(){
+      var t = S.tickets[S.tickets.length - 1];
+      var text = "";
+      try{ text = saleNotifyText(t); }
+      catch(e){ text = String((t && t.client) || "Nayi sale") + " — nayi sale " + (t && t.date ? dmy(t.date) : ""); }
+      try{ tgSend("Nayi sale", text); }catch(e){ try{ tgMark(false, String((e && e.message) || e)); }catch(e2){} }
+    })();
     setCardOpen("tknew", false);
     if(!window.__saveWarned) appToast("✓ Sale saved");
-    if(saleAlert && saleAlert.then){
-      saleAlert.then(function(ok){
-        if(ok){ appToast("✓ Sale saved — team ko notification bhi chali gayi."); return; }
-        if(!tgNotifyOn()){ appToast("✓ Sale saved — team notifications Settings mein off hain."); return; }
-        appToast("⚠ Sale saved, magar notification nahi gayi — Settings → Team notifications par wajah dekhein.", true);
-      });
-    }
     var sheetEl = document.getElementById("tkList");
     if(sheetEl && sheetEl.scrollIntoView) setTimeout(function(){ sheetEl.scrollIntoView({behavior:"smooth", block:"start"}); }, 80);
   };

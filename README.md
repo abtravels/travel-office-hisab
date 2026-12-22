@@ -1,5 +1,16 @@
 # Travel Office Hisab - AB Travels
 
+## Sale ki notification: khamoshi se ghayab hone wali wajah (v4.10)
+- **Report:** "sale save ki, sirf `Sale saved` likha aaya — Telegram aur Discord par kuch nahi". App ke andar "notification gaya / nahi gaya" ka koi message bhi nahi chahiye.
+- **Asli risk jo mila:** relay call `signal: AbortSignal.timeout(70000)` **unguarded** use karti thi. Purane Safari (iOS < 16.4) par ye function hota hi nahi, is liye `fetch` se pehle hi `TypeError` aata tha — aur wo `try{ tgSend(…) }catch(e){}` mein **chup** ho jata tha: na message, na error. Simulated test se confirm kiya (`AbortSignal.timeout = undefined` → `AbortSignal.timeout is not a function`).
+- **Fix 1:** signal ab guarded he — `typeof AbortSignal.timeout === "function"` ho tab lage. (Baqi app pehle se guarded thi; sirf Telegram relay wali line bachi hui thi.)
+- **Fix 2:** sale ka text banane mein koi ghalti ho to bhi notification nahi chhorte — sada text (`client — nayi sale dd/mm/yy`) chala dete hain, aur ghalti `tgMark` se record hoti he.
+- **Fix 3 (aap ki request):** app ke andar "notification gaya / nahi gaya" wala toast **hata diya** — sale par sirf pehle jaisa `✓ Sale saved`. Nateeja ab sirf Settings → Team notifications mein dikhta he, aur wahan ab relay URL, chat IDs ki tadaad aur `notifications: on/OFF` bhi likha aata he.
+- **Fix 4:** notifications off hon to Settings card par **laal line** aati he ("Notifications abhi OFF hain…"), taake ghaib notification ki wajah wahin nazar aaye (toggle `Remove` dabane par khud off ho jata he).
+- **Discord ka sabab:** relay Discord par har notification bhejta he jab Worker par `DISCORD_WEBHOOK` set ho — yahan tak ke chat IDs khali hon par bhi. Test message (`sent: 2`, `failed: 0`, `discord: ok`) se confirm he. Yani jab Discord par bhi kuch nahi aaya, matlab app ne request **bheji hi nahi** thi — wohi upar wali wajahein.
+- Tests: `tests/notify_expense_draw_checks.mjs` (sale text + toast khatam + guarded signal + OFF line).
+- Version bump: `APP_VER` aur `#verBadge` v4.10. Worker same.
+
 ## Sale notification ka nateeja ab toast mein (v4.09)
 - **Masla:** sale par notification jati thi magar dikhti kuch nahi thi — "✓ Sale saved" har soorat mein aata tha, is liye "notification aayi ya nahi" ka pata hi nahi chalta tha (aur purani cached version par to kuch jata hi nahi tha).
 - **Ab:** sale save hone ke baad toast nateeja batata he — `✓ Sale saved — team ko notification bhi chali gayi.`, ya `✓ Sale saved — team notifications Settings mein off hain.`, ya laal `⚠ Sale saved, magar notification nahi gayi — Settings → Team notifications par wajah dekhein.`

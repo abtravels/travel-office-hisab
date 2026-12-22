@@ -1365,7 +1365,7 @@ document.addEventListener("DOMContentLoaded", function(){
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v4.09</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v4.10</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-plane"></use></svg></button>
@@ -1436,7 +1436,7 @@ document.addEventListener("DOMContentLoaded", function(){
 <script>
 /* ================= DATA ================= */
 var KEY = OFFICE_TEST ? "qa_travelOfficeHisab" : "travelOfficeHisab";
-var APP_VER = "4.09";
+var APP_VER = "4.10";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -12743,6 +12743,9 @@ function viewSettings(){
         + '<label for="setTgChats" style="margin-top:8px;">Chat IDs (comma se alag)</label>'
         + '<input id="setTgChats" value="'+esc(st.tgChatIds||"")+'" placeholder="123456789, 987654321" autocomplete="off" style="font-family:monospace;">'
         + '<div class="hint">Price bot par <code>/id</code> bhej kar chat ID lein. Owner <code>/share ID</code> se member add kare. Khali chhorne par bot ki poori team ko notification jayegi.</div>'
+        + (st.tgNotifyOn === false
+            ? '<div class="hint" style="color:var(--red); font-weight:700; margin-top:8px;">Notifications abhi OFF hain — nayi sale, kharcha aur nikasi par kuch bhi nahi jayega. Neeche tick laga kar “Save &amp; send test” dabayein.</div>'
+            : '')
         + '<label for="setTgToken" style="margin-top:8px;">Bot token (optional)</label>'
         + '<input type="password" id="setTgToken" value="'+esc(st.tgBotToken||"")+'" placeholder="123456:ABC-DEF…" autocomplete="off" style="font-family:monospace;">'
         + '<div class="hint">v2.42+ relay origin check se verify karta hai — token ki zaroorat nahi. Purane devices ke liye save reh sakta hai; khali chhor dein.</div>'
@@ -13235,7 +13238,12 @@ function tgLastHTML(){
   var line = st.tgLastOk
     ? '<span style="color:var(--green);">✓ Aakhri notification chali gayi</span>'
     : '<span style="color:var(--red);">✗ Aakhri notification nahi gayi — ' + esc(st.tgLastMsg || "relay error") + '</span>';
-  return line + ' <span style="color:var(--muted); font-weight:400;">(' + esc(when) + ')</span>';
+  /* v4.10: kaunse relay aur kitne chat IDs par koshish hui — "nahi ja rahi" ka
+     sabab wahin dikhe (message app ke andar nahi aata). */
+  var where = 'relay: ' + esc(String(st.tgRelay || "default")) + ' · chat IDs: ' + tgChatIds().length
+    + ' · notifications: ' + (tgNotifyOn() ? "on" : "OFF");
+  return line + ' <span style="color:var(--muted); font-weight:400;">(' + esc(when) + ')</span>'
+    + '<div class="hint" style="margin-top:2px; font-weight:400;">' + where + '</div>';
 }
 function tgMark(ok, msg){
   try{
@@ -13263,12 +13271,13 @@ function tgRelayWhy(r, txt){
   return "relay " + ((r && r.status) || 0);
 }
 function tgPostOnce(body){
-  return fetch(tgRelayUrl() + "/notify", {
-    method: "POST",
-    signal: AbortSignal.timeout(70000),
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body)
-  }).then(function(r){
+  /* v4.10: AbortSignal.timeout purane Safari (< 16.4) par nahi hota — pehle yahan
+     TypeError aata tha jo `try{ tgSend(…) }catch(e){}` mein chup ho jata tha, is
+     liye notification bina kisi message ke ghayab ho jati thi. Ab signal sirf tab
+     lagta he jab browser usay janta ho. */
+  var opts = { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body) };
+  try{ if(typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") opts.signal = AbortSignal.timeout(70000); }catch(e){}
+  return fetch(tgRelayUrl() + "/notify", opts).then(function(r){
     return r.text().then(function(txt){
       var why = tgRelayWhy(r, txt);
       if(why){
@@ -14947,19 +14956,18 @@ function bind(){
     save(); render();
     /* Team ko khabar — nayi sale (v4.08). Sheet import aur staff booking par
        nahi jati, ye sirf yahan se dali gayi sale par he.
-       v4.09: nateeja toast mein bhi dikhta he — "save hui magar notification nahi
-       gayi" foran pata chale, warna dono soorat mein "Sale saved" hi aata tha. */
-    var saleAlert = null;
-    try{ saleAlert = tgSend("Nayi sale", saleNotifyText(S.tickets[S.tickets.length - 1])); }catch(e){}
+       v4.10: koi toast nahi (user ne kaha app ke andar message na aaye) aur text
+       banane mein koi ghalti ho to bhi notification chhorte nahi — sada text chala
+       dete hain, taake message zaroor jaye. */
+    (function(){
+      var t = S.tickets[S.tickets.length - 1];
+      var text = "";
+      try{ text = saleNotifyText(t); }
+      catch(e){ text = String((t && t.client) || "Nayi sale") + " — nayi sale " + (t && t.date ? dmy(t.date) : ""); }
+      try{ tgSend("Nayi sale", text); }catch(e){ try{ tgMark(false, String((e && e.message) || e)); }catch(e2){} }
+    })();
     setCardOpen("tknew", false);
     if(!window.__saveWarned) appToast("✓ Sale saved");
-    if(saleAlert && saleAlert.then){
-      saleAlert.then(function(ok){
-        if(ok){ appToast("✓ Sale saved — team ko notification bhi chali gayi."); return; }
-        if(!tgNotifyOn()){ appToast("✓ Sale saved — team notifications Settings mein off hain."); return; }
-        appToast("⚠ Sale saved, magar notification nahi gayi — Settings → Team notifications par wajah dekhein.", true);
-      });
-    }
     var sheetEl = document.getElementById("tkList");
     if(sheetEl && sheetEl.scrollIntoView) setTimeout(function(){ sheetEl.scrollIntoView({behavior:"smooth", block:"start"}); }, 80);
   };

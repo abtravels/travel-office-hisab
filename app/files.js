@@ -174,7 +174,12 @@ function tgLastHTML(){
   var line = st.tgLastOk
     ? '<span style="color:var(--green);">✓ Aakhri notification chali gayi</span>'
     : '<span style="color:var(--red);">✗ Aakhri notification nahi gayi — ' + esc(st.tgLastMsg || "relay error") + '</span>';
-  return line + ' <span style="color:var(--muted); font-weight:400;">(' + esc(when) + ')</span>';
+  /* v4.10: kaunse relay aur kitne chat IDs par koshish hui — "nahi ja rahi" ka
+     sabab wahin dikhe (message app ke andar nahi aata). */
+  var where = 'relay: ' + esc(String(st.tgRelay || "default")) + ' · chat IDs: ' + tgChatIds().length
+    + ' · notifications: ' + (tgNotifyOn() ? "on" : "OFF");
+  return line + ' <span style="color:var(--muted); font-weight:400;">(' + esc(when) + ')</span>'
+    + '<div class="hint" style="margin-top:2px; font-weight:400;">' + where + '</div>';
 }
 function tgMark(ok, msg){
   try{
@@ -202,12 +207,13 @@ function tgRelayWhy(r, txt){
   return "relay " + ((r && r.status) || 0);
 }
 function tgPostOnce(body){
-  return fetch(tgRelayUrl() + "/notify", {
-    method: "POST",
-    signal: AbortSignal.timeout(70000),
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body)
-  }).then(function(r){
+  /* v4.10: AbortSignal.timeout purane Safari (< 16.4) par nahi hota — pehle yahan
+     TypeError aata tha jo `try{ tgSend(…) }catch(e){}` mein chup ho jata tha, is
+     liye notification bina kisi message ke ghayab ho jati thi. Ab signal sirf tab
+     lagta he jab browser usay janta ho. */
+  var opts = { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body) };
+  try{ if(typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") opts.signal = AbortSignal.timeout(70000); }catch(e){}
+  return fetch(tgRelayUrl() + "/notify", opts).then(function(r){
     return r.text().then(function(txt){
       var why = tgRelayWhy(r, txt);
       if(why){

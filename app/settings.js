@@ -70,6 +70,9 @@ function viewSettings(){
         + '<label for="setTgChats" style="margin-top:8px;">Chat IDs (comma se alag)</label>'
         + '<input id="setTgChats" value="'+esc(st.tgChatIds||"")+'" placeholder="123456789, 987654321" autocomplete="off" style="font-family:monospace;">'
         + '<div class="hint">Price bot par <code>/id</code> bhej kar chat ID lein. Owner <code>/share ID</code> se member add kare. Khali chhorne par bot ki poori team ko notification jayegi.</div>'
+        + (st.tgNotifyOn === false
+            ? '<div class="hint" style="color:var(--red); font-weight:700; margin-top:8px;">Notifications abhi OFF hain — nayi sale, kharcha aur nikasi par kuch bhi nahi jayega. Neeche tick laga kar “Save &amp; send test” dabayein.</div>'
+            : '')
         + '<label for="setTgToken" style="margin-top:8px;">Bot token (optional)</label>'
         + '<input type="password" id="setTgToken" value="'+esc(st.tgBotToken||"")+'" placeholder="123456:ABC-DEF…" autocomplete="off" style="font-family:monospace;">'
         + '<div class="hint">v2.42+ relay origin check se verify karta hai — token ki zaroorat nahi. Purane devices ke liye save reh sakta hai; khali chhor dein.</div>'
