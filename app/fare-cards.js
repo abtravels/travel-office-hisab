@@ -325,6 +325,7 @@ function mezQuoteAddToFile(f){
   try{
     var e = fileAddLinkNote("note", mezQuoteTitle(f), "", mezQuoteText(f), "", "");
     try{ saveNow(function(){}); }catch(e1){ save(); }
+    try{ if(typeof tgSend === "function") tgSend("Fare quote saved to Ticket Files", mezQuoteTitle(f)); }catch(e0){}
     try{ appToast("✓ Fare quote Ticket Files mein save ho gaya — mobile se WhatsApp bhej dein."); }catch(e2){}
     return !!e;
   }catch(err){

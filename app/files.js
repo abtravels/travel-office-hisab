@@ -652,7 +652,20 @@ function bkExpBind(){
 }
 function tgSend(title, message, opts){
   opts = opts || {};
-  if(!opts.force && !tgNotifyOn()) return Promise.resolve(false);
+  if(!opts.force && !tgNotifyOn()){
+    /* Chup chaap skip na ho — Settings mein wajah nazar aaye. */
+    try{
+      if(S.settings){
+        S.settings.tgLastOk = false;
+        S.settings.tgLastMsg = "Notifications OFF hain — Settings → Team notifications mein tick lagayein";
+        S.settings.tgLastAt = Date.now();
+        S.settings.tgLastInfo = null;
+      }
+      var offBox = document.getElementById("tgStatus");
+      if(offBox) offBox.innerHTML = tgLastHTML();
+    }catch(e){}
+    return Promise.resolve(false);
+  }
   var chats = tgChatIds();
   var text = String(message || "");
   var ttl = String(title || "AB Travels");
@@ -825,6 +838,14 @@ function fileUploadAll(){
       fileUploading = false;
       try{ input.value = ""; }catch(e){}
       saveNow(function(){});
+      var okCount = arr.length - failed;
+      if(okCount > 0 && !meta.silent){
+        try{
+          tgSend("New ticket file" + (okCount > 1 ? "s (" + okCount + ")" : ""),
+            [meta.client, meta.pnr ? ("PNR " + meta.pnr) : "", okCount + " file(s)"]
+              .filter(Boolean).join(" · "));
+        }catch(e){}
+      }
       fileSetFlash((failed ? "⚠ " : "✓ ") + (arr.length - failed) + " file(s) uploaded" + (failed ? (" — " + failed + " failed" + (lastErr ? " (" + lastErr + ")" : "")) : "") + ". Baqi devices par sync hoti hai.", !!failed);
       render();
       return;
@@ -1018,6 +1039,10 @@ function fileSilentUpload(file){
   filePasteStatus("Uploading " + file.name + " (" + fileSizeTxt(file.size) + ")…");
   return fileUploadOne(file, meta).then(function(){
     saveNow(function(){});
+    try{
+      tgSend("New ticket file (pasted)", [meta.client, meta.pnr ? ("PNR " + meta.pnr) : "", file.name]
+        .filter(Boolean).join(" · "));
+    }catch(e){}
     fileSetFlash("✓ Pasted document uploaded");
     render();
   }).catch(function(e){

@@ -577,6 +577,11 @@ function invSaveToFiles(){
     });
   }).then(function(){
     saveNow(function(){});
+    try{
+      tgSend("Invoice saved to Ticket Files",
+        [d.name || (d.paxNames || [])[0] || "", d.pnr ? ("PNR " + d.pnr) : ""]
+          .filter(Boolean).join(" · "));
+    }catch(e){}
     if(btn){ btn.disabled = false; btn.textContent = "Files"; }
     notify("✓ Ticket Files mein save ho gayi — ab mobile/staff se WhatsApp bhej dein.");
     fileSetFlash("✓ Invoice Ticket Files mein save ho gayi.");

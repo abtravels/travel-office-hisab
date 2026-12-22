@@ -60,7 +60,7 @@ const abbuBlock = between('if(ab) ab.onclick = function(){', "monthFilter.ABBU =
 const abbuTail = html.slice(html.indexOf("monthFilter.ABBU = String(dd).slice(0,7);"), html.indexOf("monthFilter.ABBU = String(dd).slice(0,7);") + 120);
 assert.ok(!/tgSend/.test(abbuBlock + abbuTail), "owner withdrawal does not notify");
 /* notifications off ho to kuch nahi jata (tgSend ka apna guard) */
-assert.ok(html.includes("if(!opts.force && !tgNotifyOn()) return Promise.resolve(false);"), "respects the notifications on/off setting");
+assert.ok(/if\(!opts\.force && !tgNotifyOn\(\)\)\{/.test(html), "respects the notifications on/off setting");
 assert.equal((html.match(/tgSend\("Naya kharcha"/g) || []).length, 1, "exactly one expense notification site");
 assert.equal((html.match(/tgSend\("Nayi sale"/g) || []).length, 1, "exactly one sale notification site");
 const saleBlock = between('if(at) at.onclick = function(){', '// Sales search');

@@ -1694,7 +1694,12 @@ function bind(){
     S.settings.tgChatIds = chats;
     S.settings.tgDiscord = discord;
     S.settings.tgRelay = relay;
-    S.settings.tgNotifyOn = !!(document.getElementById("setTgOn") || {}).checked;
+    /* Test bhejne ka matlab he alerts chalu karna — checkbox bhula hua ho to
+       auto-on kar dein, warna test to aata he magar sale/file notifications
+       chup chaap skip hoti rehti thin. */
+    var tgOnEl = document.getElementById("setTgOn");
+    if(tgOnEl && !tgOnEl.checked) tgOnEl.checked = true;
+    S.settings.tgNotifyOn = !!(tgOnEl || {}).checked;
     ntfyCleanup();
     if(tgTokenInput) tgTokenInput.value = token;
     if(tgChatsInput) tgChatsInput.value = chats;
@@ -1704,7 +1709,7 @@ function bind(){
     tgStatus("Test message bhej rahe hain…");
     tgSend("AB Travels test", "Notifications connected. New sales, manual expenses and partner withdrawals enabled for team alerts.", { force:true }).then(function(ok){
       var sum = tgResultSummary(S.settings && S.settings.tgLastInfo);
-      tgStatus(ok ? "✓ Test message bhej diya (" + tgRelayUrl() + " ke through)" + (sum ? " — " + sum : "") + " — apne Telegram/Discord par check karein (1-2 second)."
+      tgStatus(ok ? "✓ Test message bhej diya (" + tgRelayUrl() + " ke through)" + (sum ? " — " + sum : "") + " — Notifications ON hain; apne Telegram/Discord par check karein (1-2 second)."
                   : "✗ Test nahi gaya — " + ((S.settings && S.settings.tgLastMsg) || "relay error") + (sum ? " (" + sum + ")" : "") + ". Relay URL / Chat IDs / Discord webhook check karein.", !ok);
     });
   };
@@ -1721,6 +1726,12 @@ function bind(){
   if(tgDiscordInput) tgDiscordInput.onchange = function(){
     S.settings.tgDiscord = String(this.value||"").trim();
     save();
+  };
+  var tgOnChk = document.getElementById("setTgOn");
+  if(tgOnChk) tgOnChk.onchange = function(){
+    S.settings.tgNotifyOn = !!this.checked;
+    save();
+    tgStatus(this.checked ? "✓ Notifications ON." : "Notifications OFF — koi sale/file notification nahi jayegi.", !this.checked);
   };
   if(tgRelayInput) tgRelayInput.onchange = function(){
     S.settings.tgRelay = String(this.value||"").trim().replace(/\/+$/, "");

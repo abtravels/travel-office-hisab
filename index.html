@@ -1365,7 +1365,7 @@ document.addEventListener("DOMContentLoaded", function(){
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v4.11</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v4.12</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-plane"></use></svg></button>
@@ -1436,7 +1436,7 @@ document.addEventListener("DOMContentLoaded", function(){
 <script>
 /* ================= DATA ================= */
 var KEY = OFFICE_TEST ? "qa_travelOfficeHisab" : "travelOfficeHisab";
-var APP_VER = "4.11";
+var APP_VER = "4.12";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -5359,6 +5359,11 @@ function invSaveToFiles(){
     });
   }).then(function(){
     saveNow(function(){});
+    try{
+      tgSend("Invoice saved to Ticket Files",
+        [d.name || (d.paxNames || [])[0] || "", d.pnr ? ("PNR " + d.pnr) : ""]
+          .filter(Boolean).join(" · "));
+    }catch(e){}
     if(btn){ btn.disabled = false; btn.textContent = "Files"; }
     notify("✓ Ticket Files mein save ho gayi — ab mobile/staff se WhatsApp bhej dein.");
     fileSetFlash("✓ Invoice Ticket Files mein save ho gayi.");
@@ -9338,6 +9343,7 @@ function mezQuoteAddToFile(f){
   try{
     var e = fileAddLinkNote("note", mezQuoteTitle(f), "", mezQuoteText(f), "", "");
     try{ saveNow(function(){}); }catch(e1){ save(); }
+    try{ if(typeof tgSend === "function") tgSend("Fare quote saved to Ticket Files", mezQuoteTitle(f)); }catch(e0){}
     try{ appToast("✓ Fare quote Ticket Files mein save ho gaya — mobile se WhatsApp bhej dein."); }catch(e2){}
     return !!e;
   }catch(err){
@@ -13746,7 +13752,20 @@ function bkExpBind(){
 }
 function tgSend(title, message, opts){
   opts = opts || {};
-  if(!opts.force && !tgNotifyOn()) return Promise.resolve(false);
+  if(!opts.force && !tgNotifyOn()){
+    /* Chup chaap skip na ho — Settings mein wajah nazar aaye. */
+    try{
+      if(S.settings){
+        S.settings.tgLastOk = false;
+        S.settings.tgLastMsg = "Notifications OFF hain — Settings → Team notifications mein tick lagayein";
+        S.settings.tgLastAt = Date.now();
+        S.settings.tgLastInfo = null;
+      }
+      var offBox = document.getElementById("tgStatus");
+      if(offBox) offBox.innerHTML = tgLastHTML();
+    }catch(e){}
+    return Promise.resolve(false);
+  }
   var chats = tgChatIds();
   var text = String(message || "");
   var ttl = String(title || "AB Travels");
@@ -13919,6 +13938,14 @@ function fileUploadAll(){
       fileUploading = false;
       try{ input.value = ""; }catch(e){}
       saveNow(function(){});
+      var okCount = arr.length - failed;
+      if(okCount > 0 && !meta.silent){
+        try{
+          tgSend("New ticket file" + (okCount > 1 ? "s (" + okCount + ")" : ""),
+            [meta.client, meta.pnr ? ("PNR " + meta.pnr) : "", okCount + " file(s)"]
+              .filter(Boolean).join(" · "));
+        }catch(e){}
+      }
       fileSetFlash((failed ? "⚠ " : "✓ ") + (arr.length - failed) + " file(s) uploaded" + (failed ? (" — " + failed + " failed" + (lastErr ? " (" + lastErr + ")" : "")) : "") + ". Baqi devices par sync hoti hai.", !!failed);
       render();
       return;
@@ -14112,6 +14139,10 @@ function fileSilentUpload(file){
   filePasteStatus("Uploading " + file.name + " (" + fileSizeTxt(file.size) + ")…");
   return fileUploadOne(file, meta).then(function(){
     saveNow(function(){});
+    try{
+      tgSend("New ticket file (pasted)", [meta.client, meta.pnr ? ("PNR " + meta.pnr) : "", file.name]
+        .filter(Boolean).join(" · "));
+    }catch(e){}
     fileSetFlash("✓ Pasted document uploaded");
     render();
   }).catch(function(e){
@@ -16122,7 +16153,12 @@ function bind(){
     S.settings.tgChatIds = chats;
     S.settings.tgDiscord = discord;
     S.settings.tgRelay = relay;
-    S.settings.tgNotifyOn = !!(document.getElementById("setTgOn") || {}).checked;
+    /* Test bhejne ka matlab he alerts chalu karna — checkbox bhula hua ho to
+       auto-on kar dein, warna test to aata he magar sale/file notifications
+       chup chaap skip hoti rehti thin. */
+    var tgOnEl = document.getElementById("setTgOn");
+    if(tgOnEl && !tgOnEl.checked) tgOnEl.checked = true;
+    S.settings.tgNotifyOn = !!(tgOnEl || {}).checked;
     ntfyCleanup();
     if(tgTokenInput) tgTokenInput.value = token;
     if(tgChatsInput) tgChatsInput.value = chats;
@@ -16132,7 +16168,7 @@ function bind(){
     tgStatus("Test message bhej rahe hain…");
     tgSend("AB Travels test", "Notifications connected. New sales, manual expenses and partner withdrawals enabled for team alerts.", { force:true }).then(function(ok){
       var sum = tgResultSummary(S.settings && S.settings.tgLastInfo);
-      tgStatus(ok ? "✓ Test message bhej diya (" + tgRelayUrl() + " ke through)" + (sum ? " — " + sum : "") + " — apne Telegram/Discord par check karein (1-2 second)."
+      tgStatus(ok ? "✓ Test message bhej diya (" + tgRelayUrl() + " ke through)" + (sum ? " — " + sum : "") + " — Notifications ON hain; apne Telegram/Discord par check karein (1-2 second)."
                   : "✗ Test nahi gaya — " + ((S.settings && S.settings.tgLastMsg) || "relay error") + (sum ? " (" + sum + ")" : "") + ". Relay URL / Chat IDs / Discord webhook check karein.", !ok);
     });
   };
@@ -16149,6 +16185,12 @@ function bind(){
   if(tgDiscordInput) tgDiscordInput.onchange = function(){
     S.settings.tgDiscord = String(this.value||"").trim();
     save();
+  };
+  var tgOnChk = document.getElementById("setTgOn");
+  if(tgOnChk) tgOnChk.onchange = function(){
+    S.settings.tgNotifyOn = !!this.checked;
+    save();
+    tgStatus(this.checked ? "✓ Notifications ON." : "Notifications OFF — koi sale/file notification nahi jayegi.", !this.checked);
   };
   if(tgRelayInput) tgRelayInput.onchange = function(){
     S.settings.tgRelay = String(this.value||"").trim().replace(/\/+$/, "");
