@@ -249,7 +249,7 @@ function tgPostOnce(body){
      liye notification bina kisi message ke ghayab ho jati thi. Ab signal sirf tab
      lagta he jab browser usay janta ho. */
   var opts = { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body) };
-  try{ if(typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") opts.signal = AbortSignal.timeout(70000); }catch(e){}
+  try{ if(typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") opts.signal = AbortSignal.timeout(80000); }catch(e){}
   return fetch(tgRelayUrl() + "/notify", opts).then(function(r){
     return r.text().then(function(txt){
       var why = tgRelayWhy(r, txt);

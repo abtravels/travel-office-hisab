@@ -330,13 +330,18 @@ async function tg(env, method, payload, opts) {
      hai). Is liye ek retry - timeout ya network error par dobara try, taake
      notification drop na ho. */
   let lastErr = null;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  /* Slow (relay/cron) ko lamba waqt: Cloudflare se Telegram kabhi 15-40s leta he.
+     Pehle interactive notifyRelay 8s/12s par timeout ho jata tha — is liye
+     Telegram chup chaap fail hota tha jab ke Discord pohanch jata tha. */
+  const timeouts = slow ? [20000, 30000] : [10000, 15000];
+  const attempts = timeouts.length;
+  for (let attempt = 0; attempt < attempts; attempt++) {
     try {
       const r = await fetch(TG_API + env.TELEGRAM_BOT_TOKEN + "/" + method, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload || {}),
-        signal: AbortSignal.timeout(slow ? (attempt === 0 ? 20000 : 30000) : (attempt === 0 ? 8000 : 12000))
+        signal: AbortSignal.timeout(timeouts[attempt])
       });
       let j = null;
       try { j = await r.json(); } catch (e) { /* ignore */ }
@@ -3314,7 +3319,7 @@ async function notifyRelay(request, env, hdrs) {
   const sent = [], failed = [], errors = [];
   if (env.TELEGRAM_BOT_TOKEN) {
     await Promise.all(chats.map(async c => {
-      try { await send(env, c, html, extra); sent.push(c); } catch (e) { failed.push(c); errors.push(String(e.message || 'Telegram send failed').slice(0,300)); }
+      try { await send(env, c, html, extra, { slow:true }); sent.push(c); } catch (e) { failed.push(c); errors.push(String(e.message || 'Telegram send failed').slice(0,300)); }
     }));
   } else if (chats.length) {
     errors.push("Telegram token not configured in Worker");
