@@ -618,10 +618,20 @@ function bind(){
     ticketFilter = String(tkDate).slice(0,7); // naya ticket foran nazar aaye
     save(); render();
     /* Team ko khabar — nayi sale (v4.08). Sheet import aur staff booking par
-       nahi jati, ye sirf yahan se dali gayi sale par he. */
-    try{ tgSend("Nayi sale", saleNotifyText(S.tickets[S.tickets.length - 1])); }catch(e){}
+       nahi jati, ye sirf yahan se dali gayi sale par he.
+       v4.09: nateeja toast mein bhi dikhta he — "save hui magar notification nahi
+       gayi" foran pata chale, warna dono soorat mein "Sale saved" hi aata tha. */
+    var saleAlert = null;
+    try{ saleAlert = tgSend("Nayi sale", saleNotifyText(S.tickets[S.tickets.length - 1])); }catch(e){}
     setCardOpen("tknew", false);
     if(!window.__saveWarned) appToast("✓ Sale saved");
+    if(saleAlert && saleAlert.then){
+      saleAlert.then(function(ok){
+        if(ok){ appToast("✓ Sale saved — team ko notification bhi chali gayi."); return; }
+        if(!tgNotifyOn()){ appToast("✓ Sale saved — team notifications Settings mein off hain."); return; }
+        appToast("⚠ Sale saved, magar notification nahi gayi — Settings → Team notifications par wajah dekhein.", true);
+      });
+    }
     var sheetEl = document.getElementById("tkList");
     if(sheetEl && sheetEl.scrollIntoView) setTimeout(function(){ sheetEl.scrollIntoView({behavior:"smooth", block:"start"}); }, 80);
   };

@@ -67,6 +67,11 @@ const saleBlock = between('if(at) at.onclick = function(){', '// Sales search');
 assert.ok(saleBlock.includes('tgSend("Nayi sale", saleNotifyText('), "a new sale does not notify the team");
 assert.ok(saleBlock.indexOf("save(); render();") < saleBlock.indexOf('tgSend("Nayi sale"'),
   "the sale notification goes after the save");
+/* v4.09: nateeja toast mein bhi — fail hone par user ko foran pata chale */
+assert.ok(saleBlock.includes("team ko notification bhi chali gayi"), "a delivered sale notification is not confirmed");
+assert.ok(saleBlock.includes("magar notification nahi gayi"), "a failed sale notification is not reported");
+assert.ok(/if\(!tgNotifyOn\(\)\)\{ appToast\("✓ Sale saved — team notifications Settings mein off hain\."\)/.test(saleBlock),
+  "notifications switched off are reported as off, not as a failure");
 /* sale ka notification sirf form se dali gayi sale par — sheet import par nahi */
 assert.ok(!/tgSend\("Nayi sale"/.test(between("function importFromSheet(", "function addFixesToMonth(")),
   "sheet-imported rows never notify");

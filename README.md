@@ -1,5 +1,12 @@
 # Travel Office Hisab - AB Travels
 
+## Sale notification ka nateeja ab toast mein (v4.09)
+- **Masla:** sale par notification jati thi magar dikhti kuch nahi thi — "✓ Sale saved" har soorat mein aata tha, is liye "notification aayi ya nahi" ka pata hi nahi chalta tha (aur purani cached version par to kuch jata hi nahi tha).
+- **Ab:** sale save hone ke baad toast nateeja batata he — `✓ Sale saved — team ko notification bhi chali gayi.`, ya `✓ Sale saved — team notifications Settings mein off hain.`, ya laal `⚠ Sale saved, magar notification nahi gayi — Settings → Team notifications par wajah dekhein.`
+- Wiring asli app mein test ki (offline, synthetic fixture, `tgSend` stub): form bhar kar Add dabane par `tgSend("Nayi sale", "QA Synthetic · Ticket · PK-300 · Rs 45,000 · 22/12/26 · Paid")` chalta he — yani code path theek he. Live relay par alag test message bheja: `sent: 2`, `failed: 0`, `discord: {ok:true}`.
+- Agar sale ke baad toast purana `✓ Sale saved` hi ho (naya text na aaye) to device par **purana version** chal raha he — header mein `v4.09` dekh kar page reload karein.
+- Sirf app ka change — worker same.
+
 ## Nayi sale par team notification (v4.08)
 - **Masla:** Sales tab se sale add hone par Telegram (aur Discord) par kuch nahi jata tha. Settings ka toggle bhi kehta tha "manual expenses and partner withdrawals" — yani sale ki notification kabhi code mein thi hi nahi (sirf kharcha, partner ki nikasi, payment reminders aur test message `tgSend` karte thay).
 - **Ab:** sale save hone ke foran baad `tgSend("Nayi sale", saleNotifyText(t))` jata he — `Sarmad Ali · Ticket · PK-300 · Rs 45,000 · 03/12/26 · Unpaid — baqi Rs 45,000`. Client, type, detail/PNR, raqam, tareekh aur paid/baqi. **Cost aur profit nahi** jate (usi chat mein staff bhi ho sakta he); sale khali ho to "cost Rs …" likha jata he.
