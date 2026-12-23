@@ -234,19 +234,6 @@ function mezRender(){
     });
     h += '</div>';
   }
-  // Suppliers list — sab platforms + sab se sasta fare; jo booking ID par nahi wo "view-only".
-  var sups = mezSupplierStats(mezBase());
-  if(sups.length){
-    h += '<div class="mez-airlabel">Suppliers — sab se sasta fare <span class="mez-vo">view-only</span> = booking ID par nahi</div><div class="mez-suppliers">';
-    sups.forEach(function(s){
-      var sell = mezComm() > 0 ? mezSellAmount(s.cheapest, info.pax) : s.cheapest;
-      var vo = mezIsViewOnlyPlatform(s.name);
-      h += '<span class="mez-sup-chip' + (vo ? ' vo' : '') + '" title="' + esc(vo ? "Booking ID par ye supplier nahi — sirf view-only ID par" : s.name) + '">'
-        + esc(s.name) + (vo ? ' <span class="mez-vo">view-only</span>' : '')
-        + ' · <b>' + esc(faMoney(sell, "PKR")) + '</b> <span class="ct">(' + s.count + ')</span></span>';
-    });
-    h += '</div>';
-  }
   h += pageList.length ? pageList.map(function(f, i){ return mezCardHtml(f, start + i); }).join("")
     : '<div class="empty">Is filter par koi fare nahi mila — “Any” stops try karein.</div>';
   if(list.length){

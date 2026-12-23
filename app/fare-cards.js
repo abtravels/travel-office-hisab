@@ -135,22 +135,10 @@ function mezAirlineStats(list){
   return order.map(function(c){ return map[c]; }).sort(function(a, b){ return a.cheapest - b.cheapest; });
 }
 /* Booking ID par ye supplier available nahi (view-only ID se aata he) —
-   card aur suppliers list par chhota "view-only" tag lagta he. */
+   sirf usi fare ke platform chip par chhota "view-only" tag lagta he. */
 var MEZ_VIEW_ONLY_PLATFORMS = { "Airblue direct": true };
 function mezIsViewOnlyPlatform(name){
   return !!MEZ_VIEW_ONLY_PLATFORMS[String(name || "").trim()];
-}
-/* Har supplier/platform ka sab se sasta fare + count (suppliers list ke liye). */
-function mezSupplierStats(list){
-  var map = {}, order = [];
-  list.forEach(function(f){
-    var p = String(f.platform || "").trim();
-    if(!p) return;
-    if(!map[p]){ map[p] = { name:p, cheapest:f.amount, count:0 }; order.push(p); }
-    map[p].count++;
-    if(f.amount < map[p].cheapest) map[p].cheapest = f.amount;
-  });
-  return order.map(function(p){ return map[p]; }).sort(function(a, b){ return a.cheapest - b.cheapest; });
 }
 function mezLogoHtml(code, name){
   var c = String(code||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,3);
