@@ -183,7 +183,7 @@ assert.ok(out.includes("All airlines"), "airline strip missing All chip");
 assert.ok(out.includes('data-mez-air="EY"') && out.includes('data-mez-air="EK"'));
 assert.ok(/Etihad Airways[\s\S]*PKR 27760/.test(out), "airline strip cheapest fare missing");
 assert.ok(/Emirates[\s\S]*PKR 69610/.test(out));
-assert.ok(out.includes(">NZFlight<"), "platform chip missing");
+assert.ok(out.includes(">NZFlight") && out.includes('view-only'), "platform chip with view-only tag missing");
 assert.ok(out.includes(">NDC Emirates<"));
 assert.ok(out.includes("Layover 14h 15m in AUH"));
 assert.ok(out.includes("Bus connection"));
