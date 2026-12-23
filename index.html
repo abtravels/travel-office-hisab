@@ -454,6 +454,12 @@ if(OFFICE_TEST){
   .mez-chip.info{background:var(--blue-bg); color:var(--blue); border-color:transparent;}
  .mez-chip.mez-m{appearance:none; cursor:pointer; font-weight:700; padding:2px 8px; line-height:1.45; border-color:var(--line); color:var(--muted); background:var(--card);}
  .mez-chip.mez-m:hover{border-color:var(--blue); color:var(--blue);}
+ .mez-suppliers{margin-top:4px; display:flex; flex-wrap:wrap; gap:6px;}
+ .mez-sup-chip{font-size:11px; font-weight:600; padding:4px 8px; border-radius:8px; background:var(--stat-a); border:1px solid var(--line-soft); color:var(--muted); white-space:nowrap;}
+ .mez-sup-chip b{color:var(--ink); font-weight:700;}
+ .mez-sup-chip .ct{opacity:.75;}
+ .mez-sup-chip.vo{border-color:var(--gold);}
+ .mez-vo{display:inline-block; font-size:8.5px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; padding:1px 5px; border-radius:999px; background:var(--gold-bg); color:var(--gold); border:1px solid var(--gold); vertical-align:middle;}
  .mez-minfo{margin-top:8px; font-size:11.5px; font-weight:600; color:var(--muted); background:var(--card); border:1px solid var(--line-soft); border-radius:8px; padding:6px 9px; line-height:1.4;}
   .mez-legs{margin-top:8px; border-top:1px dashed var(--line); padding-top:4px;}
   .mez-leg{font-size:11.5px; color:var(--ink); padding:2px 0; line-height:1.45;}
@@ -1368,7 +1374,7 @@ document.addEventListener("DOMContentLoaded", function(){
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v4.17</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v4.18</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-plane"></use></svg></button>
@@ -1439,7 +1445,7 @@ document.addEventListener("DOMContentLoaded", function(){
 <script>
 /* ================= DATA ================= */
 var KEY = OFFICE_TEST ? "qa_travelOfficeHisab" : "travelOfficeHisab";
-var APP_VER = "4.17";
+var APP_VER = "4.18";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -9200,6 +9206,24 @@ function mezAirlineStats(list){
   });
   return order.map(function(c){ return map[c]; }).sort(function(a, b){ return a.cheapest - b.cheapest; });
 }
+/* Booking ID par ye supplier available nahi (view-only ID se aata he) —
+   card aur suppliers list par chhota "view-only" tag lagta he. */
+var MEZ_VIEW_ONLY_PLATFORMS = { "Airblue direct": true };
+function mezIsViewOnlyPlatform(name){
+  return !!MEZ_VIEW_ONLY_PLATFORMS[String(name || "").trim()];
+}
+/* Har supplier/platform ka sab se sasta fare + count (suppliers list ke liye). */
+function mezSupplierStats(list){
+  var map = {}, order = [];
+  list.forEach(function(f){
+    var p = String(f.platform || "").trim();
+    if(!p) return;
+    if(!map[p]){ map[p] = { name:p, cheapest:f.amount, count:0 }; order.push(p); }
+    map[p].count++;
+    if(f.amount < map[p].cheapest) map[p].cheapest = f.amount;
+  });
+  return order.map(function(p){ return map[p]; }).sort(function(a, b){ return a.cheapest - b.cheapest; });
+}
 function mezLogoHtml(code, name){
   var c = String(code||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,3);
   if(!/^[A-Z0-9]{2,3}$/.test(c)){
@@ -9492,7 +9516,8 @@ function mezCardHtml(f, idx){
   if(f.trip_type === "round") h += '<span class="mez-chip info">Round trip</span>';
   else if(f.trip_type === "multi") h += '<span class="mez-chip info">Multi-city</span>';
   h += f.refundable ? '<span class="mez-chip ok">Refundable</span>' : '<span class="mez-chip">Non-refundable</span>';
-  if(f.platform) h += '<span class="mez-chip plat" title="Kis platform/supplier se fare aaya">' + esc(f.platform) + '</span>';
+  if(f.platform) h += '<span class="mez-chip plat" title="Kis platform/supplier se fare aaya">' + esc(f.platform)
+    + (mezIsViewOnlyPlatform(f.platform) ? ' <span class="mez-vo">view-only</span>' : '') + '</span>';
   /* Alag tickets: dono taraf ka baggage apna apna he — "25KG-20KG" jaisi ek
      string se dono legs ka jod banana ghalat hota he (v3.89). */
   if(f.mixed){
@@ -9853,6 +9878,19 @@ function mezRender(){
         + mezAirIcon(a.code)
         + '<span><span class="nm">' + esc(a.name) + '</span><br><span class="pr">' + esc(faMoney(sell, "PKR"))
         + '</span> <span class="ct">(' + a.count + ')</span></span></button>';
+    });
+    h += '</div>';
+  }
+  // Suppliers list — sab platforms + sab se sasta fare; jo booking ID par nahi wo "view-only".
+  var sups = mezSupplierStats(mezBase());
+  if(sups.length){
+    h += '<div class="mez-airlabel">Suppliers — sab se sasta fare <span class="mez-vo">view-only</span> = booking ID par nahi</div><div class="mez-suppliers">';
+    sups.forEach(function(s){
+      var sell = mezComm() > 0 ? mezSellAmount(s.cheapest, info.pax) : s.cheapest;
+      var vo = mezIsViewOnlyPlatform(s.name);
+      h += '<span class="mez-sup-chip' + (vo ? ' vo' : '') + '" title="' + esc(vo ? "Booking ID par ye supplier nahi — sirf view-only ID par" : s.name) + '">'
+        + esc(s.name) + (vo ? ' <span class="mez-vo">view-only</span>' : '')
+        + ' · <b>' + esc(faMoney(sell, "PKR")) + '</b> <span class="ct">(' + s.count + ')</span></span>';
     });
     h += '</div>';
   }

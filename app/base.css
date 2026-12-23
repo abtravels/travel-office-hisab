@@ -426,6 +426,12 @@
   .mez-chip.info{background:var(--blue-bg); color:var(--blue); border-color:transparent;}
  .mez-chip.mez-m{appearance:none; cursor:pointer; font-weight:700; padding:2px 8px; line-height:1.45; border-color:var(--line); color:var(--muted); background:var(--card);}
  .mez-chip.mez-m:hover{border-color:var(--blue); color:var(--blue);}
+ .mez-suppliers{margin-top:4px; display:flex; flex-wrap:wrap; gap:6px;}
+ .mez-sup-chip{font-size:11px; font-weight:600; padding:4px 8px; border-radius:8px; background:var(--stat-a); border:1px solid var(--line-soft); color:var(--muted); white-space:nowrap;}
+ .mez-sup-chip b{color:var(--ink); font-weight:700;}
+ .mez-sup-chip .ct{opacity:.75;}
+ .mez-sup-chip.vo{border-color:var(--gold);}
+ .mez-vo{display:inline-block; font-size:8.5px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; padding:1px 5px; border-radius:999px; background:var(--gold-bg); color:var(--gold); border:1px solid var(--gold); vertical-align:middle;}
  .mez-minfo{margin-top:8px; font-size:11.5px; font-weight:600; color:var(--muted); background:var(--card); border:1px solid var(--line-soft); border-radius:8px; padding:6px 9px; line-height:1.4;}
   .mez-legs{margin-top:8px; border-top:1px dashed var(--line); padding-top:4px;}
   .mez-leg{font-size:11.5px; color:var(--ink); padding:2px 0; line-height:1.45;}

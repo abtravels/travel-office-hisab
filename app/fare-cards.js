@@ -134,6 +134,24 @@ function mezAirlineStats(list){
   });
   return order.map(function(c){ return map[c]; }).sort(function(a, b){ return a.cheapest - b.cheapest; });
 }
+/* Booking ID par ye supplier available nahi (view-only ID se aata he) —
+   card aur suppliers list par chhota "view-only" tag lagta he. */
+var MEZ_VIEW_ONLY_PLATFORMS = { "Airblue direct": true };
+function mezIsViewOnlyPlatform(name){
+  return !!MEZ_VIEW_ONLY_PLATFORMS[String(name || "").trim()];
+}
+/* Har supplier/platform ka sab se sasta fare + count (suppliers list ke liye). */
+function mezSupplierStats(list){
+  var map = {}, order = [];
+  list.forEach(function(f){
+    var p = String(f.platform || "").trim();
+    if(!p) return;
+    if(!map[p]){ map[p] = { name:p, cheapest:f.amount, count:0 }; order.push(p); }
+    map[p].count++;
+    if(f.amount < map[p].cheapest) map[p].cheapest = f.amount;
+  });
+  return order.map(function(p){ return map[p]; }).sort(function(a, b){ return a.cheapest - b.cheapest; });
+}
 function mezLogoHtml(code, name){
   var c = String(code||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,3);
   if(!/^[A-Z0-9]{2,3}$/.test(c)){
@@ -426,7 +444,8 @@ function mezCardHtml(f, idx){
   if(f.trip_type === "round") h += '<span class="mez-chip info">Round trip</span>';
   else if(f.trip_type === "multi") h += '<span class="mez-chip info">Multi-city</span>';
   h += f.refundable ? '<span class="mez-chip ok">Refundable</span>' : '<span class="mez-chip">Non-refundable</span>';
-  if(f.platform) h += '<span class="mez-chip plat" title="Kis platform/supplier se fare aaya">' + esc(f.platform) + '</span>';
+  if(f.platform) h += '<span class="mez-chip plat" title="Kis platform/supplier se fare aaya">' + esc(f.platform)
+    + (mezIsViewOnlyPlatform(f.platform) ? ' <span class="mez-vo">view-only</span>' : '') + '</span>';
   /* Alag tickets: dono taraf ka baggage apna apna he — "25KG-20KG" jaisi ek
      string se dono legs ka jod banana ghalat hota he (v3.89). */
   if(f.mixed){
