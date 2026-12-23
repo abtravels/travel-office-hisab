@@ -57,6 +57,7 @@ function viewInvoice(){
   html += '<div class="row" style="margin-top:8px; align-items:flex-start;"><div><label for="invFrom">From (airport)</label><input id="invFrom" placeholder="Country / city / code (KHI ya Karachi)" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '<div class="inv-arrow" style="flex:0 0 auto; text-align:center; color:var(--muted);">→</div>'
         + '<div><label for="invTo">To (airport)</label><input id="invTo" placeholder="Country / city / code (DXB ya Dubai)" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div></div>';
+  html += '<div class="row" style="margin-top:8px;"><div><label for="invFlightNo">Flight number (optional)</label><input id="invFlightNo" placeholder="e.g. PA 110" style="text-transform:uppercase;" autocomplete="off"><div class="hint">Leave empty to hide on invoice.</div></div></div>';
   html += '<div class="row dt-row" style="margin-top:8px; align-items:flex-start;"><div><label for="invDate">Departure date</label><input type="date" id="invDate" value="'+today()+'"><div class="hint"></div></div>'
         + '<div><label for="invTime">Departure time</label><input type="time" id="invTime"><div class="hint"></div></div>'
         + '<div><label for="invArr">Arrival time (optional)</label><input type="time" id="invArr"><div class="hint">Local time at destination — leave empty to hide.</div></div></div>';
@@ -66,6 +67,7 @@ function viewInvoice(){
         + '<div class="row dt-row" style="margin-top:8px; align-items:flex-start;"><div><label for="invCxDate">Connection date</label><input type="date" id="invCxDate"><div class="hint">Follows the departure date — change only if next day.</div></div>'
         + '<div><label for="invCxArr1">First flight arrival (at connection)</label><input type="time" id="invCxArr1"><div class="hint">Layover is calculated from this.</div></div>'
         + '<div><label for="invCxTime">Connection departure time</label><input type="time" id="invCxTime"><div class="hint"></div></div></div>'
+        + '<div class="row" style="margin-top:8px;"><div><label for="invCxFlightNo">Connecting flight number (optional)</label><input id="invCxFlightNo" placeholder="e.g. EK 601" style="text-transform:uppercase;" autocomplete="off"><div class="hint">Second flight (connection to destination). Leave empty to hide.</div></div></div>'
         + '<div class="hint">Second leg flies from the connection airport to the main destination — its arrival time is the main arrival. Both legs and the layover print like a real airline itinerary.</div>'
         + '</div></div>';
   html += '</div>';
@@ -74,6 +76,7 @@ function viewInvoice(){
         + '<div class="row"><div><label for="invRetFrom">From (airport)</label><input id="invRetFrom" placeholder="Country / city / code" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '<div class="inv-arrow" style="flex:0 0 auto; text-align:center; color:var(--muted);">→</div>'
         + '<div><label for="invRetTo">To (airport)</label><input id="invRetTo" placeholder="Country / city / code" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div></div>'
+        + '<div class="row" style="margin-top:8px;"><div><label for="invRetFlightNo">Return flight number (optional)</label><input id="invRetFlightNo" placeholder="e.g. PA 111" style="text-transform:uppercase;" autocomplete="off"><div class="hint">Leave empty to hide on invoice.</div></div></div>'
         + '<div class="row dt-row" style="margin-top:8px; align-items:flex-start;"><div><label for="invRetDate">Return date</label><input type="date" id="invRetDate"><div class="hint"></div></div>'
         + '<div><label for="invRetTime">Return time</label><input type="time" id="invRetTime"><div class="hint"></div></div>'
         + '<div><label for="invRetArr">Arrival time (optional)</label><input type="time" id="invRetArr"><div class="hint">Local time at destination — leave empty to hide.</div></div></div>'
@@ -83,6 +86,7 @@ function viewInvoice(){
         + '<div class="row dt-row" style="margin-top:8px; align-items:flex-start;"><div><label for="invRetCxDate">Connection date</label><input type="date" id="invRetCxDate"><div class="hint">Follows the return date — change only if next day.</div></div>'
         + '<div><label for="invRetCxArr1">First flight arrival (at connection)</label><input type="time" id="invRetCxArr1"><div class="hint">Layover is calculated from this.</div></div>'
         + '<div><label for="invRetCxTime">Connection departure time</label><input type="time" id="invRetCxTime"><div class="hint"></div></div></div>'
+        + '<div class="row" style="margin-top:8px;"><div><label for="invRetCxFlightNo">Connecting flight number (optional)</label><input id="invRetCxFlightNo" placeholder="e.g. EK 602" style="text-transform:uppercase;" autocomplete="off"><div class="hint">Second return flight (connection to destination). Leave empty to hide.</div></div></div>'
         + '<div class="hint">Second leg flies from the connection airport to the main destination — its arrival time is the return arrival. Both legs and the layover print like a real airline itinerary.</div>'
         + '</div></div></div>';
   html += '<div class="sec-head umrah-hide">Baggage &amp; options</div>';
@@ -281,6 +285,7 @@ function readInvCx(prefix, mainLeg){
   var arr = (mainLeg && mainLeg.arr) || "";
   var date = dt || (mainLeg && mainLeg.date) || "";
   return { from:from, to:to, date:date, time:tm, arr:arr, arr1:a1,
+           flightNo: String(((document.getElementById(prefix+"FlightNo")||{}).value||"")).trim().toUpperCase(),
            dateTxt: date ? dmy(date) : "", timeTxt: invTimeTxt(tm), arrTxt: invTimeTxt(arr), arr1Txt: invTimeTxt(a1) };
 }
 /* ---------- Print: halki lines gehri (v3.45) ----------

@@ -703,6 +703,8 @@ function bind(){
       paxNics: invPaxLines("invNicMulti"),
       from: ((document.getElementById("invFrom")||{}).value||"").trim().toUpperCase(),
       to: ((document.getElementById("invTo")||{}).value||"").trim().toUpperCase(),
+      flightNo: ((document.getElementById("invFlightNo")||{}).value||"").trim().toUpperCase(),
+      retFlightNo: ((document.getElementById("invRetFlightNo")||{}).value||"").trim().toUpperCase(),
       date: invDt,
       time: invTm,
       hand: Number((document.getElementById("invHand")||{}).value) || 0,
@@ -766,7 +768,7 @@ function bind(){
     d.timeTxt = invTimeTxt(d.time);
     d.arrTxt = invTimeTxt(d.arr);
     if(invAlwaysNR(d.air)) d.nr = true;
-    d.out = { from:d.from, to:d.to, date:d.date, time:d.time, arr:invAr, dateTxt:d.dateTxt, timeTxt:d.timeTxt, arrTxt:d.arrTxt, meal:d.meal, air:d.air };
+    d.out = { from:d.from, to:d.to, date:d.date, time:d.time, arr:invAr, flightNo:d.flightNo || "", dateTxt:d.dateTxt, timeTxt:d.timeTxt, arrTxt:d.arrTxt, meal:d.meal, air:d.air };
     if(d.docType !== "umrah"){
       var ocx = readInvCx("invCx", d.out);
       if(ocx === undefined) return;
@@ -779,6 +781,7 @@ function bind(){
         date: retDt,
         time: retTm,
         arr: retAr,
+        flightNo: d.retFlightNo || "",
         meal: d.meal,
         air: d.air
       };

@@ -1365,7 +1365,7 @@ document.addEventListener("DOMContentLoaded", function(){
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v4.13</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v4.14</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-plane"></use></svg></button>
@@ -1436,7 +1436,7 @@ document.addEventListener("DOMContentLoaded", function(){
 <script>
 /* ================= DATA ================= */
 var KEY = OFFICE_TEST ? "qa_travelOfficeHisab" : "travelOfficeHisab";
-var APP_VER = "4.13";
+var APP_VER = "4.14";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -4381,6 +4381,7 @@ function invToCache(d){
     invRetSeats: (d.paxRetSeats||[]).join("\n"),
     invFrom: (d.from === "—" ? "" : (d.from||"")),
     invTo: (d.to === "—" ? "" : (d.to||"")),
+    invFlightNo: (d.out && d.out.flightNo) || d.flightNo || "",
     invDate: d.date || "",
     invTime: d.time || "",
     invArr: d.arr || "",
@@ -4410,15 +4411,18 @@ function invToCache(d){
     invCxDate: (d.out && d.out.cx && d.out.cx.date) || "",
     invCxTime: (d.out && d.out.cx && d.out.cx.time) || "",
     invCxArr1: (d.out && d.out.cx && d.out.cx.arr1) || "",
+    invCxFlightNo: (d.out && d.out.cx && d.out.cx.flightNo) || "",
     invRetFrom: (d.ret && d.ret.from) || "",
     invRetTo: (d.ret && d.ret.to) || "",
+    invRetFlightNo: (d.ret && d.ret.flightNo) || d.retFlightNo || "",
     invRetDate: (d.ret && d.ret.date) || "",
     invRetTime: (d.ret && d.ret.time) || "",
     invRetArr: (d.ret && d.ret.arr) || "",
     invRetCxFrom: (d.ret && d.ret.cx && d.ret.cx.from) || "",
     invRetCxDate: (d.ret && d.ret.cx && d.ret.cx.date) || "",
     invRetCxTime: (d.ret && d.ret.cx && d.ret.cx.time) || "",
-    invRetCxArr1: (d.ret && d.ret.cx && d.ret.cx.arr1) || ""
+    invRetCxArr1: (d.ret && d.ret.cx && d.ret.cx.arr1) || "",
+    invRetCxFlightNo: (d.ret && d.ret.cx && d.ret.cx.flightNo) || ""
   };
 }
 function openInvoiceForSale(id){
@@ -4469,6 +4473,7 @@ function invArrDateInfo(leg){
   return { iso: invIsoAddDays(iso, days), days: days };
 }
 var INV_NR_ALWAYS = [];   // airline auto non-refundable defaults removed (was ["9P","G9"])
+function invCleanId(v){ v = String(v == null ? "" : v).trim(); return (v === "—" || v === "-") ? "" : v; }
 function invAlwaysNR(code){ return INV_NR_ALWAYS.indexOf(String(code||"").toUpperCase()) >= 0; }
 /* Checked-in baggage: 0 / empty / "nil" = NIL.
    Round trip me jaane aur aane ka weight alag ho to weight flight block ke
@@ -4537,6 +4542,7 @@ function invFlightBlock(leg, title, seats, bagKg){
   h += '<div style="display:flex; align-items:center; gap:8px; margin-bottom:9px;">'
      + '<div style="flex:1; min-width:0;">'
      +   '<span style="display:inline-block; font-size:11.5px; font-weight:700; letter-spacing:1.1px; color:'+_accent+'; background:'+_accentBg+'; border:1px solid '+_accentBrd+'; border-radius:6px; padding:3px 8px; text-transform:uppercase;">'+esc(title)+'</span>'
+     +   (leg.flightNo ? ' <span style="display:inline-block; margin-left:6px; font-size:11.5px; font-weight:700; letter-spacing:.5px; color:var(--inv-body); vertical-align:middle; white-space:nowrap;">'+esc(String(leg.flightNo).toUpperCase())+'</span>' : '')
      + '</div>';
   if(air){
     h += '<img src="'+invAirLogo(air.c)+'" alt="" onerror="if(this.getAttribute(\'data-fb\')!==\'1\'){this.setAttribute(\'data-fb\',\'1\');this.src=\'https://images.kiwi.com/airlines/64/'+encodeURIComponent(air.c)+'.png\';}else{this.style.display=\'none\';var s=this.nextElementSibling;if(s)s.style.display=\'flex\';}" style="width:26px; height:26px; object-fit:contain; border:1px solid var(--inv-line); border-radius:6px; background:var(--inv-paper); flex:0 0 auto;">'
@@ -4593,8 +4599,8 @@ function invLegBlocks(d, seats, isRet){
   var bagKg = invBagForLeg(d, isRet);
   var cx = (leg.cx && leg.cx.from) ? leg.cx : null;
   if(!cx) return invFlightBlock(leg, isRet ? "RETURN FLIGHT" : "DEPARTURE FLIGHT", seats, bagKg);
-  var leg1 = { from:leg.from, to:cx.from, date:leg.date, time:leg.time, arr:cx.arr1, arrTxt:invTimeTxt(cx.arr1), dateTxt:leg.dateTxt, timeTxt:leg.timeTxt, meal:leg.meal, air:leg.air };
-  var leg2 = { from:cx.from, to:leg.to, date:cx.date, time:cx.time, arr:leg.arr, arrTxt:leg.arrTxt, dateTxt:cx.dateTxt, timeTxt:cx.timeTxt, meal:leg.meal, air:leg.air };
+  var leg1 = { from:leg.from, to:cx.from, date:leg.date, time:leg.time, arr:cx.arr1, arrTxt:invTimeTxt(cx.arr1), dateTxt:leg.dateTxt, timeTxt:leg.timeTxt, meal:leg.meal, air:leg.air, flightNo:leg.flightNo };
+  var leg2 = { from:cx.from, to:leg.to, date:cx.date, time:cx.time, arr:leg.arr, arrTxt:leg.arrTxt, dateTxt:cx.dateTxt, timeTxt:cx.timeTxt, meal:leg.meal, air:leg.air, flightNo:cx.flightNo || "" };
   return invFlightBlock(leg1, isRet ? "RETURN FLIGHT" : "DEPARTURE FLIGHT", seats, bagKg)
        + invLayoverHtml(leg1, cx)
        + invFlightBlock(leg2, isRet ? "RETURN — CONTINUING FLIGHT" : "DEPARTURE — CONTINUING FLIGHT", null);
@@ -4662,16 +4668,16 @@ function invHtml(d, bw){
     if(d.pax <= 1){
       h += '<table style="width:100%; border-collapse:collapse; font-size:13.5px;">'
          + invRow("Passenger", d.name)
-         + invRowAlways("NIC / Passport", d.nic)
+         + (invCleanId(d.nic) ? invRowAlways("NIC / Passport", invCleanId(d.nic)) : "")
          + '</table>';
     } else {
       var names = (d.paxNames||[]), nics = (d.paxNics||[]);
       var n = Math.max(names.length, nics.length, Number(d.pax)||1);
       h += '<table style="width:100%; border-collapse:collapse; font-size:13px;">';
       for(var i = 0; i < n; i++){
-        var nm = names[i]||"—", idn = nics[i]||"—";
+        var nm = names[i]||"—", idn = invCleanId(nics[i]);
         h += '<tr><td style="padding:6px 4px; border-bottom:1px solid var(--inv-row); text-align:left; white-space:normal;"><b>'+up(nm)+'</b>'
-           + '<div style="font-size:11.5px; color:var(--inv-muted);">'+up(idn)+'</div>'
+           + (idn ? '<div style="font-size:11.5px; color:var(--inv-muted);">'+up(idn)+'</div>' : '')
            + '</td></tr>';
       }
       h += '</table>';
@@ -4690,7 +4696,7 @@ function invHtml(d, bw){
     if(d.pax <= 1){
       h += '<table style="width:100%; border-collapse:collapse; font-size:13.5px;">'
          + invRow("Passenger", d.name)
-         + invRowAlways("NIC / Passport", d.nic)
+         + (invCleanId(d.nic) ? invRowAlways("NIC / Passport", invCleanId(d.nic)) : "")
          + (d.tkNo ? invRowAlways("Ticket number", d.tkNo) : "")
          + '</table>';
     } else {
@@ -4698,9 +4704,9 @@ function invHtml(d, bw){
       var n2 = Math.max(names2.length, nics2.length, Number(d.pax)||1);
       h += '<table style="width:100%; border-collapse:collapse; font-size:13px;">';
       for(var j = 0; j < n2; j++){
-        var nm2 = names2[j]||"—", idn2 = nics2[j]||"—";
+        var nm2 = names2[j]||"—", idn2 = invCleanId(nics2[j]);
         h += '<tr><td style="padding:6px 4px; border-bottom:1px solid var(--inv-row); text-align:left; white-space:normal;"><b>'+up(nm2)+'</b>'
-           + '<div style="font-size:11.5px; color:var(--inv-muted);">'+up(idn2)+'</div>'
+           + (idn2 ? '<div style="font-size:11.5px; color:var(--inv-muted);">'+up(idn2)+'</div>' : '')
            + '</td></tr>';
       }
       h += '</table>';
@@ -4839,6 +4845,7 @@ function viewInvoice(){
   html += '<div class="row" style="margin-top:8px; align-items:flex-start;"><div><label for="invFrom">From (airport)</label><input id="invFrom" placeholder="Country / city / code (KHI ya Karachi)" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '<div class="inv-arrow" style="flex:0 0 auto; text-align:center; color:var(--muted);">→</div>'
         + '<div><label for="invTo">To (airport)</label><input id="invTo" placeholder="Country / city / code (DXB ya Dubai)" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div></div>';
+  html += '<div class="row" style="margin-top:8px;"><div><label for="invFlightNo">Flight number (optional)</label><input id="invFlightNo" placeholder="e.g. PA 110" style="text-transform:uppercase;" autocomplete="off"><div class="hint">Leave empty to hide on invoice.</div></div></div>';
   html += '<div class="row dt-row" style="margin-top:8px; align-items:flex-start;"><div><label for="invDate">Departure date</label><input type="date" id="invDate" value="'+today()+'"><div class="hint"></div></div>'
         + '<div><label for="invTime">Departure time</label><input type="time" id="invTime"><div class="hint"></div></div>'
         + '<div><label for="invArr">Arrival time (optional)</label><input type="time" id="invArr"><div class="hint">Local time at destination — leave empty to hide.</div></div></div>';
@@ -4848,6 +4855,7 @@ function viewInvoice(){
         + '<div class="row dt-row" style="margin-top:8px; align-items:flex-start;"><div><label for="invCxDate">Connection date</label><input type="date" id="invCxDate"><div class="hint">Follows the departure date — change only if next day.</div></div>'
         + '<div><label for="invCxArr1">First flight arrival (at connection)</label><input type="time" id="invCxArr1"><div class="hint">Layover is calculated from this.</div></div>'
         + '<div><label for="invCxTime">Connection departure time</label><input type="time" id="invCxTime"><div class="hint"></div></div></div>'
+        + '<div class="row" style="margin-top:8px;"><div><label for="invCxFlightNo">Connecting flight number (optional)</label><input id="invCxFlightNo" placeholder="e.g. EK 601" style="text-transform:uppercase;" autocomplete="off"><div class="hint">Second flight (connection to destination). Leave empty to hide.</div></div></div>'
         + '<div class="hint">Second leg flies from the connection airport to the main destination — its arrival time is the main arrival. Both legs and the layover print like a real airline itinerary.</div>'
         + '</div></div>';
   html += '</div>';
@@ -4856,6 +4864,7 @@ function viewInvoice(){
         + '<div class="row"><div><label for="invRetFrom">From (airport)</label><input id="invRetFrom" placeholder="Country / city / code" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '<div class="inv-arrow" style="flex:0 0 auto; text-align:center; color:var(--muted);">→</div>'
         + '<div><label for="invRetTo">To (airport)</label><input id="invRetTo" placeholder="Country / city / code" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div></div>'
+        + '<div class="row" style="margin-top:8px;"><div><label for="invRetFlightNo">Return flight number (optional)</label><input id="invRetFlightNo" placeholder="e.g. PA 111" style="text-transform:uppercase;" autocomplete="off"><div class="hint">Leave empty to hide on invoice.</div></div></div>'
         + '<div class="row dt-row" style="margin-top:8px; align-items:flex-start;"><div><label for="invRetDate">Return date</label><input type="date" id="invRetDate"><div class="hint"></div></div>'
         + '<div><label for="invRetTime">Return time</label><input type="time" id="invRetTime"><div class="hint"></div></div>'
         + '<div><label for="invRetArr">Arrival time (optional)</label><input type="time" id="invRetArr"><div class="hint">Local time at destination — leave empty to hide.</div></div></div>'
@@ -4865,6 +4874,7 @@ function viewInvoice(){
         + '<div class="row dt-row" style="margin-top:8px; align-items:flex-start;"><div><label for="invRetCxDate">Connection date</label><input type="date" id="invRetCxDate"><div class="hint">Follows the return date — change only if next day.</div></div>'
         + '<div><label for="invRetCxArr1">First flight arrival (at connection)</label><input type="time" id="invRetCxArr1"><div class="hint">Layover is calculated from this.</div></div>'
         + '<div><label for="invRetCxTime">Connection departure time</label><input type="time" id="invRetCxTime"><div class="hint"></div></div></div>'
+        + '<div class="row" style="margin-top:8px;"><div><label for="invRetCxFlightNo">Connecting flight number (optional)</label><input id="invRetCxFlightNo" placeholder="e.g. EK 602" style="text-transform:uppercase;" autocomplete="off"><div class="hint">Second return flight (connection to destination). Leave empty to hide.</div></div></div>'
         + '<div class="hint">Second leg flies from the connection airport to the main destination — its arrival time is the return arrival. Both legs and the layover print like a real airline itinerary.</div>'
         + '</div></div></div>';
   html += '<div class="sec-head umrah-hide">Baggage &amp; options</div>';
@@ -5063,6 +5073,7 @@ function readInvCx(prefix, mainLeg){
   var arr = (mainLeg && mainLeg.arr) || "";
   var date = dt || (mainLeg && mainLeg.date) || "";
   return { from:from, to:to, date:date, time:tm, arr:arr, arr1:a1,
+           flightNo: String(((document.getElementById(prefix+"FlightNo")||{}).value||"")).trim().toUpperCase(),
            dateTxt: date ? dmy(date) : "", timeTxt: invTimeTxt(tm), arrTxt: invTimeTxt(arr), arr1Txt: invTimeTxt(a1) };
 }
 /* ---------- Print: halki lines gehri (v3.45) ----------
@@ -11068,6 +11079,8 @@ function mezInvLegFields(g, pre, notes){
   var o = {};
   o[pre + "From"] = String(g.from || "").toUpperCase();
   o[pre + "To"] = String(g.to || "").toUpperCase();
+  o[pre + "FlightNo"] = segs.length ? String(segs[0].flight || "").trim().toUpperCase() : "";
+  o[pre + "CxFlightNo"] = segs.length === 2 ? String(segs[1].flight || "").trim().toUpperCase() : "";
   o[pre + "Date"] = String(g.departure || "").slice(0, 10);
   o[pre + "Time"] = mezHM(g.departure);
   o[pre + "Arr"] = mezHM(g.arrival);
@@ -11092,7 +11105,7 @@ function mezInvoiceFields(f, notes){
   var pf = { invDoc:"ticket", invTrip:round ? "round" : "one", invAir:invAirline(code) ? code : "other" };
   Object.assign(pf, mezInvLegFields(legs[0], "inv", notes));
   if(round) Object.assign(pf, mezInvLegFields(legs[1], "invRet", notes));
-  else ["From","To","Date","Time","Arr","CxFrom","CxDate","CxTime","CxArr1"].forEach(function(s){ pf["invRet" + s] = ""; });
+  else ["From","To","FlightNo","CxFrom","CxFlightNo","CxDate","CxTime","CxArr1"].forEach(function(s){ pf["invRet" + s] = ""; });
   if(f.trip_type === "multi" && legs.length > 1) notes.push("Multi-city: sirf pehli leg bhari he");
   /* Checked bag: sirf kg mein ho to bharein — pieces / pounds khud likhne honge. */
   var toks = mezBagTokens(f.baggage), counts = legs.map(function(g){ return Math.max(1, (g.segments || []).length); });
@@ -15191,6 +15204,8 @@ function bind(){
       paxNics: invPaxLines("invNicMulti"),
       from: ((document.getElementById("invFrom")||{}).value||"").trim().toUpperCase(),
       to: ((document.getElementById("invTo")||{}).value||"").trim().toUpperCase(),
+      flightNo: ((document.getElementById("invFlightNo")||{}).value||"").trim().toUpperCase(),
+      retFlightNo: ((document.getElementById("invRetFlightNo")||{}).value||"").trim().toUpperCase(),
       date: invDt,
       time: invTm,
       hand: Number((document.getElementById("invHand")||{}).value) || 0,
@@ -15254,7 +15269,7 @@ function bind(){
     d.timeTxt = invTimeTxt(d.time);
     d.arrTxt = invTimeTxt(d.arr);
     if(invAlwaysNR(d.air)) d.nr = true;
-    d.out = { from:d.from, to:d.to, date:d.date, time:d.time, arr:invAr, dateTxt:d.dateTxt, timeTxt:d.timeTxt, arrTxt:d.arrTxt, meal:d.meal, air:d.air };
+    d.out = { from:d.from, to:d.to, date:d.date, time:d.time, arr:invAr, flightNo:d.flightNo || "", dateTxt:d.dateTxt, timeTxt:d.timeTxt, arrTxt:d.arrTxt, meal:d.meal, air:d.air };
     if(d.docType !== "umrah"){
       var ocx = readInvCx("invCx", d.out);
       if(ocx === undefined) return;
@@ -15267,6 +15282,7 @@ function bind(){
         date: retDt,
         time: retTm,
         arr: retAr,
+        flightNo: d.retFlightNo || "",
         meal: d.meal,
         air: d.air
       };

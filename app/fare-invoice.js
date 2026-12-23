@@ -9,6 +9,8 @@ function mezInvLegFields(g, pre, notes){
   var o = {};
   o[pre + "From"] = String(g.from || "").toUpperCase();
   o[pre + "To"] = String(g.to || "").toUpperCase();
+  o[pre + "FlightNo"] = segs.length ? String(segs[0].flight || "").trim().toUpperCase() : "";
+  o[pre + "CxFlightNo"] = segs.length === 2 ? String(segs[1].flight || "").trim().toUpperCase() : "";
   o[pre + "Date"] = String(g.departure || "").slice(0, 10);
   o[pre + "Time"] = mezHM(g.departure);
   o[pre + "Arr"] = mezHM(g.arrival);
@@ -33,7 +35,7 @@ function mezInvoiceFields(f, notes){
   var pf = { invDoc:"ticket", invTrip:round ? "round" : "one", invAir:invAirline(code) ? code : "other" };
   Object.assign(pf, mezInvLegFields(legs[0], "inv", notes));
   if(round) Object.assign(pf, mezInvLegFields(legs[1], "invRet", notes));
-  else ["From","To","Date","Time","Arr","CxFrom","CxDate","CxTime","CxArr1"].forEach(function(s){ pf["invRet" + s] = ""; });
+  else ["From","To","FlightNo","CxFrom","CxFlightNo","CxDate","CxTime","CxArr1"].forEach(function(s){ pf["invRet" + s] = ""; });
   if(f.trip_type === "multi" && legs.length > 1) notes.push("Multi-city: sirf pehli leg bhari he");
   /* Checked bag: sirf kg mein ho to bharein — pieces / pounds khud likhne honge. */
   var toks = mezBagTokens(f.baggage), counts = legs.map(function(g){ return Math.max(1, (g.segments || []).length); });

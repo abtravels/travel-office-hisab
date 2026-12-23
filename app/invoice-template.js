@@ -26,6 +26,7 @@ function invToCache(d){
     invRetSeats: (d.paxRetSeats||[]).join("\n"),
     invFrom: (d.from === "—" ? "" : (d.from||"")),
     invTo: (d.to === "—" ? "" : (d.to||"")),
+    invFlightNo: (d.out && d.out.flightNo) || d.flightNo || "",
     invDate: d.date || "",
     invTime: d.time || "",
     invArr: d.arr || "",
@@ -55,15 +56,18 @@ function invToCache(d){
     invCxDate: (d.out && d.out.cx && d.out.cx.date) || "",
     invCxTime: (d.out && d.out.cx && d.out.cx.time) || "",
     invCxArr1: (d.out && d.out.cx && d.out.cx.arr1) || "",
+    invCxFlightNo: (d.out && d.out.cx && d.out.cx.flightNo) || "",
     invRetFrom: (d.ret && d.ret.from) || "",
     invRetTo: (d.ret && d.ret.to) || "",
+    invRetFlightNo: (d.ret && d.ret.flightNo) || d.retFlightNo || "",
     invRetDate: (d.ret && d.ret.date) || "",
     invRetTime: (d.ret && d.ret.time) || "",
     invRetArr: (d.ret && d.ret.arr) || "",
     invRetCxFrom: (d.ret && d.ret.cx && d.ret.cx.from) || "",
     invRetCxDate: (d.ret && d.ret.cx && d.ret.cx.date) || "",
     invRetCxTime: (d.ret && d.ret.cx && d.ret.cx.time) || "",
-    invRetCxArr1: (d.ret && d.ret.cx && d.ret.cx.arr1) || ""
+    invRetCxArr1: (d.ret && d.ret.cx && d.ret.cx.arr1) || "",
+    invRetCxFlightNo: (d.ret && d.ret.cx && d.ret.cx.flightNo) || ""
   };
 }
 function openInvoiceForSale(id){
@@ -114,6 +118,7 @@ function invArrDateInfo(leg){
   return { iso: invIsoAddDays(iso, days), days: days };
 }
 var INV_NR_ALWAYS = [];   // airline auto non-refundable defaults removed (was ["9P","G9"])
+function invCleanId(v){ v = String(v == null ? "" : v).trim(); return (v === "—" || v === "-") ? "" : v; }
 function invAlwaysNR(code){ return INV_NR_ALWAYS.indexOf(String(code||"").toUpperCase()) >= 0; }
 /* Checked-in baggage: 0 / empty / "nil" = NIL.
    Round trip me jaane aur aane ka weight alag ho to weight flight block ke
@@ -182,6 +187,7 @@ function invFlightBlock(leg, title, seats, bagKg){
   h += '<div style="display:flex; align-items:center; gap:8px; margin-bottom:9px;">'
      + '<div style="flex:1; min-width:0;">'
      +   '<span style="display:inline-block; font-size:11.5px; font-weight:700; letter-spacing:1.1px; color:'+_accent+'; background:'+_accentBg+'; border:1px solid '+_accentBrd+'; border-radius:6px; padding:3px 8px; text-transform:uppercase;">'+esc(title)+'</span>'
+     +   (leg.flightNo ? ' <span style="display:inline-block; margin-left:6px; font-size:11.5px; font-weight:700; letter-spacing:.5px; color:var(--inv-body); vertical-align:middle; white-space:nowrap;">'+esc(String(leg.flightNo).toUpperCase())+'</span>' : '')
      + '</div>';
   if(air){
     h += '<img src="'+invAirLogo(air.c)+'" alt="" onerror="if(this.getAttribute(\'data-fb\')!==\'1\'){this.setAttribute(\'data-fb\',\'1\');this.src=\'https://images.kiwi.com/airlines/64/'+encodeURIComponent(air.c)+'.png\';}else{this.style.display=\'none\';var s=this.nextElementSibling;if(s)s.style.display=\'flex\';}" style="width:26px; height:26px; object-fit:contain; border:1px solid var(--inv-line); border-radius:6px; background:var(--inv-paper); flex:0 0 auto;">'
@@ -238,8 +244,8 @@ function invLegBlocks(d, seats, isRet){
   var bagKg = invBagForLeg(d, isRet);
   var cx = (leg.cx && leg.cx.from) ? leg.cx : null;
   if(!cx) return invFlightBlock(leg, isRet ? "RETURN FLIGHT" : "DEPARTURE FLIGHT", seats, bagKg);
-  var leg1 = { from:leg.from, to:cx.from, date:leg.date, time:leg.time, arr:cx.arr1, arrTxt:invTimeTxt(cx.arr1), dateTxt:leg.dateTxt, timeTxt:leg.timeTxt, meal:leg.meal, air:leg.air };
-  var leg2 = { from:cx.from, to:leg.to, date:cx.date, time:cx.time, arr:leg.arr, arrTxt:leg.arrTxt, dateTxt:cx.dateTxt, timeTxt:cx.timeTxt, meal:leg.meal, air:leg.air };
+  var leg1 = { from:leg.from, to:cx.from, date:leg.date, time:leg.time, arr:cx.arr1, arrTxt:invTimeTxt(cx.arr1), dateTxt:leg.dateTxt, timeTxt:leg.timeTxt, meal:leg.meal, air:leg.air, flightNo:leg.flightNo };
+  var leg2 = { from:cx.from, to:leg.to, date:cx.date, time:cx.time, arr:leg.arr, arrTxt:leg.arrTxt, dateTxt:cx.dateTxt, timeTxt:cx.timeTxt, meal:leg.meal, air:leg.air, flightNo:cx.flightNo || "" };
   return invFlightBlock(leg1, isRet ? "RETURN FLIGHT" : "DEPARTURE FLIGHT", seats, bagKg)
        + invLayoverHtml(leg1, cx)
        + invFlightBlock(leg2, isRet ? "RETURN — CONTINUING FLIGHT" : "DEPARTURE — CONTINUING FLIGHT", null);
@@ -307,16 +313,16 @@ function invHtml(d, bw){
     if(d.pax <= 1){
       h += '<table style="width:100%; border-collapse:collapse; font-size:13.5px;">'
          + invRow("Passenger", d.name)
-         + invRowAlways("NIC / Passport", d.nic)
+         + (invCleanId(d.nic) ? invRowAlways("NIC / Passport", invCleanId(d.nic)) : "")
          + '</table>';
     } else {
       var names = (d.paxNames||[]), nics = (d.paxNics||[]);
       var n = Math.max(names.length, nics.length, Number(d.pax)||1);
       h += '<table style="width:100%; border-collapse:collapse; font-size:13px;">';
       for(var i = 0; i < n; i++){
-        var nm = names[i]||"—", idn = nics[i]||"—";
+        var nm = names[i]||"—", idn = invCleanId(nics[i]);
         h += '<tr><td style="padding:6px 4px; border-bottom:1px solid var(--inv-row); text-align:left; white-space:normal;"><b>'+up(nm)+'</b>'
-           + '<div style="font-size:11.5px; color:var(--inv-muted);">'+up(idn)+'</div>'
+           + (idn ? '<div style="font-size:11.5px; color:var(--inv-muted);">'+up(idn)+'</div>' : '')
            + '</td></tr>';
       }
       h += '</table>';
@@ -335,7 +341,7 @@ function invHtml(d, bw){
     if(d.pax <= 1){
       h += '<table style="width:100%; border-collapse:collapse; font-size:13.5px;">'
          + invRow("Passenger", d.name)
-         + invRowAlways("NIC / Passport", d.nic)
+         + (invCleanId(d.nic) ? invRowAlways("NIC / Passport", invCleanId(d.nic)) : "")
          + (d.tkNo ? invRowAlways("Ticket number", d.tkNo) : "")
          + '</table>';
     } else {
@@ -343,9 +349,9 @@ function invHtml(d, bw){
       var n2 = Math.max(names2.length, nics2.length, Number(d.pax)||1);
       h += '<table style="width:100%; border-collapse:collapse; font-size:13px;">';
       for(var j = 0; j < n2; j++){
-        var nm2 = names2[j]||"—", idn2 = nics2[j]||"—";
+        var nm2 = names2[j]||"—", idn2 = invCleanId(nics2[j]);
         h += '<tr><td style="padding:6px 4px; border-bottom:1px solid var(--inv-row); text-align:left; white-space:normal;"><b>'+up(nm2)+'</b>'
-           + '<div style="font-size:11.5px; color:var(--inv-muted);">'+up(idn2)+'</div>'
+           + (idn2 ? '<div style="font-size:11.5px; color:var(--inv-muted);">'+up(idn2)+'</div>' : '')
            + '</td></tr>';
       }
       h += '</table>';
