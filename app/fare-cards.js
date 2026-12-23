@@ -148,7 +148,7 @@ function mezLogoHtml(code, name){
     return '<div class="mez-logo"><span>' + esc(String(name||"?").slice(0,2).toUpperCase()) + '</span></div>';
   }
   return '<div class="mez-logo"><img src="' + esc(absAsset("airlines/" + encodeURIComponent(c) + ".png")) + '"'
-    + ' alt="' + esc(c) + '" data-code="' + esc(c) + '" data-step="1" onerror="mezLogoFail(this)"></div>';
+    + ' alt="' + esc(c) + '" width="30" height="30" data-code="' + esc(c) + '" data-step="1" onerror="mezLogoFail(this)"></div>';
 }
 function mezLogoFail(img){
   var code = img.getAttribute("data-code") || "";

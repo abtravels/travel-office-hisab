@@ -888,18 +888,18 @@ function fileRow(f){
     buttons = '<button class="btn small file-wa" data-id="' + esc(f.id) + '">WhatsApp</button>'
       + '<button class="btn small file-open" data-id="' + esc(f.id) + '">Open link</button>'
       + '<button class="btn small file-copy" data-id="' + esc(f.id) + '">Copy</button>'
-      + '<button class="del file-del" data-id="' + esc(f.id) + '">✕</button>';
+      + '<button class="del file-del" data-id="' + esc(f.id) + '" aria-label="Delete ticket file">✕</button>';
   } else if(kind === "note"){
     buttons = '<button class="btn small file-wa" data-id="' + esc(f.id) + '">WhatsApp</button>'
       + '<button class="btn small file-open" data-id="' + esc(f.id) + '">View</button>'
       + '<button class="btn small file-copy" data-id="' + esc(f.id) + '">Copy</button>'
-      + '<button class="del file-del" data-id="' + esc(f.id) + '">✕</button>';
+      + '<button class="del file-del" data-id="' + esc(f.id) + '" aria-label="Delete note">✕</button>';
   } else {
     buttons = '<button class="btn small file-wa" data-id="' + esc(f.id) + '">WhatsApp</button>'
       + '<button class="btn small file-share" data-id="' + esc(f.id) + '">Share</button>'
       + '<button class="btn small file-open" data-id="' + esc(f.id) + '">Open</button>'
-      + '<button class="btn small file-save" data-id="' + esc(f.id) + '" title="Download"><svg class="ib" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg></button>'
-      + '<button class="del file-del" data-id="' + esc(f.id) + '">✕</button>';
+      + '<button class="btn small file-save" data-id="' + esc(f.id) + '" title="Download" aria-label="Download file"><svg class="ib" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg></button>'
+      + '<button class="del file-del" data-id="' + esc(f.id) + '" aria-label="Delete ticket file">✕</button>';
   }
   var detail = kind === "note"
     ? '<div id="fileText-' + esc(f.id) + '" style="display:none; white-space:pre-wrap; word-break:break-word; margin-top:8px; padding:8px 10px; border:1px dashed var(--line); border-radius:10px; font-size:12.5px;">' + esc(f.text || "") + '</div>'

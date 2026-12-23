@@ -125,3 +125,41 @@ function abTabRender(after){
   done();
 }
 function showTab(k){ switchTab(k); }
+/* Screen-reader labels + form metadata for dynamically rendered screens.
+   Icon-only buttons (✕ / svg / ⋯) ko title se aria-label milta he; inputs ko
+   name + autocomplete="off" (password fields current-password rehte hain). */
+function a11yEnhance(root){
+  root = root || document;
+  var btns = root.querySelectorAll("button");
+  for(var i = 0; i < btns.length; i++){
+    var b = btns[i];
+    if(b.getAttribute("aria-label") || b.getAttribute("aria-labelledby")) continue;
+    var txt = String(b.textContent || "").replace(/\s+/g, " ").trim();
+    var hasSvg = !!b.querySelector("svg");
+    var iconOnly = !txt || /^[✕✖×↻↗⋯✔✓]+$/.test(txt) || (hasSvg && txt.length <= 2);
+    if(!iconOnly) continue;
+    var label = b.getAttribute("title") || "";
+    if(!label){
+      if(/[✕✖×]/.test(txt)) label = "Delete";
+      else if(/⋯/.test(txt)) label = "Actions";
+      else if(/↻/.test(txt)) label = "Refresh";
+      else if(/↗/.test(txt)) label = "Open";
+      else if(hasSvg) label = "Action";
+    }
+    if(!label && b.id) label = b.id;
+    if(label) b.setAttribute("aria-label", label);
+  }
+  var fields = root.querySelectorAll("input, select, textarea");
+  for(var j = 0; j < fields.length; j++){
+    var el = fields[j];
+    if(el.id && !el.getAttribute("name")) el.setAttribute("name", el.id);
+    if(el.tagName !== "INPUT") continue;
+    var ty = String(el.getAttribute("type") || "text").toLowerCase();
+    if(!el.getAttribute("autocomplete") && /^(text|search|tel|email|number|url|password)$/.test(ty)){
+      el.setAttribute("autocomplete", ty === "password" ? "current-password" : "off");
+    }
+    if(ty === "tel" && !el.getAttribute("inputmode")) el.setAttribute("inputmode", "tel");
+    if(ty === "email" && !el.getAttribute("inputmode")) el.setAttribute("inputmode", "email");
+    if(ty === "url" && !el.getAttribute("inputmode")) el.setAttribute("inputmode", "url");
+  }
+}

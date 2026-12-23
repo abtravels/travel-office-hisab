@@ -161,8 +161,8 @@ function mezRender(){
   h += '<div style="display:flex; align-items:center; gap:8px;">'
     + '<h2 style="margin:0; flex:1;">Meezab — ' + esc(route)
     + (info.country ? ' <span class="mez-chip info" style="vertical-align:middle;">' + esc(info.country) + '</span>' : '') + '</h2>'
-    + '<button class="del" id="mezRefresh" title="Naye prices laayein (cache skip)" style="padding:4px 9px;">↻</button>'
-    + '<button class="del" id="mezClear" title="Clear results" style="padding:4px 9px;">✕</button></div>';
+    + '<button class="del" id="mezRefresh" title="Naye prices laayein (cache skip)" aria-label="Refresh prices" style="padding:4px 9px;">↻</button>'
+    + '<button class="del" id="mezClear" title="Clear results" aria-label="Clear results" style="padding:4px 9px;">✕</button></div>';
   h += '<div class="hint" style="margin-top:2px;">' + esc(mezTripLabel(info.trip)) + ' · ' + esc(dateText) + ' · '
     + esc(mezPaxText(info.pax)) + ' · ' + esc(mezCabinLabel(info.cabin))
     + (info.airline ? ' · <b>' + esc(info.airline) + ' sirf</b>' : '') + ' · <b>' + list.length + '</b> fare'

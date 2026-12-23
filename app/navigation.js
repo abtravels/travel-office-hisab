@@ -531,6 +531,7 @@ function render(){
     app.classList.add("ab-enter");
     setTimeout(function(){ try{ app.classList.remove("ab-enter"); }catch(e){} }, 700);
   }
+  try{ a11yEnhance(app); }catch(e){}
 }
 /* Header ki asli height naap kar --header-h set karein — is se scroll-into-view
    aur sticky sidebar ka hisaab theek rehta hai (mobile par header 2 lines ka hota hai). */

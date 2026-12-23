@@ -22,7 +22,7 @@
   #flyMenu .fly-pop{position:fixed; z-index:96; width:240px; background:var(--card); border:1px solid var(--line-soft); border-radius:14px; padding:8px; box-shadow:none; animation:flyIn .14s ease-out;}
   #flyMenu .fly-pop.up{animation-name:flyUp;}
   #flyMenu .fly-pop button{display:flex; align-items:center; gap:12px; width:100%; border:0; background:transparent; color:var(--ink, inherit); font-family:var(--font-sans); text-align:left; padding:12px; border-radius:10px; cursor:pointer;}
-  #flyMenu .fly-pop button:hover, #flyMenu .fly-pop button:focus-visible{background:var(--gold-bg); outline:none;}
+  #flyMenu .fly-pop button:hover, #flyMenu .fly-pop button:focus-visible{background:var(--gold-bg); outline:2px solid var(--gold); outline-offset:2px;}
   #flyMenu .fly-ic{width:20px; height:20px; flex:0 0 20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
   #flyMenu .fly-t{display:flex; flex-direction:column; flex:1; min-width:0;}
   #flyMenu .fly-t b{font-size:14px;}
@@ -1043,6 +1043,8 @@
   .airport-info{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-height:15px;}
   /* Band field saaf nazar aaye (maslan Return date jab trip one-way ho) */
   input:disabled, select:disabled, textarea:disabled{background:var(--stat-b); color:var(--muted); border-color:var(--line-soft); cursor:not-allowed; -webkit-text-fill-color:var(--muted);}
+  .skip-link{position:absolute; left:-9999px; top:0; z-index:10000; background:var(--blue); color:var(--on-accent); padding:8px 14px; border-radius:0 0 10px 0; font-weight:700;}
+  .skip-link:focus{left:0; outline:2px solid var(--ink); outline-offset:2px;}
   /* Touch par tap ke baad blue ring chipki nahi rehti (keyboard walon ko ring milta rahe) */
   @media (hover:none){
     button:focus-visible, summary:focus-visible, a:focus-visible, label:focus-visible{outline:none;}

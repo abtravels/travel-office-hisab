@@ -99,6 +99,22 @@ function esc(s) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
 }
+/* Security-sensitive IDs: crypto randomness (not Math.random). */
+function secureRandInt(n) {
+  var a = new Uint32Array(1);
+  crypto.getRandomValues(a);
+  return a[0] % Math.max(1, Math.floor(Number(n) || 1));
+}
+/* Timing-safe secret comparison (hash both values first so lengths also match). */
+async function secretEqual(a, b) {
+  if (!a || !b) return false;
+  var enc = new TextEncoder();
+  var ha = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(String(a))));
+  var hb = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(String(b))));
+  var d = 0;
+  for (var i = 0; i < ha.length; i++) d |= ha[i] ^ hb[i];
+  return d === 0;
+}
 
 function num(n) {
   return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -886,7 +902,7 @@ async function createWatch(env, chat, r, o) {
   const target = Number((o && o.target) || 0);
   const usedIds = have.map(function (x) { return String(x.id); });
   let id = "";
-  do { id = String(Math.floor(100 + Math.random() * 900)); } while (usedIds.indexOf(id) >= 0);
+  do { id = String(100 + secureRandInt(900)); } while (usedIds.indexOf(id) >= 0);
   const w = {
     id: id, chat: String(chat), origin: r.origin, destination: r.destination,
     departure: r.departure, ret: r.ret, adults: r.adults, cabin: r.cabin,
@@ -1661,7 +1677,7 @@ async function cmdRemind(env, chat, args, opts) {
   const list = await readReminds(env);
   if (list.length >= MAX_REMINDS) return send(env, chat, "Max " + MAX_REMINDS + " reminders. Pehle <code>/unremind ID</code> se purana hata dein.");
   let id = "";
-  do { id = "R" + (1 + Math.floor(Math.random() * 899)); } while (list.some(function (r) { return r.id === id; }));
+  do { id = "R" + (1 + secureRandInt(899)); } while (list.some(function (r) { return r.id === id; }));
   const r = { id: id, chat: String(chat), text: text.slice(0, 300), event: when.event, rel: !!when.rel, slots: slots, createdAt: Date.now() };
   const added = await addRemind(env, r);
   if (!added) return send(env, chat, "Reminder save nahi hua - thori der baad dobara try karein.");
@@ -1956,7 +1972,7 @@ async function checkAll(env) {
 /* ------------------------------------------------------------------ */
 
 function trackNewId() {
-  return "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  return "t" + Date.now().toString(36) + secureRandInt(0x7fffffff).toString(36);
 }
 
 async function trackDoCall(env, action, key, payload) {
@@ -2429,7 +2445,7 @@ async function remindApi(request, env, hdrs) {
     const list = await readReminds(env);
     if (list.length >= MAX_REMINDS) return jres({ error: "Max " + MAX_REMINDS + " reminders." }, 400, hdrs);
     let id = "";
-    do { id = "R" + (1 + Math.floor(Math.random() * 899)); } while (list.some(function (r) { return r.id === id; }));
+    do { id = "R" + (1 + secureRandInt(899)); } while (list.some(function (r) { return r.id === id; }));
     const r = { id: id, chat: "", text: text, event: event, rel: false,
       slots: slots, createdAt: Date.now(), src: String(b.src || "app").slice(0, 20) };
     const added = await addRemind(env, r);
@@ -3213,13 +3229,13 @@ async function mezRunSearch(env, q, opts) {
     try {
       res = await fetchPage(p);
     } catch (e) {
-      console.warn("Meezab page " + p + " failed: " + ((e && e.message) || e));
+      console.warn(JSON.stringify({ event: "meezab_page_failed", page: p, attempt: 1, error: String((e && e.message) || e) }));
       if (Date.now() <= deadline) {
         try {
           await new Promise(resolve => setTimeout(resolve, 600));
           res = await fetchPage(p);
         } catch (e2) {
-          console.warn("Meezab page " + p + " failed again: " + ((e2 && e2.message) || e2));
+          console.warn(JSON.stringify({ event: "meezab_page_failed", page: p, attempt: 2, error: String((e2 && e2.message) || e2) }));
         }
       }
       if (!res) { lostPages++; continue; }
@@ -3262,7 +3278,7 @@ async function meezabSearch(request, env, hdrs) {
     if (!env.KV) throw new Error("Meezab requires the KV binding.");
     return jres(await mezRunSearch(env, q, { fresh, pages, light }), 200, hdrs);
   } catch (e) {
-    console.error("Meezab lookup failed: " + ((e && e.message) || e));
+    console.error(JSON.stringify({ event: "meezab_lookup_failed", error: String((e && e.message) || e), code: (e && e.code) || "" }));
     if (e && e.code === 429) return jres({ error: e.message, code: "budget", cap: e.cap, left: 0, reset_at: e.reset_at }, 429, hdrs);
     /* Live search fail ho gayi (portal down / memory) — pichla mukammal jawab
        de dein, magar saaf bata kar ke ye purana he. Khaali screen se behtar. */
@@ -3289,7 +3305,7 @@ function notifyOriginOk(env, request) {
 
 async function notifyRelay(request, env, hdrs) {
   if (request.method !== "POST") return jres({ ok: false, error: "POST only" }, 405, hdrs);
-  const internal = !!env.NOTIFY_KEY && request.headers.get("X-Notify-Key") === env.NOTIFY_KEY;
+  const internal = env.NOTIFY_KEY ? await secretEqual(request.headers.get("X-Notify-Key"), env.NOTIFY_KEY) : false;
   if (!internal && !notifyOriginOk(env, request)) return jres({ ok: false, error: "origin" }, 403, hdrs);
 
   let body = {};
@@ -3480,7 +3496,7 @@ export default {
       }
       if (upd && upd.callback_query) {
         const cb = handleCallback(env, upd.callback_query).catch(function (e) {
-          try { console.error("callback failed:", e && (e.stack || e.message) || e); } catch (e2) { /* ignore */ }
+          try { console.error(JSON.stringify({ event: "telegram_callback_failed", error: String((e && (e.stack || e.message)) || e) })); } catch (e2) { /* ignore */ }
         });
         if (ctx && ctx.waitUntil) ctx.waitUntil(cb);
         return new Response("ok");

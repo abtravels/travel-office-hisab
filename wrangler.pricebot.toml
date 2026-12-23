@@ -4,6 +4,15 @@ compatibility_date = "2026-11-01"
 workers_dev = true
 keep_vars = true
 
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+
+[observability.traces]
+enabled = true
+
 [[kv_namespaces]]
 binding = "KV"
 id = "ae2af23ba21948d6a12ac2e82e223d26"
