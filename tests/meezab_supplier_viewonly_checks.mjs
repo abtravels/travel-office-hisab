@@ -8,7 +8,8 @@ const cards = fs.readFileSync(new URL("../app/fare-cards.js", import.meta.url), 
 const results = fs.readFileSync(new URL("../app/fare-results.js", import.meta.url), "utf8");
 
 assert.ok(cards.includes("MEZ_VIEW_ONLY_PLATFORMS"), "view-only supplier list missing");
-assert.ok(/"Airblue direct"\s*:\s*true/.test(cards), "confirmed view-only supplier (Airblue direct) not marked");
+assert.ok(/"NZFlight"\s*:\s*true/.test(cards), "confirmed view-only supplier (NZFlight) not marked");
+assert.ok(!/"Airblue direct"\s*:\s*true/.test(cards), "Airblue must not be marked view-only (it exists on booking ID)");
 assert.ok(cards.includes("function mezIsViewOnlyPlatform("), "view-only helper missing");
 assert.ok(cards.includes("mezIsViewOnlyPlatform(f.platform) ? ' <span class=\"mez-vo\">view-only</span>' : ''"),
   "small view-only tag missing on the fare's platform chip");

@@ -135,8 +135,9 @@ function mezAirlineStats(list){
   return order.map(function(c){ return map[c]; }).sort(function(a, b){ return a.cheapest - b.cheapest; });
 }
 /* Booking ID par ye supplier available nahi (view-only ID se aata he) —
-   sirf usi fare ke platform chip par chhota "view-only" tag lagta he. */
-var MEZ_VIEW_ONLY_PLATFORMS = { "Airblue direct": true };
+   sirf usi fare ke platform chip par chhota "view-only" tag lagta he.
+   Compare (KHI-JED): Airblue booking ID par mojood he, NZFlight ke fares view-only hain. */
+var MEZ_VIEW_ONLY_PLATFORMS = { "NZFlight": true };
 function mezIsViewOnlyPlatform(name){
   return !!MEZ_VIEW_ONLY_PLATFORMS[String(name || "").trim()];
 }
