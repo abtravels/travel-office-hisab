@@ -4,11 +4,11 @@
   "origin": "KHI",
   "destination": "ISB",
   "currency": "PKR",
-  "amount": 34050,
+  "amount": 30493,
   "price_basis": "per_person",
   "taxes_included": null,
   "fare_breakdown": null,
   "source_url": "https://www.sastaticket.pk/flights/cheap-flights-from-karachi-to-islamabad",
-  "observed_at": "2026-12-22T20:54:10.307Z",
-  "headline": "Cheap Flights from Karachi (KHI) to Islamabad (ISB) (PKR 34,050)"
+  "observed_at": "2026-12-23T01:27:36.240Z",
+  "headline": "Cheap Flights from Karachi (KHI) to Islamabad (ISB) (PKR 30,493)"
 }
