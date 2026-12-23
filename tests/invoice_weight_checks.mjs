@@ -33,8 +33,8 @@ assert.equal(run(`invBagForLeg(${JSON.stringify(d(20, 30, "round"))}, true)`), 3
 /* render + form wiring (source level) */
 assert.ok(/id="invBagRet"/.test(html), "return weight input");
 assert.ok(/class="retbag/.test(html), "return weight box follows trip type");
-assert.ok(/invFlightBlock\(leg, .*seats, bagKg\)/.test(html), "outbound weight reaches flight block");
-assert.ok(/invFlightBlock\(leg1, .*seats, bagKg\)/.test(html), "return weight reaches flight block");
+assert.ok(/invFlightBlock\(leg, .*seats, bagKg, true\)/.test(html), "outbound weight reaches flight block");
+assert.ok(/invFlightBlock\(leg1, .*seats, bagKg, false\)/.test(html), "return weight reaches flight block");
 assert.ok(/CHECKED-IN BAG/.test(html), "per-flight weight label");
 assert.ok(/\(split \? '' :/.test(html), "shared row hidden when weights differ");
 assert.ok(/d\.bagRet = d\.bagRetRaw === "" \? d\.bag :/.test(html), "empty return box = same as going");

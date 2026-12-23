@@ -1365,7 +1365,7 @@ document.addEventListener("DOMContentLoaded", function(){
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v4.14</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v4.15</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-plane"></use></svg></button>
@@ -1436,7 +1436,7 @@ document.addEventListener("DOMContentLoaded", function(){
 <script>
 /* ================= DATA ================= */
 var KEY = OFFICE_TEST ? "qa_travelOfficeHisab" : "travelOfficeHisab";
-var APP_VER = "4.14";
+var APP_VER = "4.15";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -4494,7 +4494,7 @@ function invBagForLeg(d, isRet){
   if(!invBagSplit(d)) return null;
   return isRet ? invBagRetKg(d) : invBagKg(d.bag);
 }
-function invFlightBlock(leg, title, seats, bagKg){
+function invFlightBlock(leg, title, seats, bagKg, direct){
   if(!leg || !leg.from || !leg.to) return "";
   var air = leg.air ? invAirline(leg.air) : null;
   function legDateTxt(l){
@@ -4524,6 +4524,7 @@ function invFlightBlock(leg, title, seats, bagKg){
       +   '<div style="position:relative; border-top:1px dashed var(--inv-dash); height:1px; margin:6px 0;">'
       +     '<span style="position:absolute; left:50%; top:-10px; transform:translateX(-50%); background:var(--inv-paper); padding:0 5px; font-size:15px; line-height:1; color:var(--inv-ink);">&#9992;</span>'
       +   '</div>'
+      +   (direct ? '<div style="font-size:8.5px; font-weight:700; letter-spacing:.8px; color:var(--inv-faint); text-transform:uppercase; margin-top:5px; line-height:1.1; white-space:nowrap;">Direct flight</div>' : '')
       + '</td>'
       + '<td style="width:41%; vertical-align:top; text-align:right; padding:0;">'
       + (arrTime ? '<div style="font-size:20px; font-weight:700; line-height:1.15; color:var(--inv-ink); white-space:nowrap;">'+esc(arrTime)+'</div>'
@@ -4598,12 +4599,12 @@ function invLegBlocks(d, seats, isRet){
   if(!leg) return "";
   var bagKg = invBagForLeg(d, isRet);
   var cx = (leg.cx && leg.cx.from) ? leg.cx : null;
-  if(!cx) return invFlightBlock(leg, isRet ? "RETURN FLIGHT" : "DEPARTURE FLIGHT", seats, bagKg);
+  if(!cx) return invFlightBlock(leg, isRet ? "RETURN FLIGHT" : "DEPARTURE FLIGHT", seats, bagKg, true);
   var leg1 = { from:leg.from, to:cx.from, date:leg.date, time:leg.time, arr:cx.arr1, arrTxt:invTimeTxt(cx.arr1), dateTxt:leg.dateTxt, timeTxt:leg.timeTxt, meal:leg.meal, air:leg.air, flightNo:leg.flightNo };
   var leg2 = { from:cx.from, to:leg.to, date:cx.date, time:cx.time, arr:leg.arr, arrTxt:leg.arrTxt, dateTxt:cx.dateTxt, timeTxt:cx.timeTxt, meal:leg.meal, air:leg.air, flightNo:cx.flightNo || "" };
-  return invFlightBlock(leg1, isRet ? "RETURN FLIGHT" : "DEPARTURE FLIGHT", seats, bagKg)
+  return invFlightBlock(leg1, isRet ? "RETURN FLIGHT" : "DEPARTURE FLIGHT", seats, bagKg, false)
        + invLayoverHtml(leg1, cx)
-       + invFlightBlock(leg2, isRet ? "RETURN — CONTINUING FLIGHT" : "DEPARTURE — CONTINUING FLIGHT", null);
+       + invFlightBlock(leg2, isRet ? "RETURN — CONTINUING FLIGHT" : "DEPARTURE — CONTINUING FLIGHT", null, null, false);
 }
 function invHtml(d, bw){
   var logo = "";

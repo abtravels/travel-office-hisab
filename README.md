@@ -1299,7 +1299,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **4.14** - Invoice optional flight numbers, no NIC dash, upload timeout/4 tries + MIME fix, notifications restored, Add to file.
+Current version: **4.15** - Invoice direct-flight label, optional flight numbers, no NIC dash, upload timeout/4 tries, notifications restored.
 
 ## Tracker: price barhne par bhi alert (v3.83)
 - **Masla:** worker sirf price **girne** (Rs 1+) ya **target poora** hone par message bhejta tha. Price barhne par jaan bujh kar chup rehta tha — is liye rate barhne ki khabar nahi aati thi.

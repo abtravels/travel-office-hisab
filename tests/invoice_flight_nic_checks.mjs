@@ -38,6 +38,12 @@ assert.ok(legBlocks.includes("flightNo:leg.flightNo"), "main leg flight number n
 assert.ok(legBlocks.includes("flightNo:cx.flightNo || \"\""), "connecting second-leg flight number not passed");
 assert.ok(html.includes("esc(String(leg.flightNo).toUpperCase())"), "deployed bundle lacks flight number rendering");
 
+/* ---- Direct flight label only on direct legs ---- */
+assert.ok(tmpl.includes("(direct ? '<div"), "direct-flight label is not conditional");
+assert.ok(tmpl.includes(">Direct flight</div>"), "Direct flight label missing");
+assert.ok(legBlocks.includes("seats, bagKg, true)"), "direct leg is not marked direct");
+assert.ok(!legBlocks.includes("seats, bagKg)"), "a connecting leg might still be marked direct");
+
 /* ---- NIC: empty assessment hidden (single + multi, ticket + umrah) ---- */
 assert.ok(tmpl.includes("function invCleanId(v){"), "invCleanId helper missing");
 assert.ok(!tmpl.includes('invRowAlways("NIC / Passport", d.nic)'), "single passenger NIC still always prints with a dash");

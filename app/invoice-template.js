@@ -139,7 +139,7 @@ function invBagForLeg(d, isRet){
   if(!invBagSplit(d)) return null;
   return isRet ? invBagRetKg(d) : invBagKg(d.bag);
 }
-function invFlightBlock(leg, title, seats, bagKg){
+function invFlightBlock(leg, title, seats, bagKg, direct){
   if(!leg || !leg.from || !leg.to) return "";
   var air = leg.air ? invAirline(leg.air) : null;
   function legDateTxt(l){
@@ -169,6 +169,7 @@ function invFlightBlock(leg, title, seats, bagKg){
       +   '<div style="position:relative; border-top:1px dashed var(--inv-dash); height:1px; margin:6px 0;">'
       +     '<span style="position:absolute; left:50%; top:-10px; transform:translateX(-50%); background:var(--inv-paper); padding:0 5px; font-size:15px; line-height:1; color:var(--inv-ink);">&#9992;</span>'
       +   '</div>'
+      +   (direct ? '<div style="font-size:8.5px; font-weight:700; letter-spacing:.8px; color:var(--inv-faint); text-transform:uppercase; margin-top:5px; line-height:1.1; white-space:nowrap;">Direct flight</div>' : '')
       + '</td>'
       + '<td style="width:41%; vertical-align:top; text-align:right; padding:0;">'
       + (arrTime ? '<div style="font-size:20px; font-weight:700; line-height:1.15; color:var(--inv-ink); white-space:nowrap;">'+esc(arrTime)+'</div>'
@@ -243,12 +244,12 @@ function invLegBlocks(d, seats, isRet){
   if(!leg) return "";
   var bagKg = invBagForLeg(d, isRet);
   var cx = (leg.cx && leg.cx.from) ? leg.cx : null;
-  if(!cx) return invFlightBlock(leg, isRet ? "RETURN FLIGHT" : "DEPARTURE FLIGHT", seats, bagKg);
+  if(!cx) return invFlightBlock(leg, isRet ? "RETURN FLIGHT" : "DEPARTURE FLIGHT", seats, bagKg, true);
   var leg1 = { from:leg.from, to:cx.from, date:leg.date, time:leg.time, arr:cx.arr1, arrTxt:invTimeTxt(cx.arr1), dateTxt:leg.dateTxt, timeTxt:leg.timeTxt, meal:leg.meal, air:leg.air, flightNo:leg.flightNo };
   var leg2 = { from:cx.from, to:leg.to, date:cx.date, time:cx.time, arr:leg.arr, arrTxt:leg.arrTxt, dateTxt:cx.dateTxt, timeTxt:cx.timeTxt, meal:leg.meal, air:leg.air, flightNo:cx.flightNo || "" };
-  return invFlightBlock(leg1, isRet ? "RETURN FLIGHT" : "DEPARTURE FLIGHT", seats, bagKg)
+  return invFlightBlock(leg1, isRet ? "RETURN FLIGHT" : "DEPARTURE FLIGHT", seats, bagKg, false)
        + invLayoverHtml(leg1, cx)
-       + invFlightBlock(leg2, isRet ? "RETURN — CONTINUING FLIGHT" : "DEPARTURE — CONTINUING FLIGHT", null);
+       + invFlightBlock(leg2, isRet ? "RETURN — CONTINUING FLIGHT" : "DEPARTURE — CONTINUING FLIGHT", null, null, false);
 }
 function invHtml(d, bw){
   var logo = "";
