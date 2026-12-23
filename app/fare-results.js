@@ -318,6 +318,22 @@ function mezRender(){
       this.classList.toggle("on", !open);
     };
   }
+  /* "M" chip — Meezab ka apna markup dikhata he, 10 second baad khud chhup jata he. */
+  var mBtns = host.querySelectorAll("[data-mez-m]");
+  for(var tm = 0; tm < mBtns.length; tm++){
+    mBtns[tm].onclick = function(){
+      var key = String(this.getAttribute("data-mez-m"));
+      var f = mezView()[Number(key)];
+      var mcard = this.closest(".mez-card");
+      var box = mcard && mcard.querySelector('[data-mez-minfo="' + key + '"]');
+      if(!box || !f) return;
+      if(mezMarkupTimers[key]){ clearTimeout(mezMarkupTimers[key]); mezMarkupTimers[key] = null; }
+      if(!box.hidden){ box.hidden = true; return; }
+      box.textContent = mezMarkupText(f);
+      box.hidden = false;
+      mezMarkupTimers[key] = setTimeout(function(){ box.hidden = true; mezMarkupTimers[key] = null; }, 10000);
+    };
+  }
   /* "Add to file" — card ka fare quote Ticket Files (note) mein save hota he;
      PC par save karein, mobile app khol kar wahan se WhatsApp bhej dein. */
   var qBtns = host.querySelectorAll("[data-mez-file]");

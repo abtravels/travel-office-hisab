@@ -333,6 +333,25 @@ function mezQuoteAddToFile(f){
     return false;
   }
 }
+var mezMarkupTimers = {};
+/* "M" chip (internal): Meezab ka apna markup — sirf screen par, 10 second baad khud chhup jata he. */
+function mezMarkupText(f){
+  if(f && f.meezab_markup != null && isFinite(Number(f.meezab_markup))){
+    var cur = f.currency || "PKR";
+    var mk = Number(f.meezab_markup) || 0;
+    var adt = Number(f.meezab_markup_adt) || 0;
+    var pax = f.pax || (MEZ.info && MEZ.info.pax) || {};
+    var adults = Number(pax.adults) || 1;
+    var people = adults + (Number(pax.children) || 0) + (Number(pax.infants) || 0);
+    var s = "Meezab markup: " + String(faMoney(mk, cur)).trim();
+    if(people > 1 && adt > 0) s += " (" + String(faMoney(adt, cur)).trim() + " per adult)";
+    else if(adt > 0 && Math.abs(adt - mk) > 0.5) s += " (" + String(faMoney(adt, cur)).trim() + "/adult)";
+    if(Number(f.meezab_base_total) > 0) s += " · bina markup " + String(faMoney(Number(f.meezab_base_total), cur)).trim();
+    s += f.meezab_domestic ? " · domestic" : " · international";
+    return s;
+  }
+  return "Meezab markup is search mein nahi — dobara search karein.";
+}
 function mezCardHtml(f, idx){
   var segs = f.segments || [];
   var multi = segs.length > 1;
@@ -431,7 +450,9 @@ function mezCardHtml(f, idx){
   if(viaAll) h += '<span class="mez-chip info">via ' + esc(viaAll) + '</span>';
   if(allSegs.some(function(s){ return s.bus; })) h += '<span class="mez-chip warn">Bus connection</span>';
   if(Number(f.seats) > 0 && Number(f.seats) <= 5) h += '<span class="mez-chip warn">' + esc(String(f.seats)) + ' seats left</span>';
+  h += '<button type="button" class="mez-chip mez-m" data-mez-m="' + esc(String(idx == null ? "" : idx)) + '" title="Meezab markup dekhein (10 second baad khud chhup jayega)" aria-label="Meezab markup dekhein">M</button>';
   h += '</div>';
+  h += '<div class="mez-minfo" data-mez-minfo="' + esc(String(idx == null ? "" : idx)) + '" hidden></div>';
   /* Alag tickets: client ko saaf bata dein ke ye do tickets ka jor he. */
   if(f.mixed){
     h += '<div class="mez-pax-note">Do alag tickets ka jor — outbound aur return alag flights/airlines ke he. '

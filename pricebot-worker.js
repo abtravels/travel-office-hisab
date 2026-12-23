@@ -2940,8 +2940,21 @@ function mezPageFares(res, q) {
     const partySum = perAdult * paxCounts.adults + perChild * paxCounts.children
       + perInfant * paxCounts.infants;
     const totalSeats = legGroups.reduce((n, g) => (n && g.seats ? Math.min(n, g.seats) : (n || g.seats)), 0);
+    /* Meezab apna Profit Margin (PM) in fares par lagata he. Agent total (bina PM)
+       aur WithPM total dono raw option mein hote hain — actual markup in ka farq he.
+       Ye sirf internal screen ke liye he; client quote/invoice mein kabhi nahi jata. */
+    const agentTotal = Number(o.OptionTotal_Agent_Currency_Amount) || 0;
+    const pmMarkupField = Number(o.Option_PM_Markup_Agent_Currency_Amount) || 0;
+    const pmMarkupAdt = Number(o.PerAdult_PM_Markup_Agent_Currency_Amount) || Number(o.PM_Agent_AdultMarkupAmount) || 0;
+    const meezabMarkup = agentTotal > 0
+      ? Math.max(0, Math.round((amount - agentTotal) * 100) / 100)
+      : Math.max(0, pmMarkupField);
     fares.push({
       amount, currency: "PKR",
+      meezab_markup: meezabMarkup,
+      meezab_markup_adt: pmMarkupAdt,
+      meezab_base_total: agentTotal > 0 ? agentTotal : 0,
+      meezab_domestic: !!o.isDomestic,
       trip_type: (q && q.trip_type) || "oneway",
       /* amount = poore party ka total (portal jaisa). per_pax = breakdown; kisi
          group ka fare portal ne na diya ho to us se total dobara na banayein. */

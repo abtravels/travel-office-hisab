@@ -424,6 +424,9 @@
   .mez-chip.ok{background:var(--green-bg); color:var(--green); border-color:transparent;}
   .mez-chip.warn{background:var(--gold-bg); color:var(--gold); border-color:transparent;}
   .mez-chip.info{background:var(--blue-bg); color:var(--blue); border-color:transparent;}
+ .mez-chip.mez-m{appearance:none; cursor:pointer; font-weight:700; padding:2px 8px; line-height:1.45; border-color:var(--line); color:var(--muted); background:var(--card);}
+ .mez-chip.mez-m:hover{border-color:var(--blue); color:var(--blue);}
+ .mez-minfo{margin-top:8px; font-size:11.5px; font-weight:600; color:var(--muted); background:var(--card); border:1px solid var(--line-soft); border-radius:8px; padding:6px 9px; line-height:1.4;}
   .mez-legs{margin-top:8px; border-top:1px dashed var(--line); padding-top:4px;}
   .mez-leg{font-size:11.5px; color:var(--ink); padding:2px 0; line-height:1.45;}
   .mez-leg b{font-weight:700;}
