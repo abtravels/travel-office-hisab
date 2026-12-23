@@ -987,6 +987,11 @@ function bind(){
     lastInv = null;
     invDraftClear();
   };
+  app.querySelectorAll(".inv-share").forEach(function(b){
+    b.onclick = function(){
+      shareSavedInvoice(b.getAttribute("data-id"), b);
+    };
+  });
   app.querySelectorAll(".inv-open").forEach(function(b){
     b.onclick = function(){
       var id = b.getAttribute("data-id");

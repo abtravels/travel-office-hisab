@@ -123,6 +123,7 @@ function viewInvoice(){
       html += '<div style="display:flex; gap:8px; align-items:center; border-bottom:1px solid var(--line); padding:7px 0;">'
             + '<div style="flex:1; min-width:0;"><b>'+esc(ix.name || (ix.paxNames||[])[0] || "")+'</b>'
             + '<div class="hint" style="margin:0;">'+esc(dmy(x.date))+(ix.pnr && ix.pnr !== "UMRAH" ? ' · PNR '+esc(ix.pnr) : '')+(ix.docType === "umrah" ? ' · Umrah' : '')+'</div></div>'
+            + '<button class="btn small inv-share" data-id="'+esc(x.id)+'" data-label="Share" style="flex:0 0 auto;">Share</button>'
             + '<button class="btn small inv-open" data-id="'+esc(x.id)+'" style="flex:0 0 auto;">Open</button>'
             + '<button class="del inv-del" data-id="'+esc(x.id)+'">✕</button></div>';
     });
@@ -448,15 +449,24 @@ function invPdfName(d){
     : ((d.pnr && d.pnr !== "UMRAH") ? String(d.pnr) : "");
   return (nm || "invoice") + (pnr ? "-" + pnr : "") + ".pdf";
 }
-function invPdfBlob(){
+function invPdfBlob(d){
   return ensureInvLibs().then(function(){
-    var src = document.getElementById("invPrint");
-    if(!src) throw new Error("Generate the invoice first.");
-    var node = src.cloneNode(true);
-    node.style.margin = "0"; node.style.width = "640px"; node.style.borderRadius = "0";
     var holder = document.createElement("div");
     holder.style.cssText = "position:fixed; left:-20000px; top:0; width:640px; background:var(--inv-paper); z-index:-1;";
-    holder.appendChild(node);
+    var node;
+    if(d){
+      /* Saved invoice list se direct share: preview khole baghair PDF banao. */
+      holder.innerHTML = invHtml(d);
+      node = holder.firstElementChild;
+      if(!node) throw new Error("Invoice render nahi hua.");
+      node.style.margin = "0"; node.style.width = "640px"; node.style.borderRadius = "0";
+    } else {
+      var src = document.getElementById("invPrint");
+      if(!src) throw new Error("Generate the invoice first.");
+      node = src.cloneNode(true);
+      node.style.margin = "0"; node.style.width = "640px"; node.style.borderRadius = "0";
+      holder.appendChild(node);
+    }
     document.body.appendChild(holder);
     return window.html2canvas(node, { scale: 2, backgroundColor:"#ffffff", useCORS:true, logging:false, windowWidth:640 })
       .then(function(canvas){
@@ -558,6 +568,27 @@ function shareInvoice(target){
     console.error(err);
     notify("");
     alert("PDF nahi ban saki (internet check karein).\nAap Print / Save as PDF se bhi invoice bhej sakte hain.");
+  });
+}
+
+/* Saved invoices list se direct share — invoice kholne ki zaroorat nahi. */
+function shareSavedInvoice(id, btn){
+  var rec = (S.invoices||[]).filter(function(x){ return x.id === id; })[0];
+  if(!rec || !rec.d){ alert("Invoice nahi mili — page refresh karein."); return; }
+  var d = rec.d;
+  var label = btn ? (btn.getAttribute("data-label") || btn.textContent) : "Share";
+  var finish = function(){ if(btn){ btn.disabled = false; btn.textContent = label || "Share"; } };
+  if(btn){ btn.disabled = true; btn.textContent = "PDF…"; }
+  invPdfBlob(d).then(function(blob){
+    return invDoShare(blob, d, "wa");
+  }).then(function(res){
+    finish();
+    if(res && res.downloaded) appToast("PDF download ho gayi — WhatsApp mein attach kar dein.");
+  }).catch(function(err){
+    finish();
+    if(err && (err.name === "AbortError" || err.name === "NotAllowedError")) return;
+    console.error(err);
+    appToast("Share nahi ho saka — internet check karein ya invoice khol kar try karein.", true);
   });
 }
 

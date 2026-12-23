@@ -1365,7 +1365,7 @@ document.addEventListener("DOMContentLoaded", function(){
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v4.15</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v4.16</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-plane"></use></svg></button>
@@ -1436,7 +1436,7 @@ document.addEventListener("DOMContentLoaded", function(){
 <script>
 /* ================= DATA ================= */
 var KEY = OFFICE_TEST ? "qa_travelOfficeHisab" : "travelOfficeHisab";
-var APP_VER = "4.15";
+var APP_VER = "4.16";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -4912,6 +4912,7 @@ function viewInvoice(){
       html += '<div style="display:flex; gap:8px; align-items:center; border-bottom:1px solid var(--line); padding:7px 0;">'
             + '<div style="flex:1; min-width:0;"><b>'+esc(ix.name || (ix.paxNames||[])[0] || "")+'</b>'
             + '<div class="hint" style="margin:0;">'+esc(dmy(x.date))+(ix.pnr && ix.pnr !== "UMRAH" ? ' · PNR '+esc(ix.pnr) : '')+(ix.docType === "umrah" ? ' · Umrah' : '')+'</div></div>'
+            + '<button class="btn small inv-share" data-id="'+esc(x.id)+'" data-label="Share" style="flex:0 0 auto;">Share</button>'
             + '<button class="btn small inv-open" data-id="'+esc(x.id)+'" style="flex:0 0 auto;">Open</button>'
             + '<button class="del inv-del" data-id="'+esc(x.id)+'">✕</button></div>';
     });
@@ -5237,15 +5238,24 @@ function invPdfName(d){
     : ((d.pnr && d.pnr !== "UMRAH") ? String(d.pnr) : "");
   return (nm || "invoice") + (pnr ? "-" + pnr : "") + ".pdf";
 }
-function invPdfBlob(){
+function invPdfBlob(d){
   return ensureInvLibs().then(function(){
-    var src = document.getElementById("invPrint");
-    if(!src) throw new Error("Generate the invoice first.");
-    var node = src.cloneNode(true);
-    node.style.margin = "0"; node.style.width = "640px"; node.style.borderRadius = "0";
     var holder = document.createElement("div");
     holder.style.cssText = "position:fixed; left:-20000px; top:0; width:640px; background:var(--inv-paper); z-index:-1;";
-    holder.appendChild(node);
+    var node;
+    if(d){
+      /* Saved invoice list se direct share: preview khole baghair PDF banao. */
+      holder.innerHTML = invHtml(d);
+      node = holder.firstElementChild;
+      if(!node) throw new Error("Invoice render nahi hua.");
+      node.style.margin = "0"; node.style.width = "640px"; node.style.borderRadius = "0";
+    } else {
+      var src = document.getElementById("invPrint");
+      if(!src) throw new Error("Generate the invoice first.");
+      node = src.cloneNode(true);
+      node.style.margin = "0"; node.style.width = "640px"; node.style.borderRadius = "0";
+      holder.appendChild(node);
+    }
     document.body.appendChild(holder);
     return window.html2canvas(node, { scale: 2, backgroundColor:"#ffffff", useCORS:true, logging:false, windowWidth:640 })
       .then(function(canvas){
@@ -5347,6 +5357,27 @@ function shareInvoice(target){
     console.error(err);
     notify("");
     alert("PDF nahi ban saki (internet check karein).\nAap Print / Save as PDF se bhi invoice bhej sakte hain.");
+  });
+}
+
+/* Saved invoices list se direct share — invoice kholne ki zaroorat nahi. */
+function shareSavedInvoice(id, btn){
+  var rec = (S.invoices||[]).filter(function(x){ return x.id === id; })[0];
+  if(!rec || !rec.d){ alert("Invoice nahi mili — page refresh karein."); return; }
+  var d = rec.d;
+  var label = btn ? (btn.getAttribute("data-label") || btn.textContent) : "Share";
+  var finish = function(){ if(btn){ btn.disabled = false; btn.textContent = label || "Share"; } };
+  if(btn){ btn.disabled = true; btn.textContent = "PDF…"; }
+  invPdfBlob(d).then(function(blob){
+    return invDoShare(blob, d, "wa");
+  }).then(function(res){
+    finish();
+    if(res && res.downloaded) appToast("PDF download ho gayi — WhatsApp mein attach kar dein.");
+  }).catch(function(err){
+    finish();
+    if(err && (err.name === "AbortError" || err.name === "NotAllowedError")) return;
+    console.error(err);
+    appToast("Share nahi ho saka — internet check karein ya invoice khol kar try karein.", true);
   });
 }
 
@@ -15489,6 +15520,11 @@ function bind(){
     lastInv = null;
     invDraftClear();
   };
+  app.querySelectorAll(".inv-share").forEach(function(b){
+    b.onclick = function(){
+      shareSavedInvoice(b.getAttribute("data-id"), b);
+    };
+  });
   app.querySelectorAll(".inv-open").forEach(function(b){
     b.onclick = function(){
       var id = b.getAttribute("data-id");

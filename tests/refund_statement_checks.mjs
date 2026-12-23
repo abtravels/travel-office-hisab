@@ -164,7 +164,7 @@ assert.equal(ctx.invPrintDarken(null, 0), 0);
 const pr = slice("function printInvoice(){", "/* ---------- Invoice → PDF");
 assert.ok(pr.includes("invPrintDarken(pg, 0);"), "print copy is darkened");
 assert.ok(pr.includes("if(z < 1){ invPrintDarken(pg, 1 / z); fit(); }"), "line width restored after the A4 shrink");
-assert.ok(!slice("function invPdfBlob(){", "var invPdfCache").includes("invPrintDarken"), "shared PDF keeps the screen look");
+assert.ok(!slice("function invPdfBlob(d){", "var invPdfCache").includes("invPrintDarken"), "shared PDF keeps the screen look");
 assert.ok(html.includes('add("↩ Refund", "", function(){ refundStart(t); });'), "refund is on the row menu");
 assert.ok(html.includes('class="btn small rf-sup"') && html.includes('class="btn small rf-cli"'), "refund card buttons");
 assert.ok(html.includes('class="btn small cl-stmt"') && html.includes('class="btn small cl-stmt-wa"'), "statement buttons");
