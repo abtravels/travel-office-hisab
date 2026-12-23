@@ -136,8 +136,9 @@ function mezAirlineStats(list){
 }
 /* Booking ID par ye supplier available nahi (view-only ID se aata he) —
    sirf usi fare ke platform chip par chhota "view-only" tag lagta he.
-   Compare (KHI-JED): Airblue booking ID par mojood he, NZFlight ke fares view-only hain. */
-var MEZ_VIEW_ONLY_PLATFORMS = { "NZFlight": true };
+   Raw compare (KHI-JED, booking ID ke saare pages): booking par 94 Hitit, 95, 101 AirSial,
+   103 EK-NDC, 138 OneAPI, 146 TK-NDC, 153 NZFlight mojood hain; Travelport (151/152) nahi. */
+var MEZ_VIEW_ONLY_PLATFORMS = { "Travelport": true };
 function mezIsViewOnlyPlatform(name){
   return !!MEZ_VIEW_ONLY_PLATFORMS[String(name || "").trim()];
 }
