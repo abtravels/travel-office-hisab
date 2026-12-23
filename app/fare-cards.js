@@ -383,7 +383,9 @@ function mezCardHtml(f, idx){
   var codeTxt = (f.mixed && (f.airline_codes || []).length) ? f.airline_codes.join(" + ") : (f.airline_code || "");
   var h = '<div class="mez-card"><div class="mez-top">' + mezLogoHtml(f.airline_code, f.airline)
     + '<div class="mez-main"><div class="mez-airline">' + esc(f.airline || f.airline_code || "Airline")
-    + (codeTxt ? '<span class="mez-code">' + esc(codeTxt) + '</span>' : '') + '</div>'
+    + (codeTxt ? '<span class="mez-code">' + esc(codeTxt) + '</span>' : '')
+    + (mezIsViewOnlyPlatform(f.platform) ? ' <span class="mez-vo" title="Booking ID par ye supplier nahi — sirf view-only ID par">view-only</span>' : '')
+    + '</div>'
     + '<div class="mez-sub">' + esc(allSegs.map(function(s){ return s.flight; }).filter(Boolean).join(" · "))
     + (f.overnight ? ' · overnight' : '') + '</div></div>'
     + '<div class="mez-price"><b>'
@@ -434,8 +436,7 @@ function mezCardHtml(f, idx){
   if(f.trip_type === "round") h += '<span class="mez-chip info">Round trip</span>';
   else if(f.trip_type === "multi") h += '<span class="mez-chip info">Multi-city</span>';
   h += f.refundable ? '<span class="mez-chip ok">Refundable</span>' : '<span class="mez-chip">Non-refundable</span>';
-  if(f.platform) h += '<span class="mez-chip plat" title="Kis platform/supplier se fare aaya">' + esc(f.platform)
-    + (mezIsViewOnlyPlatform(f.platform) ? ' <span class="mez-vo">view-only</span>' : '') + '</span>';
+  if(f.platform) h += '<span class="mez-chip plat" title="Kis platform/supplier se fare aaya">' + esc(f.platform) + '</span>';
   /* Alag tickets: dono taraf ka baggage apna apna he — "25KG-20KG" jaisi ek
      string se dono legs ka jod banana ghalat hota he (v3.89). */
   if(f.mixed){

@@ -12,8 +12,10 @@ assert.ok(/"Travelport"\s*:\s*true/.test(cards), "confirmed view-only supplier (
 assert.ok(!/"NZFlight"\s*:\s*true/.test(cards), "NZFlight is present on booking ID (raw supplier 153) — must not be marked view-only");
 assert.ok(!/"Airblue direct"\s*:\s*true/.test(cards), "Airblue direct must not be marked view-only");
 assert.ok(cards.includes("function mezIsViewOnlyPlatform("), "view-only helper missing");
-assert.ok(cards.includes("mezIsViewOnlyPlatform(f.platform) ? ' <span class=\"mez-vo\">view-only</span>' : ''"),
-  "small view-only tag missing on the fare's platform chip");
+assert.ok(cards.includes("mezIsViewOnlyPlatform(f.platform) ? ' <span class=\"mez-vo\" title=\"Booking ID par ye supplier nahi — sirf view-only ID par\">view-only</span>' : ''"),
+  "small view-only tag missing next to the top airline/flight name");
+assert.ok(!cards.includes('class="mez-chip plat" title="Kis platform/supplier se fare aaya">\' + esc(f.platform)\n    + (mezIsViewOnlyPlatform'),
+  "view-only tag should not sit down in the platform chip");
 assert.ok(!results.includes("Suppliers — sab se sasta fare"), "separate suppliers strip must be removed");
 assert.ok(!results.includes("mezSupplierStats("), "supplier stats strip wiring still present");
 assert.ok(!html.includes("Suppliers — sab se sasta fare"), "deployed bundle still has suppliers strip");
