@@ -46,7 +46,7 @@ const h = make({ tgFail: true });
 const first = await h.notify({ title: "QA", text: "qa sale", chats: ["507"] });
 assert.equal(first.obj.ok, false, "Telegram fail ke baad bhi worker ok:true kehta he");
 assert.equal(first.status, 502, "Telegram fail par 502 nahi");
-assert.deepEqual(first.obj.failed, ["507"]);
+assert.deepEqual(Array.from(first.obj.failed), ["507"]);
 assert.equal(first.obj.discord.ok, true, "Discord delivery not reported");
 assert.equal(h.state.discord, 1, "Discord pehli koshish mein bhej diya");
 
