@@ -68,10 +68,12 @@
 }
 @media(max-width:390px){header .brand .tag{display:none;}header .brand h1{font-size:14px;}header{column-gap:4px;}}
 @keyframes officeIn{from{opacity:.25;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes officeBackdrop{from{opacity:0}to{opacity:1}}
 @keyframes officeDraw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 @keyframes officePulse{50%{opacity:.55}}
 @media(prefers-reduced-motion:no-preference){
   #officeSheet[open],#undoToast,#farePanel:not(:empty),#extraLegs fieldset:last-child{animation:officeIn .2s var(--spring-soft);}
+  #officeSheet[open]::backdrop{animation:officeBackdrop .2s ease both;}
   .draw-chart svg,.office-graph{animation:officeDraw .45s ease-out;}
   .office-days .busy{animation:officePulse 1s ease infinite;}
   .office-days .office-day,.office-result{transition:background-color .14s,border-color .14s,transform .14s;}

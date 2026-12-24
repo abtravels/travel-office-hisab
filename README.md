@@ -1299,7 +1299,8 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **4.25** - Telegram notification fix: Discord ke ok par Telegram failure chhupna band, failed chats ka Telegram-only retry; saved invoice Share fix (iPhone share sheet).
+
+Current version: **4.26** - Motion polish (Animate-UI-style micro interactions), Telegram notification fix (v4.25), saved invoice Share fix (v4.24), worker observability/a11y (v4.23).
 
 ## Telegram notification chhoot gaya, Discord aya (v4.25)
 - **Report:** "Sale add ki — Discord par notification aya, Telegram par nahi."
@@ -1317,6 +1318,13 @@ Current version: **4.25** - Telegram notification fix: Discord ke ok par Telegra
 - PDF build fail ho to alag message ("PDF nahi bani — internet check karein.") — pehle har error ek hi line kehta tha.
 - Tests: `tests/invoice_saved_share_checks.mjs` (cache reuse, NotAllowedError message, build error message).
 - Version bump: `APP_VER` and `#verBadge` to v4.24. App only — worker unchanged.
+## Motion polish ? Animate-UI-style interactions (v4.26)
+- Buttons/cards/Price Lookup cards: desktop par halka lift + shadow, press par spring; chips/toggles/checkbox/radio press feedback; office sheet backdrop fade; fly menu/result buttons smooth transitions.
+- Sab transform/opacity par, `prefers-reduced-motion` par band. Koi nayi dependency nahi; functionality wahi.
+- Revert: `git revert <commit>`.
+- Tests: `tests/motion_polish_checks.mjs`.
+
+>>>>>>> 09202d8 (feat: Animate-UI-style motion polish for buttons, cards, chips, toggles, sheet backdrop (v4.24))
 
 ## Tracker: price barhne par bhi alert (v3.83)
 - **Masla:** worker sirf price **girne** (Rs 1+) ya **target poora** hone par message bhejta tha. Price barhne par jaan bujh kar chup rehta tha — is liye rate barhne ki khabar nahi aati thi.

@@ -1147,6 +1147,23 @@
   .row-sheet-actions{animation:abRise 220ms var(--spring) both;}
   #navBackdrop{transition:opacity var(--t-fast) ease;}
   nav#tabs{transition:transform var(--t-mid) var(--spring-soft);}
+  /* Animate-UI-style micro interactions (v4.24): keyboard/reduced-motion safe */
+  @media (hover:hover) and (pointer:fine){
+    .btn:not(:disabled):hover{transform:translateY(-1px); box-shadow:0 4px 12px var(--ring);}
+    .card:hover{border-color:var(--line);}
+    .mez-card:hover{box-shadow:0 8px 22px var(--ring);}
+  }
+  .mez-pax-toggle, .mez-chip, .set-chips .btn, .tk-exp-quick .btn, .office-close, #menuBtn, .hints-btn, .fly-pop button, .office-result{
+    transition:transform 140ms var(--spring), background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+  }
+  .mez-pax-toggle:active, .mez-chip:active, .set-chips .btn:active, .tk-exp-quick .btn:active, .office-close:active, #menuBtn:active, .hints-btn:active, .fly-pop button:active, .office-result:active{
+    transform:scale(.96);
+  }
+  input[type="checkbox"], input[type="radio"]{transition:transform 140ms var(--spring);}
+  input[type="checkbox"]:active, input[type="radio"]:active{transform:scale(.88);}
+  @media (prefers-reduced-motion: reduce){
+    .btn:hover, .mez-card:hover, .card:hover, input[type="checkbox"]:active, input[type="radio"]:active{transform:none; box-shadow:none;}
+  }
 
   /* ---------- UI polish (v3.97) ----------
      Kaam wahi, shakl behtar: tab badalne par browser ki apni view transition
