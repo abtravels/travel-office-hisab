@@ -55,4 +55,14 @@ assert.ok(worker.includes("if (!env.TELEGRAM_BOT_TOKEN && !discordUrl)"), "worke
 assert.ok(worker.includes("if (env.TELEGRAM_BOT_TOKEN) {"), "Telegram send is not guarded when the token is missing");
 assert.ok(worker.includes("Discord webhook:"), "worker status page does not show Discord config state");
 
+/* ---- v4.25: Telegram fail ho to ok:false, retry Telegram-only (Discord duplicate nahi) ---- */
+assert.ok(worker.includes("const tgOk = failed.length === 0 && (sent.length > 0 || !env.TELEGRAM_BOT_TOKEN || chats.length === 0);"),
+  "worker still reports ok when Telegram chats failed");
+assert.ok(worker.includes("const okAll = tgOk && (sent.length > 0 || !!(discord && discord.ok));"),
+  "worker ok no longer requires Telegram delivery when Telegram is configured");
+assert.ok(worker.includes("if (discordUrl && !body.tg_only) {"), "worker resends Discord on a Telegram retry");
+assert.ok(html.includes("chats:e.failed, tg_only:true"), "app retry is not marked Telegram-only");
+assert.ok(html.includes("if(j && j.ok === true && !(Array.isArray(j.failed) && j.failed.length)) return \"\";"),
+  "app still trusts ok:true with failed chats");
+
 console.log("Notification reliability checks passed (relay errors, Discord detail, worker URL validation, explicit chats)");

@@ -232,7 +232,10 @@ var _tgLastResp = null;
 function tgRelayWhy(r, txt){
   var j = null;
   try{ j = JSON.parse(txt); }catch(e){}
-  if(j && j.ok === true) return "";             // worker ne bhej di (kam az kam aik channel par)
+  /* v4.25: ok:true ke sath bhi kuch Telegram chats fail ho sakte hain (purana
+     worker Discord ke success par ok keh deta tha) — unhe error samjhein, warna
+     Telegram chup chaap chhoot jata he. */
+  if(j && j.ok === true && !(Array.isArray(j.failed) && j.failed.length)) return "";
   if(j && j.error){
     if(typeof j.error === "string") return tgWhyText(j.error);
     return tgWhyText(String(j.error.message || j.error.code || "relay error"));
@@ -240,6 +243,7 @@ function tgRelayWhy(r, txt){
   var bits = [];
   if(j && Array.isArray(j.errors) && j.errors.length) bits.push.apply(bits, j.errors);
   if(j && j.discord && j.discord.ok === false && j.discord.error) bits.push("Discord: " + j.discord.error);
+  if(!bits.length && j && Array.isArray(j.failed) && j.failed.length) bits.push("Telegram " + j.failed.length + " chat tak nahi pohanchi");
   if(bits.length) return bits.join("; ").slice(0, 180);
   return "relay " + ((r && r.status) || 0);
 }
@@ -272,11 +276,16 @@ function tgPost(body, attempt){
   return tgPostOnce(body).catch(function(e){
     var msg = String((e && e.message) || e);
     var delays = [15000, 90000, 180000];
-    var retry = e.status ? e.status >= 500 : /abort|timed?\s*out|timeout|fetch|network/i.test(msg);
+    var hasFailed = !!(e.failed && e.failed.length);
+    /* Failed Telegram chats hamesha dobara bhejein — chahe worker ne Discord ke
+       ok par ok:true kaha ho (v4.25). */
+    var retry = hasFailed || (e.status ? e.status >= 500 : /abort|timed?\s*out|timeout|fetch|network/i.test(msg));
     if(/Telegram sendMessage failed: (?:Bad Request|Forbidden|Unauthorized|Too Many Requests|[34]\d\d\b)/i.test(msg)) retry = false;
-    if(e.partial && !(e.failed && e.failed.length)) retry = false;
+    if(e.partial && !hasFailed) retry = false;
     if(attempt < delays.length && retry){
-      var next = e.failed && e.failed.length ? Object.assign({}, body, {chats:e.failed}) : body;
+      /* Sirf Telegram dobara (tg_only) — Discord ko dobara nahi, warna ek hi
+         notification par 2-4 duplicate Discord messages chale jate hain. */
+      var next = hasFailed ? Object.assign({}, body, {chats:e.failed, tg_only:true}) : body;
       return new Promise(function(res){
         setTimeout(function(){ res(tgPost(next, attempt + 1)); }, delays[attempt]);
       });

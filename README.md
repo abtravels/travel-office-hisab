@@ -1299,7 +1299,16 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **4.24** - Saved invoice Share fix (iPhone share sheet), worker observability/crypto hardening, a11y labels/forms/focus, skip link, view-only tag, Meezab M chip.
+Current version: **4.25** - Telegram notification fix: Discord ke ok par Telegram failure chhupna band, failed chats ka Telegram-only retry; saved invoice Share fix (iPhone share sheet).
+
+## Telegram notification chhoot gaya, Discord aya (v4.25)
+- **Report:** "Sale add ki — Discord par notification aya, Telegram par nahi."
+- **Wajah:** worker ka `okAll = (sent.length > 0 && failed.length === 0) || (discord && discord.ok)` tha. Telegram (Cloudflare → Telegram slow/blocked route, timeout) fail ho to bhi Discord ke ok hone par worker `ok:true` bhej deta tha. App usay success samajh kar **failed chats dobara bhejta hi nahi tha** — Discord aata tha, Telegram chup chaap chhoot jata tha. Settings mein bhi "Aakhri notification chali gayi" (sabz) dikhta tha.
+- **Fix (worker v4.25):** `ok` ab Telegram ke bina true nahi hota jab Telegram configured ho — `tgOk = failed.length === 0 && (sent.length > 0 || token nahi || koi chat nahi)`, `okAll = tgOk && (sent > 0 || discord ok)`. Status 502 rehta he jab koi chat fail ho. Retry par worker `body.tg_only` dekh kar **Discord dobara nahi bhejta**, sirf Telegram.
+- **Fix (app):** `tgRelayWhy` ab `ok:true` ke sath bhi `failed` chats ko error samajhta he (purane worker par bhi kaam karta he), `tgPost` failed chats ke liye hamesha retry karta he (15s / 90s / 180s — har retry phir 2 worker attempts, yani ~5 minute tak Telegram ke liye 8 koshishein) aur retry body mein `tg_only:true` bhejta he. Permanent Telegram errors (Bad Request / Forbidden / Unauthorized) par retry nahi hota.
+- Agar Telegram token revoke ho gaya ho ya bot block ho to ab Settings → Team notifications mein **laal** line aur `Telegram: 0 sent, 2 failed (…)` detail nazar aati he (pehle chhupi rehti thi).
+- Tests: `tests/telegram_relay_checks.mjs` (tg_only on retries, purane ok:true + failed wala case), `tests/notification_reliability_checks.mjs` (worker tgOk/okAll/discord skip).
+- Version bump: `APP_VER`/`#verBadge` v4.25; Worker `WORKER_VER` 4.25 — Cloudflare Workers Builds push par khud deploy karta he.
 
 ## Saved invoice Share fix (v4.24)
 - **Report:** v4.16 se Saved invoices list mein **Share** button he, magar iPhone par dabaane se kuch hota nazar nahi aata tha.
