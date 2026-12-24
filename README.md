@@ -1299,7 +1299,15 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **4.23** - Worker observability/crypto hardening, a11y labels/forms/focus, skip link, view-only tag, Meezab M chip, invoice Share.
+Current version: **4.24** - Saved invoice Share fix (iPhone share sheet), worker observability/crypto hardening, a11y labels/forms/focus, skip link, view-only tag, Meezab M chip.
+
+## Saved invoice Share fix (v4.24)
+- **Report:** v4.16 se Saved invoices list mein **Share** button he, magar iPhone par dabaane se kuch hota nazar nahi aata tha.
+- **Wajah:** `invDoShare` PDF banti (`invPdfBlob(d)`, 1–2 second) hone ke baad `navigator.share` chalata tha. iPhone Safari share sheet sirf usi tap ke andar allow karta he — der hone par `NotAllowedError` aata tha, aur `shareSavedInvoice` usay `catch` mein **chup** kar jata tha. Har tap par nayi PDF banti thi (cache nahi hoti thi), is liye dobara dabaane par bhi wahi hota tha — bilkul SS share (v3.96) wali ghalti.
+- **Fix:** bani hui PDF ab `invPdfCache` (wahi cache jo invoice preview ka share use karta he) mein rehti he. Pehli dafa PDF banti he aur try hoti he; fail hone par saaf message: **"PDF tayyar hai — Share dobara dabayen."** Doosre tap par wohi PDF cache se, usi tap ke andar share sheet kholti he (desktop/Android par pehli dafa hi PDF download + WhatsApp khul jata he).
+- PDF build fail ho to alag message ("PDF nahi bani — internet check karein.") — pehle har error ek hi line kehta tha.
+- Tests: `tests/invoice_saved_share_checks.mjs` (cache reuse, NotAllowedError message, build error message).
+- Version bump: `APP_VER` and `#verBadge` to v4.24. App only — worker unchanged.
 
 ## Tracker: price barhne par bhi alert (v3.83)
 - **Masla:** worker sirf price **girne** (Rs 1+) ya **target poora** hone par message bhejta tha. Price barhne par jaan bujh kar chup rehta tha — is liye rate barhne ki khabar nahi aati thi.

@@ -1372,7 +1372,7 @@ document.addEventListener("DOMContentLoaded", function(){
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v4.23</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v4.24</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-plane"></use></svg></button>
@@ -1443,7 +1443,7 @@ document.addEventListener("DOMContentLoaded", function(){
 <script>
 /* ================= DATA ================= */
 var KEY = OFFICE_TEST ? "qa_travelOfficeHisab" : "travelOfficeHisab";
-var APP_VER = "4.23";
+var APP_VER = "4.24";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -5405,24 +5405,40 @@ function shareInvoice(target){
   });
 }
 
-/* Saved invoices list se direct share — invoice kholne ki zaroorat nahi. */
+/* Saved invoices list se direct share — invoice kholne ki zaroorat nahi.
+   v4.24: PDF cache hoti he. iPhone Safari share sheet sirf usi tap ke andar
+   chalta he — pehli dafa PDF banti he (cache), doosre tap par wohi PDF foran
+   share hoti he. Pehle har tap par nayi PDF banti thi aur NotAllowedError chup
+   ho jata tha, is liye Share dabane par kuch hota hi nazar nahi aata tha. */
 function shareSavedInvoice(id, btn){
   var rec = (S.invoices||[]).filter(function(x){ return x.id === id; })[0];
   if(!rec || !rec.d){ alert("Invoice nahi mili — page refresh karein."); return; }
   var d = rec.d;
+  var key = invPdfKey(d);
   var label = btn ? (btn.getAttribute("data-label") || btn.textContent) : "Share";
   var finish = function(){ if(btn){ btn.disabled = false; btn.textContent = label || "Share"; } };
+  var send = function(blob){
+    return invDoShare(blob, d, "wa").then(function(res){
+      finish();
+      if(res && res.downloaded) appToast("PDF download ho gayi — WhatsApp mein attach kar dein.");
+    }, function(err){
+      finish();
+      if(err && err.name === "AbortError") return;
+      if(err && err.name === "NotAllowedError"){ appToast("PDF tayyar hai — Share dobara dabayen."); return; }
+      console.error(err);
+      appToast("Share nahi ho saka — internet check karein ya invoice khol kar try karein.", true);
+    });
+  };
+  if(invPdfCache && invPdfCache.key === key) return send(invPdfCache.blob);
   if(btn){ btn.disabled = true; btn.textContent = "PDF…"; }
   invPdfBlob(d).then(function(blob){
-    return invDoShare(blob, d, "wa");
-  }).then(function(res){
-    finish();
-    if(res && res.downloaded) appToast("PDF download ho gayi — WhatsApp mein attach kar dein.");
+    invPdfCache = { key:key, blob:blob };
+    return send(blob);
   }).catch(function(err){
     finish();
-    if(err && (err.name === "AbortError" || err.name === "NotAllowedError")) return;
+    if(err && err.name === "AbortError") return;
     console.error(err);
-    appToast("Share nahi ho saka — internet check karein ya invoice khol kar try karein.", true);
+    appToast("PDF nahi bani — internet check karein.", true);
   });
 }
 

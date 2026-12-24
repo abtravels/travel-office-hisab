@@ -571,24 +571,40 @@ function shareInvoice(target){
   });
 }
 
-/* Saved invoices list se direct share — invoice kholne ki zaroorat nahi. */
+/* Saved invoices list se direct share — invoice kholne ki zaroorat nahi.
+   v4.24: PDF cache hoti he. iPhone Safari share sheet sirf usi tap ke andar
+   chalta he — pehli dafa PDF banti he (cache), doosre tap par wohi PDF foran
+   share hoti he. Pehle har tap par nayi PDF banti thi aur NotAllowedError chup
+   ho jata tha, is liye Share dabane par kuch hota hi nazar nahi aata tha. */
 function shareSavedInvoice(id, btn){
   var rec = (S.invoices||[]).filter(function(x){ return x.id === id; })[0];
   if(!rec || !rec.d){ alert("Invoice nahi mili — page refresh karein."); return; }
   var d = rec.d;
+  var key = invPdfKey(d);
   var label = btn ? (btn.getAttribute("data-label") || btn.textContent) : "Share";
   var finish = function(){ if(btn){ btn.disabled = false; btn.textContent = label || "Share"; } };
+  var send = function(blob){
+    return invDoShare(blob, d, "wa").then(function(res){
+      finish();
+      if(res && res.downloaded) appToast("PDF download ho gayi — WhatsApp mein attach kar dein.");
+    }, function(err){
+      finish();
+      if(err && err.name === "AbortError") return;
+      if(err && err.name === "NotAllowedError"){ appToast("PDF tayyar hai — Share dobara dabayen."); return; }
+      console.error(err);
+      appToast("Share nahi ho saka — internet check karein ya invoice khol kar try karein.", true);
+    });
+  };
+  if(invPdfCache && invPdfCache.key === key) return send(invPdfCache.blob);
   if(btn){ btn.disabled = true; btn.textContent = "PDF…"; }
   invPdfBlob(d).then(function(blob){
-    return invDoShare(blob, d, "wa");
-  }).then(function(res){
-    finish();
-    if(res && res.downloaded) appToast("PDF download ho gayi — WhatsApp mein attach kar dein.");
+    invPdfCache = { key:key, blob:blob };
+    return send(blob);
   }).catch(function(err){
     finish();
-    if(err && (err.name === "AbortError" || err.name === "NotAllowedError")) return;
+    if(err && err.name === "AbortError") return;
     console.error(err);
-    appToast("Share nahi ho saka — internet check karein ya invoice khol kar try karein.", true);
+    appToast("PDF nahi bani — internet check karein.", true);
   });
 }
 
