@@ -4,11 +4,11 @@
   "origin": "KHI",
   "destination": "DXB",
   "currency": "PKR",
-  "amount": 65643,
+  "amount": 50928,
   "price_basis": "per_person",
   "taxes_included": null,
   "fare_breakdown": null,
   "source_url": "https://www.sastaticket.pk/flights/cheap-flights-from-karachi-to-dubai",
-  "observed_at": "2026-12-26T08:43:46.319Z",
-  "headline": "Cheap Flights from Karachi (KHI) to Dubai (DXB) (PKR 65,643)"
+  "observed_at": "2026-12-26T15:20:26.278Z",
+  "headline": "Cheap Flights from Karachi (KHI) to Dubai (DXB) (PKR 50,928)"
 }
