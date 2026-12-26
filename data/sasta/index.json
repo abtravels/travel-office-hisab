@@ -1,12 +1,12 @@
 {
   "v": 1,
   "provider": "sasta",
-  "observed_at": "2026-12-26T19:46:16.223Z",
+  "observed_at": "2026-12-26T23:07:59.137Z",
   "results": [
     {
       "origin": "KHI",
       "destination": "DXB",
-      "amount": 63505,
+      "amount": 51223,
       "file": "data/sasta/khi-dxb.json"
     },
     {
@@ -24,13 +24,13 @@
     {
       "origin": "KHI",
       "destination": "JED",
-      "amount": 84672,
+      "amount": 83453,
       "file": "data/sasta/khi-jed.json"
     },
     {
       "origin": "LHE",
       "destination": "JED",
-      "amount": 116451,
+      "amount": 117049,
       "file": "data/sasta/lhe-jed.json"
     },
     {
@@ -60,7 +60,7 @@
     {
       "origin": "ISB",
       "destination": "KHI",
-      "amount": 37550,
+      "amount": 34050,
       "file": "data/sasta/isb-khi.json"
     },
     {
@@ -72,13 +72,13 @@
     {
       "origin": "KHI",
       "destination": "DOH",
-      "amount": 57476,
+      "amount": 56917,
       "file": "data/sasta/khi-doh.json"
     },
     {
       "origin": "KHI",
       "destination": "AUH",
-      "amount": 72893,
+      "amount": 74303,
       "file": "data/sasta/khi-auh.json"
     },
     {
@@ -90,13 +90,13 @@
     {
       "origin": "KHI",
       "destination": "RUH",
-      "amount": 88007,
+      "amount": 126806,
       "file": "data/sasta/khi-ruh.json"
     },
     {
       "origin": "KHI",
       "destination": "MED",
-      "amount": 114881,
+      "amount": 105272,
       "file": "data/sasta/khi-med.json"
     }
   ],
