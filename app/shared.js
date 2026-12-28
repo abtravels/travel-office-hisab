@@ -167,6 +167,21 @@ function _appDialogRender(o, done){
   var msg = document.createElement("div");
   msg.style.cssText = "font-size:14px; line-height:1.58; color:var(--muted); white-space:pre-wrap; overflow-wrap:anywhere; margin:13px 0 0;";
   msg.textContent = String(o.message == null ? "" : o.message);
+  var inputEl = null;
+  if(o.input){
+    var lab = document.createElement("label");
+    lab.setAttribute("for", "appDialogInput");
+    lab.textContent = o.input.label || o.title || "";
+    lab.style.cssText = "display:block; margin-top:14px; font-size:13px; font-weight:600; color:var(--muted);";
+    inputEl = document.createElement("input");
+    inputEl.id = "appDialogInput";
+    inputEl.type = o.input.type || "text";
+    if(o.input.inputmode) inputEl.setAttribute("inputmode", o.input.inputmode);
+    inputEl.value = o.input.value == null ? "" : String(o.input.value);
+    inputEl.placeholder = o.input.placeholder || "";
+    inputEl.autocomplete = "off";
+    inputEl.style.cssText = "width:100%; box-sizing:border-box; margin-top:6px; min-height:46px; font-size:16px; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink);";
+  }
   var actions = document.createElement("div");
   actions.style.cssText = "display:flex; justify-content:flex-end; gap:9px; flex-wrap:wrap; margin-top:18px;";
   var cancelBtn = null, okBtn = document.createElement("button");
@@ -184,13 +199,13 @@ function _appDialogRender(o, done){
       done(value);
     }, 150);
   }
-  if(kind === "confirm"){
+  if(kind === "confirm" || kind === "prompt"){
     cancelBtn = document.createElement("button");
     cancelBtn.type = "button";
     cancelBtn.className = "btn small";
     cancelBtn.textContent = o.cancelText || "Cancel";
     cancelBtn.style.marginTop = "0";
-    cancelBtn.onclick = function(){ close(false); };
+    cancelBtn.onclick = function(){ close(kind === "prompt" ? null : false); };
     actions.appendChild(cancelBtn);
   }
   okBtn.type = "button";
@@ -198,19 +213,21 @@ function _appDialogRender(o, done){
   okBtn.textContent = o.okText || (kind === "confirm" ? "Confirm" : "OK");
   okBtn.style.marginTop = "0";
   if(type === "error") okBtn.style.background = "var(--red)";
-  okBtn.onclick = function(){ close(kind === "confirm" ? true : undefined); };
+  okBtn.onclick = function(){ close(kind === "prompt" ? (inputEl ? inputEl.value : "") : (kind === "confirm" ? true : undefined)); };
   actions.appendChild(okBtn);
-  card.appendChild(head); card.appendChild(msg); card.appendChild(actions);
+  card.appendChild(head); card.appendChild(msg);
+  if(inputEl){ card.appendChild(lab); card.appendChild(inputEl); }
+  card.appendChild(actions);
   ov.appendChild(card);
-  ov.onclick = function(e){ if(e.target === ov) close(false); };
+  ov.onclick = function(e){ if(e.target === ov) close(kind === "prompt" ? null : false); };
   function onKey(e){
-    if(e.key === "Escape"){ e.preventDefault(); close(false); }
-    else if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); close(kind === "confirm" ? true : undefined); }
+    if(e.key === "Escape"){ e.preventDefault(); close(kind === "prompt" ? null : false); }
+    else if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); close(kind === "prompt" ? (inputEl ? inputEl.value : "") : (kind === "confirm" ? true : undefined)); }
   }
   document.addEventListener("keydown", onKey, true);
   document.body.appendChild(ov);
   requestAnimationFrame(function(){ ov.style.opacity = "1"; card.style.transform = "translateY(0) scale(1)"; });
-  setTimeout(function(){ try{ okBtn.focus(); }catch(e){} }, 50);
+  setTimeout(function(){ try{ if(inputEl){ inputEl.focus(); if(inputEl.value) inputEl.select(); } else okBtn.focus(); }catch(e){} }, 50);
 }
 function appAlert(message, title, type){
   var s = String(message == null ? "" : message);
@@ -226,8 +243,20 @@ function appConfirm(message, title, opts){
     okText:opts.okText || "Confirm", cancelText:opts.cancelText || "Cancel"
   }).then(function(v){ return !!v; });
 }
+/* Native prompt() ki jagah wahi dialog — ek input ke sath. Resolve: string ya null (cancel). */
+function appPrompt(message, opts){
+  opts = opts || {};
+  return _appDialogPush({
+    kind:"prompt", type:opts.type || "info", title:opts.title || "Please enter",
+    message:String(message == null ? "" : message),
+    okText:opts.okText || "Save", cancelText:opts.cancelText || "Cancel",
+    input:{ label:opts.label || "", value:opts.value == null ? "" : String(opts.value),
+      placeholder:opts.placeholder || "", inputmode:opts.inputmode || "", type:opts.inputType || "text" }
+  }).then(function(v){ return v == null ? null : String(v); });
+}
 /* All existing alert() calls become centered professional dialogs. */
 window.alert = function(message){ appAlert(message); };
 window.showAppAlert = appAlert;
 window.showAppConfirm = appConfirm;
+window.showAppPrompt = appPrompt;
 function up(t){ return esc(String(t==null?"":t).toUpperCase()); }

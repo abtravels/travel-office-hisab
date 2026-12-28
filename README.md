@@ -1,5 +1,13 @@
 # Travel Office Hisab - AB Travels
 
+## UI: custom dialogs, sheet drag, chart scrub, toast stacking (v4.27)
+- **Custom prompt dialog:** sale row-sheet ke actions ab browser ke native `prompt()`/`confirm()` ki jagah app ke apne dialog use karte hein — Payment (amount + date), Refund (amount/date), Detail edit, Date edit, aur ticket delete confirm. Naya `appPrompt(message, { title, label, value, inputmode, okText })` helper `app/shared.js` mein he (wahi dialog jo alerts ke liye tha, ab ek input field ke sath; Enter save, Esc cancel → `null`).
+- **Sheet handle ab kaam karta he:** row actions sheet aur office sheet ke handle ko neeche khainch kar (pointer drag, >70px/80px) band kiya ja sakta he; handle par `touch-action:none` he taake page scroll na ho.
+- **Focus wapas:** sale row sheet ab `aria-modal="true"` he, Tab/Shift+Tab sheet ke andar hi ghoomta he, aur band hone par focus usi row/button par wapas aata he.
+- **Summary chart scrub:** profit trend chart par tap/drag karein (ya ← → keys) — selected month par line + value (`Oct 2026 · Rs 91,000`) nazar aati he, screen reader ke liye status text bhi. Neeche wali table pehle ki tarah har month ki value text mein deti he. Chart ka markup (8 circles, 2px line, 10% wash) waisa hi he.
+- **Toast stacking:** undo banner ke dikhne ke doran app ka chhota toast us ke upar shift ho jata he (pehle dono ek hi jagah aa jate thay).
+- Tests: `tests/openui_polish_checks.mjs`. Version bump: `APP_VER`/`#verBadge` v4.27; worker unchanged.
+
 ## Notification reliability, upload retry, quote → Ticket Files (v4.11)
 - **Notifications:** Discord webhook URL ab Settings → Team notifications mein bhi daal sakte hain (Worker `DISCORD_WEBHOOK` secret ke baghair bhi, Worker redeploy ke baad). Worker ab app ke explicit Chat IDs ko KV allowlist se drop nahi karta; Telegram token na ho to sirf Telegram skip hota hai aur Discord phir bhi jata he. Result summary Settings mein dikhta hai: `Telegram: 1 sent, 1 failed (…) · Discord: ✗ HTTP 401`; `no_chats / no_token / origin` errors saaf Roman Urdu mein. Worker status page par `Discord webhook: set/missing` bhi dikhta hai.
 - **File upload:** GitHub par transient fail (network/5xx/409) hone par upload khud 2 dafa retry karta he (fresh path ke sath) — pehli koshish ka fail hona ab upload rokta nahi.
@@ -1299,7 +1307,7 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **4.25** - Telegram notification fix: Discord ke ok par Telegram failure chhupna band, failed chats ka Telegram-only retry; saved invoice Share fix (iPhone share sheet).
+Current version: **4.27** - UI polish: custom prompt dialogs for sale actions, sheet drag + focus return, chart scrub, toast stacking.
 
 ## Telegram notification chhoot gaya, Discord aya (v4.25)
 - **Report:** "Sale add ki — Discord par notification aya, Telegram par nahi."

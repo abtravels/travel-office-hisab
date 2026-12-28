@@ -264,11 +264,20 @@ function undoToast(){
   document.body.appendChild(el);
   var b = el.querySelector("#undoToastBtn");
   if(b) b.onclick = function(){ restoreLastSnapshot(); };
-  setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 25000);
+  var liveToast = document.getElementById("appToast");
+  if(liveToast && / show/.test(liveToast.className)) liveToast.classList.add("above-undo");
+  setTimeout(function(){
+    if(el.parentNode) el.parentNode.removeChild(el);
+    var t = document.getElementById("appToast");
+    if(t) t.classList.remove("above-undo");
+  }, 25000);
 }
 /* Sales row par tap -> chhota menu (Edit / Invoice / Date / Paid / Delete) */
 var _rsPlace = null;
+var _rsOpener = null;   /* row sheet band hone par focus wapas yahan */
 function closeRowSheet(){
+  var bar = document.getElementById("rowSheetBar");
+  var opener = _rsOpener; _rsOpener = null;
   ["rowSheetBack","rowSheetBar"].forEach(function(id){
     var el = document.getElementById(id);
     if(el && el.parentNode) el.parentNode.removeChild(el);
@@ -278,6 +287,9 @@ function closeRowSheet(){
     window.visualViewport.removeEventListener("scroll", _rsPlace);
   }
   _rsPlace = null;
+  if(bar && opener && opener.isConnected && opener.focus){
+    try{ opener.focus({ preventScroll:true }); }catch(e){}
+  }
 }
 /* Page zoom (pinch / double-tap) ho to fixed menu "layout screen" ke neeche reh jata hai aur
    nazar nahi aata. Menu ko asal DIKHNE wali screen ke neeche pin karein (aur zoom ke hisaab se chhota). */
@@ -302,24 +314,24 @@ function placeRowSheet(){
 /* Ticket par payment jama karein — partial payment bhi. Pehle `t.payments`
    sirf padha jata tha (Pending / Clients / report), likhne ka koi tareeqa nahi
    tha, is liye poora amount hi "Paid" dabana parta tha. */
-function receiveTicketPayment(t){
+async function receiveTicketPayment(t){
   if(!t) return;
   var net = ticketNet(t);
   var got = ticketPaidAmt(t);
   var rem = Math.max(0, net - got);
   if(!(net > 0)){ appToast("Is sale ka amount 0 he — payment darj nahi ho sakti.", true); return; }
   if(rem <= 0 && t.paid === true){ appToast("Ye sale already poori paid he.", true); return; }
-  var amtIn = prompt(
+  var amtIn = await appPrompt(
     (t.client||"") + " — " + dmy(t.date||"") + "\n"
     + "Sale (net): " + money(net) + (got ? " · pehle jama: " + money(got) : "")
-    + (rem > 0 ? " · baqi: " + money(rem) : "") + "\n\n"
-    + "Kitni raqam jama hui? (Rs)",
-    rem > 0 ? Math.round(rem) : ""
+    + (rem > 0 ? " · baqi: " + money(rem) : ""),
+    { title:"Payment jama karein", label:"Kitni raqam jama hui? (Rs)", inputmode:"decimal",
+      value: rem > 0 ? String(Math.round(rem)) : "", okText:"Next" }
   );
   if(amtIn === null) return;
   var amt = Number(String(amtIn).replace(/[^0-9.]/g, ""));
   if(!(amt > 0)){ appToast("Sahi amount likhein.", true); return; }
-  var dtIn = prompt("Payment ki tareekh (dd/mm/yy) — khali chhod dein to aaj:", dmy(today()));
+  var dtIn = await appPrompt("dd/mm/yy — khali chhod dein to aaj.", { title:"Payment ki tareekh", label:"Tareekh (dd/mm/yy)", value: dmy(today()), okText:"Save" });
   if(dtIn === null) return;
   var payDt = dtIn.trim() ? sheetDate(dtIn, "") : today();
   if(!/^\d{4}-\d{2}-\d{2}$/.test(payDt)){ appToast("Tareekh samajh nahi aayi — misal " + dmy(today()), true); return; }
@@ -365,35 +377,37 @@ function receiptOffer(msg, text, phone){
   setTimeout(close, 30000);
 }
 /* ---------- Refund / void darj karna (v3.45) ---------- */
-function askRupees(msg, def){
-  var v = prompt(msg, def);
+async function askRupees(msg, def){
+  var v = await appPrompt(msg, { title:"Refund raqam", label:"Amount (Rs)", inputmode:"decimal",
+    value:def == null ? "" : String(def), okText:"Next" });
   if(v === null) return null;
   var n = numFromText(v);
   if(String(v).trim() === "" || !isFinite(n) || n < 0){ appToast("Sahi amount likhein (sirf digits, misal 150000).", true); return null; }
   return n;
 }
-function askPayDate(msg){
-  var v = prompt(msg + " (dd/mm/yy) — khali chhod dein to aaj:", dmy(today()));
+async function askPayDate(msg){
+  var v = await appPrompt(msg + " — dd/mm/yy, khali chhod dein to aaj.",
+    { title:"Tareekh", label:"Tareekh (dd/mm/yy)", value:dmy(today()), okText:"Next" });
   if(v === null) return null;
   var d = v.trim() ? sheetDate(v, "") : today();
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){ appToast("Tareekh samajh nahi aayi — misal " + dmy(today()), true); return null; }
   return d;
 }
-function refundStart(t){
+async function refundStart(t){
   if(!t) return;
   if(ticketRefund(t)){ appToast("Is sale par refund pehle se darj he.", true); return; }
   if(!ticketProfitReady(t)){ appToast("Refund ke liye cost aur sale price dono likhi honi chahiye — pehle Edit.", true); return; }
   var cost = Math.max(0, Number(t.cost) || 0), billed = ticketBilled(t), got = ticketReceived(t);
   var head = (t.client || "") + " — " + dmy(t.date || "") + (t.detail ? " — " + t.detail : "") + "\n\n";
-  var sup = askRupees(head + "Airline / supplier se kitni raqam wapas aayegi? (Rs)\nCost price: " + money(cost) + ". Kuch nahi aana to 0.", "");
+  var sup = await askRupees(head + "Airline / supplier se kitni raqam wapas aayegi? (Rs)\nCost price: " + money(cost) + ". Kuch nahi aana to 0.", "");
   if(sup === null) return;
   if(sup > cost){ appToast("Airline ka refund cost price " + money(cost) + " se zyada nahi ho sakta.", true); return; }
-  var cli = askRupees(head + "Client ka refund kitna banta he? (Rs)\nClient price: " + money(billed) + " · ab tak mila: " + money(got)
+  var cli = await askRupees(head + "Client ka refund kitna banta he? (Rs)\nClient price: " + money(billed) + " · ab tak mila: " + money(got)
     + ".\n(Airline ka refund minus aap ka service charge. Kuch nahi dena to 0.)", "");
   if(cli === null) return;
   if(cli > billed){ appToast("Client ka refund client price " + money(billed) + " se zyada nahi ho sakta.", true); return; }
   if(!(sup > 0) && !(cli > 0)){ appToast("Dono raqmein 0 hain — refund darj nahi hua.", true); return; }
-  var dt = askPayDate("Refund ki tareekh");
+  var dt = await askPayDate("Refund ki tareekh");
   if(dt === null) return;
   var rf = { date:dt, sup:sup, cli:cli, recv:got, supGot:[], cliGiven:[] };
   var after = {}; for(var k in t) after[k] = t[k];
@@ -416,13 +430,13 @@ function refundStart(t){
     appToast("↩ Refund darj ho gaya — Pending Payments → Refunds mein dikhega.");
   });
 }
-function refundSupReceive(t){
+async function refundSupReceive(t){
   var r = ticketRefund(t), due = refundSupDue(t);
   if(!r || !(due > 0)){ appToast("Airline se koi refund baqi nahi.", true); return; }
-  var amt = askRupees((t.client || "") + " — airline / supplier se refund\nBaqi: " + money(due) + "\n\nKitni raqam mili? (Rs)", Math.round(due));
+  var amt = await askRupees((t.client || "") + " — airline / supplier se refund\nBaqi: " + money(due) + "\n\nKitni raqam mili? (Rs)", Math.round(due));
   if(amt === null) return;
   if(!(amt > 0) || amt > due + 0.5){ appToast("Raqam 0 se zyada aur " + money(due) + " tak honi chahiye.", true); return; }
-  var dt = askPayDate("Milne ki tareekh");
+  var dt = await askPayDate("Milne ki tareekh");
   if(dt === null) return;
   if(!takeAutoBackup("Supplier refund",true)) return;
   if(!Array.isArray(r.supGot)) r.supGot = [];
@@ -430,13 +444,13 @@ function refundSupReceive(t){
   save(); render();
   appToast("\u2713 Airline se " + money(amt) + " mila — baqi " + money(refundSupDue(t)) + ".");
 }
-function refundCliGive(t){
+async function refundCliGive(t){
   var r = ticketRefund(t), due = refundCliDue(t);
   if(!r || !(due > 0)){ appToast("Client ko koi refund dena baqi nahi.", true); return; }
-  var amt = askRupees((t.client || "") + " — client ko refund\nBaqi: " + money(due) + "\n\nKitni raqam di? (Rs)", Math.round(due));
+  var amt = await askRupees((t.client || "") + " — client ko refund\nBaqi: " + money(due) + "\n\nKitni raqam di? (Rs)", Math.round(due));
   if(amt === null) return;
   if(!(amt > 0) || amt > due + 0.5){ appToast("Raqam 0 se zyada aur " + money(due) + " tak honi chahiye.", true); return; }
-  var dt = askPayDate("Dene ki tareekh");
+  var dt = await askPayDate("Dene ki tareekh");
   if(dt === null) return;
   if(!takeAutoBackup("Client refund",true)) return;
   if(!Array.isArray(r.cliGiven)) r.cliGiven = [];
@@ -510,13 +524,19 @@ function openRowSheet(tr){
   closeRowSheet();
   var t = (S.tickets||[]).filter(function(x){ return x.id === tr.getAttribute("data-id"); })[0];
   if(!t) return;
+  if(!tr.hasAttribute('tabindex')) tr.setAttribute('tabindex','-1');
+  _rsOpener = (document.activeElement && document.activeElement !== document.body && document.activeElement.isConnected)
+    ? document.activeElement : tr;
   var back = document.createElement("div");
   back.id = "rowSheetBack"; back.className = "row-sheet-back";
   back.onclick = closeRowSheet;
 
   var bar = document.createElement("div");
   bar.id = "rowSheetBar"; bar.className = "row-sheet-actions";
-  bar.setAttribute('role','dialog'); bar.setAttribute('aria-label','Sale actions');
+  bar.setAttribute('role','dialog'); bar.setAttribute('aria-modal','true'); bar.setAttribute('aria-label','Sale actions');
+  var handle = document.createElement('div');
+  handle.className = 'rsa-handle'; handle.setAttribute('aria-hidden','true');
+  bar.appendChild(handle);
   var dismiss = document.createElement('button');
   dismiss.className='office-close'; dismiss.textContent='×'; dismiss.setAttribute('aria-label','Close');
   dismiss.onclick=closeRowSheet; bar.appendChild(dismiss);
@@ -558,8 +578,8 @@ function openRowSheet(tr){
   }
   add("Invoice", "", ".tk-inv");
   add("Edit", "", ".tk-edit");
-  add("Detail", "", function(){
-    var v = prompt("Detail (route / PNR / note)\n\nKhali chhod dein to purana detail rahega.\nMitana ho to sirf - likhein.", t.detail || "");
+  add("Detail", "", async function(){
+    var v = await appPrompt("Khali chhod dein to purana detail rahega.\nMitana ho to sirf - likhein.", { title:"Detail (route / PNR / note)", label:"Detail", value:t.detail || "" });
     if(v === null) return;
     var txt = v.trim();
     if(txt === "-") txt = "";
@@ -577,6 +597,40 @@ function openRowSheet(tr){
   document.body.appendChild(bar);
   dismiss.focus({preventScroll:true});
   placeRowSheet();
+  /* Focus sheet ke andar hi rahe (Tab / Shift+Tab cycle). */
+  bar.addEventListener('keydown', function(e){
+    if(e.key !== 'Tab') return;
+    var f = [].slice.call(bar.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
+      .filter(function(x){ return !x.disabled && x.offsetParent !== null; });
+    if(!f.length) return;
+    var i = f.indexOf(document.activeElement);
+    if(e.shiftKey && i <= 0){ e.preventDefault(); f[f.length-1].focus(); }
+    else if(!e.shiftKey && (i === f.length-1 || i < 0)){ e.preventDefault(); f[0].focus(); }
+  });
+  /* Handle ko neeche khainche to sheet band (handle par touch-action:none). */
+  (function(){
+    var startY = null, dy = 0;
+    handle.addEventListener('pointerdown', function(e){
+      if(e.pointerType === 'mouse' && e.button !== 0) return;
+      startY = e.clientY; dy = 0;
+      try{ handle.setPointerCapture(e.pointerId); }catch(err){}
+      bar.style.transition = 'none';
+    });
+    handle.addEventListener('pointermove', function(e){
+      if(startY === null) return;
+      dy = Math.max(0, e.clientY - startY);
+      bar.style.transform = 'translateY(' + dy + 'px)';
+    });
+    function end(commit){
+      if(startY === null) return;
+      var moved = dy; startY = null; dy = 0;
+      bar.style.transition = '';
+      if(commit && moved > 70){ closeRowSheet(); return; }
+      bar.style.transform = ''; placeRowSheet();
+    }
+    handle.addEventListener('pointerup', function(){ end(true); });
+    handle.addEventListener('pointercancel', function(){ end(false); });
+  })();
   if(window.visualViewport){
     _rsPlace = placeRowSheet;
     window.visualViewport.addEventListener("resize", _rsPlace);
@@ -593,7 +647,7 @@ function appToast(msg, isErr){
     el.setAttribute("role","status");
     document.body.appendChild(el);
   }
-  el.className = "app-toast show" + (isErr ? " err" : "");
+  el.className = "app-toast show" + (isErr ? " err" : "") + (document.getElementById("undoToast") ? " above-undo" : "");
   el.textContent = msg;
   if(_appToastTimer) clearTimeout(_appToastTimer);
   _appToastTimer = setTimeout(function(){ el.className = "app-toast"; }, 3400);

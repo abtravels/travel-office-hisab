@@ -216,12 +216,84 @@ function profitTrendSVG(mids){
     var short = (parts[0]||"").slice(0,3) + " " + String(parts[1]||"").slice(-2);
     g.push('<text x="'+X(i).toFixed(1)+'" y="'+(H-8)+'" text-anchor="'+anchor+'" font-size="10" fill="var(--muted)">'+esc(short)+'</text>');
   });
+  /* Selection marker (tap/drag par JS bharta he) — shuru mein chhupa rehta he.
+     Circles nahi (trend_checks ek circle per month ginta he). */
+  g.push('<g class="trend-cursor" opacity="0" aria-hidden="true">'
+    + '<line x1="'+X(0).toFixed(1)+'" x2="'+X(0).toFixed(1)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--muted)" stroke-width="1"/>'
+    + '<text class="trend-cursor-t" x="'+X(0).toFixed(1)+'" y="'+(T+12)+'" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)"></text>'
+    + '</g>');
   var first = pts[0], end = pts[last];
   var desc = "Net profit " + first.label + " " + money(first.v) + " se " + end.label + " " + money(end.v) + " tak.";
+  var dataPts = pts.map(function(p, i){
+    return { x: Math.round(X(i) * 10) / 10, label: p.label, value: money(p.v) };
+  });
   return '<div class="trend-wrap">'
-    + '<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="auto" role="img" aria-label="'+esc(desc)+'" preserveAspectRatio="xMidYMid meet">'
+    + '<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="auto" role="img" tabindex="0" aria-label="'+esc(desc)+'" data-points="'+esc(JSON.stringify(dataPts))+'" preserveAspectRatio="xMidYMid meet">'
     + '<title>Net profit per month</title><desc>'+esc(desc)+'</desc>'
-    + g.join("") + '</svg></div>';
+    + g.join("") + '</svg>'
+    + '<span class="trend-live" role="status"></span></div>';
+}
+/* Chart par tap / drag (ya ← →) se mahina chunein — us month ki net value cursor ke sath.
+   Table neeche pehle se har month ki value text mein deti he (keyboard/screen-reader alternative). */
+function trendBind(root){
+  if(!root || !root.querySelectorAll) return;
+  var svgs = root.querySelectorAll('.trend-wrap svg[data-points]');
+  for(var s = 0; s < svgs.length; s++){
+    (function(svg){
+      if(svg.getAttribute('data-bound')) return;
+      svg.setAttribute('data-bound', '1');
+      var pts = [];
+      try{ pts = JSON.parse(svg.getAttribute('data-points')) || []; }catch(e){ pts = []; }
+      if(!pts.length) return;
+      var wrap = svg.parentNode;
+      var cursor = svg.querySelector('.trend-cursor');
+      var line = cursor && cursor.querySelector('line');
+      var label = cursor && cursor.querySelector('text');
+      var live = wrap && wrap.querySelector('.trend-live');
+      var cur = -1;
+      function show(i){
+        i = Math.max(0, Math.min(pts.length - 1, i));
+        if(i === cur) return;
+        cur = i;
+        var p = pts[i];
+        cursor.setAttribute('opacity', '1');
+        line.setAttribute('x1', p.x); line.setAttribute('x2', p.x);
+        label.setAttribute('x', Math.max(48, Math.min(592, p.x)));
+        label.textContent = p.label + ' · ' + p.value;
+        if(live) live.textContent = p.label + ': ' + p.value;
+      }
+      function idxAt(clientX){
+        var r = svg.getBoundingClientRect();
+        if(!r.width) return cur < 0 ? pts.length - 1 : cur;
+        var vbX = (clientX - r.left) / r.width * 640;
+        var best = 0, bd = Infinity;
+        for(var k = 0; k < pts.length; k++){
+          var d = Math.abs(pts[k].x - vbX);
+          if(d < bd){ bd = d; best = k; }
+        }
+        return best;
+      }
+      var down = false;
+      svg.style.touchAction = 'pan-y';
+      svg.addEventListener('pointerdown', function(e){
+        down = true;
+        try{ svg.setPointerCapture(e.pointerId); }catch(err){}
+        show(idxAt(e.clientX));
+      });
+      svg.addEventListener('pointermove', function(e){
+        if(down) show(idxAt(e.clientX));
+      });
+      function up(){ down = false; }
+      svg.addEventListener('pointerup', up);
+      svg.addEventListener('pointercancel', up);
+      svg.addEventListener('keydown', function(e){
+        if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        if(cur < 0) cur = pts.length - 1;
+        show(cur + (e.key === 'ArrowRight' ? 1 : -1));
+      });
+    })(svgs[s]);
+  }
 }
 /* ---------- Kamai kahan se (v3.35) ----------
    Sale type ke hisaab se profit, sab se achhe clients, aur wo sales jin par

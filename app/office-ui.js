@@ -16,10 +16,34 @@ var OfficeUI = (function(){
       dialog=document.createElement('dialog');dialog.id='officeSheet';dialog.setAttribute('aria-labelledby','officeTitle');
       dialog.onclick=e=>{if(e.target===dialog)close();};document.body.appendChild(dialog);
     }
-    dialog.innerHTML='<div><div class="office-tools"><h2 id="officeTitle">'+esc(title)+'</h2><button class="office-close" aria-label="Close">×</button></div><div class="office-body"></div></div>';
+    dialog.innerHTML='<div><div class="sheet-handle" aria-hidden="true"></div><div class="office-tools"><h2 id="officeTitle">'+esc(title)+'</h2><button class="office-close" aria-label="Close">×</button></div><div class="office-body"></div></div>';
     dialog.querySelector('.office-close').onclick=close;
     if(!dialog.open)dialog.showModal();
     dialog.scrollTop=0;
+    /* Handle ko neeche khainche to sheet band. */
+    var sheetHandle=dialog.querySelector('.sheet-handle');
+    if(sheetHandle){
+      var dragStart=null,dragY=0;
+      sheetHandle.addEventListener('pointerdown',function(e){
+        if(e.pointerType==='mouse'&&e.button!==0)return;
+        dragStart=e.clientY;dragY=0;
+        try{sheetHandle.setPointerCapture(e.pointerId);}catch(err){}
+        dialog.style.transition='none';
+      });
+      sheetHandle.addEventListener('pointermove',function(e){
+        if(dragStart===null)return;
+        dragY=Math.max(0,e.clientY-dragStart);
+        dialog.style.transform='translateY('+dragY+'px)';
+      });
+      function sheetDragEnd(commit){
+        if(dragStart===null)return;
+        var moved=dragY;dragStart=null;dragY=0;
+        dialog.style.transition='';dialog.style.transform='';
+        if(commit&&moved>80)close();
+      }
+      sheetHandle.addEventListener('pointerup',function(){sheetDragEnd(true);});
+      sheetHandle.addEventListener('pointercancel',function(){sheetDragEnd(false);});
+    }
     return dialog.querySelector('.office-body');
   }
   function go(k,after){
@@ -178,6 +202,7 @@ var OfficeUI = (function(){
     if(currentTab==='dash'){
       app.insertAdjacentHTML('afterbegin','<div class="office-tools dash-tools"><div id="dashPins" class="office-tools"></div><button class="btn small" id="personalise">Customise</button></div>');
       buildPins(el('dashPins'));el('personalise').onclick=personalise;
+      if(typeof trendBind==='function')trendBind(app);
       if(previousTab!=='dash'){app.querySelector('.trend-wrap')?.classList.add('draw-chart');countUp(app);}
     }
     previousTab=currentTab;

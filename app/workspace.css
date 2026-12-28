@@ -36,7 +36,7 @@
 .office-graph{display:block;width:100%;max-height:240px;background:linear-gradient(transparent,var(--blue-bg));border-radius:12px;}
 .metrics{padding:16px 0;font-size:13px;font-variant-numeric:tabular-nums;}
 .metrics b{color:var(--blue);font-size:17px;}
-.row-sheet-actions::before,#officeSheet>div::before{content:"";display:block;margin:0 auto 12px;background:var(--line);height:4px;width:44px;border-radius:6px;}
+.sheet-handle,.rsa-handle{display:block;margin:0 auto 12px;background:var(--line);height:4px;width:44px;border-radius:6px;touch-action:none;cursor:grab;}
 .row-sheet-actions .rsa-btns .btn{min-height:44px;}
 .row-sheet-actions .office-close{float:right;margin-left:8px;}
 .row-sheet-actions .rsa-btns{clear:both;}
@@ -48,6 +48,7 @@
 .office-compact #app .sheet-grid td{height:30px;}
 .office-compact #app .hint{margin-top:4px;}
 #undoToast{bottom:calc(80px + env(safe-area-inset-bottom)) !important;max-width:540px;margin:auto;}
+.app-toast.above-undo{bottom:calc(150px + env(safe-area-inset-bottom)) !important;}
 #appToast[role=status].show:not(.err){border:1px solid var(--green);}
 @media(max-width:860px){
   #officeFind span{display:none;}#officeFind{padding:4px;width:32px;flex-shrink:0;}

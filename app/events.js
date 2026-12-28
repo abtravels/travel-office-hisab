@@ -1113,7 +1113,7 @@ function bind(){
     setCardOpen("explist", true);
   };
   app.querySelectorAll(".del[data-type='ticket']").forEach(function(b){
-    b.onclick = function(){
+    b.onclick = async function(){
       var id = b.getAttribute("data-id");
       var tk = (S.tickets||[]).filter(function(x){ return x.id === id; })[0];
       if(!tk) return;
@@ -1125,7 +1125,8 @@ function bind(){
           + linked.map(function(x){ return (x.client||"") + " " + dmy(x.date||""); }).join(", ")
           + ".\nLink hat jayega, adj aur amounts jaisay he rehenge."
         : "";
-      if(!confirm("Delete this ticket?\n\n" + (tk.client||"") + " — " + dmy(tk.date||"") + " — " + money(tk.sale||0) + extra + "\n\nAuto-backup ban jayega — ↩ Undo se wapas aa sakta hai.")) return;
+      if(!(await appConfirm("Delete this ticket?\n\n" + (tk.client||"") + " — " + dmy(tk.date||"") + " — " + money(tk.sale||0) + extra + "\n\nAuto-backup ban jayega — ↩ Undo se wapas aa sakta hai.",
+        "Delete this ticket?", { okText:"Haan, delete karo", cancelText:"Nahi", type:"warning" }))) return;
       if(!takeAutoBackup("1 ticket deleted", true)){ alert("Backup nahi ban saka — delete rok diya gaya."); return; }
       S.tickets = S.tickets.filter(function(t){ return t.id !== id; });
       /* Orphan prevId na chhodein — warna hint mein hamesha "sale not found" aata rehta he */
@@ -1137,11 +1138,12 @@ function bind(){
     };
   });
   app.querySelectorAll(".tk-datedit").forEach(function(b){
-    b.onclick = function(){
+    b.onclick = async function(){
       var id = b.getAttribute("data-id");
       var tk = (S.tickets||[]).filter(function(x){ return x.id === id; })[0];
       if(!tk) return;
-      var ans = prompt("Fix the ticket date (dd/mm/yy, e.g. " + dmy(today()) + ")\n\nClient: "+(tk.client||"")+"\nCurrent date: "+dmy(tk.date||""), dmy(tk.date||"") || dmy(today()));
+      var ans = await appPrompt("Client: "+(tk.client||"")+"\nCurrent date: "+dmy(tk.date||""),
+        { title:"Fix the ticket date", label:"Date (dd/mm/yy, e.g. " + dmy(today()) + ")", value:dmy(tk.date||"") || dmy(today()) });
       if(ans == null) return;
       var nd = sheetDate(ans, "");
       if(!/^\d{4}-\d{2}-\d{2}$/.test(nd)){ alert("Could not understand the date. Example: " + dmy(today())); return; }
