@@ -64,4 +64,39 @@ const donly = await d.notify({ title: "QA", text: "qa sale", chats: [] });
 assert.equal(donly.obj.ok, true, "Discord-only worker reports failure");
 assert.equal(d.state.discord, 1);
 
+/* v4.26: Telegram lamba ho (15-40s / timeout) to bhi Discord us ka intezar na kare —
+   dono ek saath jate hain, warna Discord late/missing lagta tha. */
+assert.ok(src.includes("const tgJob = (async () => {"), "Telegram job wrapper missing");
+assert.ok(src.indexOf("if (discordUrl && !body.tg_only) {") < src.indexOf("await tgJob;"),
+  "Discord is still blocked behind Telegram");
+assert.ok(html.includes("const tgJob = (async () => {"), "deployed bundle lacks the parallel notify fix");
+{
+  let releaseTg = null;
+  const seen = [];
+  const pctx = vm.createContext({
+    NOTIFY_RATE: 120,
+    jres(obj, status) { return { status: status, obj: obj }; },
+    async secretEqual() { return false; },
+    notifyOriginOk() { return true; },
+    discordWebhookUrl(v) { return String(v || "").trim(); },
+    async allowedChats() { return []; },
+    send() { return new Promise(function(res){ releaseTg = res; }); },
+    async discordSend() { seen.push("discord"); }
+  });
+  vm.runInContext(src, pctx);
+  pctx.env = {
+    TELEGRAM_BOT_TOKEN: "TOKEN",
+    DISCORD_WEBHOOK: "https://discord.com/api/webhooks/123/abc",
+    KV: { async get() { return "0"; }, async put() {} }
+  };
+  pctx.req = { method: "POST", headers: { get: function() { return ""; } },
+    async json() { return { title: "QA", text: "qa sale", chats: ["507"] }; } };
+  const pending = vm.runInContext("notifyRelay(req, env, {})", pctx);
+  await new Promise(function(r){ setTimeout(r, 10); });
+  assert.deepEqual(seen, ["discord"], "Discord waits for Telegram before sending");
+  releaseTg();
+  const done = await pending;
+  assert.equal(done.obj.ok, true, "parallel notify should still succeed");
+}
+
 console.log("Worker notify ok semantics checks passed (Telegram fail → ok:false, tg_only skips Discord)");

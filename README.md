@@ -1299,7 +1299,14 @@ Current version: **2.31** (Email share opens Gmail compose with recipient prompt
 - Default waisa hi hai, is liye purane users ka behaviour nahi badla.
 
 ## Version
-Current version: **4.25** - Telegram notification fix: Discord ke ok par Telegram failure chhupna band, failed chats ka Telegram-only retry; saved invoice Share fix (iPhone share sheet).
+Current version: **4.28** (app) · worker v4.26 — Telegram aur Discord ek saath jate hain; Discord Telegram ke intezar mein nahi rukta.
+
+## Sale/file notification: Discord Telegram ke peeche nahi rukta (worker v4.26)
+- **Report:** "Files ka notification aa raha hai, sale ka nahi" — aur v4.25 ke baad kabhi kabhi Telegram aur Discord dono par kuch nazar nahi aata tha.
+- **Wajah:** worker `/notify` pehle Telegram bhejta tha (Cloudflare → Telegram kabhi 15-40s leta he ya timeout ho jata he) aur us ke **baad** Discord. Jab tak Telegram khatam na ho, Discord ruka rehta tha; client/page beech mein band ho to Cloudflare poora kaam cancel kar deta he — dono gayab. Files par ye kam mehsoos hota tha kyunke upload ke baad page khula rehta he.
+- **Fix (worker v4.26):** Telegram ka kaam `tgJob` (async) mein alag chalta he aur Discord us ke sath **foran** bheja jata he — dono ka intezar `await tgJob` par hota he, phir wahi `tgOk`/`okAll` jawab. `tg_only` retry par Discord dobara nahi jata (wahi v4.25 wala niyam).
+- Tests: `tests/telegram_worker_ok_checks.mjs` (Discord Telegram ke intezar mein nahi rukta — pending Telegram ke sath bhi Discord bheja jata he; source + embedded dono check).
+- Worker `WORKER_VER` 4.26 — Cloudflare Workers Builds push par deploy karta he. App version same (4.28).
 
 ## Telegram notification chhoot gaya, Discord aya (v4.25)
 - **Report:** "Sale add ki — Discord par notification aya, Telegram par nahi."

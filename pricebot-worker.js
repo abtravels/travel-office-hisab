@@ -55,7 +55,7 @@ const PERIODIC_MIN_EVERY = 30; // 30+ min watches: send a price update after eve
 /* Meezab price tracker (app se chalta he): route ko har N minute check karta he.
    Har check ek poori Meezab search he (25-60s), is liye ek cron minute mein sirf
    TRACK_PER_TICK checks chalte hain — 5 minute wale tracker ke liye kaafi he. */
-const WORKER_VER = "4.25";
+const WORKER_VER = "4.26";
 const TRACK_MAX = 12;
 const TRACK_DEFAULT_EVERY = 5;      // minutes
 const TRACK_MIN_EVERY = 5;          // 1-2 min = rozana budget barbaad
@@ -3346,6 +3346,12 @@ async function notifyRelay(request, env, hdrs) {
     reply_markup: { inline_keyboard: [[{ text: "📱 Open app", url: "https://abtravels.github.io/travel-office-hisab/" }]] }
   };
   const sent = [], failed = [], errors = [];
+  let discord = null;
+  /* v4.26: Telegram aur Discord ek saath bhejein. Pehle Telegram (15-40s, kabhi
+     timeout) khatam hone ka intezar hota tha aur Discord us ke BAAD jata tha —
+     is liye Discord late/missing lagta tha aur client disconnect par bachta bhi
+     nahi tha. Ab Discord foran jata he, Telegram apni raftaar se chalta rehta he. */
+  const tgJob = (async () => {
   if (env.TELEGRAM_BOT_TOKEN) {
     await Promise.all(chats.map(async c => {
       try { await send(env, c, html, extra, { slow:true }); sent.push(c); } catch (e) { failed.push(c); errors.push(String(e.message || 'Telegram send failed').slice(0,300)); }
@@ -3353,14 +3359,15 @@ async function notifyRelay(request, env, hdrs) {
   } else if (chats.length) {
     errors.push("Telegram token not configured in Worker");
   }
+  })();
   /* App ki notification (naya ticket, ticket file, invoice) Discord par bhi
      — pehle sirf Telegram jata tha (v3.40). Retry (tg_only) par Discord dobara
      nahi jata, warna ek hi notification ke 2-4 duplicate messages jate. */
-  let discord = null;
   if (discordUrl && !body.tg_only) {
     try { await discordSend(env, "<b>" + title + "</b>\n" + text, discordUrl); discord = { ok: true }; }
     catch (e) { discord = { ok: false, error: String((e && e.message) || e).slice(0, 160) }; }
   }
+  await tgJob;
   /* Telegram fail ho to "ok" na kahein: pehle Discord ke ok hone par bhi ok
      bhej dete thay, is liye app failed chats dobara nahi bhejta tha aur
      Telegram chup chaap chhoot jata tha. */
