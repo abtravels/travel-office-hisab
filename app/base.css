@@ -1219,47 +1219,60 @@
 
   /* ---------- Slate / Teal light theme (inspired by modern CRM dashboards) ---------- */
   :root[data-theme="slate"]{
-    --bg:#eef4f5; --card:#ffffff; --ink:#172a3a; --muted:#526b76;
+    --bg:#eef3f7; --card:#ffffff; --ink:#14283a; --muted:#516b7a;
     --green:#047857; --green-bg:#ecfdf5; --red:#b91c1c; --red-bg:#fef2f2;
-    --blue:#0f6f77; --blue-bg:#e4f3f4; --gold:#9a5b06; --gold-bg:#fffbeb;
-    --line:#c5d5d9; --field:#ffffff; --field-line:#6f8792; --line-soft:#d6e2e5;
-    --stat-a:#f2f7f8; --stat-b:#e8f0f2;
-    --sheet-head-bg:#e3eef0; --sheet-head-ink:#2c4a55;
-    --btn-primary-bg:#155e66; --btn-primary-ink:#ffffff; --btn-primary-hover-bg:#0f4c53;
-    --ring:rgba(15,111,119,.18);
-    --card-shadow:0 1px 2px rgba(16,40,48,.05), 0 10px 24px -16px rgba(16,40,48,.30);
-    --card-shadow-hover:0 2px 4px rgba(16,40,48,.06), 0 18px 34px -18px rgba(16,40,48,.42);
-    --trend-series:#0f6f77;
-    --scrim:rgba(6,30,35,.62);
-    --toast-bg:rgba(10,39,45,.96);
-    --undo-bg:rgba(10,39,45,.98);
+    --blue:#1a6f84; --blue-bg:#e5f2f7; --gold:#9a5b06; --gold-bg:#fffbeb;
+    --line:#c8d9e2; --field:#ffffff; --field-line:#718b9a; --line-soft:#d8e4eb;
+    --stat-a:#f1f6fa; --stat-b:#e8f0f6;
+    --sheet-head-bg:#e3eef5; --sheet-head-ink:#294b5a;
+    --btn-primary-bg:#155a6c; --btn-primary-ink:#ffffff; --btn-primary-hover-bg:#0f4654;
+    --ring:rgba(26,111,132,.18);
+    --card-shadow:0 1px 2px rgba(14,42,54,.06), 0 12px 26px -18px rgba(14,42,54,.32);
+    --card-shadow-hover:0 2px 4px rgba(14,42,54,.07), 0 20px 36px -20px rgba(14,42,54,.44);
+    --trend-series:#1a6f84;
+    --scrim:rgba(6,28,36,.62);
+    --toast-bg:rgba(10,36,45,.96);
+    --undo-bg:rgba(10,36,45,.98);
     color-scheme:light;
   }
   :root[data-theme="slate"] header{
-    background:linear-gradient(115deg,#0d333b 0%,#155e66 55%,#1b747b 100%);
+    background:linear-gradient(115deg,#0f3542 0%,#16505f 55%,#1c6577 100%);
   }
   :root[data-theme="slate"] header::after{
-    background:linear-gradient(90deg,transparent,#5eead4 50%,transparent);
+    background:linear-gradient(90deg,transparent,#7dd3fc 50%,transparent);
+  }
+  :root[data-theme="slate"] .ver{
+    color:#bae6fd; background:rgba(125,211,252,.14); border-color:rgba(125,211,252,.38);
+  }
+  :root[data-theme="slate"] header .brand-fares{
+    border-color:rgba(125,211,252,.45); color:#e0f2fe;
+  }
+  :root[data-theme="slate"] header .brand-fares:hover{
+    border-color:#7dd3fc; color:#ffffff;
   }
   :root[data-theme="slate"] nav#tabs{
-    background:linear-gradient(180deg,#12424a 0%,#0d333b 100%);
+    background:linear-gradient(180deg,#123e4c 0%,#0c2d38 100%);
     scrollbar-color:rgba(255,255,255,.18) transparent;
   }
-  :root[data-theme="slate"] nav#tabs button{color:#d6e9eb;}
+  :root[data-theme="slate"] nav#tabs button{color:#d5e7ee;}
   :root[data-theme="slate"] nav#tabs button:hover{background:rgba(255,255,255,.10); color:#ffffff;}
-  :root[data-theme="slate"] nav#tabs button.active{background:rgba(255,255,255,.13); color:#ffffff; box-shadow:inset 3px 0 0 #5eead4;}
-  :root[data-theme="slate"] nav#tabs .nav-group-title{color:#a9cdd1;}
+  :root[data-theme="slate"] nav#tabs button.active{background:linear-gradient(90deg,rgba(125,211,252,.18),rgba(255,255,255,.06)); color:#ffffff; box-shadow:inset 3px 0 0 #38bdf8;}
+  :root[data-theme="slate"] nav#tabs .nav-group-title{color:#9dc4d2;}
   :root[data-theme="slate"] nav#tabs #navClose{background:rgba(255,255,255,.12); color:#e6f4f5;}
   :root[data-theme="slate"] nav#tabs::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);}
   :root[data-theme="slate"] #bottomNav{
-    background:rgba(13,51,59,.97); border-top-color:rgba(255,255,255,.14);
+    background:rgba(12,45,56,.97); border-top-color:rgba(255,255,255,.14);
   }
-  :root[data-theme="slate"] #bottomNav button{color:#bcd9dc;}
-  :root[data-theme="slate"] #bottomNav button.active{background:rgba(255,255,255,.12); color:#ffffff;}
-  :root[data-theme="slate"] .hints-btn:hover{border-color:#5eead4; color:#ffffff;}
+  :root[data-theme="slate"] #bottomNav button{color:#b9d6e2;}
+  :root[data-theme="slate"] #bottomNav button.active{background:rgba(125,211,252,.14); color:#ffffff;}
+  :root[data-theme="slate"] #bottomNav button#bnFares .bf-circle{color:#0b3340; box-shadow:0 6px 16px rgba(125,211,252,.35), 0 0 0 4px rgba(12,45,56,.9);}
+  :root[data-theme="slate"] #bottomNav button#bnFares.active .bf-circle{box-shadow:0 6px 18px rgba(125,211,252,.48), 0 0 0 4px rgba(12,45,56,.9);}
+  :root[data-theme="slate"] .hints-btn:hover{border-color:#7dd3fc; color:#ffffff;}
   :root[data-theme="slate"] .ayat{
-    background:linear-gradient(135deg,#f0fafa,#e4f4f3); border-color:#bfe0dd;
+    background:linear-gradient(135deg,#eef8fc,#e4f2f8); border-color:#bfdaea;
   }
-  :root[data-theme="slate"] .ayat .ar{color:#12424a;}
-  :root[data-theme="slate"] .ayat .tr{color:#2c5a61;}
-  :root[data-theme="slate"] .ayat .ur{color:#12424a;}
+  :root[data-theme="slate"] .ayat .ar{color:#123e4c;}
+  :root[data-theme="slate"] .ayat .tr{color:#2b5a6b;}
+  :root[data-theme="slate"] .ayat .ur{color:#123e4c;}
+  :root[data-theme="slate"] .card{border-color:var(--line-soft);}
+  :root[data-theme="slate"] .stat{border-color:var(--line-soft);}

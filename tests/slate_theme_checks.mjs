@@ -1,4 +1,4 @@
-/* v4.27: Slate / Teal light theme (inspired by modern CRM dashboards).
+/* v4.28: Slate / Teal light theme (inspired by modern CRM dashboards).
    Run: node tests/slate_theme_checks.mjs */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -9,7 +9,7 @@ const css = fs.readFileSync(new URL("../app/base.css", import.meta.url), "utf8")
 
 /* theme CSS tokens + teal chrome */
 assert.ok(/:root\[data-theme="slate"\]\{/.test(css), "slate theme token block missing");
-assert.ok(css.includes("--bg:#eef4f5") && css.includes("--blue:#0f6f77") && css.includes("--card:#ffffff"), "slate palette tokens missing");
+assert.ok(css.includes("--bg:#eef3f7") && css.includes("--blue:#1a6f84") && css.includes("--card:#ffffff"), "slate palette tokens missing");
 assert.ok(css.includes(":root[data-theme=\"slate\"] nav#tabs"), "slate sidebar styling missing");
 assert.ok(css.includes(":root[data-theme=\"slate\"] header"), "slate header styling missing");
 assert.ok(html.includes(":root[data-theme=\"slate\"]{"), "deployed bundle lacks slate theme");
@@ -52,9 +52,9 @@ function lum(hex){
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 }
 function ratio(a, b){ const la = lum(a), lb = lum(b); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05); }
-assert.ok(ratio("#172a3a", "#eef4f5") >= 4.5, "ink on slate bg contrast too low");
-assert.ok(ratio("#526b76", "#ffffff") >= 4.5, "muted on white contrast too low");
-assert.ok(ratio("#0f6f77", "#e4f3f4") >= 4.5, "teal accent on blue-bg contrast too low");
-assert.ok(ratio("#ffffff", "#155e66") >= 4.5, "white on primary button contrast too low");
+assert.ok(ratio("#14283a", "#eef3f7") >= 4.5, "ink on slate bg contrast too low");
+assert.ok(ratio("#516b7a", "#ffffff") >= 4.5, "muted on white contrast too low");
+assert.ok(ratio("#1a6f84", "#e5f2f7") >= 4.5, "teal accent on blue-bg contrast too low");
+assert.ok(ratio("#ffffff", "#155a6c") >= 4.5, "white on primary button contrast too low");
 
 console.log("Slate theme checks passed (tokens, teal chrome, settings button, light-mode behavior, contrast)");

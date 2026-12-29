@@ -1247,50 +1247,63 @@ if(OFFICE_TEST){
 
   /* ---------- Slate / Teal light theme (inspired by modern CRM dashboards) ---------- */
   :root[data-theme="slate"]{
-    --bg:#eef4f5; --card:#ffffff; --ink:#172a3a; --muted:#526b76;
+    --bg:#eef3f7; --card:#ffffff; --ink:#14283a; --muted:#516b7a;
     --green:#047857; --green-bg:#ecfdf5; --red:#b91c1c; --red-bg:#fef2f2;
-    --blue:#0f6f77; --blue-bg:#e4f3f4; --gold:#9a5b06; --gold-bg:#fffbeb;
-    --line:#c5d5d9; --field:#ffffff; --field-line:#6f8792; --line-soft:#d6e2e5;
-    --stat-a:#f2f7f8; --stat-b:#e8f0f2;
-    --sheet-head-bg:#e3eef0; --sheet-head-ink:#2c4a55;
-    --btn-primary-bg:#155e66; --btn-primary-ink:#ffffff; --btn-primary-hover-bg:#0f4c53;
-    --ring:rgba(15,111,119,.18);
-    --card-shadow:0 1px 2px rgba(16,40,48,.05), 0 10px 24px -16px rgba(16,40,48,.30);
-    --card-shadow-hover:0 2px 4px rgba(16,40,48,.06), 0 18px 34px -18px rgba(16,40,48,.42);
-    --trend-series:#0f6f77;
-    --scrim:rgba(6,30,35,.62);
-    --toast-bg:rgba(10,39,45,.96);
-    --undo-bg:rgba(10,39,45,.98);
+    --blue:#1a6f84; --blue-bg:#e5f2f7; --gold:#9a5b06; --gold-bg:#fffbeb;
+    --line:#c8d9e2; --field:#ffffff; --field-line:#718b9a; --line-soft:#d8e4eb;
+    --stat-a:#f1f6fa; --stat-b:#e8f0f6;
+    --sheet-head-bg:#e3eef5; --sheet-head-ink:#294b5a;
+    --btn-primary-bg:#155a6c; --btn-primary-ink:#ffffff; --btn-primary-hover-bg:#0f4654;
+    --ring:rgba(26,111,132,.18);
+    --card-shadow:0 1px 2px rgba(14,42,54,.06), 0 12px 26px -18px rgba(14,42,54,.32);
+    --card-shadow-hover:0 2px 4px rgba(14,42,54,.07), 0 20px 36px -20px rgba(14,42,54,.44);
+    --trend-series:#1a6f84;
+    --scrim:rgba(6,28,36,.62);
+    --toast-bg:rgba(10,36,45,.96);
+    --undo-bg:rgba(10,36,45,.98);
     color-scheme:light;
   }
   :root[data-theme="slate"] header{
-    background:linear-gradient(115deg,#0d333b 0%,#155e66 55%,#1b747b 100%);
+    background:linear-gradient(115deg,#0f3542 0%,#16505f 55%,#1c6577 100%);
   }
   :root[data-theme="slate"] header::after{
-    background:linear-gradient(90deg,transparent,#5eead4 50%,transparent);
+    background:linear-gradient(90deg,transparent,#7dd3fc 50%,transparent);
+  }
+  :root[data-theme="slate"] .ver{
+    color:#bae6fd; background:rgba(125,211,252,.14); border-color:rgba(125,211,252,.38);
+  }
+  :root[data-theme="slate"] header .brand-fares{
+    border-color:rgba(125,211,252,.45); color:#e0f2fe;
+  }
+  :root[data-theme="slate"] header .brand-fares:hover{
+    border-color:#7dd3fc; color:#ffffff;
   }
   :root[data-theme="slate"] nav#tabs{
-    background:linear-gradient(180deg,#12424a 0%,#0d333b 100%);
+    background:linear-gradient(180deg,#123e4c 0%,#0c2d38 100%);
     scrollbar-color:rgba(255,255,255,.18) transparent;
   }
-  :root[data-theme="slate"] nav#tabs button{color:#d6e9eb;}
+  :root[data-theme="slate"] nav#tabs button{color:#d5e7ee;}
   :root[data-theme="slate"] nav#tabs button:hover{background:rgba(255,255,255,.10); color:#ffffff;}
-  :root[data-theme="slate"] nav#tabs button.active{background:rgba(255,255,255,.13); color:#ffffff; box-shadow:inset 3px 0 0 #5eead4;}
-  :root[data-theme="slate"] nav#tabs .nav-group-title{color:#a9cdd1;}
+  :root[data-theme="slate"] nav#tabs button.active{background:linear-gradient(90deg,rgba(125,211,252,.18),rgba(255,255,255,.06)); color:#ffffff; box-shadow:inset 3px 0 0 #38bdf8;}
+  :root[data-theme="slate"] nav#tabs .nav-group-title{color:#9dc4d2;}
   :root[data-theme="slate"] nav#tabs #navClose{background:rgba(255,255,255,.12); color:#e6f4f5;}
   :root[data-theme="slate"] nav#tabs::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);}
   :root[data-theme="slate"] #bottomNav{
-    background:rgba(13,51,59,.97); border-top-color:rgba(255,255,255,.14);
+    background:rgba(12,45,56,.97); border-top-color:rgba(255,255,255,.14);
   }
-  :root[data-theme="slate"] #bottomNav button{color:#bcd9dc;}
-  :root[data-theme="slate"] #bottomNav button.active{background:rgba(255,255,255,.12); color:#ffffff;}
-  :root[data-theme="slate"] .hints-btn:hover{border-color:#5eead4; color:#ffffff;}
+  :root[data-theme="slate"] #bottomNav button{color:#b9d6e2;}
+  :root[data-theme="slate"] #bottomNav button.active{background:rgba(125,211,252,.14); color:#ffffff;}
+  :root[data-theme="slate"] #bottomNav button#bnFares .bf-circle{color:#0b3340; box-shadow:0 6px 16px rgba(125,211,252,.35), 0 0 0 4px rgba(12,45,56,.9);}
+  :root[data-theme="slate"] #bottomNav button#bnFares.active .bf-circle{box-shadow:0 6px 18px rgba(125,211,252,.48), 0 0 0 4px rgba(12,45,56,.9);}
+  :root[data-theme="slate"] .hints-btn:hover{border-color:#7dd3fc; color:#ffffff;}
   :root[data-theme="slate"] .ayat{
-    background:linear-gradient(135deg,#f0fafa,#e4f4f3); border-color:#bfe0dd;
+    background:linear-gradient(135deg,#eef8fc,#e4f2f8); border-color:#bfdaea;
   }
-  :root[data-theme="slate"] .ayat .ar{color:#12424a;}
-  :root[data-theme="slate"] .ayat .tr{color:#2c5a61;}
-  :root[data-theme="slate"] .ayat .ur{color:#12424a;}
+  :root[data-theme="slate"] .ayat .ar{color:#123e4c;}
+  :root[data-theme="slate"] .ayat .tr{color:#2b5a6b;}
+  :root[data-theme="slate"] .ayat .ur{color:#123e4c;}
+  :root[data-theme="slate"] .card{border-color:var(--line-soft);}
+  :root[data-theme="slate"] .stat{border-color:var(--line-soft);}
 #officeFind{display:flex;align-items:center;gap:8px;min-height:38px;font-size:13px;justify-content:center;}
 #officeSheet{box-sizing:border-box;width:min(560px,94vw);max-width:100%;max-height:82dvh;border:0;border-radius:22px;padding:0;background:var(--card);color:var(--ink);box-shadow:0 20px 80px var(--tone-020617);overscroll-behavior:contain;}
 #officeSheet::backdrop{background:var(--scrim);}
@@ -1419,7 +1432,7 @@ document.addEventListener("DOMContentLoaded", function(){
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v4.27</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v4.28</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-plane"></use></svg></button>
@@ -1490,7 +1503,7 @@ document.addEventListener("DOMContentLoaded", function(){
 <script>
 /* ================= DATA ================= */
 var KEY = OFFICE_TEST ? "qa_travelOfficeHisab" : "travelOfficeHisab";
-var APP_VER = "4.27";
+var APP_VER = "4.28";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
