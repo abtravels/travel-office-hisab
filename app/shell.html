@@ -68,14 +68,14 @@ document.addEventListener("DOMContentLoaded", function(){
 });
 </script>
 <script>/* Apply the saved theme before the first paint (avoids a white flash in dark mode). */
-(function(){try{document.documentElement.classList.add("js");var t=localStorage.getItem("ab_theme");if(!t){var s=JSON.parse(localStorage.getItem("travelOfficeHisab")||"{}");t=s&&s.settings&&s.settings.theme;}if(!(t==="light"||t==="dark"||t==="oled"))t="oled";document.documentElement.setAttribute("data-theme",t);var d=t!=="light";if(d)document.body.classList.add("dark");if(t==="oled")document.body.classList.add("oled");}catch(e){}})();
+(function(){try{document.documentElement.classList.add("js");var t=localStorage.getItem("ab_theme");if(!t){var s=JSON.parse(localStorage.getItem("travelOfficeHisab")||"{}");t=s&&s.settings&&s.settings.theme;}if(!(t==="light"||t==="slate"||t==="dark"||t==="oled"))t="oled";document.documentElement.setAttribute("data-theme",t);var d=(t==="dark"||t==="oled");if(d)document.body.classList.add("dark");if(t==="oled")document.body.classList.add("oled");}catch(e){}})();
 </script>
 <header>
   <button id="menuBtn" aria-label="Menu" aria-controls="tabs" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-menu"></use></svg></button>
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v4.25</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v4.27</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-plane"></use></svg></button>

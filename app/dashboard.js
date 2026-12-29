@@ -101,11 +101,11 @@ var THEME_KEY = "ab_theme";
 function themeMode(){
   var t = "";
   try{ t = localStorage.getItem(THEME_KEY) || ""; }catch(e){}
-  if(t === "dark" || t === "oled" || t === "light") return t;
+  if(t === "dark" || t === "oled" || t === "light" || t === "slate") return t;
   /* Pehli dafa: jo theme abhi dikh raha he wahi is device par pin — baad mein
      doosre device ki synced setting is device ko nahi badlegi. */
   t = S.settings.theme;
-  if(!(t === "dark" || t === "oled" || t === "light")) t = "oled"; // default theme
+  if(!(t === "dark" || t === "oled" || t === "light" || t === "slate")) t = "oled"; // default theme
   try{ localStorage.setItem(THEME_KEY, t); }catch(e){}
   return t;
 }
@@ -114,18 +114,19 @@ function themeSet(m){
   applyTheme(); render();
 }
 function themeDark(){
-  return themeMode() !== "light";
+  var m = themeMode();
+  return m === "dark" || m === "oled";
 }
 function applyTheme(){
   var mode = themeMode();
-  var dark = mode !== "light";
+  var dark = mode === "dark" || mode === "oled";
   if(document.documentElement && document.documentElement.setAttribute) document.documentElement.setAttribute("data-theme", mode);
   document.body.classList.toggle("dark", dark);
   document.body.classList.toggle("oled", mode === "oled");
   var b = document.getElementById("themeBtn");
   if(b){
-    var next = mode === "light" ? "dark" : (mode === "dark" ? "oled" : "light");
-    var ic = mode === "light" ? "i-moon" : (mode === "dark" ? "i-contrast" : "i-sun");
+    var next = mode === "light" ? "slate" : (mode === "slate" ? "dark" : (mode === "dark" ? "oled" : "light"));
+    var ic = (mode === "light" || mode === "slate") ? "i-moon" : (mode === "dark" ? "i-contrast" : "i-sun");
     b.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#' + ic + '"></use></svg>';
     b.title = "Theme: " + mode.toUpperCase() + " — tap for " + next.toUpperCase();
     b.setAttribute("aria-label", b.title);

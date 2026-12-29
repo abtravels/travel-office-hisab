@@ -12,7 +12,8 @@ const context = vm.createContext({ console, Date, URL, Response, Request, AbortS
 vm.runInContext(workerSource, context);
 
 /* ---- worker: raw WithPM total minus pre-markup agent total ---- */
-const q = { origin:"KHI", destination:"ISB", departure_date:"2026-12-25" };
+const dep = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+const q = { origin:"KHI", destination:"ISB", departure_date:dep };
 context.q = q;
 context.res = {
   SearchUpdateResult:{isSearchCompleted:true},
@@ -30,10 +31,10 @@ context.res = {
     FlightData:[{ ID:10, FlightOptionID:1, FlightDuration:120 }, { ID:20, FlightOptionID:2, FlightDuration:300 }],
     FlightSegment:[
       { ID:11, FlightDataID:10, DepartureIata:"KHI", ArrivalIata:"ISB",
-        DepartureDate:"2026-12-25T09:00:00", ArrivalDate:"2026-12-25T11:00:00",
+        DepartureDate:dep+"T09:00:00", ArrivalDate:dep+"T11:00:00",
         MarketingAirline:"PF", FlightNumber:"101", AirCraft:"320", FlightMinutes:120 },
       { ID:21, FlightDataID:20, DepartureIata:"KHI", ArrivalIata:"ISB",
-        DepartureDate:"2026-12-25T10:00:00", ArrivalDate:"2026-12-25T14:00:00",
+        DepartureDate:dep+"T10:00:00", ArrivalDate:dep+"T14:00:00",
         MarketingAirline:"EK", FlightNumber:"601", AirCraft:"772", FlightMinutes:300 }
     ]
   }}

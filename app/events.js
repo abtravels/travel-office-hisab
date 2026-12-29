@@ -1052,6 +1052,8 @@ function bind(){
   // Appearance — light / dark
   var thl = document.getElementById("thLight");
   if(thl) thl.onclick = function(){ themeSet("light"); };
+  var ths = document.getElementById("thSlate");
+  if(ths) ths.onclick = function(){ themeSet("slate"); };
   var thd = document.getElementById("thDark");
   if(thd) thd.onclick = function(){ themeSet("dark"); };
   var tho = document.getElementById("thOled");

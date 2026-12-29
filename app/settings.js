@@ -230,10 +230,11 @@ function viewSettings(){
   var mode = themeMode();
   html += '<div class="row" style="margin-top:8px;">'
         + '<button class="btn small'+(mode==="light"?' primary':'')+'" id="thLight" style="margin-top:0;">Light</button>'
+        + '<button class="btn small'+(mode==="slate"?' primary':'')+'" id="thSlate" style="margin-top:0;">Slate</button>'
         + '<button class="btn small'+(mode==="dark"?' primary':'')+'" id="thDark" style="margin-top:0;">Dark</button>'
         + '<button class="btn small'+(mode==="oled"?' primary':'')+'" id="thOled" style="margin-top:0;">OLED</button>'
         + '</div>';
-  html += '<div class="hint">Light = din ke liye. Dark = aankhon ke liye asaan. <b>OLED</b> = pure black background (sirf black pixels jalte hain — OLED screen par battery bachti hai aur raat ko sab se araam deh). <b>Har device ka apna theme</b> — mobile par OLED aur PC par Light rakh sakte hain, ek badalne se doosra nahi badalta. Top bar ka button teeno modes ke darmiyan badalta hai.</div>';
+  html += '<div class="hint">Light = din ke liye. <b>Slate</b> = soft teal/slate light theme. Dark = aankhon ke liye asaan. <b>OLED</b> = pure black background (sirf black pixels jalte hain — OLED screen par battery bachti hai aur raat ko sab se araam deh). <b>Har device ka apna theme</b> — mobile par OLED aur PC par Light rakh sakte hain, ek badalne se doosra nahi badalta. Top bar ka button teeno modes ke darmiyan badalta hai.</div>';
   var isSleek = S.settings.btnStyle !== "classic";
   html += '<div class="row" style="margin-top:10px;">'
         + '<button class="btn small'+(isSleek?' primary':'')+'" id="btnStyleSleek" style="margin-top:0;">Sleek (compact)</button>'

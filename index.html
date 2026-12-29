@@ -1244,6 +1244,53 @@ if(OFFICE_TEST){
     .mez-card{transition:border-color 140ms ease;}
     #app input,#app select,#app textarea{transition:border-color .14s ease,box-shadow .14s ease;}
   }
+
+  /* ---------- Slate / Teal light theme (inspired by modern CRM dashboards) ---------- */
+  :root[data-theme="slate"]{
+    --bg:#eef4f5; --card:#ffffff; --ink:#172a3a; --muted:#526b76;
+    --green:#047857; --green-bg:#ecfdf5; --red:#b91c1c; --red-bg:#fef2f2;
+    --blue:#0f6f77; --blue-bg:#e4f3f4; --gold:#9a5b06; --gold-bg:#fffbeb;
+    --line:#c5d5d9; --field:#ffffff; --field-line:#6f8792; --line-soft:#d6e2e5;
+    --stat-a:#f2f7f8; --stat-b:#e8f0f2;
+    --sheet-head-bg:#e3eef0; --sheet-head-ink:#2c4a55;
+    --btn-primary-bg:#155e66; --btn-primary-ink:#ffffff; --btn-primary-hover-bg:#0f4c53;
+    --ring:rgba(15,111,119,.18);
+    --card-shadow:0 1px 2px rgba(16,40,48,.05), 0 10px 24px -16px rgba(16,40,48,.30);
+    --card-shadow-hover:0 2px 4px rgba(16,40,48,.06), 0 18px 34px -18px rgba(16,40,48,.42);
+    --trend-series:#0f6f77;
+    --scrim:rgba(6,30,35,.62);
+    --toast-bg:rgba(10,39,45,.96);
+    --undo-bg:rgba(10,39,45,.98);
+    color-scheme:light;
+  }
+  :root[data-theme="slate"] header{
+    background:linear-gradient(115deg,#0d333b 0%,#155e66 55%,#1b747b 100%);
+  }
+  :root[data-theme="slate"] header::after{
+    background:linear-gradient(90deg,transparent,#5eead4 50%,transparent);
+  }
+  :root[data-theme="slate"] nav#tabs{
+    background:linear-gradient(180deg,#12424a 0%,#0d333b 100%);
+    scrollbar-color:rgba(255,255,255,.18) transparent;
+  }
+  :root[data-theme="slate"] nav#tabs button{color:#d6e9eb;}
+  :root[data-theme="slate"] nav#tabs button:hover{background:rgba(255,255,255,.10); color:#ffffff;}
+  :root[data-theme="slate"] nav#tabs button.active{background:rgba(255,255,255,.13); color:#ffffff; box-shadow:inset 3px 0 0 #5eead4;}
+  :root[data-theme="slate"] nav#tabs .nav-group-title{color:#a9cdd1;}
+  :root[data-theme="slate"] nav#tabs #navClose{background:rgba(255,255,255,.12); color:#e6f4f5;}
+  :root[data-theme="slate"] nav#tabs::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);}
+  :root[data-theme="slate"] #bottomNav{
+    background:rgba(13,51,59,.97); border-top-color:rgba(255,255,255,.14);
+  }
+  :root[data-theme="slate"] #bottomNav button{color:#bcd9dc;}
+  :root[data-theme="slate"] #bottomNav button.active{background:rgba(255,255,255,.12); color:#ffffff;}
+  :root[data-theme="slate"] .hints-btn:hover{border-color:#5eead4; color:#ffffff;}
+  :root[data-theme="slate"] .ayat{
+    background:linear-gradient(135deg,#f0fafa,#e4f4f3); border-color:#bfe0dd;
+  }
+  :root[data-theme="slate"] .ayat .ar{color:#12424a;}
+  :root[data-theme="slate"] .ayat .tr{color:#2c5a61;}
+  :root[data-theme="slate"] .ayat .ur{color:#12424a;}
 #officeFind{display:flex;align-items:center;gap:8px;min-height:38px;font-size:13px;justify-content:center;}
 #officeSheet{box-sizing:border-box;width:min(560px,94vw);max-width:100%;max-height:82dvh;border:0;border-radius:22px;padding:0;background:var(--card);color:var(--ink);box-shadow:0 20px 80px var(--tone-020617);overscroll-behavior:contain;}
 #officeSheet::backdrop{background:var(--scrim);}
@@ -1365,14 +1412,14 @@ document.addEventListener("DOMContentLoaded", function(){
 });
 </script>
 <script>/* Apply the saved theme before the first paint (avoids a white flash in dark mode). */
-(function(){try{document.documentElement.classList.add("js");var t=localStorage.getItem("ab_theme");if(!t){var s=JSON.parse(localStorage.getItem("travelOfficeHisab")||"{}");t=s&&s.settings&&s.settings.theme;}if(!(t==="light"||t==="dark"||t==="oled"))t="oled";document.documentElement.setAttribute("data-theme",t);var d=t!=="light";if(d)document.body.classList.add("dark");if(t==="oled")document.body.classList.add("oled");}catch(e){}})();
+(function(){try{document.documentElement.classList.add("js");var t=localStorage.getItem("ab_theme");if(!t){var s=JSON.parse(localStorage.getItem("travelOfficeHisab")||"{}");t=s&&s.settings&&s.settings.theme;}if(!(t==="light"||t==="slate"||t==="dark"||t==="oled"))t="oled";document.documentElement.setAttribute("data-theme",t);var d=(t==="dark"||t==="oled");if(d)document.body.classList.add("dark");if(t==="oled")document.body.classList.add("oled");}catch(e){}})();
 </script>
 <header>
   <button id="menuBtn" aria-label="Menu" aria-controls="tabs" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-menu"></use></svg></button>
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v4.25</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v4.27</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-plane"></use></svg></button>
@@ -1443,7 +1490,7 @@ document.addEventListener("DOMContentLoaded", function(){
 <script>
 /* ================= DATA ================= */
 var KEY = OFFICE_TEST ? "qa_travelOfficeHisab" : "travelOfficeHisab";
-var APP_VER = "4.25";
+var APP_VER = "4.27";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -6134,11 +6181,11 @@ var THEME_KEY = "ab_theme";
 function themeMode(){
   var t = "";
   try{ t = localStorage.getItem(THEME_KEY) || ""; }catch(e){}
-  if(t === "dark" || t === "oled" || t === "light") return t;
+  if(t === "dark" || t === "oled" || t === "light" || t === "slate") return t;
   /* Pehli dafa: jo theme abhi dikh raha he wahi is device par pin — baad mein
      doosre device ki synced setting is device ko nahi badlegi. */
   t = S.settings.theme;
-  if(!(t === "dark" || t === "oled" || t === "light")) t = "oled"; // default theme
+  if(!(t === "dark" || t === "oled" || t === "light" || t === "slate")) t = "oled"; // default theme
   try{ localStorage.setItem(THEME_KEY, t); }catch(e){}
   return t;
 }
@@ -6147,18 +6194,19 @@ function themeSet(m){
   applyTheme(); render();
 }
 function themeDark(){
-  return themeMode() !== "light";
+  var m = themeMode();
+  return m === "dark" || m === "oled";
 }
 function applyTheme(){
   var mode = themeMode();
-  var dark = mode !== "light";
+  var dark = mode === "dark" || mode === "oled";
   if(document.documentElement && document.documentElement.setAttribute) document.documentElement.setAttribute("data-theme", mode);
   document.body.classList.toggle("dark", dark);
   document.body.classList.toggle("oled", mode === "oled");
   var b = document.getElementById("themeBtn");
   if(b){
-    var next = mode === "light" ? "dark" : (mode === "dark" ? "oled" : "light");
-    var ic = mode === "light" ? "i-moon" : (mode === "dark" ? "i-contrast" : "i-sun");
+    var next = mode === "light" ? "slate" : (mode === "slate" ? "dark" : (mode === "dark" ? "oled" : "light"));
+    var ic = (mode === "light" || mode === "slate") ? "i-moon" : (mode === "dark" ? "i-contrast" : "i-sun");
     b.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#' + ic + '"></use></svg>';
     b.title = "Theme: " + mode.toUpperCase() + " — tap for " + next.toUpperCase();
     b.setAttribute("aria-label", b.title);
@@ -13092,10 +13140,11 @@ function viewSettings(){
   var mode = themeMode();
   html += '<div class="row" style="margin-top:8px;">'
         + '<button class="btn small'+(mode==="light"?' primary':'')+'" id="thLight" style="margin-top:0;">Light</button>'
+        + '<button class="btn small'+(mode==="slate"?' primary':'')+'" id="thSlate" style="margin-top:0;">Slate</button>'
         + '<button class="btn small'+(mode==="dark"?' primary':'')+'" id="thDark" style="margin-top:0;">Dark</button>'
         + '<button class="btn small'+(mode==="oled"?' primary':'')+'" id="thOled" style="margin-top:0;">OLED</button>'
         + '</div>';
-  html += '<div class="hint">Light = din ke liye. Dark = aankhon ke liye asaan. <b>OLED</b> = pure black background (sirf black pixels jalte hain — OLED screen par battery bachti hai aur raat ko sab se araam deh). <b>Har device ka apna theme</b> — mobile par OLED aur PC par Light rakh sakte hain, ek badalne se doosra nahi badalta. Top bar ka button teeno modes ke darmiyan badalta hai.</div>';
+  html += '<div class="hint">Light = din ke liye. <b>Slate</b> = soft teal/slate light theme. Dark = aankhon ke liye asaan. <b>OLED</b> = pure black background (sirf black pixels jalte hain — OLED screen par battery bachti hai aur raat ko sab se araam deh). <b>Har device ka apna theme</b> — mobile par OLED aur PC par Light rakh sakte hain, ek badalne se doosra nahi badalta. Top bar ka button teeno modes ke darmiyan badalta hai.</div>';
   var isSleek = S.settings.btnStyle !== "classic";
   html += '<div class="row" style="margin-top:10px;">'
         + '<button class="btn small'+(isSleek?' primary':'')+'" id="btnStyleSleek" style="margin-top:0;">Sleek (compact)</button>'
@@ -15703,6 +15752,8 @@ function bind(){
   // Appearance — light / dark
   var thl = document.getElementById("thLight");
   if(thl) thl.onclick = function(){ themeSet("light"); };
+  var ths = document.getElementById("thSlate");
+  if(ths) ths.onclick = function(){ themeSet("slate"); };
   var thd = document.getElementById("thDark");
   if(thd) thd.onclick = function(){ themeSet("dark"); };
   var tho = document.getElementById("thOled");
@@ -17458,7 +17509,7 @@ setInterval(function(){ if(!document.hidden) autoUpdateCheck(); }, 15 * 60 * 100
 var themeB = document.getElementById("themeBtn");
 if(themeB) themeB.onclick = function(){
   var m = themeMode();
-  themeSet(m === "light" ? "dark" : (m === "dark" ? "oled" : "light"));
+  themeSet(m === "light" ? "slate" : (m === "slate" ? "dark" : (m === "dark" ? "oled" : "light")));
 };
 </script>
 

@@ -68,5 +68,5 @@ setInterval(function(){ if(!document.hidden) autoUpdateCheck(); }, 15 * 60 * 100
 var themeB = document.getElementById("themeBtn");
 if(themeB) themeB.onclick = function(){
   var m = themeMode();
-  themeSet(m === "light" ? "dark" : (m === "dark" ? "oled" : "light"));
+  themeSet(m === "light" ? "slate" : (m === "slate" ? "dark" : (m === "dark" ? "oled" : "light")));
 };
