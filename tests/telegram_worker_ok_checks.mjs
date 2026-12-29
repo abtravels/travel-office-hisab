@@ -79,7 +79,7 @@ assert.ok(html.includes("const tgJob = (async () => {"), "deployed bundle lacks 
     async secretEqual() { return false; },
     notifyOriginOk() { return true; },
     discordWebhookUrl(v) { return String(v || "").trim(); },
-    async allowedChats() { return []; },
+    async allowedChats() { return ["507635993"]; },
     send() { return new Promise(function(res){ releaseTg = res; }); },
     async discordSend() { seen.push("discord"); }
   });
@@ -90,10 +90,11 @@ assert.ok(html.includes("const tgJob = (async () => {"), "deployed bundle lacks 
     KV: { async get() { return "0"; }, async put() {} }
   };
   pctx.req = { method: "POST", headers: { get: function() { return ""; } },
-    async json() { return { title: "QA", text: "qa sale", chats: ["507"] }; } };
+    async json() { return { title: "QA", text: "qa sale", chats: [] }; } };
   const pending = vm.runInContext("notifyRelay(req, env, {})", pctx);
   await new Promise(function(r){ setTimeout(r, 10); });
   assert.deepEqual(seen, ["discord"], "Discord waits for Telegram before sending");
+  assert.ok(typeof releaseTg === "function", "Telegram send was not started");
   releaseTg();
   const done = await pending;
   assert.equal(done.obj.ok, true, "parallel notify should still succeed");
