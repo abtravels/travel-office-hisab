@@ -49,6 +49,7 @@ const blank = {
   phone: "",
   nic: "",
   passport: "",
+  method: "Cash",
 };
 
 let r = call(state0, { ...blank, op: "add", date: "2026-12-01", client: "Ali", kind: "Ticket", detail: "KHI-DXB", cost: 40000, sale: 45000 }, "2026-12");
@@ -191,6 +192,7 @@ assert.equal(r.state.payments[0].id, "p1");
 assert.equal(r.state.payments[0].ref, "s1");
 assert.equal(r.state.payments[0].amount, 10000);
 assert.equal(r.state.payments[0].note, "Advance");
+assert.equal(r.state.payments[0].method, "Cash");
 assert.equal(r.pending.length, 1);
 assert.equal(r.pending[0].client, "Ali Khan");
 assert.equal(r.pending[0].total, 45000);
@@ -209,9 +211,10 @@ let over = call(r.state, { ...blank, op: "add_payment", ref: "s1", date: "2026-1
 assert.equal(over.ok, false);
 assert.equal(over.state.payments.length, 2);
 
-r = call(r.state, { ...blank, op: "add_payment", ref: "s1", date: "2026-12-11", amount: 15000, note: "Bank" }, "2026-12");
+r = call(r.state, { ...blank, op: "add_payment", ref: "s1", date: "2026-12-11", amount: 15000, note: "Bank", method: "Online" }, "2026-12");
 assert.equal(r.ok, true);
 assert.equal(r.state.payments.length, 3);
+assert.equal(r.state.payments[2].method, "Online");
 assert.equal(r.pending[0].due, 0);
 
 let again = call(r.state, { ...blank, op: "add_payment", ref: "s1", date: "2026-12-12", amount: 1 }, "2026-12");
@@ -258,6 +261,9 @@ bad = call(state0, { ...blank, op: "add_payment", ref: "nope", date: "2026-12-01
 assert.equal(bad.ok, false);
 
 bad = call(clamp.state, { ...blank, op: "add_payment", ref: "s1", date: "2026-12-01", amount: 100 }, "2026-12");
+assert.equal(bad.ok, false);
+
+bad = call(state0, { ...blank, op: "add", date: "2026-12-01", client: "X", kind: "Ticket", detail: "", cost: 1, sale: 2, method: "Card" }, "2026-12");
 assert.equal(bad.ok, false);
 
 const listOk = call(state0, { ...blank }, "2026-12");

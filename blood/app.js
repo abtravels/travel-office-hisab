@@ -114,6 +114,29 @@ const els = {
   fareModalTitle: document.getElementById("fareModalTitle"),
   fareModalClose: document.getElementById("fareModalClose"),
   fareModalBody: document.getElementById("fareModalBody"),
+  saleMethodField: document.getElementById("saleMethodField"),
+  saleMethod: document.getElementById("saleMethod"),
+  dashYear: document.getElementById("dashYear"),
+  dashSales: document.getElementById("dashSales"),
+  dashProfit: document.getElementById("dashProfit"),
+  dashExpenses: document.getElementById("dashExpenses"),
+  dashNet: document.getElementById("dashNet"),
+  dashNetStat: document.getElementById("dashNetStat"),
+  dashCash: document.getElementById("dashCash"),
+  dashOnline: document.getElementById("dashOnline"),
+  dashReceived: document.getElementById("dashReceived"),
+  dashCashBar: document.getElementById("dashCashBar"),
+  dashOnlineBar: document.getElementById("dashOnlineBar"),
+  dashSplitText: document.getElementById("dashSplitText"),
+  dashYearHint: document.getElementById("dashYearHint"),
+  dashMonthHint: document.getElementById("dashMonthHint"),
+  dashYears: document.getElementById("dashYears"),
+  dashMonths: document.getElementById("dashMonths"),
+  dashClients: document.getElementById("dashClients"),
+  backupDownload: document.getElementById("backupDownload"),
+  backupRestoreBtn: document.getElementById("backupRestoreBtn"),
+  backupFile: document.getElementById("backupFile"),
+  backupInfo: document.getElementById("backupInfo"),
   toast: document.getElementById("toast"),
 };
 
@@ -135,6 +158,7 @@ let fareAbort = null;
 let fareTimer = null;
 let fareStartAt = 0;
 let fareShowLimit = FARE_PAGE_STEP;
+let dashYear = "all";
 let toastTimer = null;
 
 function defaultFixes() {
@@ -145,13 +169,92 @@ function blankState() {
   return { sales: [], expenses: [], fixes: defaultFixes(), draws: [], clients: [], payments: [] };
 }
 
-function normalizeFix(f) {
+function normalizeFix(f, i) {
   if (!f || typeof f !== "object") return null;
   return {
-    id: String(f.id || ""),
+    id: String(f.id || "fix-" + ((Number(i) || 0) + 1)),
     label: String(f.label || ""),
-    amount: Number(f.amount) || 0,
+    amount: amountValue(f.amount),
     active: f.active === undefined ? true : !!f.active,
+  };
+}
+
+function amountValue(v) {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
+}
+
+function normalizeSale(s, i) {
+  if (!s || typeof s !== "object") return null;
+  return {
+    id: String(s.id || "s" + (i + 1)),
+    date: String(s.date || ""),
+    client: String(s.client || ""),
+    kind: String(s.kind || ""),
+    detail: String(s.detail || ""),
+    cost: amountValue(s.cost),
+    sale: amountValue(s.sale),
+  };
+}
+
+function normalizeExpense(e, i) {
+  if (!e || typeof e !== "object") return null;
+  return {
+    id: String(e.id || "e" + (i + 1)),
+    date: String(e.date || ""),
+    desc: String(e.desc || ""),
+    amount: amountValue(e.amount),
+    fix: String(e.fix || ""),
+  };
+}
+
+function normalizeDraw(d, i) {
+  if (!d || typeof d !== "object") return null;
+  return {
+    id: String(d.id || "d" + (i + 1)),
+    date: String(d.date || ""),
+    partner: String(d.partner || ""),
+    amount: amountValue(d.amount),
+    note: String(d.note || ""),
+  };
+}
+
+function normalizeClient(c, i) {
+  if (!c || typeof c !== "object") return null;
+  return {
+    id: String(c.id || "c" + (i + 1)),
+    name: String(c.name || ""),
+    phone: String(c.phone || ""),
+    nic: String(c.nic || ""),
+    passport: String(c.passport || ""),
+  };
+}
+
+function normalizePayment(p, i) {
+  if (!p || typeof p !== "object") return null;
+  return {
+    id: String(p.id || "p" + (i + 1)),
+    date: String(p.date || ""),
+    client: String(p.client || ""),
+    ref: String(p.ref || ""),
+    amount: amountValue(p.amount),
+    note: String(p.note || ""),
+    method: p.method === "Online" ? "Online" : "Cash",
+  };
+}
+
+function normalizeState(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const keys = ["sales", "expenses", "fixes", "draws", "clients", "payments"];
+  if (!keys.some((k) => Array.isArray(raw[k]))) return null;
+  const list = (v) => (Array.isArray(v) ? v : []);
+  return {
+    sales: list(raw.sales).map(normalizeSale).filter(Boolean),
+    expenses: list(raw.expenses).map(normalizeExpense).filter(Boolean),
+    fixes: Array.isArray(raw.fixes) ? raw.fixes.map(normalizeFix).filter((f) => f && f.id) : defaultFixes(),
+    draws: list(raw.draws).map(normalizeDraw).filter(Boolean),
+    clients: list(raw.clients).map(normalizeClient).filter(Boolean),
+    payments: list(raw.payments).map(normalizePayment).filter(Boolean),
   };
 }
 
@@ -160,16 +263,8 @@ function load() {
     const raw = localStorage.getItem(STORE_KEY);
     if (!raw) return blankState();
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return blankState();
-    const sales = Array.isArray(parsed.sales) ? parsed.sales : [];
-    const expenses = Array.isArray(parsed.expenses) ? parsed.expenses : [];
-    const draws = Array.isArray(parsed.draws) ? parsed.draws : [];
-    const fixes = Array.isArray(parsed.fixes)
-      ? parsed.fixes.map(normalizeFix).filter((f) => f && f.id)
-      : defaultFixes();
-    const clients = Array.isArray(parsed.clients) ? parsed.clients : [];
-    const payments = Array.isArray(parsed.payments) ? parsed.payments : [];
-    return { sales, expenses, fixes, draws, clients, payments };
+    const st = normalizeState(parsed);
+    return st || blankState();
   } catch {
     return blankState();
   }
@@ -238,6 +333,7 @@ function makeAction(op, fields) {
     phone: "",
     nic: "",
     passport: "",
+    method: "",
     ...(fields || {}),
   };
 }
@@ -343,6 +439,7 @@ function renderList(view) {
               <div class="form-grid">
                 <label class="field"><span>Date</span><input type="date" data-pay-date value="${today()}"></label>
                 <label class="field"><span>Amount (Rs)</span><input type="number" min="1" step="1" inputmode="numeric" data-pay-amount placeholder="0" value="${Math.round(due) || ""}"></label>
+                <label class="field"><span>Method</span><select data-pay-method><option>Cash</option><option>Online</option></select></label>
                 <label class="field"><span>Note</span><input type="text" maxlength="100" data-pay-note placeholder="Payment / receipt note"></label>
               </div>
               <div class="form-foot">
@@ -617,7 +714,7 @@ function renderStatement() {
       date: p.date,
       order: 1,
       seq: seq++,
-      desc: `Receipt #${p.id} — ${p.note || "Payment"}${s ? ` (Sale #${s.id}${s.detail ? " · " + s.detail : ""})` : ""}`,
+      desc: `Receipt #${p.id} — ${p.method || "Cash"} — ${p.note || "Payment"}${s ? ` (Sale #${s.id}${s.detail ? " · " + s.detail : ""})` : ""}`,
       debit: 0,
       credit: Number(p.amount) || 0,
     });
@@ -649,6 +746,7 @@ function renderStatement() {
               <div class="sale-top">
                 <strong>Receipt #${escapeHtml(p.id)}</strong>
                 <span class="pill paid">Received</span>
+                <span class="pill">${escapeHtml(p.method || "Cash")}</span>
                 <span class="date">${escapeHtml(dmy(p.date))}</span>
               </div>
               <div class="sale-sub">${escapeHtml(p.note || "Payment")}${s ? ` · Sale #${escapeHtml(s.id)} — ${escapeHtml(s.kind || "Sale")}${s.detail ? " · " + escapeHtml(s.detail) : ""}` : ""}</div>
@@ -1780,6 +1878,269 @@ async function fareLookup(ev) {
   }
 }
 
+function dashYearOf(date) {
+  const m = /^(\d{4})-\d{2}/.exec(String(date || ""));
+  return m ? m[1] : "";
+}
+
+function dashMonthOf(date) {
+  const m = /^(\d{4}-\d{2})/.exec(String(date || ""));
+  return m ? m[1] : "";
+}
+
+function renderDashboard() {
+  if (!els.dashYears) return;
+  const sales = Array.isArray(state.sales) ? state.sales : [];
+  const expenses = Array.isArray(state.expenses) ? state.expenses : [];
+  const payments = Array.isArray(state.payments) ? state.payments : [];
+  const yearsSet = {};
+  sales.forEach((s) => {
+    const y = dashYearOf(s.date);
+    if (y) yearsSet[y] = 1;
+  });
+  expenses.forEach((e) => {
+    const y = dashYearOf(e.date);
+    if (y) yearsSet[y] = 1;
+  });
+  payments.forEach((p) => {
+    const y = dashYearOf(p.date);
+    if (y) yearsSet[y] = 1;
+  });
+  const years = Object.keys(yearsSet).sort().reverse();
+  if (dashYear !== "all" && !yearsSet[dashYear]) dashYear = "all";
+  if (els.dashYear) {
+    els.dashYear.innerHTML =
+      `<option value="all"${dashYear === "all" ? " selected" : ""}>All years</option>` +
+      years
+        .map((y) => `<option value="${escapeAttr(y)}"${y === dashYear ? " selected" : ""}>${escapeHtml(y)}</option>`)
+        .join("");
+    els.dashYear.value = dashYear;
+  }
+  const inScope = (d) => dashYear === "all" || dashYearOf(d) === dashYear;
+  let totalSales = 0;
+  let totalCost = 0;
+  let totalExpenses = 0;
+  sales.forEach((s) => {
+    if (!inScope(s.date)) return;
+    totalSales += Number(s.sale) || 0;
+    totalCost += Number(s.cost) || 0;
+  });
+  expenses.forEach((e) => {
+    if (!inScope(e.date)) return;
+    totalExpenses += Number(e.amount) || 0;
+  });
+  const saleProfitValue = totalSales - totalCost;
+  const net = saleProfitValue - totalExpenses;
+  if (els.dashSales) els.dashSales.textContent = money(totalSales);
+  if (els.dashProfit) els.dashProfit.textContent = money(saleProfitValue);
+  if (els.dashExpenses) els.dashExpenses.textContent = money(totalExpenses);
+  if (els.dashNet) els.dashNet.textContent = money(net);
+  if (els.dashNetStat) els.dashNetStat.classList.toggle("loss", net < 0);
+
+  let cash = 0;
+  let online = 0;
+  payments.forEach((p) => {
+    if (!inScope(p.date)) return;
+    const amt = Number(p.amount) || 0;
+    if (p.method === "Online") online += amt;
+    else cash += amt;
+  });
+  const received = cash + online;
+  if (els.dashCash) els.dashCash.textContent = money(cash);
+  if (els.dashOnline) els.dashOnline.textContent = money(online);
+  if (els.dashReceived) els.dashReceived.textContent = money(received);
+  const cashPct = received > 0 ? Math.round((cash / received) * 100) : 0;
+  const onlinePct = received > 0 ? 100 - cashPct : 0;
+  if (els.dashCashBar) els.dashCashBar.style.width = received > 0 ? ((cash / received) * 100).toFixed(1) + "%" : "0%";
+  if (els.dashOnlineBar) els.dashOnlineBar.style.width = received > 0 ? ((online / received) * 100).toFixed(1) + "%" : "0%";
+  if (els.dashSplitText) {
+    els.dashSplitText.textContent =
+      received > 0
+        ? `Cash ${cashPct}% (${money(cash)}) · Online ${onlinePct}% (${money(online)})`
+        : "Abhi koi payment receipt nahi — Cash/Online split receipt method se banta he.";
+  }
+
+  const yearMap = {};
+  const ensureYear = (y) => yearMap[y] || (yearMap[y] = { year: y, sales: 0, cost: 0, expenses: 0 });
+  sales.forEach((s) => {
+    const y = dashYearOf(s.date);
+    if (!y) return;
+    const r = ensureYear(y);
+    r.sales += Number(s.sale) || 0;
+    r.cost += Number(s.cost) || 0;
+  });
+  expenses.forEach((e) => {
+    const y = dashYearOf(e.date);
+    if (!y) return;
+    const r = ensureYear(y);
+    r.expenses += Number(e.amount) || 0;
+  });
+  const yearRows = Object.values(yearMap).sort((a, b) => String(b.year).localeCompare(String(a.year)));
+  if (els.dashYearHint) {
+    els.dashYearHint.textContent = yearRows.length ? `${yearRows.length} year${yearRows.length === 1 ? "" : "s"}` : "";
+  }
+  els.dashYears.innerHTML = yearRows.length
+    ? `<table><tr><th>Year</th><th class="num">Sales</th><th class="num">Profit</th><th class="num">Expenses</th><th class="num">Net</th></tr>${yearRows
+        .map((r) => {
+          const p = r.sales - r.cost;
+          const n = p - r.expenses;
+          return `<tr><td><b>${escapeHtml(r.year)}</b></td><td class="num">${escapeHtml(money(r.sales))}</td><td class="num${p < 0 ? " neg" : ""}">${escapeHtml(money(p))}</td><td class="num">${escapeHtml(money(r.expenses))}</td><td class="num${n < 0 ? " neg" : ""}"><b>${escapeHtml(money(n))}</b></td></tr>`;
+        })
+        .join("")}</table>`
+    : `<div class="empty">Abhi koi year data nahi.</div>`;
+
+  const monthMap = {};
+  const ensureMonth = (m) => monthMap[m] || (monthMap[m] = { month: m, sales: 0, cost: 0, expenses: 0 });
+  sales.forEach((s) => {
+    if (!inScope(s.date)) return;
+    const m = dashMonthOf(s.date);
+    if (!m) return;
+    const r = ensureMonth(m);
+    r.sales += Number(s.sale) || 0;
+    r.cost += Number(s.cost) || 0;
+  });
+  expenses.forEach((e) => {
+    if (!inScope(e.date)) return;
+    const m = dashMonthOf(e.date);
+    if (!m) return;
+    const r = ensureMonth(m);
+    r.expenses += Number(e.amount) || 0;
+  });
+  const monthRows = Object.values(monthMap).sort((a, b) => String(b.month).localeCompare(String(a.month)));
+  if (els.dashMonthHint) {
+    els.dashMonthHint.textContent = monthRows.length ? `${monthRows.length} month${monthRows.length === 1 ? "" : "s"}` : "";
+  }
+  els.dashMonths.innerHTML = monthRows.length
+    ? `<table><tr><th>Month</th><th class="num">Sales</th><th class="num">Profit</th><th class="num">Expenses</th><th class="num">Net</th></tr>${monthRows
+        .map((r) => {
+          const p = r.sales - r.cost;
+          const n = p - r.expenses;
+          return `<tr><td><b>${escapeHtml(monthLabel(r.month))}</b></td><td class="num">${escapeHtml(money(r.sales))}</td><td class="num${p < 0 ? " neg" : ""}">${escapeHtml(money(p))}</td><td class="num">${escapeHtml(money(r.expenses))}</td><td class="num${n < 0 ? " neg" : ""}"><b>${escapeHtml(money(n))}</b></td></tr>`;
+        })
+        .join("")}</table>`
+    : `<div class="empty">${
+        dashYear === "all" ? "Abhi koi month data nahi." : escapeHtml(dashYear) + " mein koi data nahi."
+      }</div>`;
+
+  const clientMap = {};
+  sales.forEach((s) => {
+    if (!inScope(s.date)) return;
+    const name = String(s.client || "").trim();
+    if (!name) return;
+    const key = name.toLowerCase();
+    const r = clientMap[key] || (clientMap[key] = { name, count: 0, sale: 0, profit: 0 });
+    r.count += 1;
+    r.sale += Number(s.sale) || 0;
+    r.profit += (Number(s.sale) || 0) - (Number(s.cost) || 0);
+  });
+  const top = Object.values(clientMap)
+    .sort((a, b) => b.sale - a.sale || b.profit - a.profit)
+    .slice(0, 5);
+  els.dashClients.innerHTML = top.length
+    ? `<table><tr><th>#</th><th>Client</th><th class="num">Sales</th><th class="num">Total sale</th><th class="num">Profit</th></tr>${top
+        .map(
+          (c, i) =>
+            `<tr><td>${i + 1}</td><td><b>${escapeHtml(c.name)}</b></td><td class="num">${c.count}</td><td class="num">${escapeHtml(money(c.sale))}</td><td class="num${c.profit < 0 ? " neg" : ""}">${escapeHtml(money(c.profit))}</td></tr>`
+        )
+        .join("")}</table>`
+    : `<div class="empty">Abhi koi client sale nahi.</div>`;
+}
+
+function renderBackupInfo() {
+  if (!els.backupInfo) return;
+  const s = state || blankState();
+  els.backupInfo.textContent = `Is browser mein: ${(s.sales || []).length} sales · ${(s.expenses || []).length} expenses · ${
+    (s.clients || []).length
+  } clients · ${(s.payments || []).length} receipts.`;
+}
+
+function downloadBackup() {
+  try {
+    const payload = {
+      app: "AB Travels Blood",
+      format: 1,
+      exported_at: new Date().toISOString(),
+      note: "Blood edition data — Classic app ka data alag he",
+      state,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `blood-backup-${today()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+      if (a.parentNode) a.parentNode.removeChild(a);
+    }, 2000);
+    toast("Blood backup download ho gaya.");
+  } catch (e) {
+    toast("Backup nahi ban saka.");
+  }
+}
+
+function readBackupFile(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result || ""));
+    r.onerror = () => reject(new Error("file padhi nahi ja saki"));
+    r.readAsText(file);
+  });
+}
+
+async function restoreBackupFile(file) {
+  if (!file) return;
+  try {
+    const text = await readBackupFile(file);
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch (e) {
+      return toast("Backup JSON ghalat he.");
+    }
+    const raw =
+      parsed && typeof parsed === "object" && parsed.state && typeof parsed.state === "object" ? parsed.state : parsed;
+    const imported = normalizeState(raw);
+    if (!imported) return toast("Is file mein Blood backup data nahi mila.");
+    const counts = `${imported.sales.length} sales, ${imported.expenses.length} expenses, ${imported.clients.length} clients, ${imported.payments.length} receipts`;
+    if (
+      !window.confirm(
+        `Restore Blood backup?\n\nIs browser ka current Blood data replace ho jayega (${counts}).\n\nClassic app ka data alag rehta he — us par koi asar nahi.`
+      )
+    ) {
+      return;
+    }
+    const oldState = state;
+    const oldMonth = month;
+    state = imported;
+    month = monthFrom(imported);
+    const res = callCore(makeAction("list"), month);
+    if (!res.ok) {
+      state = oldState;
+      month = oldMonth;
+      return toast("Restore fail: " + (res.error || "data ghalat he."));
+    }
+    state = res.state;
+    editingId = "";
+    paySaleId = "";
+    editingClientId = "";
+    statementClient = "";
+    save();
+    render(res);
+    resetForm();
+    resetExpenseForm();
+    resetDrawForm();
+    resetFixedForm();
+    resetClientForm();
+    toast("Backup restore ho gaya.");
+  } catch (e) {
+    toast("Restore nahi hua: " + ((e && e.message) || e));
+  } finally {
+    if (els.backupFile) els.backupFile.value = "";
+  }
+}
+
 function render(res) {
   if (res.state) state = res.state;
   const totals = res.totals || {};
@@ -1802,6 +2163,8 @@ function render(res) {
   renderClients();
   renderClientOptions();
   renderStatement();
+  renderDashboard();
+  renderBackupInfo();
 }
 
 function resetForm() {
@@ -1811,11 +2174,13 @@ function resetForm() {
   els.cancel.hidden = true;
   els.form.reset();
   if (els.advanceField) els.advanceField.hidden = false;
+  if (els.saleMethodField) els.saleMethodField.hidden = false;
   els.date.value = pickDate();
   els.kind.value = "Ticket";
   els.saleCost.value = "";
   els.saleSale.value = "";
   if (els.saleAdvance) els.saleAdvance.value = "";
+  if (els.saleMethod) els.saleMethod.value = "Cash";
   updateAdvanceHint();
   els.saveBtn.disabled = !core;
 }
@@ -1891,7 +2256,9 @@ function fillForm(s) {
   els.saleCost.value = Number(s.cost) || "";
   els.saleSale.value = Number(s.sale) || "";
   if (els.advanceField) els.advanceField.hidden = true;
+  if (els.saleMethodField) els.saleMethodField.hidden = true;
   if (els.saleAdvance) els.saleAdvance.value = "";
+  if (els.saleMethod) els.saleMethod.value = "Cash";
   updateAdvanceHint();
   els.form.scrollIntoView({ behavior: "smooth", block: "start" });
   els.client.focus();
@@ -1922,6 +2289,7 @@ function submit(ev) {
     cost: Number(els.saleCost.value) || 0,
     sale: Number(els.saleSale.value) || 0,
     amount: adv,
+    method: editingId ? "" : els.saleMethod ? els.saleMethod.value : "Cash",
   });
   const wasEdit = !!editingId;
   if (/^\d{4}-\d{2}-\d{2}$/.test(action.date)) month = action.date.slice(0, 7);
@@ -2097,12 +2465,14 @@ async function boot() {
       const panel = paySave.closest(".pay-panel");
       const dateEl = panel ? panel.querySelector("[data-pay-date]") : null;
       const amountEl = panel ? panel.querySelector("[data-pay-amount]") : null;
+      const methodEl = panel ? panel.querySelector("[data-pay-method]") : null;
       const noteEl = panel ? panel.querySelector("[data-pay-note]") : null;
       const action = makeAction("add_payment", {
         ref: id,
         date: dateEl ? dateEl.value : "",
         amount: amountEl ? Number(amountEl.value) || 0 : 0,
         note: noteEl ? noteEl.value.trim() : "",
+        method: methodEl ? methodEl.value : "Cash",
       });
       const res = callCore(action, month);
       if (!res.ok) return toast(res.error || "Payment save nahi hui.");
@@ -2361,6 +2731,25 @@ async function boot() {
   document.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape" && els.fareModal && !els.fareModal.hidden) closeFareModal();
   });
+
+  if (els.dashYear) {
+    els.dashYear.addEventListener("change", () => {
+      dashYear = els.dashYear.value;
+      renderDashboard();
+    });
+  }
+  if (els.backupDownload) els.backupDownload.addEventListener("click", downloadBackup);
+  if (els.backupRestoreBtn) {
+    els.backupRestoreBtn.addEventListener("click", () => {
+      if (els.backupFile) els.backupFile.click();
+    });
+  }
+  if (els.backupFile) {
+    els.backupFile.addEventListener("change", () => {
+      const f = els.backupFile.files && els.backupFile.files[0];
+      if (f) restoreBackupFile(f);
+    });
+  }
 
   try {
     const res = await fetch("./ab_travels_blood.wasm?v=" + encodeURIComponent(els.badge ? els.badge.textContent : "1"), { cache: "no-store" });

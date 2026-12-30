@@ -60,6 +60,7 @@ pub struct Payment {
     pub ref: str,
     pub amount: i64,
     pub note: str,
+    pub method: str,
 }
 
 @derive(std.Json)
@@ -92,6 +93,7 @@ pub struct Action {
     pub phone: str,
     pub nic: str,
     pub passport: str,
+    pub method: str,
 }
 
 @derive(std.Json)
@@ -202,10 +204,21 @@ priv fn valid_client(a: Action) -> bool {
     true
 }
 
+priv fn valid_method(m: str) -> bool {
+    if m.is_empty() || m == "Cash" || m == "Online" { return true }
+    false
+}
+
+priv fn method_of(m: str) -> str {
+    if m == "Online" { return "Online" }
+    "Cash"
+}
+
 priv fn valid_payment(a: Action) -> bool {
     if !valid_date(a.date) { return false }
     if a.ref.trim().is_empty() { return false }
     if a.amount <= 0 || a.amount > 1_000_000_000_000 { return false }
+    if !valid_method(a.method) { return false }
     true
 }
 
@@ -595,6 +608,9 @@ pub fn apply(text: str) -> str {
         if action.amount < 0 || action.amount > 1_000_000_000_000 {
             return fail_response(state_of(sales, expenses, fixes, draws, clients, payments), "advance ghalat he")
         }
+        if !valid_method(action.method) {
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments), "payment method ghalat he")
+        }
         let id = if action.id.trim().is_empty() { next_id(sales) } else { action.id.clone() }
         if has_id(sales, id) {
             return fail_response(state_of(sales, expenses, fixes, draws, clients, payments), "ye id pehle se mojood he")
@@ -635,6 +651,7 @@ pub fn apply(text: str) -> str {
                 ref: sale_id,
                 amount: adv,
                 note: "Advance",
+                method: method_of(action.method),
             })
         }
         return ok_response(state_of(sales, expenses, fixes, draws, clients, payments), month)
@@ -701,6 +718,7 @@ pub fn apply(text: str) -> str {
                     ref: payments[i].ref.clone(),
                     amount: payments[i].amount,
                     note: payments[i].note.clone(),
+                    method: payments[i].method.clone(),
                 })
             } else {
                 updated_payments.push(Payment {
@@ -710,6 +728,7 @@ pub fn apply(text: str) -> str {
                     ref: payments[i].ref.clone(),
                     amount: payments[i].amount,
                     note: payments[i].note.clone(),
+                    method: payments[i].method.clone(),
                 })
             }
         }
@@ -748,6 +767,7 @@ pub fn apply(text: str) -> str {
                     ref: payments[i].ref.clone(),
                     amount: payments[i].amount,
                     note: payments[i].note.clone(),
+                    method: payments[i].method.clone(),
                 })
             }
         }
@@ -1050,6 +1070,7 @@ pub fn apply(text: str) -> str {
                     ref: payments[i].ref.clone(),
                     amount: payments[i].amount,
                     note: payments[i].note.clone(),
+                    method: payments[i].method.clone(),
                 })
             } else {
                 updated_payments.push(Payment {
@@ -1059,6 +1080,7 @@ pub fn apply(text: str) -> str {
                     ref: payments[i].ref.clone(),
                     amount: payments[i].amount,
                     note: payments[i].note.clone(),
+                    method: payments[i].method.clone(),
                 })
             }
         }
@@ -1124,6 +1146,7 @@ pub fn apply(text: str) -> str {
             ref: action.ref,
             amount: action.amount,
             note: action.note,
+            method: method_of(action.method),
         })
         return ok_response(state_of(sales, expenses, fixes, draws, clients, payments), month)
     }
@@ -1143,6 +1166,7 @@ pub fn apply(text: str) -> str {
                     ref: payments[i].ref.clone(),
                     amount: payments[i].amount,
                     note: payments[i].note.clone(),
+                    method: payments[i].method.clone(),
                 })
             }
         }

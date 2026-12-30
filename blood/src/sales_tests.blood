@@ -9,7 +9,7 @@ priv fn st(sales: str, expenses: str, fixes: str, draws: str, clients: str, paym
 }
 
 test "add a sale and compute its month totals" {
-    let r = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"add\",\"id\":\"\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let r = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"add\",\"id\":\"\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert r.ok
     assert r.error.is_empty()
     assert r.state.sales.len() == 1
@@ -36,7 +36,7 @@ test "add a sale and compute its month totals" {
 }
 
 test "edit replaces the matching sale" {
-    let r = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "", "")},\"action\":{\"op\":\"edit\",\"id\":\"s1\",\"date\":\"2026-12-02\",\"client\":\"Ali\",\"kind\":\"Umrah\",\"detail\":\"KHI-JED\",\"cost\":41000,\"sale\":46000,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let r = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "", "")},\"action\":{\"op\":\"edit\",\"id\":\"s1\",\"date\":\"2026-12-02\",\"client\":\"Ali\",\"kind\":\"Umrah\",\"detail\":\"KHI-JED\",\"cost\":41000,\"sale\":46000,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert r.ok
     assert r.state.sales.len() == 1
     assert r.state.sales[0].date == "2026-12-02"
@@ -48,7 +48,7 @@ test "edit replaces the matching sale" {
 }
 
 test "delete removes a sale and keeps the others" {
-    let r = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000},{\"id\":\"s2\",\"date\":\"2026-12-02\",\"client\":\"Sara\",\"kind\":\"Ticket\",\"detail\":\"KHI-LHE\",\"cost\":20000,\"sale\":25000}", "", "", "", "", "")},\"action\":{\"op\":\"delete\",\"id\":\"s1\",\"date\":\"\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let r = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000},{\"id\":\"s2\",\"date\":\"2026-12-02\",\"client\":\"Sara\",\"kind\":\"Ticket\",\"detail\":\"KHI-LHE\",\"cost\":20000,\"sale\":25000}", "", "", "", "", "")},\"action\":{\"op\":\"delete\",\"id\":\"s1\",\"date\":\"\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert r.ok
     assert r.state.sales.len() == 1
     assert r.state.sales[0].id == "s2"
@@ -59,7 +59,7 @@ test "delete removes a sale and keeps the others" {
 }
 
 test "month filter totals only that month" {
-    let r = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-11-05\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000},{\"id\":\"s2\",\"date\":\"2026-12-02\",\"client\":\"Sara\",\"kind\":\"Ticket\",\"detail\":\"KHI-LHE\",\"cost\":20000,\"sale\":25000}", "", "", "", "", "")},\"action\":{\"op\":\"list\",\"id\":\"\",\"date\":\"\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-11\"}")?
+    let r = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-11-05\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000},{\"id\":\"s2\",\"date\":\"2026-12-02\",\"client\":\"Sara\",\"kind\":\"Ticket\",\"detail\":\"KHI-LHE\",\"cost\":20000,\"sale\":25000}", "", "", "", "", "")},\"action\":{\"op\":\"list\",\"id\":\"\",\"date\":\"\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-11\"}")?
     assert r.ok
     assert r.totals.month == "2026-11"
     assert r.totals.count == 1
@@ -70,24 +70,24 @@ test "month filter totals only that month" {
 }
 
 test "invalid date is rejected without changing state" {
-    let r = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"add\",\"id\":\"\",\"date\":\"2026-13-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let r = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"add\",\"id\":\"\",\"date\":\"2026-13-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert !r.ok
     assert !r.error.is_empty()
     assert r.state.sales.len() == 0
 }
 
 test "duplicate id and missing target are rejected" {
-    let r = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "", "")},\"action\":{\"op\":\"add\",\"id\":\"s1\",\"date\":\"2026-12-03\",\"client\":\"Sara\",\"kind\":\"Ticket\",\"detail\":\"KHI-LHE\",\"cost\":20000,\"sale\":25000,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let r = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "", "")},\"action\":{\"op\":\"add\",\"id\":\"s1\",\"date\":\"2026-12-03\",\"client\":\"Sara\",\"kind\":\"Ticket\",\"detail\":\"KHI-LHE\",\"cost\":20000,\"sale\":25000,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert !r.ok
     assert r.state.sales.len() == 1
 
-    let e = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"edit\",\"id\":\"nope\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let e = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"edit\",\"id\":\"nope\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert !e.ok
     assert e.state.sales.len() == 0
 }
 
 test "expense add and delete update net profit" {
-    let r = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "", "")},\"action\":{\"op\":\"add_expense\",\"id\":\"\",\"date\":\"2026-12-05\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"Dukan kiraya\",\"amount\":10000,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let r = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "", "")},\"action\":{\"op\":\"add_expense\",\"id\":\"\",\"date\":\"2026-12-05\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"Dukan kiraya\",\"amount\":10000,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert r.ok
     assert r.state.expenses.len() == 1
     assert r.state.expenses[0].id == "e1"
@@ -100,7 +100,7 @@ test "expense add and delete update net profit" {
     assert r.totals.net == -5000
     assert r.months.len() == 1
 
-    let d = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "{\"id\":\"e1\",\"date\":\"2026-12-05\",\"desc\":\"Dukan kiraya\",\"amount\":10000,\"fix\":\"\"}", "", "", "", "")},\"action\":{\"op\":\"delete_expense\",\"id\":\"e1\",\"date\":\"\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let d = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "{\"id\":\"e1\",\"date\":\"2026-12-05\",\"desc\":\"Dukan kiraya\",\"amount\":10000,\"fix\":\"\"}", "", "", "", "")},\"action\":{\"op\":\"delete_expense\",\"id\":\"e1\",\"date\":\"\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert d.ok
     assert d.state.expenses.len() == 0
     assert d.totals.expenses == 0
@@ -108,7 +108,7 @@ test "expense add and delete update net profit" {
 }
 
 test "fixed expenses apply and refresh the target month" {
-    let r = call("{\"state\":${st("", "{\"id\":\"e1\",\"date\":\"2026-12-02\",\"desc\":\"Chai\",\"amount\":500,\"fix\":\"\"},{\"id\":\"e2\",\"date\":\"2026-12-01\",\"desc\":\"Office rent\",\"amount\":50000,\"fix\":\"fix-rent\"}", "{\"id\":\"fix-rent\",\"label\":\"Office rent\",\"amount\":70000,\"active\":true},{\"id\":\"fix-bijli\",\"label\":\"Bijli ka bill\",\"amount\":0,\"active\":true},{\"id\":\"fix-tanker\",\"label\":\"Tanker\",\"amount\":2000,\"active\":true},{\"id\":\"fix-water\",\"label\":\"Drinking water\",\"amount\":3000,\"active\":false}", "", "", "")},\"action\":{\"op\":\"apply_fixed\",\"id\":\"\",\"date\":\"2026-12-01\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let r = call("{\"state\":${st("", "{\"id\":\"e1\",\"date\":\"2026-12-02\",\"desc\":\"Chai\",\"amount\":500,\"fix\":\"\"},{\"id\":\"e2\",\"date\":\"2026-12-01\",\"desc\":\"Office rent\",\"amount\":50000,\"fix\":\"fix-rent\"}", "{\"id\":\"fix-rent\",\"label\":\"Office rent\",\"amount\":70000,\"active\":true},{\"id\":\"fix-bijli\",\"label\":\"Bijli ka bill\",\"amount\":0,\"active\":true},{\"id\":\"fix-tanker\",\"label\":\"Tanker\",\"amount\":2000,\"active\":true},{\"id\":\"fix-water\",\"label\":\"Drinking water\",\"amount\":3000,\"active\":false}", "", "", "")},\"action\":{\"op\":\"apply_fixed\",\"id\":\"\",\"date\":\"2026-12-01\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert r.ok
     assert r.state.expenses.len() == 3
     assert r.state.expenses[0].id == "e1"
@@ -123,25 +123,25 @@ test "fixed expenses apply and refresh the target month" {
 }
 
 test "fixed expenses add, edit and delete" {
-    let a = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"add_fixed\",\"id\":\"\",\"date\":\"\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":5000,\"partner\":\"\",\"note\":\"\",\"label\":\"Generator fuel\",\"active\":true,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let a = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"add_fixed\",\"id\":\"\",\"date\":\"\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":5000,\"partner\":\"\",\"note\":\"\",\"label\":\"Generator fuel\",\"active\":true,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert a.ok
     assert a.state.fixes.len() == 1
     assert a.state.fixes[0].id == "f1"
     assert a.state.fixes[0].active
 
-    let e = call("{\"state\":${st("", "", "{\"id\":\"f1\",\"label\":\"Generator fuel\",\"amount\":5000,\"active\":true}", "", "", "")},\"action\":{\"op\":\"edit_fixed\",\"id\":\"f1\",\"date\":\"\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":6000,\"partner\":\"\",\"note\":\"\",\"label\":\"Generator fuel\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let e = call("{\"state\":${st("", "", "{\"id\":\"f1\",\"label\":\"Generator fuel\",\"amount\":5000,\"active\":true}", "", "", "")},\"action\":{\"op\":\"edit_fixed\",\"id\":\"f1\",\"date\":\"\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":6000,\"partner\":\"\",\"note\":\"\",\"label\":\"Generator fuel\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert e.ok
     assert e.state.fixes.len() == 1
     assert e.state.fixes[0].amount == 6000
     assert !e.state.fixes[0].active
 
-    let d = call("{\"state\":${st("", "", "{\"id\":\"f1\",\"label\":\"Generator fuel\",\"amount\":6000,\"active\":false}", "", "", "")},\"action\":{\"op\":\"delete_fixed\",\"id\":\"f1\",\"date\":\"\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let d = call("{\"state\":${st("", "", "{\"id\":\"f1\",\"label\":\"Generator fuel\",\"amount\":6000,\"active\":false}", "", "", "")},\"action\":{\"op\":\"delete_fixed\",\"id\":\"f1\",\"date\":\"\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert d.ok
     assert d.state.fixes.len() == 0
 }
 
 test "partner nikaasi is tracked apart from net profit" {
-    let u = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "", "")},\"action\":{\"op\":\"add_draw\",\"id\":\"\",\"date\":\"2026-12-03\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":2000,\"partner\":\"Umair\",\"note\":\"Mobile installment\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let u = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "", "")},\"action\":{\"op\":\"add_draw\",\"id\":\"\",\"date\":\"2026-12-03\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":2000,\"partner\":\"Umair\",\"note\":\"Mobile installment\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert u.ok
     assert u.state.draws.len() == 1
     assert u.state.draws[0].id == "d1"
@@ -150,7 +150,7 @@ test "partner nikaasi is tracked apart from net profit" {
     assert u.totals.withdrawn == 2000
     assert u.totals.net == 5000
 
-    let s = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "{\"id\":\"d1\",\"date\":\"2026-12-03\",\"partner\":\"Umair\",\"amount\":2000,\"note\":\"Mobile installment\"}", "", "")},\"action\":{\"op\":\"add_draw\",\"id\":\"\",\"date\":\"2026-12-04\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":1500,\"partner\":\"Sarmad\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let s = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "{\"id\":\"d1\",\"date\":\"2026-12-03\",\"partner\":\"Umair\",\"amount\":2000,\"note\":\"Mobile installment\"}", "", "")},\"action\":{\"op\":\"add_draw\",\"id\":\"\",\"date\":\"2026-12-04\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":1500,\"partner\":\"Sarmad\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert s.ok
     assert s.state.draws.len() == 2
     assert s.state.draws[1].id == "d2"
@@ -159,7 +159,7 @@ test "partner nikaasi is tracked apart from net profit" {
     assert s.totals.withdrawn == 3500
     assert s.totals.net == 5000
 
-    let d = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "{\"id\":\"d1\",\"date\":\"2026-12-03\",\"partner\":\"Umair\",\"amount\":2000,\"note\":\"Mobile installment\"},{\"id\":\"d2\",\"date\":\"2026-12-04\",\"partner\":\"Sarmad\",\"amount\":1500,\"note\":\"\"}", "", "")},\"action\":{\"op\":\"delete_draw\",\"id\":\"d1\",\"date\":\"\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let d = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "{\"id\":\"d1\",\"date\":\"2026-12-03\",\"partner\":\"Umair\",\"amount\":2000,\"note\":\"Mobile installment\"},{\"id\":\"d2\",\"date\":\"2026-12-04\",\"partner\":\"Sarmad\",\"amount\":1500,\"note\":\"\"}", "", "")},\"action\":{\"op\":\"delete_draw\",\"id\":\"d1\",\"date\":\"\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert d.ok
     assert d.state.draws.len() == 1
     assert d.state.draws[0].id == "d2"
@@ -170,27 +170,27 @@ test "partner nikaasi is tracked apart from net profit" {
 }
 
 test "expense-only month is listed and bad entries are rejected" {
-    let ok = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"add_expense\",\"id\":\"\",\"date\":\"2026-11-15\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"Chai\",\"amount\":100,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-11\"}")?
+    let ok = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"add_expense\",\"id\":\"\",\"date\":\"2026-11-15\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"Chai\",\"amount\":100,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-11\"}")?
     assert ok.ok
     assert ok.months.len() == 1
     assert ok.months[0].month == "2026-11"
     assert ok.totals.expenses == 100
 
-    let e = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"add_expense\",\"id\":\"\",\"date\":\"2026-11-15\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"Chai\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-11\"}")?
+    let e = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"add_expense\",\"id\":\"\",\"date\":\"2026-11-15\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"Chai\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-11\"}")?
     assert !e.ok
     assert e.state.expenses.len() == 0
 
-    let d = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"add_draw\",\"id\":\"\",\"date\":\"2026-11-15\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":100,\"partner\":\"Ali\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-11\"}")?
+    let d = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"add_draw\",\"id\":\"\",\"date\":\"2026-11-15\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":100,\"partner\":\"Ali\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-11\"}")?
     assert !d.ok
     assert d.state.draws.len() == 0
 
-    let f = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"add_fixed\",\"id\":\"\",\"date\":\"\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":100,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":true,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-11\"}")?
+    let f = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"add_fixed\",\"id\":\"\",\"date\":\"\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":100,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":true,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-11\"}")?
     assert !f.ok
     assert f.state.fixes.len() == 0
 }
 
 test "sale advance creates a receipt and pending balance" {
-    let r = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"add\",\"id\":\"\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000,\"desc\":\"\",\"amount\":10000,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let r = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"add\",\"id\":\"\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000,\"desc\":\"\",\"amount\":10000,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert r.ok
     assert r.state.sales.len() == 1
     assert r.state.clients.len() == 1
@@ -209,7 +209,7 @@ test "sale advance creates a receipt and pending balance" {
 }
 
 test "partial payments, overpayment rejection and receipt delete" {
-    let a = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "", "{\"id\":\"p1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"ref\":\"s1\",\"amount\":10000,\"note\":\"Advance\"}")},\"action\":{\"op\":\"add_payment\",\"id\":\"\",\"date\":\"2026-12-10\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":20000,\"partner\":\"\",\"note\":\"Cash\",\"label\":\"\",\"active\":false,\"ref\":\"s1\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let a = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "", "{\"id\":\"p1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"ref\":\"s1\",\"amount\":10000,\"note\":\"Advance\",\"method\":\"Cash\"}")},\"action\":{\"op\":\"add_payment\",\"id\":\"\",\"date\":\"2026-12-10\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":20000,\"partner\":\"\",\"note\":\"Cash\",\"label\":\"\",\"active\":false,\"ref\":\"s1\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert a.ok
     assert a.state.payments.len() == 2
     assert a.state.payments[1].id == "p2"
@@ -217,21 +217,21 @@ test "partial payments, overpayment rejection and receipt delete" {
     assert a.pending[0].received == 30000
     assert a.pending[0].due == 15000
 
-    let over = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "", "{\"id\":\"p1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"ref\":\"s1\",\"amount\":10000,\"note\":\"Advance\"}")},\"action\":{\"op\":\"add_payment\",\"id\":\"\",\"date\":\"2026-12-10\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":40000,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"s1\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let over = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "", "{\"id\":\"p1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"ref\":\"s1\",\"amount\":10000,\"note\":\"Advance\",\"method\":\"Cash\"}")},\"action\":{\"op\":\"add_payment\",\"id\":\"\",\"date\":\"2026-12-10\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":40000,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"s1\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert !over.ok
     assert over.state.payments.len() == 1
 
-    let full = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "", "{\"id\":\"p1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"ref\":\"s1\",\"amount\":10000,\"note\":\"Advance\"},{\"id\":\"p2\",\"date\":\"2026-12-10\",\"client\":\"Ali\",\"ref\":\"s1\",\"amount\":20000,\"note\":\"Cash\"}")},\"action\":{\"op\":\"add_payment\",\"id\":\"\",\"date\":\"2026-12-11\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":15000,\"partner\":\"\",\"note\":\"Bank\",\"label\":\"\",\"active\":false,\"ref\":\"s1\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let full = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "", "{\"id\":\"p1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"ref\":\"s1\",\"amount\":10000,\"note\":\"Advance\",\"method\":\"Cash\"},{\"id\":\"p2\",\"date\":\"2026-12-10\",\"client\":\"Ali\",\"ref\":\"s1\",\"amount\":20000,\"note\":\"Cash\",\"method\":\"Cash\"}")},\"action\":{\"op\":\"add_payment\",\"id\":\"\",\"date\":\"2026-12-11\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":15000,\"partner\":\"\",\"note\":\"Bank\",\"label\":\"\",\"active\":false,\"ref\":\"s1\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert full.ok
     assert full.state.payments.len() == 3
     assert full.pending[0].due == 0
     assert full.pending[0].received == 45000
 
-    let again = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "", "{\"id\":\"p1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"ref\":\"s1\",\"amount\":10000,\"note\":\"Advance\"},{\"id\":\"p2\",\"date\":\"2026-12-10\",\"client\":\"Ali\",\"ref\":\"s1\",\"amount\":20000,\"note\":\"Cash\"},{\"id\":\"p3\",\"date\":\"2026-12-11\",\"client\":\"Ali\",\"ref\":\"s1\",\"amount\":15000,\"note\":\"Bank\"}")},\"action\":{\"op\":\"add_payment\",\"id\":\"\",\"date\":\"2026-12-12\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":1,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"s1\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let again = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "", "{\"id\":\"p1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"ref\":\"s1\",\"amount\":10000,\"note\":\"Advance\",\"method\":\"Cash\"},{\"id\":\"p2\",\"date\":\"2026-12-10\",\"client\":\"Ali\",\"ref\":\"s1\",\"amount\":20000,\"note\":\"Cash\",\"method\":\"Cash\"},{\"id\":\"p3\",\"date\":\"2026-12-11\",\"client\":\"Ali\",\"ref\":\"s1\",\"amount\":15000,\"note\":\"Bank\",\"method\":\"Online\"}")},\"action\":{\"op\":\"add_payment\",\"id\":\"\",\"date\":\"2026-12-12\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":1,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"s1\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert !again.ok
     assert again.state.payments.len() == 3
 
-    let del = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "", "{\"id\":\"p1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"ref\":\"s1\",\"amount\":10000,\"note\":\"Advance\"},{\"id\":\"p2\",\"date\":\"2026-12-10\",\"client\":\"Ali\",\"ref\":\"s1\",\"amount\":20000,\"note\":\"Cash\"},{\"id\":\"p3\",\"date\":\"2026-12-11\",\"client\":\"Ali\",\"ref\":\"s1\",\"amount\":15000,\"note\":\"Bank\"}")},\"action\":{\"op\":\"delete_payment\",\"id\":\"p2\",\"date\":\"\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let del = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "", "{\"id\":\"p1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"ref\":\"s1\",\"amount\":10000,\"note\":\"Advance\",\"method\":\"Cash\"},{\"id\":\"p2\",\"date\":\"2026-12-10\",\"client\":\"Ali\",\"ref\":\"s1\",\"amount\":20000,\"note\":\"Cash\",\"method\":\"Cash\"},{\"id\":\"p3\",\"date\":\"2026-12-11\",\"client\":\"Ali\",\"ref\":\"s1\",\"amount\":15000,\"note\":\"Bank\",\"method\":\"Online\"}")},\"action\":{\"op\":\"delete_payment\",\"id\":\"p2\",\"date\":\"\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert del.ok
     assert del.state.payments.len() == 2
     assert del.pending[0].received == 25000
@@ -239,7 +239,7 @@ test "partial payments, overpayment rejection and receipt delete" {
 }
 
 test "advance is clamped to the sale amount" {
-    let r = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"add\",\"id\":\"\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":5000,\"sale\":10000,\"desc\":\"\",\"amount\":15000,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let r = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"add\",\"id\":\"\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":5000,\"sale\":10000,\"desc\":\"\",\"amount\":15000,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert r.ok
     assert r.state.payments.len() == 1
     assert r.state.payments[0].amount == 10000
@@ -247,7 +247,7 @@ test "advance is clamped to the sale amount" {
 }
 
 test "client records add, duplicate check and edit rename" {
-    let a = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"add_client\",\"id\":\"\",\"date\":\"\",\"client\":\"Ali Khan\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"0300-1234567\",\"nic\":\"42101-1234567-1\",\"passport\":\"AB1234567\"},\"month\":\"2026-12\"}")?
+    let a = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"add_client\",\"id\":\"\",\"date\":\"\",\"client\":\"Ali Khan\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"0300-1234567\",\"nic\":\"42101-1234567-1\",\"passport\":\"AB1234567\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert a.ok
     assert a.state.clients.len() == 1
     assert a.state.clients[0].id == "c1"
@@ -256,10 +256,10 @@ test "client records add, duplicate check and edit rename" {
     assert a.state.clients[0].nic == "42101-1234567-1"
     assert a.state.clients[0].passport == "AB1234567"
 
-    let dup = call("{\"state\":${st("", "", "", "", "{\"id\":\"c1\",\"name\":\"Ali Khan\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"}", "")},\"action\":{\"op\":\"add_client\",\"id\":\"\",\"date\":\"\",\"client\":\"Ali Khan\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let dup = call("{\"state\":${st("", "", "", "", "{\"id\":\"c1\",\"name\":\"Ali Khan\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"}", "")},\"action\":{\"op\":\"add_client\",\"id\":\"\",\"date\":\"\",\"client\":\"Ali Khan\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert !dup.ok
 
-    let e = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "{\"id\":\"c1\",\"name\":\"Ali\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"}", "{\"id\":\"p1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"ref\":\"s1\",\"amount\":10000,\"note\":\"Advance\"}")},\"action\":{\"op\":\"edit_client\",\"id\":\"c1\",\"date\":\"\",\"client\":\"Sara Khan\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"0311-7654321\",\"nic\":\"42101-9999999-9\",\"passport\":\"CD7654321\"},\"month\":\"2026-12\"}")?
+    let e = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "{\"id\":\"c1\",\"name\":\"Ali\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"}", "{\"id\":\"p1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"ref\":\"s1\",\"amount\":10000,\"note\":\"Advance\",\"method\":\"Cash\"}")},\"action\":{\"op\":\"edit_client\",\"id\":\"c1\",\"date\":\"\",\"client\":\"Sara Khan\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"0311-7654321\",\"nic\":\"42101-9999999-9\",\"passport\":\"CD7654321\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert e.ok
     assert e.state.clients.len() == 1
     assert e.state.clients[0].name == "Sara Khan"
@@ -272,7 +272,7 @@ test "client records add, duplicate check and edit rename" {
 }
 
 test "delete client keeps sales and pending" {
-    let d = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "{\"id\":\"c1\",\"name\":\"Ali\",\"phone\":\"0300-1234567\",\"nic\":\"\",\"passport\":\"\"}", "")},\"action\":{\"op\":\"delete_client\",\"id\":\"c1\",\"date\":\"\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let d = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "{\"id\":\"c1\",\"name\":\"Ali\",\"phone\":\"0300-1234567\",\"nic\":\"\",\"passport\":\"\"}", "")},\"action\":{\"op\":\"delete_client\",\"id\":\"c1\",\"date\":\"\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert d.ok
     assert d.state.clients.len() == 0
     assert d.state.sales.len() == 1
@@ -281,15 +281,32 @@ test "delete client keeps sales and pending" {
     assert d.pending[0].due == 45000
 }
 
+test "payment method is stored and validated" {
+    let a = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "", "")},\"action\":{\"op\":\"add_payment\",\"id\":\"\",\"date\":\"2026-12-10\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":10000,\"partner\":\"\",\"note\":\"Online transfer\",\"label\":\"\",\"active\":false,\"ref\":\"s1\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Online\"},\"month\":\"2026-12\"}")?
+    assert a.ok
+    assert a.state.payments.len() == 1
+    assert a.state.payments[0].method == "Online"
+
+    let b = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "", "")},\"action\":{\"op\":\"add_payment\",\"id\":\"\",\"date\":\"2026-12-10\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":10000,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"s1\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Card\"},\"month\":\"2026-12\"}")?
+    assert !b.ok
+    assert b.state.payments.len() == 0
+
+    let c = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"add\",\"id\":\"\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000,\"desc\":\"\",\"amount\":5000,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Online\"},\"month\":\"2026-12\"}")?
+    assert c.ok
+    assert c.state.payments.len() == 1
+    assert c.state.payments[0].method == "Online"
+    assert c.pending[0].due == 40000
+}
+
 test "payment validation rejects bad sale, date and amount" {
-    let missing = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"add_payment\",\"id\":\"\",\"date\":\"2026-12-01\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":100,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"s1\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let missing = call("{\"state\":${st("", "", "", "", "", "")},\"action\":{\"op\":\"add_payment\",\"id\":\"\",\"date\":\"2026-12-01\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":100,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"s1\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert !missing.ok
     assert missing.state.payments.len() == 0
 
-    let zero = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "", "")},\"action\":{\"op\":\"add_payment\",\"id\":\"\",\"date\":\"2026-12-01\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"s1\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let zero = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "", "")},\"action\":{\"op\":\"add_payment\",\"id\":\"\",\"date\":\"2026-12-01\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"s1\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert !zero.ok
     assert zero.state.payments.len() == 0
 
-    let baddate = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "", "")},\"action\":{\"op\":\"add_payment\",\"id\":\"\",\"date\":\"2026-14-01\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":100,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"s1\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\"},\"month\":\"2026-12\"}")?
+    let baddate = call("{\"state\":${st("{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}", "", "", "", "", "")},\"action\":{\"op\":\"add_payment\",\"id\":\"\",\"date\":\"2026-14-01\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":100,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"s1\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"Cash\"},\"month\":\"2026-12\"}")?
     assert !baddate.ok
 }

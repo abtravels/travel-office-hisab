@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AB Travels — Hisab (Blood)</title>
-  <link rel="stylesheet" href="./app.css?v=0.5.0">
+  <link rel="stylesheet" href="./app.css?v=0.6.0">
 </head>
 <body>
   <div class="shell">
@@ -12,8 +12,8 @@
       <div class="brand">
         <span class="mark" aria-hidden="true">AB</span>
         <div class="brand-text">
-          <h1>AB Travels <span class="version" id="verBadge">v0.5.0</span></h1>
-          <p>Sales, invoice, fares aur hisab · <span class="blood-tag">Blood (experimental)</span></p>
+          <h1>AB Travels <span class="version" id="verBadge">v0.6.0</span></h1>
+          <p>Sales, invoice, fares, dashboard · <span class="blood-tag">Blood (experimental)</span></p>
         </div>
       </div>
       <a class="classic-link" href="../">Classic app</a>
@@ -88,6 +88,66 @@
           </div>
         </div>
         <div id="pendingList" class="sales pending-list"></div>
+      </section>
+
+      <section class="card" id="dashboardCard" aria-labelledby="dashboardTitle">
+        <div class="card-head">
+          <h2 id="dashboardTitle">Dashboard</h2>
+          <label class="month-pick">
+            <span>Year</span>
+            <select id="dashYear"></select>
+          </label>
+        </div>
+        <p class="calc-note">Blood (experimental) — ye dashboard sirf Blood data se banta he; Classic app ka data alag rehta he.</p>
+        <div class="dash-stats">
+          <div class="stat">
+            <span>Sales</span>
+            <strong id="dashSales">—</strong>
+          </div>
+          <div class="stat">
+            <span>Sale profit</span>
+            <strong id="dashProfit">—</strong>
+          </div>
+          <div class="stat expense">
+            <span>Expenses</span>
+            <strong id="dashExpenses">—</strong>
+          </div>
+          <div class="stat profit" id="dashNetStat">
+            <span>Net profit</span>
+            <strong id="dashNet">—</strong>
+          </div>
+        </div>
+        <div class="draw-stats">
+          <div class="stat">
+            <span>Cash received</span>
+            <strong id="dashCash">—</strong>
+          </div>
+          <div class="stat">
+            <span>Online received</span>
+            <strong id="dashOnline">—</strong>
+          </div>
+          <div class="stat">
+            <span>Total received</span>
+            <strong id="dashReceived">—</strong>
+          </div>
+        </div>
+        <div class="split-bar" aria-hidden="true"><i id="dashCashBar" class="cash"></i><i id="dashOnlineBar" class="online"></i></div>
+        <p class="hint" id="dashSplitText"></p>
+        <div class="card-head sub-head">
+          <h3>Year totals</h3>
+          <span class="hint" id="dashYearHint"></span>
+        </div>
+        <div id="dashYears" class="table-wrap"></div>
+        <div class="card-head sub-head">
+          <h3>Month totals</h3>
+          <span class="hint" id="dashMonthHint"></span>
+        </div>
+        <div id="dashMonths" class="table-wrap"></div>
+        <div class="card-head sub-head">
+          <h3>Top clients</h3>
+          <span class="hint">Sales ke hisab se</span>
+        </div>
+        <div id="dashClients" class="table-wrap"></div>
       </section>
 
       <section class="card" id="fareCard" aria-labelledby="fareTitle">
@@ -176,6 +236,13 @@
             <label class="field" id="advanceField">
               <span>Advance received (Rs)</span>
               <input type="number" id="saleAdvance" min="0" step="1" inputmode="numeric" placeholder="0">
+            </label>
+            <label class="field" id="saleMethodField">
+              <span>Advance method</span>
+              <select id="saleMethod">
+                <option>Cash</option>
+                <option>Online</option>
+              </select>
             </label>
           </div>
           <div class="form-foot">
@@ -456,6 +523,20 @@
         <div id="stmtBody"></div>
       </section>
 
+      <section class="card" id="backupCard" aria-labelledby="backupTitle">
+        <div class="card-head">
+          <h2 id="backupTitle">Backup &amp; restore</h2>
+          <span class="hint">Blood data only</span>
+        </div>
+        <p class="calc-note">Blood (experimental) ka data Classic se alag he (<span class="mono">ab_blood_sales_v1</span>). Ye backup sirf Blood data ka hota he — Classic app ya us ka data is se nahi badalta.</p>
+        <div class="backup-actions">
+          <button type="button" class="btn primary" id="backupDownload">Download JSON backup</button>
+          <button type="button" class="btn" id="backupRestoreBtn">Restore from backup</button>
+          <input type="file" id="backupFile" accept="application/json,.json" hidden>
+        </div>
+        <p class="hint" id="backupInfo"></p>
+      </section>
+
       <footer class="foot">
         <p>Blood edition ka data is browser mein alag rakha jata ha (sales, kharche, fixed expenses, nikaasi, clients aur receipts). Classic app aur us ka data bilkul untouched he.</p>
         <p class="tiny">Core: <span class="mono">ab_travels_blood.wasm</span> · UI: HTML/JS host</p>
@@ -472,6 +553,6 @@
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=0.5.0"></script>
+  <script src="./app.js?v=0.6.0"></script>
 </body>
 </html>
