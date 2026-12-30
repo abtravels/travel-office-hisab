@@ -124,20 +124,31 @@ function setCoreStatus(ok, text) {
   if (els.coreDot) els.coreDot.classList.toggle("bad", !ok);
 }
 
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function monthLabel(ym) {
+  const m = /^(\d{4})-(\d{2})$/.exec(String(ym || ""));
+  if (!m) return String(ym || "");
+  const idx = Number(m[2]) - 1;
+  return (MONTH_NAMES[idx] || m[2]) + " " + m[1];
+}
+
 function renderMonths(months) {
   if (!els.month) return;
   const opts = [{ value: "all", label: "All months" }];
   (months || []).forEach((m) => {
-    if (m && /^\d{4}-\d{2}$/.test(m.month)) opts.push({ value: m.month, label: m.month });
+    if (m && /^\d{4}-\d{2}$/.test(m.month)) opts.push({ value: m.month, label: monthLabel(m.month) });
   });
-  if (!opts.some((o) => o.value === month)) opts.push({ value: month, label: month });
+  if (!opts.some((o) => o.value === month)) opts.push({ value: month, label: monthLabel(month) });
   els.month.innerHTML = opts.map((o) => `<option value="${o.value}">${o.label}</option>`).join("");
   els.month.value = month;
 }
 
 function renderList(view) {
   if (!els.list) return;
-  const rows = Array.isArray(view) ? view.slice().reverse() : [];
+  const rows = Array.isArray(view)
+    ? view.slice().sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(a.id || "").localeCompare(String(b.id || "")))
+    : [];
   els.count.textContent = rows.length ? `${rows.length} sale${rows.length === 1 ? "" : "s"}` : "";
   if (!rows.length) {
     els.list.innerHTML = `<div class="empty"><strong>Koi sale nahi.</strong><br>Upar form se pehli sale add karein.</div>`;
@@ -235,6 +246,7 @@ function submit(ev) {
     sale: Number(els.saleSale.value) || 0,
   };
   const wasEdit = !!editingId;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(action.date)) month = action.date.slice(0, 7);
   const res = callCore(action, month);
   if (!res.ok) return toast(res.error || "Sale save nahi hui.");
   save();
@@ -267,6 +279,7 @@ async function boot() {
       const res = callCore({ op: "delete", id, date: "", client: "", kind: "", detail: "", cost: 0, sale: 0 }, month);
       if (!res.ok) return toast(res.error || "Delete nahi hua.");
       save();
+      if (editingId === id) resetForm();
       render(res);
       toast("Sale delete ho gayi.");
     } else if (edit) {
@@ -282,7 +295,7 @@ async function boot() {
     const bytes = await res.arrayBuffer();
     const { instance } = await WebAssembly.instantiate(bytes, {});
     core = instance.exports;
-    if (typeof core.ab_sales !== "function" || !core.memory) throw new Error("wasm exports missing");
+    if (typeof core.ab_sales !== "function" || typeof core.blood_alloc !== "function" || typeof core.blood_free !== "function" || !core.memory) throw new Error("wasm exports missing");
     setCoreStatus(true, "Blood wasm core chal raha he — sales aur totals blood wasm se aa rahe hain.");
   } catch (e) {
     core = null;

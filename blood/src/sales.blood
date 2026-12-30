@@ -130,7 +130,7 @@ priv fn months_for(state: Vec<Sale>) -> Vec<MonthTotal> {
     let names: Vec<str> = []
     for i in 0..state.len() {
         let m = month_of(state[i].date)
-        let seen = 0
+        let seen: u64 = 0
         for j in 0..names.len() {
             if names[j] == m { seen = 1 }
         }
@@ -202,16 +202,24 @@ priv fn ok_response(move state: Vec<Sale>, month: str) -> str {
     })
 }
 
-pub fn apply(text: str) -> str {
-    let req: Request = try {
-        std.json.decode<Request>(text)?
+priv fn decode_request(text: str) -> Option<Request> {
+    try {
+        Option.Some(std.json.decode<Request>(text)?)
     } catch {
-        std.json.Bad { .. } => { return json_error("request JSON ghalat he") }
+        std.json.Bad { .. } => Option.None,
+    }
+}
+
+pub fn apply(text: str) -> str {
+    let decoded = decode_request(text)
+    let req: Request = match decoded {
+        .Some(r) => r,
+        .None => return json_error("request JSON ghalat he"),
     }
     let month = req.month.clone()
     let action = req.action.clone()
     let op = action.op.clone()
-    let state = req.state.sales
+    let state = req.state.sales.clone()
 
     if op == "add" {
         if !valid_action(action) {
@@ -241,7 +249,7 @@ pub fn apply(text: str) -> str {
         if id.trim().is_empty() {
             return fail_response(State { sales: state }, "edit ke liye id zaroori he")
         }
-        let found = 0
+        let found: u64 = 0
         let updated: Vec<Sale> = []
         for i in 0..state.len() {
             if state[i].id == id {
