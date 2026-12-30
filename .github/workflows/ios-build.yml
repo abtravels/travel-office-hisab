@@ -1,0 +1,50 @@
+name: Build iOS IPA (AB Travel)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "ios-v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build-ipa:
+    name: AB Travel unsigned IPA (zero Mac)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Apple cross toolchain (iOS SDK + Swift)
+        uses: ShintoKosei/apple-cross-action/actions/setup@v2
+        with:
+          accept-apple-sdk-license: "true"
+          enable-ios: "true"
+          install-swift: "true"
+
+      - name: Build AB Travel .ipa
+        id: build
+        uses: ShintoKosei/apple-cross-action/actions/build-xcodeproj@v2
+        with:
+          project-path: ios/ABTravel.xcodeproj
+          scheme: ABTravel
+          target: ABTravel
+          platform: ios
+          configuration: Release
+          bundle-id: com.abtravels.abtravel
+          version: "1"
+          short-version: "1.0.0"
+          deployment-target: "16.0"
+          codesign-identity: adhoc
+          output-dir: dist-ios
+          ipa-out: dist-ios/AB-Travel-unsigned.ipa
+          create-tipa: "false"
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AB-Travel-unsigned-ipa
+          path: dist-ios/*.ipa
+          if-no-files-found: error
