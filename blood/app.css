@@ -328,7 +328,10 @@ button:focus-visible {
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 @media (max-width: 620px) {
-  .stats { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .stat { padding: 9px 8px; }
+  .stat span { font-size: 11px; }
+  .stat strong { font-size: 13.5px; word-break: break-word; }
   .form-grid { grid-template-columns: 1fr; }
   .sale { flex-direction: column; }
   .sale-actions { flex-direction: row; width: 100%; }
