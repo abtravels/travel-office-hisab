@@ -139,6 +139,13 @@ const els = {
   fareModalBody: document.getElementById("fareModalBody"),
   quotesCount: document.getElementById("quotesCount"),
   quotesList: document.getElementById("quotesList"),
+  calMonthLabel: document.getElementById("calMonthLabel"),
+  calPrev: document.getElementById("calPrev"),
+  calNext: document.getElementById("calNext"),
+  calGrid: document.getElementById("calGrid"),
+  calDayTitle: document.getElementById("calDayTitle"),
+  calDayCount: document.getElementById("calDayCount"),
+  calList: document.getElementById("calList"),
   quoteDocModal: document.getElementById("quoteDocModal"),
   quoteDocTitle: document.getElementById("quoteDocTitle"),
   quoteDocBody: document.getElementById("quoteDocBody"),
@@ -198,6 +205,8 @@ let fareStartAt = 0;
 let fareShowLimit = FARE_PAGE_STEP;
 let fareDetailIdx = -1;
 let dashYear = "all";
+let calMonth = today().slice(0, 7);
+let calSelected = today();
 let dashChartRows = [];
 let saleRows = [];
 let saleQuery = "";
@@ -2064,6 +2073,147 @@ function renderQuotes() {
   els.quotesList.innerHTML = rows.map(quoteCardHtml).join("");
 }
 
+function calMonthInfo(ym) {
+  const m = /^(\d{4})-(\d{2})$/.exec(String(ym || ""));
+  if (!m) return null;
+  const year = Number(m[1]);
+  const month = Number(m[2]) - 1;
+  if (month < 0 || month > 11) return null;
+  const firstDow = new Date(year, month, 1).getDay();
+  const offset = (firstDow + 6) % 7;
+  const days = new Date(year, month + 1, 0).getDate();
+  return { year, month, offset, days };
+}
+
+function calBookingMap(sales, quotes) {
+  const map = {};
+  const add = (date, item) => {
+    const d = String(date || "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+    (map[d] || (map[d] = [])).push(item);
+  };
+  (Array.isArray(sales) ? sales : []).forEach((s) => {
+    if (!s) return;
+    add(s.date, {
+      kind: "sale",
+      id: String(s.id || ""),
+      date: String(s.date || "").slice(0, 10),
+      client: String(s.client || ""),
+      type: String(s.kind || "Ticket"),
+      amount: Number(s.sale) || 0,
+    });
+  });
+  (Array.isArray(quotes) ? quotes : []).forEach((q) => {
+    if (!q) return;
+    const seen = {};
+    const addQuoteDate = (d) => {
+      const key = String(d || "").slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || seen[key]) return;
+      seen[key] = 1;
+      add(key, {
+        kind: "quote",
+        id: String(q.id || ""),
+        date: key,
+        origin: String(q.origin || ""),
+        destination: String(q.destination || ""),
+        airline: String(q.airline || q.airline_code || ""),
+        trip: q.trip === "round" ? "round" : "oneway",
+        amount: Number(q.price) || 0,
+      });
+    };
+    addQuoteDate(q.date);
+    if (q.trip === "round" && q.ret) addQuoteDate(q.ret);
+  });
+  return map;
+}
+
+function calMonthDates(ym, map) {
+  return Object.keys(map || {})
+    .filter((d) => d.slice(0, 7) === ym)
+    .sort();
+}
+
+function calCardHtml(item) {
+  if (!item) return "";
+  if (item.kind === "quote") {
+    return `<article class="cal-card">
+      <div class="cal-main">
+        <div class="cal-top"><strong>${escapeHtml(item.origin || "—")} → ${escapeHtml(item.destination || "—")}</strong></div>
+        <div class="cal-sub">${escapeHtml(item.airline || "Airline")}</div>
+      </div>
+      <div class="cal-amt quote"><b>${escapeHtml(money(item.amount))}</b><small>Quote</small></div>
+    </article>`;
+  }
+  return `<article class="cal-card">
+    <div class="cal-main">
+      <div class="cal-top"><strong>${escapeHtml(item.client || "—")}</strong><span class="pill">${escapeHtml(item.type || "Ticket")}</span></div>
+    </div>
+    <div class="cal-amt"><b>${escapeHtml(money(item.amount))}</b><small>Sale</small></div>
+  </article>`;
+}
+
+function shiftCalendarMonth(delta) {
+  const info = calMonthInfo(calMonth);
+  if (!info) return;
+  const d = new Date(info.year, info.month + Number(delta || 0), 1);
+  calMonth = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+  const map = calBookingMap(state.sales, state.quotes);
+  const dates = calMonthDates(calMonth, map);
+  calSelected = dates.length ? dates[0] : "";
+  renderCalendar();
+}
+
+function renderCalendar() {
+  if (!els.calGrid) return;
+  let info = calMonthInfo(calMonth);
+  if (!info) {
+    calMonth = today().slice(0, 7);
+    info = calMonthInfo(calMonth);
+  }
+  if (!info) return;
+  const map = calBookingMap(state.sales, state.quotes);
+  const monthDates = calMonthDates(calMonth, map);
+  if (calSelected && calSelected.slice(0, 7) !== calMonth) calSelected = "";
+  if (!calSelected && monthDates.length) calSelected = monthDates[0];
+  if (els.calMonthLabel) els.calMonthLabel.textContent = monthLabel(calMonth);
+  const cells = [];
+  ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].forEach((d) => {
+    cells.push(`<div class="cal-dow">${d}</div>`);
+  });
+  for (let i = 0; i < info.offset; i++) cells.push('<div class="cal-cell blank" aria-hidden="true"></div>');
+  const todayIso = today();
+  for (let day = 1; day <= info.days; day++) {
+    const iso = `${calMonth}-${pad2(day)}`;
+    const items = map[iso] || [];
+    const isToday = iso === todayIso;
+    const isSel = iso === calSelected;
+    const cls = ["cal-cell"];
+    if (isToday) cls.push("today");
+    if (isSel) cls.push("selected");
+    const label = `${fareDate(iso) || iso}${items.length ? ` — ${items.length} booking${items.length === 1 ? "" : "s"}` : ""}${isToday ? " (today)" : ""}`;
+    cells.push(
+      `<button type="button" class="${cls.join(" ")}" data-cal-date="${iso}" aria-label="${escapeAttr(label)}"${isToday ? ' aria-current="date"' : ""} aria-pressed="${isSel ? "true" : "false"}"><span>${day}</span>${items.length ? '<span class="cal-dot" aria-hidden="true"></span>' : ""}</button>`
+    );
+  }
+  const tail = (7 - ((info.offset + info.days) % 7)) % 7;
+  for (let i = 0; i < tail; i++) cells.push('<div class="cal-cell blank" aria-hidden="true"></div>');
+  els.calGrid.innerHTML = cells.join("");
+  if (calSelected) {
+    const items = map[calSelected] || [];
+    if (els.calDayTitle) els.calDayTitle.textContent = fareDate(calSelected) || calSelected;
+    if (els.calDayCount) {
+      els.calDayCount.textContent = items.length ? `${items.length} booking${items.length === 1 ? "" : "s"}` : "";
+    }
+    if (els.calList) {
+      els.calList.innerHTML = items.length ? items.map(calCardHtml).join("") : `<div class="empty">Is din koi booking nahi.</div>`;
+    }
+  } else {
+    if (els.calDayTitle) els.calDayTitle.textContent = "Selected day";
+    if (els.calDayCount) els.calDayCount.textContent = "";
+    if (els.calList) els.calList.innerHTML = `<div class="empty">Is month mein koi booking nahi.</div>`;
+  }
+}
+
 function buildQuoteFields(f, info, note) {
   info = info || {};
   const segs = fareAllSegments(f);
@@ -2993,6 +3143,7 @@ function render(res) {
   renderStatement();
   renderDashboard();
   renderQuotes();
+  renderCalendar();
   renderBackupInfo();
 }
 
@@ -3680,6 +3831,16 @@ async function boot() {
     els.dashChart.addEventListener("mouseover", onChartPoint);
     els.dashChart.addEventListener("click", onChartPoint);
     els.dashChart.addEventListener("focusin", onChartPoint);
+  }
+  if (els.calPrev) els.calPrev.addEventListener("click", () => shiftCalendarMonth(-1));
+  if (els.calNext) els.calNext.addEventListener("click", () => shiftCalendarMonth(1));
+  if (els.calGrid) {
+    els.calGrid.addEventListener("click", (ev) => {
+      const btn = ev.target.closest("[data-cal-date]");
+      if (!btn) return;
+      calSelected = btn.getAttribute("data-cal-date") || "";
+      renderCalendar();
+    });
   }
   if (els.backupDownload) els.backupDownload.addEventListener("click", downloadBackup);
   if (els.backupRestoreBtn) {
