@@ -645,6 +645,7 @@ button:focus-visible {
 .quote-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 2px; }
 .quote-actions .btn { flex: 1 1 auto; }
 .quote-empty-link { color: var(--accent); font-weight: 700; }
+.quote-doc-actions { margin-top: 12px; }
 
 .dash-stats {
   display: grid;

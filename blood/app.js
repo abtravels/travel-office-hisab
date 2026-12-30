@@ -137,6 +137,12 @@ const els = {
   fareModalBody: document.getElementById("fareModalBody"),
   quotesCount: document.getElementById("quotesCount"),
   quotesList: document.getElementById("quotesList"),
+  quoteDocModal: document.getElementById("quoteDocModal"),
+  quoteDocTitle: document.getElementById("quoteDocTitle"),
+  quoteDocBody: document.getElementById("quoteDocBody"),
+  quoteDocClose: document.getElementById("quoteDocClose"),
+  quoteDocPrintBtn: document.getElementById("quoteDocPrintBtn"),
+  quoteDocPdfBtn: document.getElementById("quoteDocPdfBtn"),
   saleMethodField: document.getElementById("saleMethodField"),
   saleMethod: document.getElementById("saleMethod"),
   dashYear: document.getElementById("dashYear"),
@@ -177,6 +183,8 @@ let pendingRows = [];
 let invoiceLegs = [];
 let invoiceMode = "ticket";
 let invoicePdfBusy = false;
+let quotePdfBusy = false;
+let quoteDocId = "";
 let fareFares = [];
 let fareInfo = null;
 let fareSort = "price";
@@ -1236,12 +1244,7 @@ function invoiceFileName(d) {
   return nm + (tag ? "-" + tag : "");
 }
 
-function printInvoice() {
-  const d = readInvoiceData();
-  const err = validateInvoice(d);
-  if (err) return toast(err);
-  const html = invoiceHtml(d);
-  const fileName = invoiceFileName(d);
+function printDocument(html, fileName) {
   const oldTitle = document.title;
   const f = document.createElement("iframe");
   f.style.cssText = "position:fixed;left:-10000px;top:0;width:703px;height:1200px;border:0;";
@@ -1283,6 +1286,13 @@ function printInvoice() {
   setTimeout(restore, 8000);
 }
 
+function printInvoice() {
+  const d = readInvoiceData();
+  const err = validateInvoice(d);
+  if (err) return toast(err);
+  printDocument(invoiceHtml(d), invoiceFileName(d));
+}
+
 function loadScriptOnce(src) {
   return new Promise((resolve, reject) => {
     const old = document.querySelector(`script[data-src="${src}"]`);
@@ -1310,6 +1320,62 @@ function ensureInvoicePdfLibs() {
   return loadScriptOnce(INVOICE_PDF_LIBS[0]).then(() => loadScriptOnce(INVOICE_PDF_LIBS[1]));
 }
 
+function documentPdfBlob(html) {
+  return ensureInvoicePdfLibs().then(() => {
+    const holder = document.createElement("div");
+    holder.style.cssText = "position:fixed;left:-20000px;top:0;width:640px;background:#ffffff;z-index:-1;";
+    holder.innerHTML = html;
+    const node = holder.firstElementChild;
+    if (!node) throw new Error("Document render nahi hua.");
+    const remove = () => {
+      if (holder.parentNode) holder.parentNode.removeChild(holder);
+    };
+    node.style.margin = "0";
+    node.style.width = "640px";
+    node.style.maxWidth = "none";
+    node.style.borderRadius = "0";
+    document.body.appendChild(holder);
+    return window
+      .html2canvas(node, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false, windowWidth: 640 })
+      .then(
+        (canvas) => {
+          remove();
+          const JS = window.jspdf && window.jspdf.jsPDF;
+          if (!JS) throw new Error("jsPDF load nahi hua");
+          const pdf = new JS({ unit: "mm", format: "a4", orientation: "portrait" });
+          const maxW = 194;
+          const maxH = 281;
+          let w = maxW;
+          let h = canvas.height * (maxW / canvas.width);
+          if (h > maxH) {
+            w = canvas.width * (maxH / canvas.height);
+            h = maxH;
+          }
+          pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", (210 - w) / 2, 8, w, h);
+          return pdf.output("blob");
+        },
+        (e) => {
+          remove();
+          throw e;
+        }
+      );
+  });
+}
+
+function savePdfBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+    if (a.parentNode) a.parentNode.removeChild(a);
+  }, 2000);
+  return name;
+}
+
 function downloadInvoicePdf() {
   const d = readInvoiceData();
   const err = validateInvoice(d);
@@ -1329,66 +1395,18 @@ function downloadInvoicePdf() {
       btn.textContent = label || "Download PDF";
     }
   };
-  const holder = document.createElement("div");
-  let attached = false;
-  const removeHolder = () => {
-    if (attached && holder.parentNode) holder.parentNode.removeChild(holder);
-    attached = false;
-  };
-  ensureInvoicePdfLibs()
-    .then(() => {
-      holder.style.cssText = "position:fixed;left:-20000px;top:0;width:640px;background:#ffffff;z-index:-1;";
-      holder.innerHTML = invoiceHtml(d);
-      const node = holder.firstElementChild;
-      if (!node) throw new Error("Invoice render nahi hua.");
-      node.style.margin = "0";
-      node.style.width = "640px";
-      node.style.maxWidth = "none";
-      node.style.borderRadius = "0";
-      document.body.appendChild(holder);
-      attached = true;
-      return window
-        .html2canvas(node, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false, windowWidth: 640 })
-        .then((canvas) => {
-          const JS = window.jspdf && window.jspdf.jsPDF;
-          if (!JS) throw new Error("jsPDF load nahi hua");
-          const pdf = new JS({ unit: "mm", format: "a4", orientation: "portrait" });
-          const maxW = 194;
-          const maxH = 281;
-          let w = maxW;
-          let h = canvas.height * (maxW / canvas.width);
-          if (h > maxH) {
-            w = canvas.width * (maxH / canvas.height);
-            h = maxH;
-          }
-          pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", (210 - w) / 2, 8, w, h);
-          const blob = pdf.output("blob");
-          const name = invoiceFileName(d) + ".pdf";
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = name;
-          document.body.appendChild(a);
-          a.click();
-          setTimeout(() => {
-            URL.revokeObjectURL(url);
-            if (a.parentNode) a.parentNode.removeChild(a);
-          }, 2000);
-          return name;
-        });
-    })
-    .then(
-      (name) => {
-        removeHolder();
-        finish();
-        toast("PDF download ho gayi" + (name ? " — " + name : "."));
-      },
-      () => {
-        removeHolder();
-        finish();
-        toast("PDF nahi ban saki — internet check karein ya Print / Save as PDF dabayein.");
-      }
-    );
+  const name = invoiceFileName(d) + ".pdf";
+  documentPdfBlob(invoiceHtml(d)).then(
+    (blob) => {
+      savePdfBlob(blob, name);
+      finish();
+      toast("PDF download ho gayi" + (name ? " — " + name : "."));
+    },
+    () => {
+      finish();
+      toast("PDF nahi ban saki — internet check karein ya Print / Save as PDF dabayein.");
+    }
+  );
 }
 
 function fareDurText(mins) {
@@ -1964,6 +1982,7 @@ function quoteCardHtml(q) {
     <div class="quote-actions">
       <button type="button" class="btn small" data-quote-details="${escapeAttr(q.id)}">Fare details</button>
       <button type="button" class="btn small" data-quote-invoice="${escapeAttr(q.id)}">Invoice form mein bhejein</button>
+      <button type="button" class="btn small" data-quote-print="${escapeAttr(q.id)}">Print / PDF</button>
       <button type="button" class="btn small danger" data-quote-delete="${escapeAttr(q.id)}">Delete</button>
     </div>
   </article>`;
@@ -2116,6 +2135,179 @@ function sendQuoteToInvoice(id) {
   const card = document.getElementById("invoiceCard");
   if (card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "start" });
   toast("Quote invoice form mein bhej diya — passenger details bhar dein.");
+}
+
+function quoteById(id) {
+  return (state.quotes || []).find((x) => x.id === id) || null;
+}
+
+function quoteSavedDateIso(iso) {
+  const s = String(iso || "");
+  const d = new Date(s);
+  if (!s || isNaN(d.getTime())) return "";
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function quoteValidUntilIso(iso) {
+  const s = String(iso || "");
+  const d = new Date(s);
+  if (!s || isNaN(d.getTime())) return "";
+  d.setDate(d.getDate() + 7);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function quoteFileName(q) {
+  const route = `${q.origin || ""}-${q.destination || ""}`
+    .toUpperCase()
+    .replace(/[^A-Z0-9-]/g, "")
+    .replace(/^-+|-+$/g, "");
+  const date = String(q.date || "").replace(/[^0-9]/g, "");
+  return ["QUOTE", route, date].filter(Boolean).join("-") || "QUOTE";
+}
+
+function quoteDocumentHtml(q) {
+  const ink = "#0f172a";
+  const muted = "#64748b";
+  const line = "#dbe2ea";
+  const soft = "#f8fafc";
+  const accent = "#1d4ed8";
+  const parsed = quoteFareData(q);
+  const fare = parsed.fare;
+  const origin = String(q.origin || "—").trim().toUpperCase();
+  const destination = String(q.destination || "—").trim().toUpperCase();
+  const tripRound = q.trip === "round";
+  const tripLabel = tripRound ? "Round trip" : "One-way";
+  const dateTxt = fareDate(q.date) || String(q.date || "—");
+  const retTxt = tripRound && q.ret ? fareDate(q.ret) || String(q.ret) : "";
+  const datesLine = retTxt ? `${dateTxt} – ${retTxt}` : dateTxt;
+  const fareAirline = fare ? String(fare.airline || fare.airline_code || "").trim() : "";
+  const airline = String(q.airline || fareAirline || "Airline").trim();
+  const code = String(q.airline_code || (fare && fare.airline_code) || "").trim().toUpperCase();
+  const fareFlights = fare
+    ? fareAllSegments(fare)
+        .map((s) => s.flight)
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+  const flights = String(q.flights || fareFlights || "—").trim();
+  const stops = fare ? fareStopsText(fareOverallStops(fare)) : "—";
+  const bagLabel = fare ? fareBagLabel(fare.baggage, fareGroups(fare)) : "";
+  const baggage = bagLabel ? bagLabel.replace(/^Baggage\s+/i, "") : "—";
+  const refundable = fare ? (fare.refundable ? "Yes" : "No") : "—";
+  const savedIso = quoteSavedDateIso(q.saved_at);
+  const validIso = quoteValidUntilIso(q.saved_at);
+  const validityLine = `This quotation is valid for 7 days from the quote date${validIso ? " — until " + dmy(validIso) : ""}.`;
+  const detailRow = (label, value) => `<tr>
+      <td style="padding:6px 0;border-bottom:1px solid #eef2f7;font-size:12px;color:${muted};">${escapeHtml(label)}</td>
+      <td style="padding:6px 0;border-bottom:1px solid #eef2f7;text-align:right;font-size:12.5px;font-weight:700;color:${ink};word-break:break-word;">${escapeHtml(value)}</td>
+    </tr>`;
+  const noteHtml = q.note
+    ? `<div style="margin-top:12px;border:1px solid ${line};border-radius:10px;padding:10px 12px;background:${soft};"><div style="font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:${muted};text-transform:uppercase;margin-bottom:5px;">Note</div><div style="font-size:12px;line-height:1.55;color:${ink};white-space:pre-line;word-break:break-word;">${escapeHtml(q.note)}</div></div>`
+    : "";
+  return `<div id="invoicePrint" style="width:100%;max-width:720px;margin:0 auto;background:#ffffff;color:${ink};border:1px solid ${line};border-radius:14px;overflow:hidden;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;box-sizing:border-box;">
+    <div style="display:flex;align-items:center;gap:11px;padding:14px 18px;border-bottom:1px solid ${line};">
+      <div style="width:44px;height:44px;border-radius:50%;background:${ink};color:#ffffff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;letter-spacing:.5px;flex:0 0 auto;">AB</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:19px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;line-height:1.1;">AB Travels</div>
+        <div style="font-size:11px;color:${muted};margin-top:2px;">Travel Office</div>
+      </div>
+      <div style="text-align:right;flex:0 0 auto;">
+        <div style="font-size:15px;font-weight:800;letter-spacing:1.4px;color:${accent};">QUOTE</div>
+        <div style="font-size:11.5px;color:${muted};margin-top:2px;">${escapeHtml(savedIso ? dmy(savedIso) : "")}</div>
+      </div>
+    </div>
+    <div style="padding:14px 18px 18px;">
+      <div style="text-align:center;">
+        <span style="display:inline-block;background:#eff6ff;border:1.5px dashed ${accent};border-radius:9px;padding:5px 16px;font-weight:800;font-size:18px;letter-spacing:1.6px;color:${accent};">${escapeHtml(origin)} → ${escapeHtml(destination)}</span>
+        <div style="font-size:9.5px;font-weight:800;letter-spacing:1.4px;color:${muted};margin-top:4px;">ROUTE</div>
+      </div>
+      <div style="margin-top:12px;border:1px solid ${line};border-radius:10px;padding:10px 12px;background:${soft};text-align:center;font-size:13px;font-weight:800;color:${ink};">
+        ${escapeHtml(tripLabel)} · ${escapeHtml(datesLine)}
+      </div>
+      <div style="margin-top:12px;border:1px solid ${line};border-radius:10px;padding:10px 12px;">
+        <div style="font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:${muted};text-transform:uppercase;margin-bottom:4px;">Flight details</div>
+        <table style="width:100%;border-collapse:collapse;">
+          ${detailRow("Airline", code && code !== airline.toUpperCase() ? `${airline} (${code})` : airline)}
+          ${detailRow("Flight numbers", flights)}
+          ${detailRow("Trip", tripLabel)}
+          ${detailRow("Travel dates", datesLine)}
+        </table>
+      </div>
+      <div style="margin-top:12px;border:1px solid ${line};border-radius:10px;padding:10px 12px;">
+        <div style="font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:${muted};text-transform:uppercase;margin-bottom:4px;">Fare details</div>
+        <table style="width:100%;border-collapse:collapse;">
+          ${detailRow("Stops", stops)}
+          ${detailRow("Baggage", baggage)}
+          ${detailRow("Refundable", refundable)}
+        </table>
+      </div>
+      <div style="margin-top:12px;border:1px solid ${line};border-radius:10px;padding:12px;background:${soft};display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:10.5px;font-weight:800;letter-spacing:1.4px;color:${muted};text-transform:uppercase;">Price per adult</div>
+          <div style="font-size:11px;color:${muted};margin-top:2px;">${escapeHtml(tripLabel)} · 1 adult · PKR</div>
+        </div>
+        <div style="font-size:22px;font-weight:800;color:${ink};white-space:nowrap;">${escapeHtml(money(q.price))}</div>
+      </div>
+      ${noteHtml}
+      <div style="margin-top:12px;border:1px solid ${line};border-radius:10px;padding:9px 12px;font-size:11.5px;line-height:1.5;color:${muted};">${escapeHtml(validityLine)}</div>
+      <div style="margin-top:12px;padding-top:8px;border-top:1px solid ${line};font-size:10.5px;color:${muted};text-align:center;">AB Travels — thank you for your enquiry.</div>
+    </div>
+  </div>`;
+}
+
+function printQuote(id) {
+  const q = quoteById(id);
+  if (!q) return;
+  printDocument(quoteDocumentHtml(q), quoteFileName(q));
+}
+
+function downloadQuotePdf(id) {
+  const q = quoteById(id);
+  if (!q || quotePdfBusy) return;
+  quotePdfBusy = true;
+  const btn = els.quoteDocPdfBtn;
+  const label = btn ? btn.textContent : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "PDF…";
+  }
+  const finish = () => {
+    quotePdfBusy = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = label || "Download PDF";
+    }
+  };
+  const name = quoteFileName(q) + ".pdf";
+  documentPdfBlob(quoteDocumentHtml(q)).then(
+    (blob) => {
+      savePdfBlob(blob, name);
+      finish();
+      toast("Quote PDF download ho gayi — " + name);
+    },
+    () => {
+      finish();
+      toast("PDF nahi ban saki — internet check karein ya Print / Save as PDF dabayein.");
+    }
+  );
+}
+
+function openQuoteDoc(id) {
+  const q = quoteById(id);
+  if (!q || !els.quoteDocModal || !els.quoteDocBody) return;
+  quoteDocId = q.id;
+  if (els.quoteDocTitle) {
+    els.quoteDocTitle.textContent = `Quote preview — ${q.origin || ""} → ${q.destination || ""}`;
+  }
+  els.quoteDocBody.innerHTML = quoteDocumentHtml(q);
+  els.quoteDocModal.hidden = false;
+  if (els.quoteDocClose) els.quoteDocClose.focus();
+}
+
+function closeQuoteDoc() {
+  quoteDocId = "";
+  if (els.quoteDocModal) els.quoteDocModal.hidden = true;
+  if (els.quoteDocBody) els.quoteDocBody.innerHTML = "";
 }
 
 function setFareStatus(text, bad, busy) {
@@ -3357,13 +3549,36 @@ async function boot() {
         sendQuoteToInvoice(inv.getAttribute("data-quote-invoice"));
         return;
       }
+      const pr = ev.target.closest("[data-quote-print]");
+      if (pr) {
+        openQuoteDoc(pr.getAttribute("data-quote-print"));
+        return;
+      }
       const del = ev.target.closest("[data-quote-delete]");
       if (del) deleteQuote(del.getAttribute("data-quote-delete"));
     });
   }
+  if (els.quoteDocModal) {
+    els.quoteDocModal.addEventListener("click", (ev) => {
+      if (ev.target === els.quoteDocModal) closeQuoteDoc();
+    });
+  }
+  if (els.quoteDocClose) els.quoteDocClose.addEventListener("click", closeQuoteDoc);
+  if (els.quoteDocPrintBtn) {
+    els.quoteDocPrintBtn.addEventListener("click", () => {
+      if (quoteDocId) printQuote(quoteDocId);
+    });
+  }
+  if (els.quoteDocPdfBtn) {
+    els.quoteDocPdfBtn.addEventListener("click", () => {
+      if (quoteDocId) downloadQuotePdf(quoteDocId);
+    });
+  }
   if (els.fareModalClose) els.fareModalClose.addEventListener("click", closeFareModal);
   document.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape" && els.fareModal && !els.fareModal.hidden) closeFareModal();
+    if (ev.key !== "Escape") return;
+    if (els.quoteDocModal && !els.quoteDocModal.hidden) closeQuoteDoc();
+    else if (els.fareModal && !els.fareModal.hidden) closeFareModal();
   });
 
   if (els.dashYear) {
