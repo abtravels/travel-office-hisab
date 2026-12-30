@@ -1944,6 +1944,31 @@ function quoteChipsHtml(q) {
   return parts.length ? `<div class="fare-chips">${parts.join("")}</div>` : "";
 }
 
+function quoteCardHtml(q) {
+  const flights = String(q.flights || "").trim();
+  return `<article class="quote-card">
+    <div class="quote-top">
+      <div class="quote-main">
+        <div class="quote-route">${escapeHtml(q.origin || "—")} → ${escapeHtml(q.destination || "—")}</div>
+        <div class="quote-trip">${escapeHtml(q.trip === "round" ? "Round trip" : "One-way")} · ${escapeHtml(quoteDateText(q))}</div>
+        <div class="quote-airline">${escapeHtml(q.airline || "Airline")}${q.airline_code ? ` <span class="fare-code">${escapeHtml(q.airline_code)}</span>` : ""}${flights ? ` · ${escapeHtml(flights)}` : ""}</div>
+        ${quoteChipsHtml(q)}
+      </div>
+      <div class="quote-price">
+        <b>${escapeHtml(money(q.price))}</b>
+        <small>${q.trip === "round" ? "round trip · 1 adult" : "per adult"}</small>
+      </div>
+    </div>
+    ${q.note ? `<div class="quote-note"><b>Note:</b> ${escapeHtml(q.note)}</div>` : ""}
+    <div class="quote-saved">Saved ${escapeHtml(quoteSavedText(q.saved_at))}</div>
+    <div class="quote-actions">
+      <button type="button" class="btn small" data-quote-details="${escapeAttr(q.id)}">Fare details</button>
+      <button type="button" class="btn small" data-quote-invoice="${escapeAttr(q.id)}">Invoice form mein bhejein</button>
+      <button type="button" class="btn small danger" data-quote-delete="${escapeAttr(q.id)}">Delete</button>
+    </div>
+  </article>`;
+}
+
 function renderQuotes() {
   if (!els.quotesList) return;
   const rows = (Array.isArray(state.quotes) ? state.quotes.slice() : []).sort(
@@ -1958,32 +1983,7 @@ function renderQuotes() {
     els.quotesList.innerHTML = `<div class="empty"><strong>Koi saved quote nahi.</strong><br>Price Lookup se fare ka <b>Save quote</b> dabayein.<br><a class="quote-empty-link" href="#fareCard">Price Lookup kholen</a></div>`;
     return;
   }
-  els.quotesList.innerHTML = rows
-    .map((q) => {
-      const flights = String(q.flights || "").trim();
-      return `<article class="quote-card">
-        <div class="quote-top">
-          <div class="quote-main">
-            <div class="quote-route">${escapeHtml(q.origin || "—")} → ${escapeHtml(q.destination || "—")}</div>
-            <div class="quote-trip">${escapeHtml(q.trip === "round" ? "Round trip" : "One-way")} · ${escapeHtml(quoteDateText(q))}</div>
-            <div class="quote-airline">${escapeHtml(q.airline || "Airline")}${q.airline_code ? ` <span class="fare-code">${escapeHtml(q.airline_code)}</span>` : ""}${flights ? ` · ${escapeHtml(flights)}` : ""}</div>
-            ${quoteChipsHtml(q)}
-          </div>
-          <div class="quote-price">
-            <b>${escapeHtml(money(q.price))}</b>
-            <small>${q.trip === "round" ? "round trip · 1 adult" : "per adult"}</small>
-          </div>
-        </div>
-        ${q.note ? `<div class="quote-note"><b>Note:</b> ${escapeHtml(q.note)}</div>` : ""}
-        <div class="quote-saved">Saved ${escapeHtml(quoteSavedText(q.saved_at))}</div>
-        <div class="quote-actions">
-          <button type="button" class="btn small" data-quote-details="${escapeAttr(q.id)}">Fare details</button>
-          <button type="button" class="btn small" data-quote-invoice="${escapeAttr(q.id)}">Invoice form mein bhejein</button>
-          <button type="button" class="btn small danger" data-quote-delete="${escapeAttr(q.id)}">Delete</button>
-        </div>
-      </article>`;
-    })
-    .join("");
+  els.quotesList.innerHTML = rows.map(quoteCardHtml).join("");
 }
 
 function buildQuoteFields(f, info, note) {
