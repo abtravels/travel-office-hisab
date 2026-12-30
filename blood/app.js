@@ -249,8 +249,8 @@ function submit(ev) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(action.date)) month = action.date.slice(0, 7);
   const res = callCore(action, month);
   if (!res.ok) return toast(res.error || "Sale save nahi hui.");
-  save();
   render(res);
+  save();
   resetForm();
   toast(wasEdit ? "Sale update ho gayi." : "Sale add ho gayi.");
 }
@@ -278,9 +278,9 @@ async function boot() {
       if (!window.confirm(`Delete this sale?\n\n${row.client} — ${money(row.sale)} (${dmy(row.date)})`)) return;
       const res = callCore({ op: "delete", id, date: "", client: "", kind: "", detail: "", cost: 0, sale: 0 }, month);
       if (!res.ok) return toast(res.error || "Delete nahi hua.");
-      save();
       if (editingId === id) resetForm();
       render(res);
+      save();
       toast("Sale delete ho gayi.");
     } else if (edit) {
       const id = edit.getAttribute("data-edit");
