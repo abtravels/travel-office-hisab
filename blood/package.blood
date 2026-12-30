@@ -1,0 +1,9 @@
+Package {
+    name: "ab-travels-blood"
+    src: "src"
+    entry: "ab_travels_blood.root"
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["ab_*"] }
+    toolchain: "0.0.28"
+}

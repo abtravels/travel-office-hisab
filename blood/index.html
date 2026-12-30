@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AB Travels — Sales register (Blood)</title>
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="top">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">AB</span>
+        <div class="brand-text">
+          <h1>AB Travels <span class="version" id="verBadge">v0.1.0</span></h1>
+          <p>Sales register · <span class="blood-tag">Blood (experimental)</span></p>
+        </div>
+      </div>
+      <a class="classic-link" href="../">Classic app</a>
+    </header>
+
+    <main>
+      <section class="card overview" aria-labelledby="overviewTitle">
+        <div class="overview-head">
+          <h2 id="overviewTitle">Month totals</h2>
+          <label class="month-pick">
+            <span>Month</span>
+            <select id="monthSelect"></select>
+          </label>
+        </div>
+        <div class="stats">
+          <div class="stat">
+            <span>Sales</span>
+            <strong id="totalSales">—</strong>
+          </div>
+          <div class="stat">
+            <span>Cost</span>
+            <strong id="totalCost">—</strong>
+          </div>
+          <div class="stat profit">
+            <span>Profit</span>
+            <strong id="totalProfit">—</strong>
+          </div>
+        </div>
+        <p class="core-status" id="coreStatus"><span class="dot" id="coreDot"></span>Blood wasm load ho raha he…</p>
+      </section>
+
+      <section class="card" aria-labelledby="formTitle">
+        <div class="card-head">
+          <h2 id="formTitle">Add sale</h2>
+          <button class="btn ghost small" type="button" id="cancelEdit" hidden>Cancel edit</button>
+        </div>
+        <form id="saleForm" autocomplete="off">
+          <div class="form-grid">
+            <label class="field">
+              <span>Date</span>
+              <input type="date" id="saleDate" required>
+            </label>
+            <label class="field">
+              <span>Client</span>
+              <input type="text" id="saleClient" maxlength="80" placeholder="Client name" required>
+            </label>
+            <label class="field">
+              <span>Type</span>
+              <select id="saleKind">
+                <option>Ticket</option>
+                <option>Umrah</option>
+                <option>Visa</option>
+                <option>Hotel</option>
+                <option>Other</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Detail / PNR</span>
+              <input type="text" id="saleDetail" maxlength="120" placeholder="Route, PNR or note">
+            </label>
+            <label class="field">
+              <span>Cost (Rs)</span>
+              <input type="number" id="saleCost" min="0" step="1" inputmode="numeric" placeholder="0">
+            </label>
+            <label class="field">
+              <span>Sale (Rs)</span>
+              <input type="number" id="saleSale" min="0" step="1" inputmode="numeric" placeholder="0">
+            </label>
+          </div>
+          <div class="form-foot">
+            <button class="btn primary" type="submit" id="saveBtn" disabled>Add sale</button>
+            <span class="hint" id="formHint">Saved in this browser only</span>
+          </div>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="listTitle">
+        <div class="card-head">
+          <h2 id="listTitle">Sales</h2>
+          <span class="hint" id="listCount"></span>
+        </div>
+        <div id="saleList" class="sales"></div>
+      </section>
+
+      <footer class="foot">
+        <p>Blood edition ka data is browser mein alag rakha jata ha. Classic app aur us ka data bilkul untouched he.</p>
+        <p class="tiny">Core: <span class="mono">ab_travels_blood.wasm</span> · UI: HTML/JS host</p>
+      </footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="./app.js"></script>
+</body>
+</html>

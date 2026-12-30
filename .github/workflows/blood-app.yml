@@ -1,0 +1,99 @@
+name: Blood sales register
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "blood/**"
+      - ".github/workflows/blood-app.yml"
+  pull_request:
+    paths:
+      - "blood/**"
+      - ".github/workflows/blood-app.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  blood:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Clang and wasm-ld
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang lld
+          clang --version | head -n 1
+          if ! command -v wasm-ld >/dev/null 2>&1; then
+            for c in wasm-ld-18 wasm-ld-17 /usr/lib/llvm-*/bin/wasm-ld; do
+              if [ -x "$c" ]; then sudo ln -sf "$c" /usr/local/bin/wasm-ld; break; fi
+            done
+          fi
+          wasm-ld --version
+
+      - name: Install Blood 0.0.28
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/anomalyco/blood/v0.0.28/tools/install/install.sh -o /tmp/blood-install.sh
+          sh /tmp/blood-install.sh --version 0.0.28 --root "$HOME/.blood"
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+          "$HOME/.blood/bin/blood" --version
+
+      - name: Blood check
+        working-directory: blood
+        run: |
+          blood check > /tmp/blood-check.txt 2>&1 || {
+            echo "::error::Blood check failed: $(tail -c 2000 /tmp/blood-check.txt | tr '\n' ' ')"
+            exit 1
+          }
+
+      - name: Blood test
+        working-directory: blood
+        run: |
+          blood test > /tmp/blood-test.txt 2>&1 || {
+            echo "::error::Blood test failed: $(tail -c 2000 /tmp/blood-test.txt | tr '\n' ' ')"
+            exit 1
+          }
+
+      - name: Blood wasm build
+        working-directory: blood
+        run: |
+          blood build --target wasm32-unknown-unknown --emit cdylib -o ab_travels_blood.wasm > /tmp/blood-build.txt 2>&1 || {
+            echo "::error::Blood build failed: $(tail -c 2000 /tmp/blood-build.txt | tr '\n' ' ')"
+            exit 1
+          }
+          ls -l ab_travels_blood.wasm
+
+      - name: Smoke test wasm (Node)
+        working-directory: blood
+        run: node smoke.mjs ab_travels_blood.wasm
+
+      - name: Commit built wasm (main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add blood/ab_travels_blood.wasm
+          if git diff --cached --quiet; then
+            echo "wasm unchanged"
+            exit 0
+          fi
+          git commit -m "chore: rebuild Blood sales wasm [skip ci]"
+          git push
+          curl -fsS -X POST \
+            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/pages/builds" \
+            -d '{}' || echo "::warning::Pages build trigger failed"

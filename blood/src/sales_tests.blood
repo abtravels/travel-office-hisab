@@ -1,0 +1,72 @@
+namespace ab_travels_blood
+
+priv fn call(json: str) -> Response fails { std.json.Bad } {
+    std.json.decode<Response>(apply(json))?
+}
+
+test "add a sale and compute its month totals" {
+    let r = call("{\"state\":{\"sales\":[]},\"action\":{\"op\":\"add\",\"id\":\"\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000},\"month\":\"2026-12\"}")?
+    assert r.ok
+    assert r.error.is_empty()
+    assert r.state.sales.len() == 1
+    assert r.state.sales[0].id == "s1"
+    assert r.state.sales[0].client == "Ali"
+    assert r.totals.month == "2026-12"
+    assert r.totals.count == 1
+    assert r.totals.sales == 45000
+    assert r.totals.cost == 40000
+    assert r.totals.profit == 5000
+    assert r.months.len() == 1
+    assert r.months[0].month == "2026-12"
+}
+
+test "edit replaces the matching sale" {
+    let r = call("{\"state\":{\"sales\":[{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}]},\"action\":{\"op\":\"edit\",\"id\":\"s1\",\"date\":\"2026-12-02\",\"client\":\"Ali\",\"kind\":\"Umrah\",\"detail\":\"KHI-JED\",\"cost\":41000,\"sale\":46000},\"month\":\"2026-12\"}")?
+    assert r.ok
+    assert r.state.sales.len() == 1
+    assert r.state.sales[0].date == "2026-12-02"
+    assert r.state.sales[0].kind == "Umrah"
+    assert r.state.sales[0].detail == "KHI-JED"
+    assert r.totals.sales == 46000
+    assert r.totals.cost == 41000
+    assert r.totals.profit == 5000
+}
+
+test "delete removes a sale and keeps the others" {
+    let r = call("{\"state\":{\"sales\":[{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000},{\"id\":\"s2\",\"date\":\"2026-12-02\",\"client\":\"Sara\",\"kind\":\"Ticket\",\"detail\":\"KHI-LHE\",\"cost\":20000,\"sale\":25000}]},\"action\":{\"op\":\"delete\",\"id\":\"s1\",\"date\":\"\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0},\"month\":\"2026-12\"}")?
+    assert r.ok
+    assert r.state.sales.len() == 1
+    assert r.state.sales[0].id == "s2"
+    assert r.totals.count == 1
+    assert r.totals.sales == 25000
+    assert r.totals.cost == 20000
+    assert r.totals.profit == 5000
+}
+
+test "month filter totals only that month" {
+    let r = call("{\"state\":{\"sales\":[{\"id\":\"s1\",\"date\":\"2026-11-05\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000},{\"id\":\"s2\",\"date\":\"2026-12-02\",\"client\":\"Sara\",\"kind\":\"Ticket\",\"detail\":\"KHI-LHE\",\"cost\":20000,\"sale\":25000}]},\"action\":{\"op\":\"list\",\"id\":\"\",\"date\":\"\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0},\"month\":\"2026-11\"}")?
+    assert r.ok
+    assert r.totals.month == "2026-11"
+    assert r.totals.count == 1
+    assert r.totals.sales == 45000
+    assert r.months.len() == 2
+    assert r.months[0].month == "2026-11"
+    assert r.months[1].month == "2026-12"
+}
+
+test "invalid date is rejected without changing state" {
+    let r = call("{\"state\":{\"sales\":[]},\"action\":{\"op\":\"add\",\"id\":\"\",\"date\":\"2026-13-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000},\"month\":\"2026-12\"}")?
+    assert !r.ok
+    assert !r.error.is_empty()
+    assert r.state.sales.len() == 0
+}
+
+test "duplicate id and missing target are rejected" {
+    let r = call("{\"state\":{\"sales\":[{\"id\":\"s1\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000}]},\"action\":{\"op\":\"add\",\"id\":\"s1\",\"date\":\"2026-12-03\",\"client\":\"Sara\",\"kind\":\"Ticket\",\"detail\":\"KHI-LHE\",\"cost\":20000,\"sale\":25000},\"month\":\"2026-12\"}")?
+    assert !r.ok
+    assert r.state.sales.len() == 1
+
+    let e = call("{\"state\":{\"sales\":[]},\"action\":{\"op\":\"edit\",\"id\":\"nope\",\"date\":\"2026-12-01\",\"client\":\"Ali\",\"kind\":\"Ticket\",\"detail\":\"KHI-DXB\",\"cost\":40000,\"sale\":45000},\"month\":\"2026-12\"}")?
+    assert !e.ok
+    assert e.state.sales.len() == 0
+}

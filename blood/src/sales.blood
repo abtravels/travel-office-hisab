@@ -1,0 +1,336 @@
+namespace ab_travels_blood
+
+// AB Travels - Blood edition, milestone 1: sales register core.
+// All sale validation, add/edit/delete and month totals live here and run in
+// wasm32-unknown-unknown. The browser only renders the UI and keeps the returned
+// state in localStorage.
+
+@derive(std.Json)
+pub struct Sale {
+    pub id: str,
+    pub date: str,
+    pub client: str,
+    pub kind: str,
+    pub detail: str,
+    pub cost: i64,
+    pub sale: i64,
+}
+
+@derive(std.Json)
+pub struct State {
+    pub sales: Vec<Sale>,
+}
+
+@derive(std.Json)
+pub struct Action {
+    pub op: str,
+    pub id: str,
+    pub date: str,
+    pub client: str,
+    pub kind: str,
+    pub detail: str,
+    pub cost: i64,
+    pub sale: i64,
+}
+
+@derive(std.Json)
+pub struct Request {
+    pub state: State,
+    pub action: Action,
+    pub month: str,
+}
+
+@derive(std.Json)
+pub struct MonthTotal {
+    pub month: str,
+    pub count: u64,
+    pub sales: i64,
+    pub cost: i64,
+    pub profit: i64,
+}
+
+@derive(std.Json)
+pub struct Response {
+    pub ok: bool,
+    pub error: str,
+    pub state: State,
+    pub view: Vec<Sale>,
+    pub totals: MonthTotal,
+    pub months: Vec<MonthTotal>,
+}
+
+priv fn month_of(date: str) -> str {
+    let parts = date.split("-")
+    if parts.len() < 2 { return date.clone() }
+    let y = parts.get_cloned(0) ?? ""
+    let m = parts.get_cloned(1) ?? ""
+    "${y}-${m}"
+}
+
+priv fn valid_date(date: str) -> bool {
+    let parts = date.split("-")
+    if parts.len() != 3 { return false }
+    let y = parts.get_cloned(0) ?? ""
+    let m = parts.get_cloned(1) ?? ""
+    let d = parts.get_cloned(2) ?? ""
+    if y.len() != 4 || m.len() != 2 || d.len() != 2 { return false }
+    let yy = std.num.parse_u64(y) ?? 0
+    let mm = std.num.parse_u64(m) ?? 0
+    let dd = std.num.parse_u64(d) ?? 0
+    yy >= 1900 && yy <= 2200 && mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31
+}
+
+priv fn valid_action(a: Action) -> bool {
+    if !valid_date(a.date) { return false }
+    if a.client.trim().is_empty() { return false }
+    if a.cost < 0 || a.sale < 0 { return false }
+    if a.cost > 1_000_000_000_000 || a.sale > 1_000_000_000_000 { return false }
+    true
+}
+
+priv fn has_id(state: Vec<Sale>, id: str) -> bool {
+    for i in 0..state.len() {
+        if state[i].id == id { return true }
+    }
+    false
+}
+
+priv fn next_id(state: Vec<Sale>) -> str {
+    let n: u64 = state.len() + 1
+    let id = "s${n}"
+    while has_id(state, id) {
+        n += 1
+        id = "s${n}"
+    }
+    id
+}
+
+priv fn totals_for(state: Vec<Sale>, month: str) -> MonthTotal {
+    let count: u64 = 0
+    let sales: i64 = 0
+    let cost: i64 = 0
+    for i in 0..state.len() {
+        let take = month == "all" || month.is_empty() || month_of(state[i].date) == month
+        if take {
+            count += 1
+            sales += state[i].sale
+            cost += state[i].cost
+        }
+    }
+    MonthTotal {
+        month: month.clone(),
+        count: count,
+        sales: sales,
+        cost: cost,
+        profit: sales - cost,
+    }
+}
+
+priv fn months_for(state: Vec<Sale>) -> Vec<MonthTotal> {
+    let names: Vec<str> = []
+    for i in 0..state.len() {
+        let m = month_of(state[i].date)
+        let seen = 0
+        for j in 0..names.len() {
+            if names[j] == m { seen = 1 }
+        }
+        if seen == 0 { names.push(m) }
+    }
+    names.sort()
+    let out: Vec<MonthTotal> = []
+    for i in 0..names.len() {
+        out.push(totals_for(state, names[i]))
+    }
+    out
+}
+
+priv fn empty_totals() -> MonthTotal {
+    MonthTotal { month: "", count: 0, sales: 0, cost: 0, profit: 0 }
+}
+
+priv fn view_for(state: Vec<Sale>, month: str) -> Vec<Sale> {
+    let out: Vec<Sale> = []
+    for i in 0..state.len() {
+        if month == "all" || month.is_empty() || month_of(state[i].date) == month {
+            out.push(Sale {
+                id: state[i].id.clone(),
+                date: state[i].date.clone(),
+                client: state[i].client.clone(),
+                kind: state[i].kind.clone(),
+                detail: state[i].detail.clone(),
+                cost: state[i].cost,
+                sale: state[i].sale,
+            })
+        }
+    }
+    out
+}
+
+priv fn json_error(msg: str) -> str {
+    std.json.encode<Response>(Response {
+        ok: false,
+        error: msg.clone(),
+        state: State { sales: [] },
+        view: [],
+        totals: empty_totals(),
+        months: [],
+    })
+}
+
+priv fn fail_response(move st: State, msg: str) -> str {
+    std.json.encode<Response>(Response {
+        ok: false,
+        error: msg.clone(),
+        state: st,
+        view: [],
+        totals: empty_totals(),
+        months: [],
+    })
+}
+
+priv fn ok_response(move state: Vec<Sale>, month: str) -> str {
+    let totals = totals_for(state, month)
+    let months = months_for(state)
+    let view = view_for(state, month)
+    std.json.encode<Response>(Response {
+        ok: true,
+        error: "",
+        state: State { sales: state },
+        view: view,
+        totals: totals,
+        months: months,
+    })
+}
+
+pub fn apply(text: str) -> str {
+    let req: Request = try {
+        std.json.decode<Request>(text)?
+    } catch {
+        std.json.Bad { .. } => { return json_error("request JSON ghalat he") }
+    }
+    let month = req.month.clone()
+    let action = req.action.clone()
+    let op = action.op.clone()
+    let state = req.state.sales
+
+    if op == "add" {
+        if !valid_action(action) {
+            return fail_response(State { sales: state }, "sale ki details ghalat he")
+        }
+        let id = if action.id.trim().is_empty() { next_id(state) } else { action.id.clone() }
+        if has_id(state, id) {
+            return fail_response(State { sales: state }, "ye id pehle se mojood he")
+        }
+        state.push(Sale {
+            id: id,
+            date: action.date,
+            client: action.client,
+            kind: action.kind,
+            detail: action.detail,
+            cost: action.cost,
+            sale: action.sale,
+        })
+        return ok_response(state, month)
+    }
+
+    if op == "edit" {
+        if !valid_action(action) {
+            return fail_response(State { sales: state }, "sale ki details ghalat he")
+        }
+        let id = action.id.clone()
+        if id.trim().is_empty() {
+            return fail_response(State { sales: state }, "edit ke liye id zaroori he")
+        }
+        let found = 0
+        let updated: Vec<Sale> = []
+        for i in 0..state.len() {
+            if state[i].id == id {
+                found = 1
+                updated.push(Sale {
+                    id: id.clone(),
+                    date: action.date.clone(),
+                    client: action.client.clone(),
+                    kind: action.kind.clone(),
+                    detail: action.detail.clone(),
+                    cost: action.cost,
+                    sale: action.sale,
+                })
+            } else {
+                updated.push(Sale {
+                    id: state[i].id.clone(),
+                    date: state[i].date.clone(),
+                    client: state[i].client.clone(),
+                    kind: state[i].kind.clone(),
+                    detail: state[i].detail.clone(),
+                    cost: state[i].cost,
+                    sale: state[i].sale,
+                })
+            }
+        }
+        if found == 0 {
+            return fail_response(State { sales: state }, "sale nahi mili")
+        }
+        return ok_response(updated, month)
+    }
+
+    if op == "delete" {
+        let id = action.id.clone()
+        if id.trim().is_empty() {
+            return fail_response(State { sales: state }, "delete ke liye id zaroori he")
+        }
+        let kept: Vec<Sale> = []
+        for i in 0..state.len() {
+            if state[i].id != id {
+                kept.push(Sale {
+                    id: state[i].id.clone(),
+                    date: state[i].date.clone(),
+                    client: state[i].client.clone(),
+                    kind: state[i].kind.clone(),
+                    detail: state[i].detail.clone(),
+                    cost: state[i].cost,
+                    sale: state[i].sale,
+                })
+            }
+        }
+        if kept.len() == state.len() {
+            return fail_response(State { sales: state }, "sale nahi mili")
+        }
+        return ok_response(kept, month)
+    }
+
+    if op == "list" {
+        return ok_response(state, month)
+    }
+
+    fail_response(State { sales: state }, "op ghalat he")
+}
+
+priv fn write_str(body: str, mut out: [u8]) -> u32 {
+    let n = body.len()
+    if n > out.len() { return 0xFFFF_FFFF }
+    let i: u64 = 0
+    while i < n {
+        out[i] = std.text.byte(body, i)
+        i += 1
+    }
+    n.to_u32()
+}
+
+// wasm C ABI: ab_sales(input_ptr, input_len, out_ptr, out_len) -> bytes written,
+// 0xFFFFFFFF when the response does not fit. Request and response are JSON.
+@export("ab_sales")
+pub fn sales_entry(input: [u8], mut out: [u8]) -> u32 {
+    let text = std.text.from_utf8_slice(input) ?? ""
+    write_str(apply(text), mut out)
+}
+
+// Keeps the cdylib rooted at the exported function set.
+@export("ab_root")
+pub fn root(flag: u32) -> u32 {
+    if flag == 0x4142_4243 {
+        let input: [u8; 1] = [0u8]
+        let out: [u8; 1] = [0u8]
+        let _ = sales_entry(input, mut out)
+    }
+    0x4142_4243
+}
