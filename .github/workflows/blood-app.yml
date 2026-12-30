@@ -76,7 +76,10 @@ jobs:
 
       - name: Smoke test wasm (Node)
         working-directory: blood
-        run: node smoke.mjs ab_travels_blood.wasm
+        run: |
+          node --check app.js
+          node --check smoke.mjs
+          node smoke.mjs ab_travels_blood.wasm
 
       - name: Commit built wasm (main)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

@@ -1,15 +1,19 @@
-# AB Travels — Blood edition (sales register)
+# AB Travels — Blood edition
 
 Classic app (`index.html` at repo root) se bilkul alag app. Ye folder sirf Blood edition ka he; Classic ki koi file ya data is se nahi badalta.
 
 Path: `/travel-office-hisab/blood/` (Classic: `/travel-office-hisab/`)
 
-## Milestone 1: sales register
+## Features
 
-- Blood core: `src/sales.blood` + tests `src/sales_tests.blood`
-- Compiles to `wasm32-unknown-unknown` cdylib (`ab_travels_blood.wasm`)
-- Browser shell (`index.html`, `app.js`, `app.css`) koi framework nahi — wasm load karta he, UI dikhata he, aur state `localStorage` mein `ab_blood_sales_v1` key se rakhta he (Classic se alag).
-- Features: sale add / list / edit / delete, selected month ke total sales, cost aur profit (Blood wasm se), apna version badge aur "Blood (experimental)" label.
+- **Sales register:** sale add / list / edit / delete, selected month ke total sales, cost aur sale profit (Blood wasm se).
+- **Monthly expenses:** description, amount aur date ke saath kharcha add / delete.
+- **Fixed monthly expenses:** Classic jaisi list (default: Office rent 70,000; Bijli ka bill; Tanker 2,000; Drinking water). Har entry ka name, monthly amount aur "Add" toggle; kisi month par "Add / fix fixed expenses" dabane se active positive entries us month ke kharche mein jure jaate hain (purani fixed entries replace hoti hain).
+- **Partner nikaasi:** Umair / Sarmad ki nikaasi (date, amount, note) add / delete. Nikaasi ka total alag dikhta he.
+- **Classic-like totals:** month ke liye Sales, Cost, Sale profit, Expenses, Net profit (sale profit − expenses), Umair nikaasi, Sarmad nikaasi aur Total nikaasi. Partner nikaasi net profit se minus nahi hoti (Classic ki tarah).
+- Sab data (sales, expenses, fixes, draws) ek hi browser store `localStorage` key `ab_blood_sales_v1` mein save hota he — Classic ke `travelOfficeHisab` se alag. Purana sales-only state load par khud naye shape mein migrate ho jata he.
+
+Build: `src/sales.blood` + tests `src/sales_tests.blood`, `wasm32-unknown-unknown` cdylib (`ab_travels_blood.wasm`). Browser shell (`index.html`, `app.js`, `app.css`) koi framework nahi — wasm load karta he, UI dikhata he, aur state localStorage mein rakhta he. Version badge `v0.2.0` aur "Blood (experimental)" label.
 
 Wasm ABI:
 
@@ -17,7 +21,7 @@ Wasm ABI:
 ab_sales(input_ptr, input_len, out_ptr, out_len) -> bytes written (u32; 0xFFFFFFFF = out too small)
 ```
 
-Request/response JSON (`src/sales.blood` ke `Request` / `Response` structs dekhein). State hamesha browser ke paas rehta he; Blood har action par naya state + totals return karta he.
+Request/response JSON (`src/sales.blood` ke `Request` / `Response` structs dekhein). State hamesha browser ke paas rehta he; Blood har action par naya state + totals return karta he. Ops: `add`, `edit`, `delete`, `add_expense`, `delete_expense`, `add_fixed`, `edit_fixed`, `delete_fixed`, `apply_fixed`, `add_draw`, `delete_draw`, `list`.
 
 ## Local build / test
 

@@ -1,4 +1,4 @@
-// Smoke test for the Blood wasm sales core. Run: node smoke.mjs <path-to-wasm>
+// Smoke test for the Blood wasm core. Run: node smoke.mjs <path-to-wasm>
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
@@ -29,9 +29,25 @@ function call(state, action, month) {
   }
 }
 
-const blank = { op: "list", id: "", date: "", client: "", kind: "", detail: "", cost: 0, sale: 0 };
+const state0 = { sales: [], expenses: [], fixes: [], draws: [] };
+const blank = {
+  op: "list",
+  id: "",
+  date: "",
+  client: "",
+  kind: "",
+  detail: "",
+  cost: 0,
+  sale: 0,
+  desc: "",
+  amount: 0,
+  partner: "",
+  note: "",
+  label: "",
+  active: false,
+};
 
-let r = call({ sales: [] }, { op: "add", id: "", date: "2026-12-01", client: "Ali", kind: "Ticket", detail: "KHI-DXB", cost: 40000, sale: 45000 }, "2026-12");
+let r = call(state0, { ...blank, op: "add", date: "2026-12-01", client: "Ali", kind: "Ticket", detail: "KHI-DXB", cost: 40000, sale: 45000 }, "2026-12");
 assert.equal(r.ok, true);
 assert.equal(r.state.sales.length, 1);
 assert.equal(r.state.sales[0].id, "s1");
@@ -40,15 +56,18 @@ assert.equal(r.totals.count, 1);
 assert.equal(r.totals.sales, 45000);
 assert.equal(r.totals.cost, 40000);
 assert.equal(r.totals.profit, 5000);
+assert.equal(r.totals.expenses, 0);
+assert.equal(r.totals.net, 5000);
+assert.equal(r.totals.withdrawn, 0);
 assert.equal(r.months.length, 1);
 
-r = call(r.state, { op: "edit", id: "s1", date: "2026-12-02", client: "Ali", kind: "Umrah", detail: "KHI-JED", cost: 41000, sale: 46000 }, "2026-12");
+r = call(r.state, { ...blank, op: "edit", id: "s1", date: "2026-12-02", client: "Ali", kind: "Umrah", detail: "KHI-JED", cost: 41000, sale: 46000 }, "2026-12");
 assert.equal(r.ok, true);
 assert.equal(r.state.sales[0].kind, "Umrah");
 assert.equal(r.totals.sales, 46000);
 assert.equal(r.totals.profit, 5000);
 
-r = call(r.state, { op: "add", id: "", date: "2026-11-15", client: "Sara", kind: "Ticket", detail: "KHI-LHE", cost: 20000, sale: 25000 }, "2026-12");
+r = call(r.state, { ...blank, op: "add", date: "2026-11-15", client: "Sara", kind: "Ticket", detail: "KHI-LHE", cost: 20000, sale: 25000 }, "2026-12");
 assert.equal(r.ok, true);
 assert.equal(r.state.sales.length, 2);
 assert.equal(r.totals.count, 1);
@@ -69,10 +88,82 @@ assert.equal(r.ok, true);
 assert.equal(r.state.sales.length, 1);
 assert.equal(r.state.sales[0].client, "Sara");
 
-r = call(r.state, { ...blank, op: "add", id: "", date: "bad-date", client: "X", kind: "Ticket", detail: "", cost: 1, sale: 2 }, "2026-12");
+r = call(r.state, { ...blank, op: "add_expense", date: "2026-11-20", desc: "Chai", amount: 500 }, "2026-11");
+assert.equal(r.ok, true);
+assert.equal(r.state.expenses.length, 1);
+assert.equal(r.state.expenses[0].id, "e1");
+assert.equal(r.totals.expenses, 500);
+assert.equal(r.totals.profit, 5000);
+assert.equal(r.totals.net, 4500);
+assert.equal(r.expenses.length, 1);
+
+r = call(r.state, { ...blank, op: "delete_expense", id: "e1" }, "2026-11");
+assert.equal(r.ok, true);
+assert.equal(r.state.expenses.length, 0);
+assert.equal(r.totals.expenses, 0);
+assert.equal(r.totals.net, 5000);
+
+r = call(r.state, { ...blank, op: "add_fixed", label: "Office rent", amount: 50000, active: true }, "2026-11");
+assert.equal(r.ok, true);
+assert.equal(r.state.fixes.length, 1);
+assert.equal(r.state.fixes[0].id, "f1");
+assert.equal(r.state.fixes[0].active, true);
+
+r = call(r.state, { ...blank, op: "edit_fixed", id: "f1", label: "Office rent", amount: 60000, active: true }, "2026-11");
+assert.equal(r.ok, true);
+assert.equal(r.state.fixes[0].amount, 60000);
+
+r = call(r.state, { ...blank, op: "apply_fixed", date: "2026-11-01" }, "2026-11");
+assert.equal(r.ok, true);
+assert.equal(r.state.expenses.length, 1);
+assert.equal(r.state.expenses[0].fix, "f1");
+assert.equal(r.state.expenses[0].amount, 60000);
+assert.equal(r.totals.expenses, 60000);
+assert.equal(r.totals.net, -55000);
+
+r = call(r.state, { ...blank, op: "apply_fixed", date: "2026-11-01" }, "2026-11");
+assert.equal(r.ok, true);
+assert.equal(r.state.expenses.length, 1);
+assert.equal(r.totals.expenses, 60000);
+
+r = call(r.state, { ...blank, op: "add_draw", date: "2026-11-05", partner: "Umair", amount: 2000, note: "Mobile" }, "2026-11");
+assert.equal(r.ok, true);
+assert.equal(r.state.draws.length, 1);
+assert.equal(r.state.draws[0].id, "d1");
+assert.equal(r.totals.umair, 2000);
+assert.equal(r.totals.sarmad, 0);
+assert.equal(r.totals.withdrawn, 2000);
+assert.equal(r.totals.net, -55000);
+
+r = call(r.state, { ...blank, op: "add_draw", date: "2026-11-06", partner: "Sarmad", amount: 1500 }, "2026-11");
+assert.equal(r.ok, true);
+assert.equal(r.state.draws.length, 2);
+assert.equal(r.totals.umair, 2000);
+assert.equal(r.totals.sarmad, 1500);
+assert.equal(r.totals.withdrawn, 3500);
+
+r = call(r.state, { ...blank, op: "delete_draw", id: "d1" }, "2026-11");
+assert.equal(r.ok, true);
+assert.equal(r.state.draws.length, 1);
+assert.equal(r.state.draws[0].partner, "Sarmad");
+assert.equal(r.totals.umair, 0);
+assert.equal(r.totals.sarmad, 1500);
+assert.equal(r.totals.withdrawn, 1500);
+
+r = call(r.state, { ...blank, op: "delete_fixed", id: "f1" }, "2026-11");
+assert.equal(r.ok, true);
+assert.equal(r.state.fixes.length, 0);
+
+r = call({ sales: [], expenses: [], fixes: [], draws: [] }, { ...blank, op: "add", date: "bad-date", client: "X", kind: "Ticket", detail: "", cost: 1, sale: 2 }, "2026-12");
 assert.equal(r.ok, false);
 assert.ok(r.error.length > 0);
 
-const bad = call({ sales: [] }, { ...blank }, "2026-12");
+r = call(state0, { ...blank, op: "add_draw", date: "2026-12-01", partner: "Ali", amount: 100 }, "2026-12");
+assert.equal(r.ok, false);
+
+r = call(state0, { ...blank, op: "add_expense", date: "2026-12-01", desc: "X", amount: 0 }, "2026-12");
+assert.equal(r.ok, false);
+
+const bad = call(state0, { ...blank }, "2026-12");
 assert.equal(bad.ok, true);
-console.log("Blood wasm smoke test passed (add, edit, delete, month filter, invalid date)");
+console.log("Blood wasm smoke test passed (sales, expenses, fixed expenses, partner nikaasi, totals)");

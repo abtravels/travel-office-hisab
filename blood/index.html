@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AB Travels — Sales register (Blood)</title>
-  <link rel="stylesheet" href="./app.css?v=0.1.0">
+  <title>AB Travels — Hisab (Blood)</title>
+  <link rel="stylesheet" href="./app.css?v=0.2.0">
 </head>
 <body>
   <div class="shell">
@@ -12,8 +12,8 @@
       <div class="brand">
         <span class="mark" aria-hidden="true">AB</span>
         <div class="brand-text">
-          <h1>AB Travels <span class="version" id="verBadge">v0.1.0</span></h1>
-          <p>Sales register · <span class="blood-tag">Blood (experimental)</span></p>
+          <h1>AB Travels <span class="version" id="verBadge">v0.2.0</span></h1>
+          <p>Sales, kharche aur nikaasi · <span class="blood-tag">Blood (experimental)</span></p>
         </div>
       </div>
       <a class="classic-link" href="../">Classic app</a>
@@ -37,11 +37,34 @@
             <span>Cost</span>
             <strong id="totalCost">—</strong>
           </div>
-          <div class="stat profit">
-            <span>Profit</span>
+          <div class="stat">
+            <span>Sale profit</span>
             <strong id="totalProfit">—</strong>
           </div>
+          <div class="stat expense">
+            <span>Expenses</span>
+            <strong id="totalExpenses">—</strong>
+          </div>
+          <div class="stat profit" id="netStat">
+            <span>Net profit</span>
+            <strong id="totalNet">—</strong>
+          </div>
         </div>
+        <div class="draw-stats">
+          <div class="stat">
+            <span>Umair nikaasi</span>
+            <strong id="drawUmair">—</strong>
+          </div>
+          <div class="stat">
+            <span>Sarmad nikaasi</span>
+            <strong id="drawSarmad">—</strong>
+          </div>
+          <div class="stat">
+            <span>Total nikaasi</span>
+            <strong id="drawTotal">—</strong>
+          </div>
+        </div>
+        <p class="calc-note">Net profit = sale profit − expenses. Partner nikaasi alag record hoti he (Classic ki tarah).</p>
         <p class="core-status" id="coreStatus"><span class="dot" id="coreDot"></span>Blood wasm load ho raha he…</p>
       </section>
 
@@ -98,13 +121,103 @@
         <div id="saleList" class="sales"></div>
       </section>
 
+      <section class="card" aria-labelledby="expTitle">
+        <div class="card-head">
+          <h2 id="expTitle">Monthly expenses</h2>
+          <button class="btn small" type="button" id="applyFixed">Add / fix fixed expenses</button>
+        </div>
+        <form id="expenseForm" autocomplete="off">
+          <div class="form-grid form-grid-3">
+            <label class="field">
+              <span>Date</span>
+              <input type="date" id="expDate" required>
+            </label>
+            <label class="field">
+              <span>Description</span>
+              <input type="text" id="expDesc" maxlength="100" placeholder="e.g. Office rent, tea" required>
+            </label>
+            <label class="field">
+              <span>Amount (Rs)</span>
+              <input type="number" id="expAmount" min="1" step="1" inputmode="numeric" placeholder="0" required>
+            </label>
+          </div>
+          <div class="form-foot">
+            <button class="btn primary" type="submit" id="expSaveBtn" disabled>Add expense</button>
+            <span class="hint">Selected month ke kharche</span>
+          </div>
+        </form>
+        <div class="card-head sub-head">
+          <h3>Expenses</h3>
+          <span class="hint" id="expenseCount"></span>
+        </div>
+        <div id="expenseList" class="sales"></div>
+      </section>
+
+      <section class="card" aria-labelledby="fixedTitle">
+        <div class="card-head">
+          <h2 id="fixedTitle">Fixed monthly expenses</h2>
+          <span class="hint">Month mein apply karne par jure jaate hain</span>
+        </div>
+        <div id="fixedList" class="fixed-list"></div>
+        <form id="fixedForm" autocomplete="off" class="fixed-add">
+          <label class="field">
+            <span>Name</span>
+            <input type="text" id="fixedLabel" maxlength="80" placeholder="e.g. Generator fuel">
+          </label>
+          <label class="field">
+            <span>Monthly amount (Rs)</span>
+            <input type="number" id="fixedAmount" min="0" step="1" inputmode="numeric" placeholder="0">
+          </label>
+          <button class="btn primary" type="submit" id="fixedAddBtn" disabled>Add fixed expense</button>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="drawTitle">
+        <div class="card-head">
+          <h2 id="drawTitle">Partner nikaasi</h2>
+          <span class="hint" id="drawSummary"></span>
+        </div>
+        <form id="drawForm" autocomplete="off">
+          <div class="form-grid">
+            <label class="field">
+              <span>Date</span>
+              <input type="date" id="drawDate" required>
+            </label>
+            <label class="field">
+              <span>Partner</span>
+              <select id="drawPartner">
+                <option>Umair</option>
+                <option>Sarmad</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Amount (Rs)</span>
+              <input type="number" id="drawAmount" min="1" step="1" inputmode="numeric" placeholder="0" required>
+            </label>
+            <label class="field">
+              <span>Note</span>
+              <input type="text" id="drawNote" maxlength="120" placeholder="e.g. Mobile installment">
+            </label>
+          </div>
+          <div class="form-foot">
+            <button class="btn primary" type="submit" id="drawSaveBtn" disabled>Add nikaasi</button>
+            <span class="hint">Umair / Sarmad ki nikasi</span>
+          </div>
+        </form>
+        <div class="card-head sub-head">
+          <h3>Nikaasi history</h3>
+          <span class="hint" id="drawCount"></span>
+        </div>
+        <div id="drawList" class="sales"></div>
+      </section>
+
       <footer class="foot">
-        <p>Blood edition ka data is browser mein alag rakha jata ha. Classic app aur us ka data bilkul untouched he.</p>
+        <p>Blood edition ka data is browser mein alag rakha jata ha (sales, kharche, fixed expenses, nikaasi). Classic app aur us ka data bilkul untouched he.</p>
         <p class="tiny">Core: <span class="mono">ab_travels_blood.wasm</span> · UI: HTML/JS host</p>
       </footer>
     </main>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=0.1.0b"></script>
+  <script src="./app.js?v=0.2.0"></script>
 </body>
 </html>
