@@ -138,7 +138,9 @@ h2 { margin: 0; font-size: 16px; }
 select,
 input[type="text"],
 input[type="number"],
-input[type="date"] {
+input[type="date"],
+input[type="time"],
+textarea {
   width: 100%;
   min-height: 42px;
   padding: 9px 11px;
@@ -150,10 +152,13 @@ input[type="date"] {
   font-family: inherit;
 }
 
+textarea { min-height: 92px; resize: vertical; }
+
 .month-pick select { width: auto; min-width: 130px; }
 
 input:focus,
 select:focus,
+textarea:focus,
 button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -224,7 +229,8 @@ button:focus-visible {
 }
 
 .field { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--muted); }
-.field input, .field select { color: var(--ink); font-size: 14.5px; }
+.field input, .field select, .field textarea { color: var(--ink); font-size: 14.5px; }
+.field-wide { margin-top: 12px; }
 
 .form-foot {
   display: flex;
@@ -428,6 +434,34 @@ button:focus-visible {
 .table-wrap th { color: var(--muted); font-weight: 600; font-size: 11.5px; }
 .table-wrap td.num,
 .table-wrap th.num { text-align: right; white-space: nowrap; }
+
+.upper { text-transform: uppercase; }
+.inv-legs { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.inv-leg {
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  padding: 10px;
+}
+.inv-leg-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.inv-leg-head strong { font-size: 13px; }
+
+.inv-total-box {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-2);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.inv-total-box strong { color: var(--ink); font-size: 14px; }
+
+.invoice-preview { overflow-x: auto; }
 
 .foot { color: var(--muted); font-size: 12px; padding: 6px 2px; }
 .foot p { margin: 4px 0; }

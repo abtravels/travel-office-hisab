@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AB Travels — Hisab (Blood)</title>
-  <link rel="stylesheet" href="./app.css?v=0.3.0">
+  <link rel="stylesheet" href="./app.css?v=0.4.0">
 </head>
 <body>
   <div class="shell">
@@ -12,8 +12,8 @@
       <div class="brand">
         <span class="mark" aria-hidden="true">AB</span>
         <div class="brand-text">
-          <h1>AB Travels <span class="version" id="verBadge">v0.3.0</span></h1>
-          <p>Sales, clients aur hisab · <span class="blood-tag">Blood (experimental)</span></p>
+          <h1>AB Travels <span class="version" id="verBadge">v0.4.0</span></h1>
+          <p>Sales, clients, invoice aur hisab · <span class="blood-tag">Blood (experimental)</span></p>
         </div>
       </div>
       <a class="classic-link" href="../">Classic app</a>
@@ -147,6 +147,130 @@
           <span class="hint" id="listCount"></span>
         </div>
         <div id="saleList" class="sales"></div>
+      </section>
+
+      <section class="card" id="invoiceCard" aria-labelledby="invoiceTitle">
+        <div class="card-head">
+          <h2 id="invoiceTitle">Invoice</h2>
+          <button class="btn ghost small" type="button" id="invClearBtn">Clear form</button>
+        </div>
+        <form id="invoiceForm" autocomplete="off">
+          <div class="card-head sub-head">
+            <h3>Passenger details</h3>
+          </div>
+          <div class="form-grid">
+            <label class="field">
+              <span>Passenger name</span>
+              <input type="text" id="invName" maxlength="80" placeholder="Passenger full name" required>
+            </label>
+            <label class="field">
+              <span>Phone</span>
+              <input type="text" id="invPhone" maxlength="40" inputmode="tel" placeholder="0300-1234567">
+            </label>
+            <label class="field">
+              <span>NIC / Passport</span>
+              <input type="text" id="invNic" maxlength="40" placeholder="42101-1234567-1 / AB1234567">
+            </label>
+            <label class="field">
+              <span>Invoice date</span>
+              <input type="date" id="invDate" required>
+            </label>
+          </div>
+
+          <div class="card-head sub-head">
+            <h3>Flight details</h3>
+            <button class="btn small" type="button" id="invAddLeg">+ Add flight leg</button>
+          </div>
+          <div class="form-grid">
+            <label class="field">
+              <span>PNR / Booking ref</span>
+              <input type="text" id="invPnr" class="upper" maxlength="20" placeholder="ABC123">
+            </label>
+          </div>
+          <div id="invLegs" class="inv-legs"></div>
+
+          <div class="card-head sub-head">
+            <h3>Fare breakdown (Rs)</h3>
+          </div>
+          <div class="form-grid form-grid-3">
+            <label class="field">
+              <span>Base fare</span>
+              <input type="number" id="invBase" min="0" step="1" inputmode="numeric" placeholder="0">
+            </label>
+            <label class="field">
+              <span>Tax</span>
+              <input type="number" id="invTax" min="0" step="1" inputmode="numeric" placeholder="0">
+            </label>
+            <label class="field">
+              <span>Other / service charges</span>
+              <input type="number" id="invOther" min="0" step="1" inputmode="numeric" placeholder="0">
+            </label>
+            <label class="field">
+              <span>Discount</span>
+              <input type="number" id="invDiscount" min="0" step="1" inputmode="numeric" placeholder="0">
+            </label>
+            <label class="field">
+              <span>Advance paid</span>
+              <input type="number" id="invPaid" min="0" step="1" inputmode="numeric" placeholder="0">
+            </label>
+            <div class="field">
+              <span>Total / Balance</span>
+              <div class="inv-total-box">
+                <strong id="invTotalBox">Rs 0</strong>
+                <span id="invBalanceBox">Baqi Rs 0</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-head sub-head">
+            <h3>Baggage &amp; notes</h3>
+          </div>
+          <div class="form-grid form-grid-3">
+            <label class="field">
+              <span>Hand carry (kg)</span>
+              <input type="number" id="invHand" min="0" step="1" inputmode="numeric" value="7">
+            </label>
+            <label class="field">
+              <span>Checked-in bag (kg)</span>
+              <input type="number" id="invBag" min="0" step="1" inputmode="numeric" value="0">
+            </label>
+          </div>
+          <label class="field field-wide">
+            <span>Notes (optional)</span>
+            <textarea id="invNotes" rows="3" maxlength="600" placeholder="e.g. Ticket refundable nahi he; check-in 4 hours pehle..."></textarea>
+          </label>
+
+          <div class="form-foot">
+            <button class="btn primary" type="button" id="invPrintBtn">Print / Save as PDF (A4)</button>
+            <button class="btn" type="button" id="invPdfBtn">Download PDF</button>
+            <span class="hint" id="invStatus">Live preview neeche dikh raha he</span>
+          </div>
+        </form>
+        <datalist id="airlineNames">
+          <option value="PIA"></option>
+          <option value="AirBlue"></option>
+          <option value="Serene Air"></option>
+          <option value="Fly Jinnah"></option>
+          <option value="AirSial"></option>
+          <option value="Emirates"></option>
+          <option value="Qatar Airways"></option>
+          <option value="Etihad"></option>
+          <option value="Turkish Airlines"></option>
+          <option value="Saudia"></option>
+          <option value="flydubai"></option>
+          <option value="Air Arabia"></option>
+          <option value="Flynas"></option>
+          <option value="Oman Air"></option>
+          <option value="Gulf Air"></option>
+        </datalist>
+      </section>
+
+      <section class="card" aria-labelledby="previewTitle">
+        <div class="card-head">
+          <h2 id="previewTitle">Invoice preview</h2>
+          <span class="hint">Live</span>
+        </div>
+        <div id="invoicePreview" class="invoice-preview"></div>
       </section>
 
       <section class="card" aria-labelledby="expTitle">
@@ -293,6 +417,6 @@
     </main>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=0.3.0"></script>
+  <script src="./app.js?v=0.4.0"></script>
 </body>
 </html>

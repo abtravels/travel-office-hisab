@@ -75,6 +75,29 @@ const els = {
   stmtCard: document.getElementById("stmtCard"),
   stmtClient: document.getElementById("stmtClient"),
   stmtBody: document.getElementById("stmtBody"),
+  invClearBtn: document.getElementById("invClearBtn"),
+  invoiceForm: document.getElementById("invoiceForm"),
+  invName: document.getElementById("invName"),
+  invPhone: document.getElementById("invPhone"),
+  invNic: document.getElementById("invNic"),
+  invDate: document.getElementById("invDate"),
+  invPnr: document.getElementById("invPnr"),
+  invLegs: document.getElementById("invLegs"),
+  invAddLeg: document.getElementById("invAddLeg"),
+  invBase: document.getElementById("invBase"),
+  invTax: document.getElementById("invTax"),
+  invOther: document.getElementById("invOther"),
+  invDiscount: document.getElementById("invDiscount"),
+  invPaid: document.getElementById("invPaid"),
+  invTotalBox: document.getElementById("invTotalBox"),
+  invBalanceBox: document.getElementById("invBalanceBox"),
+  invHand: document.getElementById("invHand"),
+  invBag: document.getElementById("invBag"),
+  invNotes: document.getElementById("invNotes"),
+  invPrintBtn: document.getElementById("invPrintBtn"),
+  invPdfBtn: document.getElementById("invPdfBtn"),
+  invStatus: document.getElementById("invStatus"),
+  invoicePreview: document.getElementById("invoicePreview"),
   toast: document.getElementById("toast"),
 };
 
@@ -86,6 +109,8 @@ let paySaleId = "";
 let editingClientId = "";
 let statementClient = "";
 let pendingRows = [];
+let invoiceLegs = [];
+let invoicePdfBusy = false;
 let toastTimer = null;
 
 function defaultFixes() {
@@ -649,6 +674,389 @@ function escapeAttr(v) {
   return escapeHtml(v).replace(/`/g, "&#96;");
 }
 
+const INVOICE_PDF_LIBS = [
+  "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",
+  "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
+];
+
+function blankInvoiceLeg() {
+  return { from: "", to: "", airline: "", flightNo: "", date: today(), time: "" };
+}
+
+function resetInvoiceForm() {
+  if (!els.invoiceForm) return;
+  els.invoiceForm.reset();
+  if (els.invDate) els.invDate.value = today();
+  if (els.invHand) els.invHand.value = "7";
+  if (els.invBag) els.invBag.value = "0";
+  invoiceLegs = [blankInvoiceLeg()];
+  renderInvoiceLegs();
+  renderInvoicePreview();
+}
+
+function renderInvoiceLegs() {
+  if (!els.invLegs) return;
+  const canRemove = invoiceLegs.length > 1;
+  els.invLegs.innerHTML = invoiceLegs
+    .map(
+      (leg, i) => `<div class="inv-leg" data-leg-index="${i}">
+        <div class="inv-leg-head">
+          <strong>Flight leg ${i + 1}</strong>
+          ${canRemove ? `<button type="button" class="btn small danger" data-leg-remove="${i}">Remove</button>` : ""}
+        </div>
+        <div class="form-grid form-grid-3">
+          <label class="field"><span>From</span><input type="text" class="upper" data-leg-field="from" value="${escapeAttr(leg.from)}" maxlength="80" placeholder="KHI / Karachi"></label>
+          <label class="field"><span>To</span><input type="text" class="upper" data-leg-field="to" value="${escapeAttr(leg.to)}" maxlength="80" placeholder="DXB / Dubai"></label>
+          <label class="field"><span>Airline</span><input type="text" class="upper" data-leg-field="airline" list="airlineNames" value="${escapeAttr(leg.airline)}" maxlength="60" placeholder="PIA / Emirates"></label>
+          <label class="field"><span>Flight number</span><input type="text" class="upper" data-leg-field="flightNo" value="${escapeAttr(leg.flightNo)}" maxlength="20" placeholder="PK 308"></label>
+          <label class="field"><span>Date</span><input type="date" data-leg-field="date" value="${escapeAttr(leg.date)}"></label>
+          <label class="field"><span>Time</span><input type="time" data-leg-field="time" value="${escapeAttr(leg.time)}"></label>
+        </div>
+      </div>`
+    )
+    .join("");
+}
+
+function numVal(input) {
+  const n = Number(input && input.value);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function timeText(t) {
+  const m = /^(\d{2}):(\d{2})$/.exec(String(t || ""));
+  if (!m) return "";
+  let h = Number(m[1]);
+  const mins = m[2];
+  const ap = h >= 12 ? "PM" : "AM";
+  h = h % 12 || 12;
+  return `${h}:${mins} ${ap}`;
+}
+
+function readInvoiceData() {
+  const base = numVal(els.invBase);
+  const tax = numVal(els.invTax);
+  const other = numVal(els.invOther);
+  const discount = numVal(els.invDiscount);
+  const paid = numVal(els.invPaid);
+  const total = Math.max(0, base + tax + other - discount);
+  const balance = Math.max(0, total - paid);
+  const legs = invoiceLegs
+    .map((l) => ({
+      from: String(l.from || "").trim(),
+      to: String(l.to || "").trim(),
+      airline: String(l.airline || "").trim(),
+      flightNo: String(l.flightNo || "").trim(),
+      date: String(l.date || ""),
+      time: String(l.time || ""),
+    }))
+    .filter((l) => l.from || l.to || l.airline || l.flightNo || l.time);
+  return {
+    date: els.invDate ? els.invDate.value : today(),
+    pnr: els.invPnr ? els.invPnr.value.trim() : "",
+    name: els.invName ? els.invName.value.trim() : "",
+    phone: els.invPhone ? els.invPhone.value.trim() : "",
+    nic: els.invNic ? els.invNic.value.trim() : "",
+    legs,
+    base,
+    tax,
+    other,
+    discount,
+    total,
+    paid,
+    balance,
+    hand: numVal(els.invHand),
+    bag: numVal(els.invBag),
+    notes: els.invNotes ? els.invNotes.value.trim() : "",
+  };
+}
+
+function validateInvoice(d) {
+  if (!d.name) return "Passenger ka naam likhein.";
+  if (!d.legs.some((l) => l.from && l.to)) return "Flight leg ka From aur To bharein.";
+  return "";
+}
+
+function renderInvoicePreview() {
+  if (!els.invoicePreview) return;
+  const d = readInvoiceData();
+  if (els.invTotalBox) els.invTotalBox.textContent = money(d.total);
+  if (els.invBalanceBox) els.invBalanceBox.textContent = `Baqi ${money(d.balance)}`;
+  els.invoicePreview.innerHTML = invoiceHtml(d);
+}
+
+function invoiceHtml(d) {
+  const ink = "#0f172a";
+  const muted = "#64748b";
+  const line = "#dbe2ea";
+  const soft = "#f8fafc";
+  const accent = "#1d4ed8";
+  const name = String(d.name || "").trim().toUpperCase();
+  const pnr = String(d.pnr || "").trim().toUpperCase();
+  const phone = String(d.phone || "").trim();
+  const nic = String(d.nic || "").trim().toUpperCase();
+  const infoRow = (label, value) =>
+    value
+      ? `<tr><td style="padding:5px 0;font-size:12px;color:${muted};">${escapeHtml(label)}</td><td style="padding:5px 0;text-align:right;font-size:12.5px;font-weight:700;color:${ink};word-break:break-word;">${escapeHtml(value)}</td></tr>`
+      : "";
+  const legsHtml =
+    d.legs && d.legs.length
+      ? d.legs
+          .map((leg, i) => {
+            const from = String(leg.from || "").trim().toUpperCase() || "—";
+            const to = String(leg.to || "").trim().toUpperCase() || "—";
+            const airline = String(leg.airline || "").trim().toUpperCase();
+            const flightNo = String(leg.flightNo || "").trim().toUpperCase();
+            const head = [`Flight ${i + 1}`, airline, flightNo].filter(Boolean).join(" · ");
+            return `<div style="border:1px solid ${line};border-radius:10px;padding:10px 12px;margin-top:8px;">
+              <div style="font-size:10.5px;font-weight:800;letter-spacing:1.2px;color:${accent};text-transform:uppercase;">${escapeHtml(head)}</div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;">
+                <div style="min-width:0;"><div style="font-size:16px;font-weight:800;color:${ink};word-break:break-word;text-align:left;">${escapeHtml(from)}</div><div style="font-size:10.5px;color:${muted};">From</div></div>
+                <div style="font-size:18px;color:${muted};flex:0 0 auto;">&#9992;</div>
+                <div style="min-width:0;text-align:right;"><div style="font-size:16px;font-weight:800;color:${ink};word-break:break-word;">${escapeHtml(to)}</div><div style="font-size:10.5px;color:${muted};">To</div></div>
+              </div>
+              <div style="margin-top:8px;padding-top:7px;border-top:1px solid #eef2f7;display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:${muted};">
+                <span><b style="color:${ink};">Date:</b> ${escapeHtml(leg.date ? dmy(leg.date) : "—")}</span>
+                <span><b style="color:${ink};">Time:</b> ${escapeHtml(timeText(leg.time) || "—")}</span>
+              </div>
+            </div>`;
+          })
+          .join("")
+      : `<div style="border:1px dashed ${line};border-radius:10px;padding:12px;margin-top:8px;color:${muted};font-size:12px;text-align:center;">Flight details add karein.</div>`;
+  const fareRow = (label, value, strong) => `<tr>
+      <td style="padding:6px 0;border-bottom:1px solid #eef2f7;font-size:12px;color:${strong ? ink : muted};${strong ? "font-weight:800;" : ""}">${escapeHtml(label)}</td>
+      <td style="padding:6px 0;border-bottom:1px solid #eef2f7;text-align:right;font-size:12.5px;color:${ink};${strong ? "font-weight:800;" : "font-weight:700;"}white-space:nowrap;">${escapeHtml(value)}</td>
+    </tr>`;
+  let fareHtml = "";
+  if (d.base > 0) fareHtml += fareRow("Base fare", money(d.base), false);
+  if (d.tax > 0) fareHtml += fareRow("Tax", money(d.tax), false);
+  if (d.other > 0) fareHtml += fareRow("Other / service charges", money(d.other), false);
+  if (d.discount > 0) fareHtml += fareRow("Discount", "- " + money(d.discount), false);
+  fareHtml += fareRow("Total", money(d.total), true);
+  if (d.paid > 0) fareHtml += fareRow("Advance paid", money(d.paid), false);
+  if (d.total > 0 || d.paid > 0) fareHtml += fareRow("Balance due", money(d.balance), true);
+  const notesHtml = d.notes
+    ? `<div style="margin-top:12px;border:1px solid ${line};border-radius:10px;padding:10px 12px;background:${soft};"><div style="font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:${muted};text-transform:uppercase;margin-bottom:5px;">Notes</div><div style="font-size:12px;line-height:1.55;color:${ink};white-space:pre-line;word-break:break-word;">${escapeHtml(d.notes)}</div></div>`
+    : "";
+  return `<div id="invoicePrint" style="width:100%;max-width:720px;margin:0 auto;background:#ffffff;color:${ink};border:1px solid ${line};border-radius:14px;overflow:hidden;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;box-sizing:border-box;">
+    <div style="display:flex;align-items:center;gap:11px;padding:14px 18px;border-bottom:1px solid ${line};">
+      <div style="width:44px;height:44px;border-radius:50%;background:${ink};color:#ffffff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;letter-spacing:.5px;flex:0 0 auto;">AB</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:19px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;line-height:1.1;">AB Travels</div>
+        <div style="font-size:11px;color:${muted};margin-top:2px;">Travel Office</div>
+      </div>
+      <div style="text-align:right;flex:0 0 auto;">
+        <div style="font-size:15px;font-weight:800;letter-spacing:1.4px;color:${accent};">INVOICE</div>
+        <div style="font-size:11.5px;color:${muted};margin-top:2px;">${escapeHtml(d.date ? dmy(d.date) : "")}</div>
+      </div>
+    </div>
+    <div style="padding:14px 18px 18px;">
+      <div style="text-align:center;">
+        <span style="display:inline-block;background:#eff6ff;border:1.5px dashed ${accent};border-radius:9px;padding:5px 16px;font-weight:800;font-size:18px;letter-spacing:2.5px;color:${accent};">${escapeHtml(pnr || "—")}</span>
+        <div style="font-size:9.5px;font-weight:800;letter-spacing:1.4px;color:${muted};margin-top:4px;">PNR / BOOKING REFERENCE</div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+        <div style="flex:1 1 220px;border:1px solid ${line};border-radius:10px;padding:10px 12px;">
+          <div style="font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:${muted};text-transform:uppercase;margin-bottom:4px;">Passenger</div>
+          <table style="width:100%;border-collapse:collapse;">
+            ${infoRow("Name", name || "—")}
+            ${infoRow("Phone", phone)}
+            ${infoRow("NIC / Passport", nic)}
+          </table>
+        </div>
+        <div style="flex:1 1 220px;border:1px solid ${line};border-radius:10px;padding:10px 12px;">
+          <div style="font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:${muted};text-transform:uppercase;margin-bottom:4px;">Baggage</div>
+          <table style="width:100%;border-collapse:collapse;">
+            ${infoRow("Hand carry", d.hand > 0 ? d.hand + " kg" : "0 kg")}
+            ${infoRow("Checked-in", d.bag > 0 ? d.bag + " kg" : "NIL")}
+          </table>
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <div style="font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:${muted};text-transform:uppercase;">Flight itinerary</div>
+        ${legsHtml}
+      </div>
+      <div style="margin-top:12px;">
+        <div style="font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:${muted};text-transform:uppercase;margin-bottom:4px;">Fare breakdown</div>
+        <div style="border:1px solid ${line};border-radius:10px;padding:6px 12px;">
+          <table style="width:100%;border-collapse:collapse;">${fareHtml}</table>
+        </div>
+      </div>
+      ${notesHtml}
+      <div style="margin-top:12px;padding-top:8px;border-top:1px solid ${line};font-size:10.5px;color:${muted};text-align:center;">AB Travels — thank you for your business.</div>
+    </div>
+  </div>`;
+}
+
+function invoiceFileName(d) {
+  const nm =
+    String(d.name || "invoice")
+      .toUpperCase()
+      .replace(/[\\/:*?"<>|]+/g, "")
+      .trim()
+      .replace(/\s+/g, "-") || "INVOICE";
+  const pnr =
+    String(d.pnr || "")
+      .toUpperCase()
+      .replace(/[\\/:*?"<>|]+/g, "")
+      .trim() || "";
+  return nm + (pnr ? "-" + pnr : "");
+}
+
+function printInvoice() {
+  const d = readInvoiceData();
+  const err = validateInvoice(d);
+  if (err) return toast(err);
+  const html = invoiceHtml(d);
+  const fileName = invoiceFileName(d);
+  const oldTitle = document.title;
+  const f = document.createElement("iframe");
+  f.style.cssText = "position:fixed;left:-10000px;top:0;width:703px;height:1200px;border:0;";
+  document.body.appendChild(f);
+  const doc = f.contentWindow.document;
+  doc.open();
+  doc.write(
+    `<!DOCTYPE html><html><head><title>${escapeHtml(fileName)}</title><style>@page{size:A4 portrait;margin:12mm;} html,body{margin:0;padding:0;background:#ffffff;} body{font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;} #invoicePrint{max-width:none !important;width:100% !important;border-radius:0 !important;border-color:#374151 !important;}</style></head><body>${html}</body></html>`
+  );
+  doc.close();
+  try {
+    const pg = doc.getElementById("invoicePrint");
+    if (pg) {
+      const avail = 1020;
+      let z = 1;
+      for (let k = 0; k < 5; k++) {
+        const hh = pg.getBoundingClientRect().height;
+        if (hh <= avail || z <= 0.55) break;
+        z = Math.max(0.55, z * (avail / hh));
+        pg.style.zoom = z.toFixed(3);
+        pg.style.width = (100 / z).toFixed(2) + "%";
+      }
+    }
+  } catch (e) {}
+  document.title = fileName;
+  const restore = () => {
+    document.title = oldTitle;
+  };
+  setTimeout(() => {
+    try {
+      f.contentWindow.focus();
+      f.contentWindow.print();
+    } catch (e) {}
+    setTimeout(() => {
+      restore();
+      if (f.parentNode) f.parentNode.removeChild(f);
+    }, 1000);
+  }, 200);
+  setTimeout(restore, 8000);
+}
+
+function loadScriptOnce(src) {
+  return new Promise((resolve, reject) => {
+    const old = document.querySelector(`script[data-src="${src}"]`);
+    if (old) {
+      if (old.getAttribute("data-done") === "1") return resolve();
+      old.addEventListener("load", () => resolve());
+      old.addEventListener("error", () => reject(new Error("Could not load " + src)));
+      return;
+    }
+    const s = document.createElement("script");
+    s.src = src;
+    s.async = true;
+    s.setAttribute("data-src", src);
+    s.onload = () => {
+      s.setAttribute("data-done", "1");
+      resolve();
+    };
+    s.onerror = () => reject(new Error("Could not load " + src));
+    document.head.appendChild(s);
+  });
+}
+
+function ensureInvoicePdfLibs() {
+  if (window.html2canvas && window.jspdf) return Promise.resolve();
+  return loadScriptOnce(INVOICE_PDF_LIBS[0]).then(() => loadScriptOnce(INVOICE_PDF_LIBS[1]));
+}
+
+function downloadInvoicePdf() {
+  const d = readInvoiceData();
+  const err = validateInvoice(d);
+  if (err) return toast(err);
+  if (invoicePdfBusy) return;
+  invoicePdfBusy = true;
+  const btn = els.invPdfBtn;
+  const label = btn ? btn.textContent : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "PDF…";
+  }
+  const finish = () => {
+    invoicePdfBusy = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = label || "Download PDF";
+    }
+  };
+  const holder = document.createElement("div");
+  let attached = false;
+  const removeHolder = () => {
+    if (attached && holder.parentNode) holder.parentNode.removeChild(holder);
+    attached = false;
+  };
+  ensureInvoicePdfLibs()
+    .then(() => {
+      holder.style.cssText = "position:fixed;left:-20000px;top:0;width:640px;background:#ffffff;z-index:-1;";
+      holder.innerHTML = invoiceHtml(d);
+      const node = holder.firstElementChild;
+      if (!node) throw new Error("Invoice render nahi hua.");
+      node.style.margin = "0";
+      node.style.width = "640px";
+      node.style.maxWidth = "none";
+      node.style.borderRadius = "0";
+      document.body.appendChild(holder);
+      attached = true;
+      return window
+        .html2canvas(node, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false, windowWidth: 640 })
+        .then((canvas) => {
+          const JS = window.jspdf && window.jspdf.jsPDF;
+          if (!JS) throw new Error("jsPDF load nahi hua");
+          const pdf = new JS({ unit: "mm", format: "a4", orientation: "portrait" });
+          const maxW = 194;
+          const maxH = 281;
+          let w = maxW;
+          let h = canvas.height * (maxW / canvas.width);
+          if (h > maxH) {
+            w = canvas.width * (maxH / canvas.height);
+            h = maxH;
+          }
+          pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", (210 - w) / 2, 8, w, h);
+          const blob = pdf.output("blob");
+          const name = invoiceFileName(d) + ".pdf";
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = name;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => {
+            URL.revokeObjectURL(url);
+            if (a.parentNode) a.parentNode.removeChild(a);
+          }, 2000);
+          return name;
+        });
+    })
+    .then(
+      (name) => {
+        removeHolder();
+        finish();
+        toast("PDF download ho gayi" + (name ? " — " + name : "."));
+      },
+      () => {
+        removeHolder();
+        finish();
+        toast("PDF nahi ban saki — internet check karein ya Print / Save as PDF dabayein.");
+      }
+    );
+}
+
 function render(res) {
   if (res.state) state = res.state;
   const totals = res.totals || {};
@@ -905,6 +1313,7 @@ async function boot() {
   resetDrawForm();
   resetFixedForm();
   resetClientForm();
+  resetInvoiceForm();
 
   els.form.addEventListener("submit", submit);
   if (els.saleSale) {
@@ -1115,6 +1524,48 @@ async function boot() {
       render(res);
       save();
       toast("Receipt delete ho gayi.");
+    });
+  }
+
+  if (els.invoiceForm) {
+    els.invoiceForm.addEventListener("submit", (ev) => ev.preventDefault());
+    const onInv = (ev) => {
+      const t = ev.target;
+      if (t && t.matches && t.matches("[data-leg-field]")) {
+        const wrap = t.closest(".inv-leg");
+        const idx = wrap ? Number(wrap.getAttribute("data-leg-index")) : -1;
+        const field = t.getAttribute("data-leg-field");
+        if (idx >= 0 && invoiceLegs[idx] && field) invoiceLegs[idx][field] = t.value;
+      }
+      renderInvoicePreview();
+    };
+    els.invoiceForm.addEventListener("input", onInv);
+    els.invoiceForm.addEventListener("change", onInv);
+  }
+  if (els.invLegs) {
+    els.invLegs.addEventListener("click", (ev) => {
+      const rm = ev.target.closest("[data-leg-remove]");
+      if (!rm) return;
+      const idx = Number(rm.getAttribute("data-leg-remove"));
+      if (!Number.isInteger(idx) || idx < 0 || idx >= invoiceLegs.length || invoiceLegs.length <= 1) return;
+      invoiceLegs.splice(idx, 1);
+      renderInvoiceLegs();
+      renderInvoicePreview();
+    });
+  }
+  if (els.invAddLeg) {
+    els.invAddLeg.addEventListener("click", () => {
+      invoiceLegs.push(blankInvoiceLeg());
+      renderInvoiceLegs();
+      renderInvoicePreview();
+    });
+  }
+  if (els.invPrintBtn) els.invPrintBtn.addEventListener("click", printInvoice);
+  if (els.invPdfBtn) els.invPdfBtn.addEventListener("click", downloadInvoicePdf);
+  if (els.invClearBtn) {
+    els.invClearBtn.addEventListener("click", () => {
+      resetInvoiceForm();
+      toast("Invoice form clear ho gaya.");
     });
   }
 
