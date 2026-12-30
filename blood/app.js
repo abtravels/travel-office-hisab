@@ -97,6 +97,23 @@ const els = {
   invPaid: document.getElementById("invPaid"),
   invTotalBox: document.getElementById("invTotalBox"),
   invBalanceBox: document.getElementById("invBalanceBox"),
+  invModeTicket: document.getElementById("invModeTicket"),
+  invModeUmrah: document.getElementById("invModeUmrah"),
+  invTicketFields: document.getElementById("invTicketFields"),
+  invUmrahFields: document.getElementById("invUmrahFields"),
+  invTicketBaggage: document.getElementById("invTicketBaggage"),
+  invUmrahNotesHead: document.getElementById("invUmrahNotesHead"),
+  invUHotel: document.getElementById("invUHotel"),
+  invUNights: document.getElementById("invUNights"),
+  invUBed: document.getElementById("invUBed"),
+  invUShuttle: document.getElementById("invUShuttle"),
+  invUZiyarat: document.getElementById("invUZiyarat"),
+  invUPrice: document.getElementById("invUPrice"),
+  invUChild: document.getElementById("invUChild"),
+  invUPax: document.getElementById("invUPax"),
+  invUPaid: document.getElementById("invUPaid"),
+  invUTotalBox: document.getElementById("invUTotalBox"),
+  invUBalanceBox: document.getElementById("invUBalanceBox"),
   invHand: document.getElementById("invHand"),
   invBag: document.getElementById("invBag"),
   invNotes: document.getElementById("invNotes"),
@@ -156,6 +173,7 @@ let editingClientId = "";
 let statementClient = "";
 let pendingRows = [];
 let invoiceLegs = [];
+let invoiceMode = "ticket";
 let invoicePdfBusy = false;
 let fareFares = [];
 let fareInfo = null;
@@ -846,15 +864,33 @@ function blankInvoiceLeg() {
   return { from: "", to: "", airline: "", flightNo: "", date: today(), time: "" };
 }
 
+function setInvoiceMode(mode) {
+  invoiceMode = mode === "umrah" ? "umrah" : "ticket";
+  const umrah = invoiceMode === "umrah";
+  const tab = (btn, on) => {
+    if (!btn) return;
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+  };
+  tab(els.invModeTicket, !umrah);
+  tab(els.invModeUmrah, umrah);
+  if (els.invTicketFields) els.invTicketFields.classList.toggle("inv-hide", umrah);
+  if (els.invUmrahFields) els.invUmrahFields.classList.toggle("inv-hide", !umrah);
+  if (els.invTicketBaggage) els.invTicketBaggage.classList.toggle("inv-hide", umrah);
+  if (els.invUmrahNotesHead) els.invUmrahNotesHead.classList.toggle("inv-hide", !umrah);
+  renderInvoicePreview();
+}
+
 function resetInvoiceForm() {
   if (!els.invoiceForm) return;
   els.invoiceForm.reset();
   if (els.invDate) els.invDate.value = today();
   if (els.invHand) els.invHand.value = "7";
   if (els.invBag) els.invBag.value = "0";
+  if (els.invUPax) els.invUPax.value = "1";
   invoiceLegs = [blankInvoiceLeg()];
   renderInvoiceLegs();
-  renderInvoicePreview();
+  setInvoiceMode("ticket");
 }
 
 function renderInvoiceLegs() {
@@ -896,13 +932,12 @@ function timeText(t) {
 }
 
 function readInvoiceData() {
+  const mode = invoiceMode === "umrah" ? "umrah" : "ticket";
   const base = numVal(els.invBase);
   const tax = numVal(els.invTax);
   const other = numVal(els.invOther);
   const discount = numVal(els.invDiscount);
-  const paid = numVal(els.invPaid);
-  const total = Math.max(0, base + tax + other - discount);
-  const balance = Math.max(0, total - paid);
+  const ticketPaid = numVal(els.invPaid);
   const legs = invoiceLegs
     .map((l) => ({
       from: String(l.from || "").trim(),
@@ -913,7 +948,15 @@ function readInvoiceData() {
       time: String(l.time || ""),
     }))
     .filter((l) => l.from || l.to || l.airline || l.flightNo || l.time);
+  const uPrice = numVal(els.invUPrice);
+  const uChild = numVal(els.invUChild);
+  const uPax = Math.max(1, Math.round(Number(els.invUPax && els.invUPax.value) || 1));
+  const uPaid = numVal(els.invUPaid);
+  const total = mode === "umrah" ? uPrice * uPax + uChild : Math.max(0, base + tax + other - discount);
+  const paid = mode === "umrah" ? uPaid : ticketPaid;
+  const balance = Math.max(0, total - paid);
   return {
+    mode,
     date: els.invDate ? els.invDate.value : today(),
     pnr: els.invPnr ? els.invPnr.value.trim() : "",
     name: els.invName ? els.invName.value.trim() : "",
@@ -930,12 +973,20 @@ function readInvoiceData() {
     hand: numVal(els.invHand),
     bag: numVal(els.invBag),
     notes: els.invNotes ? els.invNotes.value.trim() : "",
+    uHotel: els.invUHotel ? els.invUHotel.value.trim() : "",
+    uNights: numVal(els.invUNights),
+    uBed: els.invUBed ? els.invUBed.value : "",
+    uShuttle: !!(els.invUShuttle && els.invUShuttle.checked),
+    uZiyarat: !!(els.invUZiyarat && els.invUZiyarat.checked),
+    uPrice,
+    uChild,
+    uPax,
   };
 }
 
 function validateInvoice(d) {
   if (!d.name) return "Passenger ka naam likhein.";
-  if (!d.legs.some((l) => l.from && l.to)) return "Flight leg ka From aur To bharein.";
+  if (d.mode !== "umrah" && !d.legs.some((l) => l.from && l.to)) return "Flight leg ka From aur To bharein.";
   return "";
 }
 
@@ -944,10 +995,13 @@ function renderInvoicePreview() {
   const d = readInvoiceData();
   if (els.invTotalBox) els.invTotalBox.textContent = money(d.total);
   if (els.invBalanceBox) els.invBalanceBox.textContent = `Baqi ${money(d.balance)}`;
+  if (els.invUTotalBox) els.invUTotalBox.textContent = money(d.total);
+  if (els.invUBalanceBox) els.invUBalanceBox.textContent = `Baqi ${money(d.balance)}`;
   els.invoicePreview.innerHTML = invoiceHtml(d);
 }
 
 function invoiceHtml(d) {
+  if (d.mode === "umrah") return umrahInvoiceHtml(d);
   const ink = "#0f172a";
   const muted = "#64748b";
   const line = "#dbe2ea";
@@ -1050,6 +1104,88 @@ function invoiceHtml(d) {
   </div>`;
 }
 
+function umrahInvoiceHtml(d) {
+  const ink = "#0f172a";
+  const muted = "#64748b";
+  const line = "#dbe2ea";
+  const soft = "#f8fafc";
+  const accent = "#1d4ed8";
+  const name = String(d.name || "").trim().toUpperCase();
+  const phone = String(d.phone || "").trim();
+  const nic = String(d.nic || "").trim().toUpperCase();
+  const hotel = String(d.uHotel || "").trim();
+  const bed = String(d.uBed || "").trim();
+  const nights = Number(d.uNights) || 0;
+  const pax = Math.max(1, Number(d.uPax) || 1);
+  const infoRow = (label, value) =>
+    value
+      ? `<tr><td style="padding:5px 0;font-size:12px;color:${muted};">${escapeHtml(label)}</td><td style="padding:5px 0;text-align:right;font-size:12.5px;font-weight:700;color:${ink};word-break:break-word;">${escapeHtml(value)}</td></tr>`
+      : "";
+  const fareRow = (label, value, strong) => `<tr>
+      <td style="padding:6px 0;border-bottom:1px solid #eef2f7;font-size:12px;color:${strong ? ink : muted};${strong ? "font-weight:800;" : ""}">${escapeHtml(label)}</td>
+      <td style="padding:6px 0;border-bottom:1px solid #eef2f7;text-align:right;font-size:12.5px;color:${ink};${strong ? "font-weight:800;" : "font-weight:700;"}white-space:nowrap;">${escapeHtml(value)}</td>
+    </tr>`;
+  let pricingHtml = "";
+  if (d.uPrice > 0) {
+    pricingHtml += fareRow("Price per person", money(d.uPrice), false);
+    pricingHtml += fareRow(`Total (${pax} person${pax > 1 ? "s" : ""})`, money(d.uPrice * pax), false);
+  }
+  if (d.uChild > 0) pricingHtml += fareRow("Child without bed", money(d.uChild), false);
+  pricingHtml += fareRow("Total", money(d.total), true);
+  if (d.paid > 0) pricingHtml += fareRow("Advance paid", money(d.paid), false);
+  if (d.total > 0 || d.paid > 0) pricingHtml += fareRow("Balance due", money(d.balance), true);
+  const notesHtml = d.notes
+    ? `<div style="margin-top:12px;border:1px solid ${line};border-radius:10px;padding:10px 12px;background:${soft};"><div style="font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:${muted};text-transform:uppercase;margin-bottom:5px;">Notes</div><div style="font-size:12px;line-height:1.55;color:${ink};white-space:pre-line;word-break:break-word;">${escapeHtml(d.notes)}</div></div>`
+    : "";
+  return `<div id="invoicePrint" style="width:100%;max-width:720px;margin:0 auto;background:#ffffff;color:${ink};border:1px solid ${line};border-radius:14px;overflow:hidden;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;box-sizing:border-box;">
+    <div style="display:flex;align-items:center;gap:11px;padding:14px 18px;border-bottom:1px solid ${line};">
+      <div style="width:44px;height:44px;border-radius:50%;background:${ink};color:#ffffff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;letter-spacing:.5px;flex:0 0 auto;">AB</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:19px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;line-height:1.1;">AB Travels</div>
+        <div style="font-size:11px;color:${muted};margin-top:2px;">Travel Office</div>
+      </div>
+      <div style="text-align:right;flex:0 0 auto;">
+        <div style="font-size:15px;font-weight:800;letter-spacing:1.4px;color:${accent};">INVOICE</div>
+        <div style="font-size:11.5px;color:${muted};margin-top:2px;">${escapeHtml(d.date ? dmy(d.date) : "")}</div>
+      </div>
+    </div>
+    <div style="padding:14px 18px 18px;">
+      <div style="text-align:center;">
+        <span style="display:inline-block;background:#eff6ff;border:1.5px dashed ${accent};border-radius:9px;padding:5px 16px;font-weight:800;font-size:16px;letter-spacing:2px;color:${accent};">UMRAH PACKAGE</span>
+        <div style="font-size:9.5px;font-weight:800;letter-spacing:1.4px;color:${muted};margin-top:4px;">BOOKING CONFIRMATION</div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+        <div style="flex:1 1 220px;border:1px solid ${line};border-radius:10px;padding:10px 12px;">
+          <div style="font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:${muted};text-transform:uppercase;margin-bottom:4px;">Passenger</div>
+          <table style="width:100%;border-collapse:collapse;">
+            ${infoRow("Name", name || "—")}
+            ${infoRow("Phone", phone)}
+            ${infoRow("NIC / Passport", nic)}
+          </table>
+        </div>
+        <div style="flex:1 1 220px;border:1px solid ${line};border-radius:10px;padding:10px 12px;">
+          <div style="font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:${muted};text-transform:uppercase;margin-bottom:4px;">Package details</div>
+          <table style="width:100%;border-collapse:collapse;">
+            ${infoRow("Hotel", hotel)}
+            ${infoRow("Nights", nights > 0 ? nights + " night" + (nights === 1 ? "" : "s") : "")}
+            ${infoRow("Bed type", bed)}
+            ${infoRow("Shuttle service", d.uShuttle ? "Included" : "Not included")}
+            ${infoRow("Ziyarat", d.uZiyarat ? "Included" : "Not included")}
+          </table>
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <div style="font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:${muted};text-transform:uppercase;margin-bottom:4px;">Package pricing</div>
+        <div style="border:1px solid ${line};border-radius:10px;padding:6px 12px;">
+          <table style="width:100%;border-collapse:collapse;">${pricingHtml}</table>
+        </div>
+      </div>
+      ${notesHtml}
+      <div style="margin-top:12px;padding-top:8px;border-top:1px solid ${line};font-size:10.5px;color:${muted};text-align:center;">AB Travels — thank you for your business.</div>
+    </div>
+  </div>`;
+}
+
 function invoiceFileName(d) {
   const nm =
     String(d.name || "invoice")
@@ -1057,12 +1193,14 @@ function invoiceFileName(d) {
       .replace(/[\\/:*?"<>|]+/g, "")
       .trim()
       .replace(/\s+/g, "-") || "INVOICE";
-  const pnr =
-    String(d.pnr || "")
-      .toUpperCase()
-      .replace(/[\\/:*?"<>|]+/g, "")
-      .trim() || "";
-  return nm + (pnr ? "-" + pnr : "");
+  const tag =
+    d.mode === "umrah"
+      ? "UMRAH"
+      : String(d.pnr || "")
+          .toUpperCase()
+          .replace(/[\\/:*?"<>|]+/g, "")
+          .trim();
+  return nm + (tag ? "-" + tag : "");
 }
 
 function printInvoice() {
@@ -2816,6 +2954,8 @@ async function boot() {
     });
   }
 
+  if (els.invModeTicket) els.invModeTicket.addEventListener("click", () => setInvoiceMode("ticket"));
+  if (els.invModeUmrah) els.invModeUmrah.addEventListener("click", () => setInvoiceMode("umrah"));
   if (els.invoiceForm) {
     els.invoiceForm.addEventListener("submit", (ev) => ev.preventDefault());
     const onInv = (ev) => {

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AB Travels — Hisab (Blood)</title>
-  <link rel="stylesheet" href="./app.css?v=0.8.0">
+  <link rel="stylesheet" href="./app.css?v=0.9.0">
 </head>
 <body>
   <div class="shell">
@@ -12,7 +12,7 @@
       <div class="brand">
         <span class="mark" aria-hidden="true">AB</span>
         <div class="brand-text">
-          <h1>AB Travels <span class="version" id="verBadge">v0.8.0</span></h1>
+          <h1>AB Travels <span class="version" id="verBadge">v0.9.0</span></h1>
           <p>Sales, invoice, fares, dashboard · <span class="blood-tag">Blood (experimental)</span></p>
         </div>
       </div>
@@ -303,6 +303,10 @@
           <button class="btn ghost small" type="button" id="invClearBtn">Clear form</button>
         </div>
         <form id="invoiceForm" autocomplete="off">
+          <div class="inv-mode" role="group" aria-label="Invoice type">
+            <button type="button" class="inv-mode-btn on" id="invModeTicket" aria-pressed="true">Ticket</button>
+            <button type="button" class="inv-mode-btn" id="invModeUmrah" aria-pressed="false">Umrah package</button>
+          </div>
           <div class="card-head sub-head">
             <h3>Passenger details</h3>
           </div>
@@ -325,63 +329,130 @@
             </label>
           </div>
 
-          <div class="card-head sub-head">
-            <h3>Flight details</h3>
-            <button class="btn small" type="button" id="invAddLeg">+ Add flight leg</button>
-          </div>
-          <div class="form-grid">
-            <label class="field">
-              <span>PNR / Booking ref</span>
-              <input type="text" id="invPnr" class="upper" maxlength="20" placeholder="ABC123">
-            </label>
-          </div>
-          <div id="invLegs" class="inv-legs"></div>
+          <div id="invTicketFields">
+            <div class="card-head sub-head">
+              <h3>Flight details</h3>
+              <button class="btn small" type="button" id="invAddLeg">+ Add flight leg</button>
+            </div>
+            <div class="form-grid">
+              <label class="field">
+                <span>PNR / Booking ref</span>
+                <input type="text" id="invPnr" class="upper" maxlength="20" placeholder="ABC123">
+              </label>
+            </div>
+            <div id="invLegs" class="inv-legs"></div>
 
-          <div class="card-head sub-head">
-            <h3>Fare breakdown (Rs)</h3>
-          </div>
-          <div class="form-grid form-grid-3">
-            <label class="field">
-              <span>Base fare</span>
-              <input type="number" id="invBase" min="0" step="1" inputmode="numeric" placeholder="0">
-            </label>
-            <label class="field">
-              <span>Tax</span>
-              <input type="number" id="invTax" min="0" step="1" inputmode="numeric" placeholder="0">
-            </label>
-            <label class="field">
-              <span>Other / service charges</span>
-              <input type="number" id="invOther" min="0" step="1" inputmode="numeric" placeholder="0">
-            </label>
-            <label class="field">
-              <span>Discount</span>
-              <input type="number" id="invDiscount" min="0" step="1" inputmode="numeric" placeholder="0">
-            </label>
-            <label class="field">
-              <span>Advance paid</span>
-              <input type="number" id="invPaid" min="0" step="1" inputmode="numeric" placeholder="0">
-            </label>
-            <div class="field">
-              <span>Total / Balance</span>
-              <div class="inv-total-box">
-                <strong id="invTotalBox">Rs 0</strong>
-                <span id="invBalanceBox">Baqi Rs 0</span>
+            <div class="card-head sub-head">
+              <h3>Fare breakdown (Rs)</h3>
+            </div>
+            <div class="form-grid form-grid-3">
+              <label class="field">
+                <span>Base fare</span>
+                <input type="number" id="invBase" min="0" step="1" inputmode="numeric" placeholder="0">
+              </label>
+              <label class="field">
+                <span>Tax</span>
+                <input type="number" id="invTax" min="0" step="1" inputmode="numeric" placeholder="0">
+              </label>
+              <label class="field">
+                <span>Other / service charges</span>
+                <input type="number" id="invOther" min="0" step="1" inputmode="numeric" placeholder="0">
+              </label>
+              <label class="field">
+                <span>Discount</span>
+                <input type="number" id="invDiscount" min="0" step="1" inputmode="numeric" placeholder="0">
+              </label>
+              <label class="field">
+                <span>Advance paid</span>
+                <input type="number" id="invPaid" min="0" step="1" inputmode="numeric" placeholder="0">
+              </label>
+              <div class="field">
+                <span>Total / Balance</span>
+                <div class="inv-total-box">
+                  <strong id="invTotalBox">Rs 0</strong>
+                  <span id="invBalanceBox">Baqi Rs 0</span>
+                </div>
               </div>
             </div>
           </div>
 
-          <div class="card-head sub-head">
-            <h3>Baggage &amp; notes</h3>
+          <div id="invUmrahFields" class="inv-hide">
+            <div class="card-head sub-head">
+              <h3>Umrah package details</h3>
+            </div>
+            <div class="form-grid form-grid-3">
+              <label class="field">
+                <span>Hotel</span>
+                <input type="text" id="invUHotel" maxlength="120" placeholder="Hotel name, Makkah / Madinah">
+              </label>
+              <label class="field">
+                <span>Nights</span>
+                <input type="number" id="invUNights" min="0" step="1" inputmode="numeric" placeholder="e.g. 14">
+              </label>
+              <label class="field">
+                <span>Bed type</span>
+                <select id="invUBed">
+                  <option value="">Select…</option>
+                  <option>Single</option>
+                  <option>Double</option>
+                  <option>Triple</option>
+                  <option>Quad</option>
+                  <option>Sharing</option>
+                </select>
+              </label>
+            </div>
+            <div class="inv-checks">
+              <label class="inv-check"><input type="checkbox" id="invUShuttle"> <span>Shuttle service</span></label>
+              <label class="inv-check"><input type="checkbox" id="invUZiyarat"> <span>Ziyarat included</span></label>
+            </div>
+
+            <div class="card-head sub-head">
+              <h3>Package pricing (Rs)</h3>
+            </div>
+            <div class="form-grid form-grid-3">
+              <label class="field">
+                <span>Price per person</span>
+                <input type="number" id="invUPrice" min="0" step="1" inputmode="numeric" placeholder="e.g. 250000">
+              </label>
+              <label class="field">
+                <span>Child price (without bed)</span>
+                <input type="number" id="invUChild" min="0" step="1" inputmode="numeric" placeholder="0">
+              </label>
+              <label class="field">
+                <span>Passengers</span>
+                <input type="number" id="invUPax" min="1" step="1" inputmode="numeric" value="1">
+              </label>
+              <label class="field">
+                <span>Advance paid</span>
+                <input type="number" id="invUPaid" min="0" step="1" inputmode="numeric" placeholder="0">
+              </label>
+              <div class="field">
+                <span>Total / Balance</span>
+                <div class="inv-total-box">
+                  <strong id="invUTotalBox">Rs 0</strong>
+                  <span id="invUBalanceBox">Baqi Rs 0</span>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="form-grid form-grid-3">
-            <label class="field">
-              <span>Hand carry (kg)</span>
-              <input type="number" id="invHand" min="0" step="1" inputmode="numeric" value="7">
-            </label>
-            <label class="field">
-              <span>Checked-in bag (kg)</span>
-              <input type="number" id="invBag" min="0" step="1" inputmode="numeric" value="0">
-            </label>
+
+          <div id="invTicketBaggage">
+            <div class="card-head sub-head">
+              <h3>Baggage &amp; notes</h3>
+            </div>
+            <div class="form-grid form-grid-3">
+              <label class="field">
+                <span>Hand carry (kg)</span>
+                <input type="number" id="invHand" min="0" step="1" inputmode="numeric" value="7">
+              </label>
+              <label class="field">
+                <span>Checked-in bag (kg)</span>
+                <input type="number" id="invBag" min="0" step="1" inputmode="numeric" value="0">
+              </label>
+            </div>
+          </div>
+          <div class="card-head sub-head inv-hide" id="invUmrahNotesHead">
+            <h3>Notes</h3>
           </div>
           <label class="field field-wide">
             <span>Notes (optional)</span>
@@ -588,6 +659,6 @@
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=0.8.0"></script>
+  <script src="./app.js?v=0.9.0"></script>
 </body>
 </html>
