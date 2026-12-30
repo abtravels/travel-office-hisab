@@ -135,6 +135,8 @@ const els = {
   fareModalTitle: document.getElementById("fareModalTitle"),
   fareModalClose: document.getElementById("fareModalClose"),
   fareModalBody: document.getElementById("fareModalBody"),
+  quotesCount: document.getElementById("quotesCount"),
+  quotesList: document.getElementById("quotesList"),
   saleMethodField: document.getElementById("saleMethodField"),
   saleMethod: document.getElementById("saleMethod"),
   dashYear: document.getElementById("dashYear"),
@@ -183,6 +185,7 @@ let fareAbort = null;
 let fareTimer = null;
 let fareStartAt = 0;
 let fareShowLimit = FARE_PAGE_STEP;
+let fareDetailIdx = -1;
 let dashYear = "all";
 let dashChartRows = [];
 let saleRows = [];
@@ -196,7 +199,7 @@ function defaultFixes() {
 }
 
 function blankState() {
-  return { sales: [], expenses: [], fixes: defaultFixes(), draws: [], clients: [], payments: [] };
+  return { sales: [], expenses: [], fixes: defaultFixes(), draws: [], clients: [], payments: [], quotes: [] };
 }
 
 function normalizeFix(f, i) {
@@ -273,9 +276,28 @@ function normalizePayment(p, i) {
   };
 }
 
+function normalizeQuote(q, i) {
+  if (!q || typeof q !== "object") return null;
+  return {
+    id: String(q.id || "q" + (i + 1)),
+    origin: String(q.origin || ""),
+    destination: String(q.destination || ""),
+    trip: q.trip === "round" ? "round" : "oneway",
+    date: String(q.date || ""),
+    ret: String(q.ret || ""),
+    airline: String(q.airline || ""),
+    airline_code: String(q.airline_code || ""),
+    flights: String(q.flights || ""),
+    price: amountValue(q.price),
+    note: String(q.note || ""),
+    saved_at: String(q.saved_at || ""),
+    fare_json: String(q.fare_json || ""),
+  };
+}
+
 function normalizeState(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const keys = ["sales", "expenses", "fixes", "draws", "clients", "payments"];
+  const keys = ["sales", "expenses", "fixes", "draws", "clients", "payments", "quotes"];
   if (!keys.some((k) => Array.isArray(raw[k]))) return null;
   const list = (v) => (Array.isArray(v) ? v : []);
   return {
@@ -285,6 +307,7 @@ function normalizeState(raw) {
     draws: list(raw.draws).map(normalizeDraw).filter(Boolean),
     clients: list(raw.clients).map(normalizeClient).filter(Boolean),
     payments: list(raw.payments).map(normalizePayment).filter(Boolean),
+    quotes: list(raw.quotes).map(normalizeQuote).filter(Boolean),
   };
 }
 
@@ -364,6 +387,16 @@ function makeAction(op, fields) {
     nic: "",
     passport: "",
     method: "",
+    origin: "",
+    destination: "",
+    trip: "",
+    ret: "",
+    airline: "",
+    airline_code: "",
+    flights: "",
+    price: 0,
+    saved_at: "",
+    fare_json: "",
     ...(fields || {}),
   };
 }
@@ -1559,9 +1592,10 @@ function fareAirlineBadge(f) {
   return `<span class="fare-logo" aria-hidden="true">${escapeHtml(txt)}</span>`;
 }
 
-function fareChipsHtml(f, detailed) {
+function fareChipsHtml(f, detailed, tripOverride) {
   const groups = fareGroups(f);
-  const tripRound = f.trip_type === "round" || (fareInfo && fareInfo.trip === "round");
+  const tripRound =
+    tripOverride != null ? !!tripOverride : f.trip_type === "round" || (fareInfo && fareInfo.trip === "round");
   const bag = fareBagLabel(f.baggage, groups);
   const parts = [];
   if (tripRound) parts.push('<span class="fare-chip info">Round trip</span>');
@@ -1647,6 +1681,7 @@ function fareCardHtml(f, idx) {
     ${fareChipsHtml(f, false)}
     <div class="fare-card-act">
       <button type="button" class="btn small" data-fare-details="${idx}">Fare details</button>
+      <button type="button" class="btn small primary" data-fare-save="${idx}">Save quote</button>
     </div>
   </article>`;
 }
@@ -1749,11 +1784,9 @@ function fareBagDetailHtml(f) {
   return rows.join("") + (sum && sum.dirs ? `<div class="hint" style="margin-top:6px;">${escapeHtml(sum.dirs)}</div>` : "");
 }
 
-function openFareDetails(idx) {
-  const list = fareView();
-  const f = list[Number(idx)];
+function showFareDetails(f, info, canSave) {
   if (!f || !els.fareModal || !els.fareModalBody) return;
-  const info = fareInfo || {};
+  info = info || {};
   const groups = fareGroups(f);
   const tripRound = f.trip_type === "round" || info.trip === "round";
   const route = `${info.origin || f.from || ""} → ${info.destination || f.to || ""}`;
@@ -1811,7 +1844,7 @@ function openFareDetails(idx) {
         <small>${tripRound ? "round trip · 1 adult" : "per adult"}</small>
       </div>
     </div>
-    ${fareChipsHtml(f, true)}
+    ${fareChipsHtml(f, true, tripRound)}
     <div class="fare-detail-section">
       <h4>Itinerary</h4>
       ${legsHtml}
@@ -1828,15 +1861,261 @@ function openFareDetails(idx) {
       ${Number(f.seats) > 0 ? `<div class="fare-detail-row"><span>Seats left</span><b>${escapeHtml(String(f.seats))}</b></div>` : ""}
       <div class="fare-detail-row"><span>Cabin</span><b>${escapeHtml(fareCabinLabel(f.cabin || info.cabin || "Economy"))}</b></div>
     </div>
+    ${canSave ? `<div class="form-foot"><button type="button" class="btn primary small" data-fare-detail-save>Save quote</button></div>` : ""}
     <div class="fare-detail-note">Prices Meezab Air (B2B) se live aaye hain, PKR mein — 10 minute tak cache rehti hain. Booking se pehle Meezab portal par fare confirm karein.</div>
   </div>`;
   els.fareModal.hidden = false;
   if (els.fareModalClose) els.fareModalClose.focus();
 }
 
+function openFareDetails(idx) {
+  const list = fareView();
+  const f = list[Number(idx)];
+  if (!f) return;
+  fareDetailIdx = Number(idx);
+  showFareDetails(f, fareInfo || {}, true);
+}
+
+function openQuoteDetails(id) {
+  const q = (state.quotes || []).find((x) => x.id === id);
+  if (!q) return;
+  const parsed = quoteFareData(q);
+  if (!parsed.fare) return toast("Quote ki details nahi mil rahin.");
+  fareDetailIdx = -1;
+  showFareDetails(
+    parsed.fare,
+    {
+      ...(parsed.info || {}),
+      origin: q.origin,
+      destination: q.destination,
+      trip: q.trip,
+      date: q.date,
+      ret: q.ret,
+      cabin: (parsed.info && parsed.info.cabin) || "Economy",
+    },
+    false
+  );
+}
+
 function closeFareModal() {
+  fareDetailIdx = -1;
   if (els.fareModal) els.fareModal.hidden = true;
   if (els.fareModalBody) els.fareModalBody.innerHTML = "";
+}
+
+function quoteFareData(q) {
+  const raw = String((q && q.fare_json) || "");
+  if (!raw) return { fare: null, info: {} };
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.fare && typeof parsed.fare === "object") {
+      return {
+        fare: parsed.fare,
+        info: parsed.info && typeof parsed.info === "object" ? parsed.info : {},
+      };
+    }
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return { fare: parsed, info: {} };
+  } catch (e) {}
+  return { fare: null, info: {} };
+}
+
+function quoteSavedText(iso) {
+  const s = String(iso || "");
+  const d = new Date(s);
+  if (!s || isNaN(d.getTime())) return s || "—";
+  let h = d.getHours();
+  const ap = h >= 12 ? "pm" : "am";
+  h = h % 12 || 12;
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  return `${d.getDate()} ${MONTH_NAMES[d.getMonth()] || ""} ${d.getFullYear()}, ${h}:${mm} ${ap}`;
+}
+
+function quoteDateText(q) {
+  const d1 = fareDate(q.date) || q.date || "—";
+  if (q.trip === "round") return q.ret ? `${d1} – ${fareDate(q.ret) || q.ret}` : d1;
+  return d1;
+}
+
+function quoteChipsHtml(q) {
+  const parsed = quoteFareData(q);
+  if (parsed.fare) return fareChipsHtml(parsed.fare, false, q.trip === "round");
+  const parts = [];
+  if (q.trip === "round") parts.push('<span class="fare-chip info">Round trip</span>');
+  return parts.length ? `<div class="fare-chips">${parts.join("")}</div>` : "";
+}
+
+function renderQuotes() {
+  if (!els.quotesList) return;
+  const rows = (Array.isArray(state.quotes) ? state.quotes.slice() : []).sort(
+    (a, b) =>
+      String(b.saved_at || "").localeCompare(String(a.saved_at || "")) ||
+      String(b.id || "").localeCompare(String(a.id || ""))
+  );
+  if (els.quotesCount) {
+    els.quotesCount.textContent = rows.length ? `${rows.length} quote${rows.length === 1 ? "" : "s"}` : "";
+  }
+  if (!rows.length) {
+    els.quotesList.innerHTML = `<div class="empty"><strong>Koi saved quote nahi.</strong><br>Price Lookup se fare ka <b>Save quote</b> dabayein.<br><a class="quote-empty-link" href="#fareCard">Price Lookup kholen</a></div>`;
+    return;
+  }
+  els.quotesList.innerHTML = rows
+    .map((q) => {
+      const flights = String(q.flights || "").trim();
+      return `<article class="quote-card">
+        <div class="quote-top">
+          <div class="quote-main">
+            <div class="quote-route">${escapeHtml(q.origin || "—")} → ${escapeHtml(q.destination || "—")}</div>
+            <div class="quote-trip">${escapeHtml(q.trip === "round" ? "Round trip" : "One-way")} · ${escapeHtml(quoteDateText(q))}</div>
+            <div class="quote-airline">${escapeHtml(q.airline || "Airline")}${q.airline_code ? ` <span class="fare-code">${escapeHtml(q.airline_code)}</span>` : ""}${flights ? ` · ${escapeHtml(flights)}` : ""}</div>
+            ${quoteChipsHtml(q)}
+          </div>
+          <div class="quote-price">
+            <b>${escapeHtml(money(q.price))}</b>
+            <small>${q.trip === "round" ? "round trip · 1 adult" : "per adult"}</small>
+          </div>
+        </div>
+        ${q.note ? `<div class="quote-note"><b>Note:</b> ${escapeHtml(q.note)}</div>` : ""}
+        <div class="quote-saved">Saved ${escapeHtml(quoteSavedText(q.saved_at))}</div>
+        <div class="quote-actions">
+          <button type="button" class="btn small" data-quote-details="${escapeAttr(q.id)}">Fare details</button>
+          <button type="button" class="btn small" data-quote-invoice="${escapeAttr(q.id)}">Invoice form mein bhejein</button>
+          <button type="button" class="btn small danger" data-quote-delete="${escapeAttr(q.id)}">Delete</button>
+        </div>
+      </article>`;
+    })
+    .join("");
+}
+
+function buildQuoteFields(f, info, note) {
+  info = info || {};
+  const segs = fareAllSegments(f);
+  const groups = fareGroups(f);
+  const firstSeg = segs[0] || {};
+  const lastSeg = segs[segs.length - 1] || {};
+  const firstGroup = groups[0] || {};
+  const secondGroup = groups[1] || {};
+  const origin = String(info.origin || f.from || firstSeg.from || firstGroup.from || "")
+    .trim()
+    .toUpperCase();
+  const destination = String(info.destination || f.to || lastSeg.to || firstGroup.to || firstSeg.to || "")
+    .trim()
+    .toUpperCase();
+  const trip = f.trip_type === "round" || info.trip === "round" ? "round" : "oneway";
+  let date = String(info.date || f.departure || firstGroup.departure || firstSeg.departure || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) date = today();
+  let retSeed = "";
+  if (trip === "round") {
+    const secondSeg = (secondGroup.segments && secondGroup.segments[0]) || {};
+    retSeed = String(info.ret || f.ret || secondGroup.departure || secondSeg.departure || "").slice(0, 10);
+  }
+  const ret = /^\d{4}-\d{2}-\d{2}$/.test(retSeed) ? retSeed : "";
+  const airline = String(f.airline || f.airline_code || "Airline").trim();
+  const airlineCode = String(f.airline_code || "")
+    .trim()
+    .toUpperCase();
+  const flights = segs
+    .map((s) => s.flight)
+    .filter(Boolean)
+    .join(" · ");
+  const price = Math.max(0, Math.round(Number(f.amount) || 0));
+  const fare_json = JSON.stringify({
+    fare: f,
+    info: { origin, destination, trip, date, ret, cabin: info.cabin || f.cabin || "Economy" },
+  });
+  return {
+    origin,
+    destination,
+    trip,
+    date,
+    ret,
+    airline,
+    airline_code: airlineCode,
+    flights,
+    price,
+    note: String(note || "").trim().slice(0, 300),
+    saved_at: new Date().toISOString(),
+    fare_json,
+  };
+}
+
+function saveFareQuoteByIndex(idx) {
+  const list = fareView();
+  const f = list[Number(idx)];
+  if (!f) return;
+  if (!core) return toast("Blood core load nahi hua — page reload karein.");
+  const typed = window.prompt("Quote ka note (optional):", "");
+  const note = typed == null ? "" : String(typed);
+  const fields = buildQuoteFields(f, fareInfo || {}, note);
+  const res = callCore(makeAction("add_quote", fields), month);
+  if (!res.ok) return toast(res.error || "Quote save nahi hua.");
+  render(res);
+  save();
+  toast("Quote save ho gaya.");
+}
+
+function deleteQuote(id) {
+  const q = (state.quotes || []).find((x) => x.id === id);
+  if (!q) return;
+  if (!window.confirm(`Delete this saved quote?\n\n${q.origin} → ${q.destination} — ${money(q.price)}`)) return;
+  if (!core) return toast("Blood core load nahi hua — page reload karein.");
+  const res = callCore(makeAction("delete_quote", { id }), month);
+  if (!res.ok) return toast(res.error || "Quote delete nahi hua.");
+  render(res);
+  save();
+  toast("Quote delete ho gaya.");
+}
+
+function quoteInvoiceLegs(q, fare) {
+  const legs = [];
+  const segs = fare ? fareAllSegments(fare) : [];
+  segs.forEach((s) => {
+    const from = String(s.from || "").trim().toUpperCase();
+    const to = String(s.to || "").trim().toUpperCase();
+    const flightNo = String(s.flight || "").trim().toUpperCase();
+    if (!from && !to && !flightNo) return;
+    const dep = String(s.departure || "");
+    const dm = /^(\d{4}-\d{2}-\d{2})/.exec(dep);
+    const tm = /T(\d{2}:\d{2})/.exec(dep);
+    legs.push({
+      from,
+      to,
+      airline: String(q.airline || s.airline || "").trim().toUpperCase(),
+      flightNo,
+      date: dm ? dm[1] : q.date || today(),
+      time: tm ? tm[1] : "",
+    });
+  });
+  if (!legs.length) {
+    legs.push({
+      from: String(q.origin || "").trim().toUpperCase(),
+      to: String(q.destination || "").trim().toUpperCase(),
+      airline: String(q.airline || "").trim().toUpperCase(),
+      flightNo: String(q.flights || "").trim().toUpperCase(),
+      date: q.date || today(),
+      time: "",
+    });
+  }
+  return legs;
+}
+
+function sendQuoteToInvoice(id) {
+  const q = (state.quotes || []).find((x) => x.id === id);
+  if (!q) return;
+  const parsed = quoteFareData(q);
+  const legs = quoteInvoiceLegs(q, parsed.fare);
+  if (els.invPnr) els.invPnr.value = "";
+  if (els.invDate) els.invDate.value = today();
+  if (els.invBase) els.invBase.value = String(Number(q.price) || 0);
+  if (els.invTax) els.invTax.value = "";
+  if (els.invOther) els.invOther.value = "";
+  if (els.invDiscount) els.invDiscount.value = "";
+  if (els.invPaid) els.invPaid.value = "";
+  invoiceLegs = legs;
+  renderInvoiceLegs();
+  setInvoiceMode("ticket");
+  const card = document.getElementById("invoiceCard");
+  if (card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "start" });
+  toast("Quote invoice form mein bhej diya — passenger details bhar dein.");
 }
 
 function setFareStatus(text, bad, busy) {
@@ -2346,7 +2625,7 @@ function renderBackupInfo() {
   const s = state || blankState();
   els.backupInfo.textContent = `Is browser mein: ${(s.sales || []).length} sales · ${(s.expenses || []).length} expenses · ${
     (s.clients || []).length
-  } clients · ${(s.payments || []).length} receipts.`;
+  } clients · ${(s.payments || []).length} receipts · ${(s.quotes || []).length} quotes.`;
 }
 
 function downloadBackup() {
@@ -2460,6 +2739,7 @@ function render(res) {
   renderClientOptions();
   renderStatement();
   renderDashboard();
+  renderQuotes();
   renderBackupInfo();
 }
 
@@ -3030,6 +3310,11 @@ async function boot() {
   }
   if (els.fareResults) {
     els.fareResults.addEventListener("click", (ev) => {
+      const save = ev.target.closest("[data-fare-save]");
+      if (save) {
+        saveFareQuoteByIndex(Number(save.getAttribute("data-fare-save")));
+        return;
+      }
       const det = ev.target.closest("[data-fare-details]");
       if (det) {
         openFareDetails(Number(det.getAttribute("data-fare-details")));
@@ -3052,7 +3337,28 @@ async function boot() {
   }
   if (els.fareModal) {
     els.fareModal.addEventListener("click", (ev) => {
+      const save = ev.target.closest("[data-fare-detail-save]");
+      if (save) {
+        saveFareQuoteByIndex(fareDetailIdx);
+        return;
+      }
       if (ev.target === els.fareModal) closeFareModal();
+    });
+  }
+  if (els.quotesList) {
+    els.quotesList.addEventListener("click", (ev) => {
+      const det = ev.target.closest("[data-quote-details]");
+      if (det) {
+        openQuoteDetails(det.getAttribute("data-quote-details"));
+        return;
+      }
+      const inv = ev.target.closest("[data-quote-invoice]");
+      if (inv) {
+        sendQuoteToInvoice(inv.getAttribute("data-quote-invoice"));
+        return;
+      }
+      const del = ev.target.closest("[data-quote-delete]");
+      if (del) deleteQuote(del.getAttribute("data-quote-delete"));
     });
   }
   if (els.fareModalClose) els.fareModalClose.addEventListener("click", closeFareModal);

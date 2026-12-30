@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AB Travels — Hisab (Blood)</title>
-  <link rel="stylesheet" href="./app.css?v=0.9.0">
+  <link rel="stylesheet" href="./app.css?v=0.10.0">
 </head>
 <body>
   <div class="shell">
@@ -12,8 +12,8 @@
       <div class="brand">
         <span class="mark" aria-hidden="true">AB</span>
         <div class="brand-text">
-          <h1>AB Travels <span class="version" id="verBadge">v0.9.0</span></h1>
-          <p>Sales, invoice, fares, dashboard · <span class="blood-tag">Blood (experimental)</span></p>
+          <h1>AB Travels <span class="version" id="verBadge">v0.10.0</span></h1>
+          <p>Sales, invoice, fares, quotes, dashboard · <span class="blood-tag">Blood (experimental)</span></p>
         </div>
       </div>
       <a class="classic-link" href="../">Classic app</a>
@@ -200,6 +200,14 @@
         </form>
         <div id="fareStatus" class="fare-status" role="status" aria-live="polite"></div>
         <div id="fareResults" class="fare-results"></div>
+      </section>
+
+      <section class="card" id="quotesCard" aria-labelledby="quotesTitle">
+        <div class="card-head">
+          <h2 id="quotesTitle">Saved quotes</h2>
+          <span class="hint" id="quotesCount"></span>
+        </div>
+        <div id="quotesList" class="quotes"></div>
       </section>
 
       <section class="card" aria-labelledby="formTitle">
@@ -659,6 +667,6 @@
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=0.9.0"></script>
+  <script src="./app.js?v=0.10.0"></script>
 </body>
 </html>

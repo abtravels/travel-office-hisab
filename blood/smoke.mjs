@@ -29,7 +29,7 @@ function call(state, action, month) {
   }
 }
 
-const state0 = { sales: [], expenses: [], fixes: [], draws: [], clients: [], payments: [] };
+const state0 = { sales: [], expenses: [], fixes: [], draws: [], clients: [], payments: [], quotes: [] };
 const blank = {
   op: "list",
   id: "",
@@ -50,6 +50,16 @@ const blank = {
   nic: "",
   passport: "",
   method: "Cash",
+  origin: "",
+  destination: "",
+  trip: "",
+  ret: "",
+  airline: "",
+  airline_code: "",
+  flights: "",
+  price: 0,
+  saved_at: "",
+  fare_json: "",
 };
 
 let r = call(state0, { ...blank, op: "add", date: "2026-12-01", client: "Ali", kind: "Ticket", detail: "KHI-DXB", cost: 40000, sale: 45000 }, "2026-12");
@@ -266,7 +276,34 @@ assert.equal(bad.ok, false);
 bad = call(state0, { ...blank, op: "add", date: "2026-12-01", client: "X", kind: "Ticket", detail: "", cost: 1, sale: 2, method: "Card" }, "2026-12");
 assert.equal(bad.ok, false);
 
+r = call(state0, { ...blank, op: "add_quote", origin: "KHI", destination: "DXB", trip: "oneway", date: "2026-12-20", airline: "PIA", airline_code: "PK", flights: "PK 308", price: 45000, note: "Eid trip", saved_at: "2026-12-30T10:00:00.000Z", fare_json: "{}" }, "2026-12");
+assert.equal(r.ok, true);
+assert.equal(r.state.quotes.length, 1);
+assert.equal(r.state.quotes[0].id, "q1");
+assert.equal(r.state.quotes[0].origin, "KHI");
+assert.equal(r.state.quotes[0].destination, "DXB");
+assert.equal(r.state.quotes[0].airline, "PIA");
+assert.equal(r.state.quotes[0].price, 45000);
+assert.equal(r.state.quotes[0].note, "Eid trip");
+
+let rq = call(r.state, { ...blank, op: "add_quote", date: "2027-01-05", origin: "KHI", destination: "JED", trip: "round", ret: "2027-01-15", airline: "Saudia", airline_code: "SV", flights: "SV 701", price: 120000, saved_at: "2026-12-31T09:00:00.000Z", fare_json: "{}" }, "2026-12");
+assert.equal(rq.ok, true);
+assert.equal(rq.state.quotes.length, 2);
+assert.equal(rq.state.quotes[1].id, "q2");
+
+let qbad = call(rq.state, { ...blank, op: "add_quote", date: "2026-12-20", origin: "KHI", destination: "DXB", trip: "oneway", airline: "PIA", price: 0, saved_at: "2026-12-30T10:00:00.000Z", fare_json: "{}" }, "2026-12");
+assert.equal(qbad.ok, false);
+
+let qdel = call(rq.state, { ...blank, op: "delete_quote", id: "q1" }, "2026-12");
+assert.equal(qdel.ok, true);
+assert.equal(qdel.state.quotes.length, 1);
+assert.equal(qdel.state.quotes[0].id, "q2");
+
+qdel = call(qdel.state, { ...blank, op: "delete_quote", id: "nope" }, "2026-12");
+assert.equal(qdel.ok, false);
+assert.equal(qdel.state.quotes.length, 1);
+
 const listOk = call(state0, { ...blank }, "2026-12");
 assert.equal(listOk.ok, true);
 assert.equal(listOk.pending.length, 0);
-console.log("Blood wasm smoke test passed (sales, expenses, fixed, nikaasi, clients, payments, pending)");
+console.log("Blood wasm smoke test passed (sales, expenses, fixed, nikaasi, clients, payments, quotes, pending)");
