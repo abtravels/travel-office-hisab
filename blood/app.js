@@ -132,6 +132,9 @@ const els = {
   dashCashBar: document.getElementById("dashCashBar"),
   dashOnlineBar: document.getElementById("dashOnlineBar"),
   dashSplitText: document.getElementById("dashSplitText"),
+  dashChart: document.getElementById("dashChart"),
+  dashChartHint: document.getElementById("dashChartHint"),
+  dashChartInfo: document.getElementById("dashChartInfo"),
   dashYearHint: document.getElementById("dashYearHint"),
   dashMonthHint: document.getElementById("dashMonthHint"),
   dashYears: document.getElementById("dashYears"),
@@ -163,6 +166,7 @@ let fareTimer = null;
 let fareStartAt = 0;
 let fareShowLimit = FARE_PAGE_STEP;
 let dashYear = "all";
+let dashChartRows = [];
 let saleRows = [];
 let saleQuery = "";
 let saleTypeFilter = "all";
@@ -1925,6 +1929,102 @@ function dashMonthOf(date) {
   return m ? m[1] : "";
 }
 
+function dashShortMoney(v) {
+  const n = Number(v) || 0;
+  const a = Math.abs(n);
+  const s = n < 0 ? "-" : "";
+  if (a >= 10000000) return s + (a / 10000000).toFixed(a % 10000000 ? 1 : 0) + "cr";
+  if (a >= 100000) return s + (a / 100000).toFixed(a % 100000 ? 1 : 0) + "L";
+  if (a >= 1000) return s + Math.round(a / 1000) + "k";
+  return s + Math.round(a);
+}
+
+function chartMonthShort(ym) {
+  const m = /^(\d{4})-(\d{2})$/.exec(String(ym || ""));
+  if (!m) return String(ym || "");
+  return `${MONTH_NAMES[Number(m[2]) - 1] || m[2]} ${m[1].slice(-2)}`;
+}
+
+function profitChartSvg(rows) {
+  if (!Array.isArray(rows) || !rows.length) return "";
+  const pts = rows.map((r) => ({ month: String(r.month || ""), net: Number(r.net) || 0 }));
+  const vals = pts.map((p) => p.net);
+  let hi = Math.max(Math.max.apply(null, vals.concat([0])), 0);
+  let lo = Math.min(Math.min.apply(null, vals.concat([0])), 0);
+  if (hi === lo) {
+    hi += 1;
+    lo -= 1;
+  }
+  const span = hi - lo;
+  let step = Math.pow(10, Math.floor(Math.log(span) / Math.LN10));
+  if (span / step < 2) step /= 5;
+  else if (span / step < 5) step /= 2;
+  lo = Math.floor(lo / step) * step;
+  hi = Math.ceil(hi / step) * step;
+  if (hi === lo) hi = lo + step;
+  const W = 640;
+  const H = 230;
+  const L = 58;
+  const R = 18;
+  const T = 18;
+  const B = 36;
+  const iw = W - L - R;
+  const ih = H - T - B;
+  const X = (i) => (pts.length === 1 ? L + iw / 2 : L + (iw * i) / (pts.length - 1));
+  const Y = (v) => T + (ih * (hi - v)) / (hi - lo);
+  const zeroY = Y(0);
+  const grid = [];
+  let lines = 0;
+  for (let t = lo; t <= hi + step / 2 && lines < 30; t += step, lines++) {
+    if (Math.abs(t) < step / 1000000) continue;
+    const gy = Y(t);
+    grid.push(`<line class="grid-line" x1="${L}" y1="${gy.toFixed(1)}" x2="${W - R}" y2="${gy.toFixed(1)}"></line>`);
+    grid.push(
+      `<text class="axis-text" x="${L - 8}" y="${(gy + 3.5).toFixed(1)}" text-anchor="end">${escapeHtml(dashShortMoney(t))}</text>`
+    );
+  }
+  grid.push(`<line class="grid-line" x1="${L}" y1="${T}" x2="${L}" y2="${H - B}"></line>`);
+  const zeroLine = `<line class="zero-line" x1="${L}" y1="${zeroY.toFixed(1)}" x2="${W - R}" y2="${zeroY.toFixed(1)}"></line><text class="axis-text" x="${L - 8}" y="${(zeroY + 3.5).toFixed(1)}" text-anchor="end" style="font-weight:700;">0</text>`;
+  const lineD = pts.map((p, i) => `${i ? "L" : "M"} ${X(i).toFixed(1)} ${Y(p.net).toFixed(1)}`).join(" ");
+  const areaD =
+    pts.length > 1
+      ? `M ${X(0).toFixed(1)} ${zeroY.toFixed(1)} ` +
+        pts.map((p, i) => `L ${X(i).toFixed(1)} ${Y(p.net).toFixed(1)}`).join(" ") +
+        ` L ${X(pts.length - 1).toFixed(1)} ${zeroY.toFixed(1)} Z`
+      : "";
+  const points = pts
+    .map((p, i) => {
+      const cx = X(i).toFixed(1);
+      const cy = Y(p.net).toFixed(1);
+      const label = `${monthLabel(p.month)}: net profit ${money(p.net)}`;
+      return `<g class="chart-point" data-chart-point="${i}" tabindex="0" role="img" aria-label="${escapeAttr(label)}"><title>${escapeHtml(label)}</title><circle cx="${cx}" cy="${cy}" r="13" fill="transparent" pointer-events="all"></circle><circle class="pt-dot ${p.net < 0 ? "pt-neg" : "pt-pos"}" cx="${cx}" cy="${cy}" r="4.5"></circle></g>`;
+    })
+    .join("");
+  const every = Math.max(1, Math.ceil(pts.length / 8));
+  let xLabels = "";
+  pts.forEach((p, i) => {
+    if (i % every !== 0 && i !== pts.length - 1) return;
+    const anchor = pts.length === 1 ? "middle" : i === 0 ? "start" : i === pts.length - 1 ? "end" : "middle";
+    xLabels += `<text class="axis-text" x="${X(i).toFixed(1)}" y="${H - 10}" text-anchor="${anchor}">${escapeHtml(chartMonthShort(p.month))}</text>`;
+  });
+  const maxVal = Math.max.apply(null, vals);
+  const minVal = Math.min.apply(null, vals);
+  const desc = `Monthly net profit ${pts.length} month(s): ${money(minVal)} se ${money(maxVal)} tak.`;
+  return `<svg class="profit-chart-svg" viewBox="0 0 ${W} ${H}" role="img" preserveAspectRatio="xMidYMid meet" aria-label="Monthly net profit chart"><title>Monthly net profit</title><desc>${escapeHtml(desc)}</desc>${grid.join("")}${zeroLine}${areaD ? `<path class="area-path" d="${areaD}"></path>` : ""}${pts.length > 1 ? `<path class="line-path" d="${lineD}"></path>` : ""}${xLabels}${points}</svg>`;
+}
+
+function showDashChartPoint(idx) {
+  const row = dashChartRows[Number(idx)];
+  if (!row || !els.dashChartInfo) return;
+  els.dashChartInfo.textContent = `${monthLabel(row.month)}: Net profit ${money(row.net)}`;
+  if (els.dashChart) {
+    const pts = els.dashChart.querySelectorAll(".chart-point");
+    for (let i = 0; i < pts.length; i++) {
+      pts[i].classList.toggle("on", pts[i].getAttribute("data-chart-point") === String(idx));
+    }
+  }
+}
+
 function renderDashboard() {
   if (!els.dashYears) return;
   const sales = Array.isArray(state.sales) ? state.sales : [];
@@ -2046,6 +2146,26 @@ function renderDashboard() {
   const monthRows = Object.values(monthMap).sort((a, b) => String(b.month).localeCompare(String(a.month)));
   if (els.dashMonthHint) {
     els.dashMonthHint.textContent = monthRows.length ? `${monthRows.length} month${monthRows.length === 1 ? "" : "s"}` : "";
+  }
+  const chartRows = monthRows
+    .slice()
+    .reverse()
+    .map((r) => ({ month: r.month, net: (Number(r.sales) || 0) - (Number(r.cost) || 0) - (Number(r.expenses) || 0) }));
+  dashChartRows = chartRows;
+  if (els.dashChartHint) {
+    els.dashChartHint.textContent = chartRows.length ? `${chartRows.length} month${chartRows.length === 1 ? "" : "s"}` : "";
+  }
+  if (els.dashChart) {
+    els.dashChart.innerHTML = chartRows.length
+      ? profitChartSvg(chartRows)
+      : `<div class="empty">${
+          dashYear === "all" ? "Chart ke liye koi month data nahi." : escapeHtml(dashYear) + " mein chart ke liye koi data nahi."
+        }</div>`;
+  }
+  if (els.dashChartInfo) {
+    els.dashChartInfo.textContent = chartRows.length
+      ? "Point par tap ya hover karein — month ka net profit yahan dikhega."
+      : "";
   }
   els.dashMonths.innerHTML = monthRows.length
     ? `<table><tr><th>Month</th><th class="num">Sales</th><th class="num">Profit</th><th class="num">Expenses</th><th class="num">Net</th></tr>${monthRows
@@ -2805,6 +2925,15 @@ async function boot() {
       dashYear = els.dashYear.value;
       renderDashboard();
     });
+  }
+  if (els.dashChart) {
+    const onChartPoint = (ev) => {
+      const t = ev.target && ev.target.closest ? ev.target.closest("[data-chart-point]") : null;
+      if (t) showDashChartPoint(t.getAttribute("data-chart-point"));
+    };
+    els.dashChart.addEventListener("mouseover", onChartPoint);
+    els.dashChart.addEventListener("click", onChartPoint);
+    els.dashChart.addEventListener("focusin", onChartPoint);
   }
   if (els.backupDownload) els.backupDownload.addEventListener("click", downloadBackup);
   if (els.backupRestoreBtn) {

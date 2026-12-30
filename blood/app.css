@@ -604,6 +604,32 @@ button:focus-visible {
 .split-bar .cash { background: #f7b955; }
 .split-bar .online { background: var(--accent); }
 
+.profit-chart { margin-top: 8px; }
+.profit-chart .empty { margin-top: 0; }
+.profit-chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: var(--panel-2);
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  padding: 4px;
+}
+.profit-chart .grid-line { stroke: var(--line-soft); stroke-width: 1; }
+.profit-chart .zero-line { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.profit-chart .axis-text { fill: var(--muted); font-size: 10px; }
+.profit-chart .line-path { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.profit-chart .area-path { fill: rgba(79, 140, 255, .12); }
+.profit-chart .pt-dot { stroke: var(--panel-2); stroke-width: 2; }
+.profit-chart .pt-pos { fill: var(--good); }
+.profit-chart .pt-neg { fill: var(--danger); }
+.profit-chart .chart-point { cursor: pointer; }
+.profit-chart .chart-point:focus { outline: none; }
+.profit-chart .chart-point.on .pt-dot,
+.profit-chart .chart-point:hover .pt-dot,
+.profit-chart .chart-point:focus-visible .pt-dot { stroke: var(--ink); stroke-width: 2.5; }
+.chart-info { margin: 6px 0 0; font-size: 12px; color: var(--muted); min-height: 1.2em; }
+
 .backup-actions {
   display: flex;
   align-items: center;
