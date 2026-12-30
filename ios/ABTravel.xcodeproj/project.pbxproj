@@ -1,0 +1,234 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		111111111111111111111101 /* ABTravelApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 222222222222222222222201 /* ABTravelApp.swift */; };
+		111111111111111111111103 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 222222222222222222222203 /* Assets.xcassets */; };
+		111111111111111111111105 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 222222222222222222222205 /* SwiftUI.framework */; };
+		111111111111111111111106 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 222222222222222222222206 /* Foundation.framework */; };
+		111111111111111111111107 /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 222222222222222222222208 /* WebKit.framework */; };
+		111111111111111111111108 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 222222222222222222222209 /* UIKit.framework */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		222222222222222222222201 /* ABTravelApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ABTravelApp.swift; sourceTree = "<group>"; };
+		222222222222222222222203 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		222222222222222222222205 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		222222222222222222222206 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
+		222222222222222222222207 /* ABTravel.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ABTravel.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		222222222222222222222208 /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
+		222222222222222222222209 /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		333333333333333333333301 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				111111111111111111111105 /* SwiftUI.framework in Frameworks */,
+				111111111111111111111106 /* Foundation.framework in Frameworks */,
+				111111111111111111111107 /* WebKit.framework in Frameworks */,
+				111111111111111111111108 /* UIKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		444444444444444444444401 = {
+			isa = PBXGroup;
+			children = (
+				444444444444444444444402 /* Sources */,
+				222222222222222222222203 /* Assets.xcassets */,
+				444444444444444444444403 /* Frameworks */,
+				444444444444444444444404 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		444444444444444444444402 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				222222222222222222222201 /* ABTravelApp.swift */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		444444444444444444444403 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				222222222222222222222205 /* SwiftUI.framework */,
+				222222222222222222222206 /* Foundation.framework */,
+				222222222222222222222208 /* WebKit.framework */,
+				222222222222222222222209 /* UIKit.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		444444444444444444444404 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				222222222222222222222207 /* ABTravel.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		555555555555555555555501 /* ABTravel */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 666666666666666666666602 /* Build configuration list for PBXNativeTarget "ABTravel" */;
+			buildPhases = (
+				777777777777777777777701 /* Sources */,
+				333333333333333333333301 /* Frameworks */,
+				888888888888888888888801 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ABTravel;
+			productName = ABTravel;
+			productReference = 222222222222222222222207 /* ABTravel.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		999999999999999999999901 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+			};
+			buildConfigurationList = 666666666666666666666601 /* Build configuration list for PBXProject "ABTravel" */;
+			compatibilityVersion = "Xcode 15.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 444444444444444444444401;
+			productRefGroup = 444444444444444444444404 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				555555555555555555555501 /* ABTravel */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		888888888888888888888801 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				111111111111111111111103 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		777777777777777777777701 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				111111111111111111111101 /* ABTravelApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		AAAAAAAAAAAAAAA000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		AAAAAAAAAAAAAAA000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		AAAAAAAAAAAAAAA000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "AB Travel";
+				INFOPLIST_KEY_NSCameraUsageDescription = "AB Travel ko camera access ticket/invoice ki photo lene ke liye chahiye.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "AB Travel invoice ya ticket file save karne ke liye photo library access maangta hai.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "AB Travel ticket/invoice ki photo choose karne ke liye photo library access maangta hai.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				MARKETING_VERSION = 1.0.0;
+				CURRENT_PROJECT_VERSION = 1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.abtravels.abtravel;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		AAAAAAAAAAAAAAA000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "AB Travel";
+				INFOPLIST_KEY_NSCameraUsageDescription = "AB Travel ko camera access ticket/invoice ki photo lene ke liye chahiye.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "AB Travel invoice ya ticket file save karne ke liye photo library access maangta hai.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "AB Travel ticket/invoice ki photo choose karne ke liye photo library access maangta hai.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				MARKETING_VERSION = 1.0.0;
+				CURRENT_PROJECT_VERSION = 1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.abtravels.abtravel;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "RELEASE $(inherited)";
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		666666666666666666666601 /* Build configuration list for PBXProject "ABTravel" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AAAAAAAAAAAAAAA000000001 /* Debug */,
+				AAAAAAAAAAAAAAA000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		666666666666666666666602 /* Build configuration list for PBXNativeTarget "ABTravel" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AAAAAAAAAAAAAAA000000003 /* Debug */,
+				AAAAAAAAAAAAAAA000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+	};
+	rootObject = 999999999999999999999901 /* Project object */;
+}
