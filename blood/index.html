@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AB Travels — Hisab (Blood)</title>
-  <link rel="stylesheet" href="./app.css?v=0.14.0">
+  <link rel="stylesheet" href="./app.css?v=0.15.0">
 </head>
 <body>
   <div class="shell">
@@ -12,7 +12,7 @@
       <div class="brand">
         <span class="mark" aria-hidden="true">AB</span>
         <div class="brand-text">
-          <h1>AB Travels <span class="version" id="verBadge">v0.14.0</span></h1>
+          <h1>AB Travels <span class="version" id="verBadge">v0.15.0</span></h1>
           <p>Sales, invoice, fares, quotes, dashboard · <span class="blood-tag">Blood (experimental)</span></p>
         </div>
       </div>
@@ -208,6 +208,14 @@
           <span class="hint" id="quotesCount"></span>
         </div>
         <div id="quotesList" class="quotes"></div>
+      </section>
+
+      <section class="card" id="savedInvoicesCard" aria-labelledby="savedInvoicesTitle">
+        <div class="card-head">
+          <h2 id="savedInvoicesTitle">Saved invoices</h2>
+          <span class="hint" id="savedInvoicesCount"></span>
+        </div>
+        <div id="savedInvoicesList" class="quotes"></div>
       </section>
 
       <section class="card" id="calendarCard" aria-labelledby="calendarTitle">
@@ -514,7 +522,10 @@
       <section class="card" aria-labelledby="previewTitle">
         <div class="card-head">
           <h2 id="previewTitle">Invoice preview</h2>
-          <span class="hint">Live</span>
+          <div class="inv-preview-tools">
+            <span class="hint">Live</span>
+            <button type="button" class="btn small primary" id="invSaveBtn">Save invoice</button>
+          </div>
         </div>
         <div id="invoicePreview" class="invoice-preview"></div>
       </section>
@@ -711,7 +722,20 @@
       </div>
     </div>
   </div>
+  <div class="modal" id="siDocModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="siDocTitle">
+      <div class="modal-head">
+        <h3 id="siDocTitle">Saved invoice preview</h3>
+        <button type="button" class="btn small ghost" id="siDocClose">Close</button>
+      </div>
+      <div id="siDocBody" class="invoice-preview"></div>
+      <div class="form-foot quote-doc-actions">
+        <button type="button" class="btn primary small" id="siDocPrintBtn">Print / Save as PDF (A4)</button>
+        <button type="button" class="btn small" id="siDocPdfBtn">Download PDF</button>
+      </div>
+    </div>
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=0.14.0"></script>
+  <script src="./app.js?v=0.15.0"></script>
 </body>
 </html>

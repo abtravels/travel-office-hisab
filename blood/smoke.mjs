@@ -29,7 +29,7 @@ function call(state, action, month) {
   }
 }
 
-const state0 = { sales: [], expenses: [], fixes: [], draws: [], clients: [], payments: [], quotes: [] };
+const state0 = { sales: [], expenses: [], fixes: [], draws: [], clients: [], payments: [], quotes: [], invoices: [] };
 const blank = {
   op: "list",
   id: "",
@@ -60,6 +60,11 @@ const blank = {
   price: 0,
   saved_at: "",
   fare_json: "",
+  mode: "",
+  summary: "",
+  total: 0,
+  balance: 0,
+  data_json: "",
 };
 
 let r = call(state0, { ...blank, op: "add", date: "2026-12-01", client: "Ali", kind: "Ticket", detail: "KHI-DXB", cost: 40000, sale: 45000 }, "2026-12");
@@ -303,7 +308,36 @@ qdel = call(qdel.state, { ...blank, op: "delete_quote", id: "nope" }, "2026-12")
 assert.equal(qdel.ok, false);
 assert.equal(qdel.state.quotes.length, 1);
 
+r = call(state0, { ...blank, op: "add_invoice", mode: "ticket", date: "2026-12-01", client: "Ali Khan", summary: "PNR ABC123", total: 46000, balance: 36000, saved_at: "2026-12-30T10:00:00.000Z", data_json: "{}" }, "2026-12");
+assert.equal(r.ok, true);
+assert.equal(r.state.invoices.length, 1);
+assert.equal(r.state.invoices[0].id, "i1");
+assert.equal(r.state.invoices[0].mode, "ticket");
+assert.equal(r.state.invoices[0].name, "Ali Khan");
+assert.equal(r.state.invoices[0].summary, "PNR ABC123");
+assert.equal(r.state.invoices[0].total, 46000);
+assert.equal(r.state.invoices[0].balance, 36000);
+
+let ri = call(r.state, { ...blank, op: "add_invoice", mode: "umrah", date: "2026-12-02", client: "Sara", summary: "Hilton · 14 nights", total: 575000, balance: 475000, saved_at: "2026-12-31T09:00:00.000Z", data_json: "{}" }, "2026-12");
+assert.equal(ri.ok, true);
+assert.equal(ri.state.invoices.length, 2);
+assert.equal(ri.state.invoices[1].id, "i2");
+assert.equal(ri.state.invoices[1].mode, "umrah");
+
+let ibad = call(ri.state, { ...blank, op: "add_invoice", mode: "ticket", date: "2026-12-02", client: "X", total: 100, balance: 150, saved_at: "2026-12-31T09:00:00.000Z", data_json: "{}" }, "2026-12");
+assert.equal(ibad.ok, false);
+assert.equal(ibad.state.invoices.length, 2);
+
+let idel = call(ri.state, { ...blank, op: "delete_invoice", id: "i1" }, "2026-12");
+assert.equal(idel.ok, true);
+assert.equal(idel.state.invoices.length, 1);
+assert.equal(idel.state.invoices[0].id, "i2");
+
+idel = call(idel.state, { ...blank, op: "delete_invoice", id: "nope" }, "2026-12");
+assert.equal(idel.ok, false);
+assert.equal(idel.state.invoices.length, 1);
+
 const listOk = call(state0, { ...blank }, "2026-12");
 assert.equal(listOk.ok, true);
 assert.equal(listOk.pending.length, 0);
-console.log("Blood wasm smoke test passed (sales, expenses, fixed, nikaasi, clients, payments, quotes, pending)");
+console.log("Blood wasm smoke test passed (sales, expenses, fixed, nikaasi, clients, payments, quotes, invoices, pending)");

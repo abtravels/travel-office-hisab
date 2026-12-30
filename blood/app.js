@@ -122,7 +122,10 @@ const els = {
   invPrintBtn: document.getElementById("invPrintBtn"),
   invPdfBtn: document.getElementById("invPdfBtn"),
   invStatus: document.getElementById("invStatus"),
+  invSaveBtn: document.getElementById("invSaveBtn"),
   invoicePreview: document.getElementById("invoicePreview"),
+  savedInvoicesCount: document.getElementById("savedInvoicesCount"),
+  savedInvoicesList: document.getElementById("savedInvoicesList"),
   fareForm: document.getElementById("fareForm"),
   fareFrom: document.getElementById("fareFrom"),
   fareTo: document.getElementById("fareTo"),
@@ -158,6 +161,12 @@ const els = {
   receiptDocClose: document.getElementById("receiptDocClose"),
   receiptDocPrintBtn: document.getElementById("receiptDocPrintBtn"),
   receiptDocPdfBtn: document.getElementById("receiptDocPdfBtn"),
+  siDocModal: document.getElementById("siDocModal"),
+  siDocTitle: document.getElementById("siDocTitle"),
+  siDocBody: document.getElementById("siDocBody"),
+  siDocClose: document.getElementById("siDocClose"),
+  siDocPrintBtn: document.getElementById("siDocPrintBtn"),
+  siDocPdfBtn: document.getElementById("siDocPdfBtn"),
   saleMethodField: document.getElementById("saleMethodField"),
   saleMethod: document.getElementById("saleMethod"),
   dashYear: document.getElementById("dashYear"),
@@ -203,6 +212,8 @@ let quotePdfBusy = false;
 let quoteDocId = "";
 let receiptPdfBusy = false;
 let receiptDocId = "";
+let savedInvPdfBusy = false;
+let siDocId = "";
 let fareFares = [];
 let fareInfo = null;
 let fareSort = "price";
@@ -227,7 +238,7 @@ function defaultFixes() {
 }
 
 function blankState() {
-  return { sales: [], expenses: [], fixes: defaultFixes(), draws: [], clients: [], payments: [], quotes: [] };
+  return { sales: [], expenses: [], fixes: defaultFixes(), draws: [], clients: [], payments: [], quotes: [], invoices: [] };
 }
 
 function normalizeFix(f, i) {
@@ -323,9 +334,24 @@ function normalizeQuote(q, i) {
   };
 }
 
+function normalizeSavedInvoice(v, i) {
+  if (!v || typeof v !== "object") return null;
+  return {
+    id: String(v.id || "i" + (i + 1)),
+    mode: v.mode === "umrah" ? "umrah" : "ticket",
+    name: String(v.name || ""),
+    date: String(v.date || ""),
+    summary: String(v.summary || ""),
+    total: amountValue(v.total),
+    balance: amountValue(v.balance),
+    saved_at: String(v.saved_at || ""),
+    data_json: String(v.data_json || ""),
+  };
+}
+
 function normalizeState(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const keys = ["sales", "expenses", "fixes", "draws", "clients", "payments", "quotes"];
+  const keys = ["sales", "expenses", "fixes", "draws", "clients", "payments", "quotes", "invoices"];
   if (!keys.some((k) => Array.isArray(raw[k]))) return null;
   const list = (v) => (Array.isArray(v) ? v : []);
   return {
@@ -336,6 +362,7 @@ function normalizeState(raw) {
     clients: list(raw.clients).map(normalizeClient).filter(Boolean),
     payments: list(raw.payments).map(normalizePayment).filter(Boolean),
     quotes: list(raw.quotes).map(normalizeQuote).filter(Boolean),
+    invoices: list(raw.invoices).map(normalizeSavedInvoice).filter(Boolean),
   };
 }
 
@@ -425,6 +452,11 @@ function makeAction(op, fields) {
     price: 0,
     saved_at: "",
     fare_json: "",
+    mode: "",
+    summary: "",
+    total: 0,
+    balance: 0,
+    data_json: "",
     ...(fields || {}),
   };
 }
@@ -2662,6 +2694,253 @@ function closeReceiptDoc() {
   if (els.receiptDocBody) els.receiptDocBody.innerHTML = "";
 }
 
+function invoiceSummary(d) {
+  if (d.mode === "umrah") {
+    const parts = [];
+    const hotel = String(d.uHotel || "").trim();
+    if (hotel) parts.push(hotel);
+    const nights = Number(d.uNights) || 0;
+    if (nights > 0) parts.push(`${nights} night${nights === 1 ? "" : "s"}`);
+    const bed = String(d.uBed || "").trim();
+    if (bed) parts.push(bed);
+    parts.push(`${Math.max(1, Number(d.uPax) || 1)} pax`);
+    return parts.join(" · ");
+  }
+  const pnr = String(d.pnr || "").trim().toUpperCase();
+  const leg = (Array.isArray(d.legs) ? d.legs : []).find((l) => l && (l.from || l.to)) || {};
+  const route = [String(leg.from || "").trim().toUpperCase(), String(leg.to || "").trim().toUpperCase()]
+    .filter(Boolean)
+    .join(" → ");
+  return [pnr ? `PNR ${pnr}` : "", route].filter(Boolean).join(" · ");
+}
+
+function savedInvoiceById(id) {
+  return (state.invoices || []).find((x) => x.id === id) || null;
+}
+
+function savedInvoiceData(inv) {
+  let d = null;
+  try {
+    d = JSON.parse(String((inv && inv.data_json) || ""));
+  } catch (e) {
+    d = null;
+  }
+  if (!d || typeof d !== "object" || Array.isArray(d)) d = {};
+  const mode = d.mode === "umrah" || (inv && inv.mode === "umrah") ? "umrah" : "ticket";
+  const name = String(d.name || (inv && inv.name) || "");
+  const nic = String(d.nic || "");
+  const passengers =
+    Array.isArray(d.passengers) && d.passengers.length
+      ? d.passengers.map((p) => ({ name: String((p && p.name) || ""), nic: String((p && p.nic) || "") }))
+      : [{ name, nic }];
+  const legs = (Array.isArray(d.legs) ? d.legs : []).map((l) => ({
+    from: String((l && l.from) || ""),
+    to: String((l && l.to) || ""),
+    airline: String((l && l.airline) || ""),
+    flightNo: String((l && l.flightNo) || ""),
+    date: String((l && l.date) || ""),
+    time: String((l && l.time) || ""),
+  }));
+  return {
+    mode,
+    date: String(d.date || (inv && inv.date) || ""),
+    pnr: String(d.pnr || ""),
+    name,
+    phone: String(d.phone || ""),
+    nic,
+    passengers,
+    legs,
+    base: Number(d.base) || 0,
+    tax: Number(d.tax) || 0,
+    other: Number(d.other) || 0,
+    discount: Number(d.discount) || 0,
+    total: Number(d.total != null ? d.total : inv && inv.total) || 0,
+    paid: Number(d.paid) || 0,
+    balance: Number(d.balance != null ? d.balance : inv && inv.balance) || 0,
+    hand: Number(d.hand) || 0,
+    bag: Number(d.bag) || 0,
+    notes: String(d.notes || ""),
+    uHotel: String(d.uHotel || ""),
+    uNights: Number(d.uNights) || 0,
+    uBed: String(d.uBed || ""),
+    uShuttle: !!d.uShuttle,
+    uZiyarat: !!d.uZiyarat,
+    uPrice: Number(d.uPrice) || 0,
+    uChild: Number(d.uChild) || 0,
+    uPax: Math.max(1, Number(d.uPax) || 1),
+  };
+}
+
+function savedInvoiceCardHtml(inv) {
+  const isUmrah = inv.mode === "umrah";
+  const total = Number(inv.total) || 0;
+  const balance = Number(inv.balance) || 0;
+  const savedTxt = inv.saved_at ? ` · Saved ${quoteSavedText(inv.saved_at)}` : "";
+  return `<article class="si-card">
+    <div class="si-top">
+      <div class="si-main">
+        <div class="si-head"><strong>${escapeHtml(inv.name || "—")}</strong><span class="pill">${isUmrah ? "Umrah" : "Ticket"}</span></div>
+        <div class="si-meta">${escapeHtml(dmy(inv.date) || "—")}${escapeHtml(savedTxt)}</div>
+        <div class="si-summary">${escapeHtml(inv.summary || "—")}</div>
+      </div>
+      <div class="si-amounts">
+        <b>${escapeHtml(money(total))}</b>
+        <small>Total</small>
+        <span class="si-due ${balance > 0 ? "due" : "paid"}">Baqi ${escapeHtml(money(balance))}</span>
+      </div>
+    </div>
+    <div class="si-actions">
+      <button type="button" class="btn small" data-si-open="${escapeAttr(inv.id)}">Open in invoice form</button>
+      <button type="button" class="btn small" data-si-print="${escapeAttr(inv.id)}">Print / PDF</button>
+      <button type="button" class="btn small danger" data-si-delete="${escapeAttr(inv.id)}">Delete</button>
+    </div>
+  </article>`;
+}
+
+function renderSavedInvoices() {
+  if (!els.savedInvoicesList) return;
+  const rows = (Array.isArray(state.invoices) ? state.invoices.slice() : []).sort(
+    (a, b) =>
+      String(b.saved_at || "").localeCompare(String(a.saved_at || "")) ||
+      String(b.id || "").localeCompare(String(a.id || ""))
+  );
+  if (els.savedInvoicesCount) {
+    els.savedInvoicesCount.textContent = rows.length ? `${rows.length} invoice${rows.length === 1 ? "" : "s"}` : "";
+  }
+  if (!rows.length) {
+    els.savedInvoicesList.innerHTML = `<div class="empty"><strong>Koi saved invoice nahi.</strong><br>Invoice preview se <b>Save invoice</b> dabayein.<br><a class="quote-empty-link" href="#invoiceCard">Invoice form kholen</a></div>`;
+    return;
+  }
+  els.savedInvoicesList.innerHTML = rows.map(savedInvoiceCardHtml).join("");
+}
+
+function saveCurrentInvoice() {
+  if (!core) return toast("Blood core load nahi hua — page reload karein.");
+  const d = readInvoiceData();
+  const err = validateInvoice(d);
+  if (err) return toast(err);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d.date || ""))) return toast("Invoice date chunein.");
+  const action = makeAction("add_invoice", {
+    mode: d.mode,
+    client: d.name,
+    date: d.date,
+    summary: invoiceSummary(d),
+    total: Number(d.total) || 0,
+    balance: Number(d.balance) || 0,
+    saved_at: new Date().toISOString(),
+    data_json: JSON.stringify(d),
+  });
+  const res = callCore(action, month);
+  if (!res.ok) return toast(res.error || "Invoice save nahi hua.");
+  render(res);
+  save();
+  toast("Invoice save ho gaya.");
+}
+
+function openSavedInvoiceInForm(id) {
+  const inv = savedInvoiceById(id);
+  if (!inv) return;
+  const d = savedInvoiceData(inv);
+  if (els.invName) els.invName.value = d.name || "";
+  if (els.invPhone) els.invPhone.value = d.phone || "";
+  if (els.invNic) els.invNic.value = d.nic || "";
+  if (els.invDate) els.invDate.value = /^\d{4}-\d{2}-\d{2}$/.test(d.date) ? d.date : today();
+  if (els.invPnr) els.invPnr.value = d.pnr || "";
+  if (els.invBase) els.invBase.value = d.base > 0 ? String(d.base) : "";
+  if (els.invTax) els.invTax.value = d.tax > 0 ? String(d.tax) : "";
+  if (els.invOther) els.invOther.value = d.other > 0 ? String(d.other) : "";
+  if (els.invDiscount) els.invDiscount.value = d.discount > 0 ? String(d.discount) : "";
+  if (els.invPaid) els.invPaid.value = d.mode === "ticket" && d.paid > 0 ? String(d.paid) : "";
+  if (els.invHand) els.invHand.value = String(Number(d.hand) || 0);
+  if (els.invBag) els.invBag.value = String(Number(d.bag) || 0);
+  if (els.invNotes) els.invNotes.value = d.notes || "";
+  if (els.invUHotel) els.invUHotel.value = d.uHotel || "";
+  if (els.invUNights) els.invUNights.value = d.uNights > 0 ? String(d.uNights) : "";
+  if (els.invUBed) els.invUBed.value = d.uBed || "";
+  if (els.invUShuttle) els.invUShuttle.checked = !!d.uShuttle;
+  if (els.invUZiyarat) els.invUZiyarat.checked = !!d.uZiyarat;
+  if (els.invUPrice) els.invUPrice.value = d.uPrice > 0 ? String(d.uPrice) : "";
+  if (els.invUChild) els.invUChild.value = d.uChild > 0 ? String(d.uChild) : "";
+  if (els.invUPax) els.invUPax.value = String(Math.max(1, Number(d.uPax) || 1));
+  if (els.invUPaid) els.invUPaid.value = d.mode === "umrah" && d.paid > 0 ? String(d.paid) : "";
+  invoiceLegs = d.legs.length ? d.legs.map((l) => ({ ...blankInvoiceLeg(), ...l })) : [blankInvoiceLeg()];
+  invoicePassengers = d.passengers.slice(1).map((p) => ({ name: String(p.name || ""), nic: String(p.nic || "") }));
+  renderInvoiceLegs();
+  renderInvoicePassengers();
+  setInvoiceMode(d.mode);
+  const card = document.getElementById("invoiceCard");
+  if (card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "start" });
+  toast("Saved invoice invoice form mein khul gaya.");
+}
+
+function openSiDoc(id) {
+  const inv = savedInvoiceById(id);
+  if (!inv || !els.siDocModal || !els.siDocBody) return;
+  const d = savedInvoiceData(inv);
+  siDocId = inv.id;
+  if (els.siDocTitle) els.siDocTitle.textContent = `Invoice preview — ${inv.name || "Invoice"}`;
+  els.siDocBody.innerHTML = invoiceHtml(d);
+  els.siDocModal.hidden = false;
+  if (els.siDocClose) els.siDocClose.focus();
+}
+
+function closeSiDoc() {
+  siDocId = "";
+  if (els.siDocModal) els.siDocModal.hidden = true;
+  if (els.siDocBody) els.siDocBody.innerHTML = "";
+}
+
+function printSavedInvoice(id) {
+  const inv = savedInvoiceById(id);
+  if (!inv) return;
+  const d = savedInvoiceData(inv);
+  printDocument(invoiceHtml(d), invoiceFileName(d));
+}
+
+function downloadSavedInvoicePdf(id) {
+  const inv = savedInvoiceById(id);
+  if (!inv || savedInvPdfBusy) return;
+  savedInvPdfBusy = true;
+  const btn = els.siDocPdfBtn;
+  const label = btn ? btn.textContent : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "PDF…";
+  }
+  const finish = () => {
+    savedInvPdfBusy = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = label || "Download PDF";
+    }
+  };
+  const d = savedInvoiceData(inv);
+  const name = invoiceFileName(d) + ".pdf";
+  documentPdfBlob(invoiceHtml(d)).then(
+    (blob) => {
+      savePdfBlob(blob, name);
+      finish();
+      toast("PDF download ho gayi — " + name);
+    },
+    () => {
+      finish();
+      toast("PDF nahi ban saki — internet check karein ya Print / Save as PDF dabayein.");
+    }
+  );
+}
+
+function deleteSavedInvoice(id) {
+  const inv = savedInvoiceById(id);
+  if (!inv) return;
+  if (!window.confirm(`Delete this saved invoice?\n\n${inv.name || "Invoice"} — ${money(inv.total)} (${dmy(inv.date)})`)) return;
+  if (!core) return toast("Blood core load nahi hua — page reload karein.");
+  const res = callCore(makeAction("delete_invoice", { id }), month);
+  if (!res.ok) return toast(res.error || "Invoice delete nahi hua.");
+  render(res);
+  save();
+  toast("Saved invoice delete ho gaya.");
+}
+
 function setFareStatus(text, bad, busy) {
   if (!els.fareStatus) return;
   els.fareStatus.textContent = text || "";
@@ -3169,7 +3448,7 @@ function renderBackupInfo() {
   const s = state || blankState();
   els.backupInfo.textContent = `Is browser mein: ${(s.sales || []).length} sales · ${(s.expenses || []).length} expenses · ${
     (s.clients || []).length
-  } clients · ${(s.payments || []).length} receipts · ${(s.quotes || []).length} quotes.`;
+  } clients · ${(s.payments || []).length} receipts · ${(s.quotes || []).length} quotes · ${(s.invoices || []).length} invoices.`;
 }
 
 function downloadBackup() {
@@ -3284,6 +3563,7 @@ function render(res) {
   renderStatement();
   renderDashboard();
   renderQuotes();
+  renderSavedInvoices();
   renderCalendar();
   renderBackupInfo();
 }
@@ -3845,6 +4125,7 @@ async function boot() {
   }
   if (els.invPrintBtn) els.invPrintBtn.addEventListener("click", printInvoice);
   if (els.invPdfBtn) els.invPdfBtn.addEventListener("click", downloadInvoicePdf);
+  if (els.invSaveBtn) els.invSaveBtn.addEventListener("click", saveCurrentInvoice);
   if (els.invClearBtn) {
     els.invClearBtn.addEventListener("click", () => {
       resetInvoiceForm();
@@ -3972,11 +4253,44 @@ async function boot() {
       if (receiptDocId) downloadReceiptPdf(receiptDocId);
     });
   }
+  if (els.savedInvoicesList) {
+    els.savedInvoicesList.addEventListener("click", (ev) => {
+      const open = ev.target.closest("[data-si-open]");
+      if (open) {
+        openSavedInvoiceInForm(open.getAttribute("data-si-open"));
+        return;
+      }
+      const pr = ev.target.closest("[data-si-print]");
+      if (pr) {
+        openSiDoc(pr.getAttribute("data-si-print"));
+        return;
+      }
+      const del = ev.target.closest("[data-si-delete]");
+      if (del) deleteSavedInvoice(del.getAttribute("data-si-delete"));
+    });
+  }
+  if (els.siDocModal) {
+    els.siDocModal.addEventListener("click", (ev) => {
+      if (ev.target === els.siDocModal) closeSiDoc();
+    });
+  }
+  if (els.siDocClose) els.siDocClose.addEventListener("click", closeSiDoc);
+  if (els.siDocPrintBtn) {
+    els.siDocPrintBtn.addEventListener("click", () => {
+      if (siDocId) printSavedInvoice(siDocId);
+    });
+  }
+  if (els.siDocPdfBtn) {
+    els.siDocPdfBtn.addEventListener("click", () => {
+      if (siDocId) downloadSavedInvoicePdf(siDocId);
+    });
+  }
   if (els.fareModalClose) els.fareModalClose.addEventListener("click", closeFareModal);
   document.addEventListener("keydown", (ev) => {
     if (ev.key !== "Escape") return;
     if (els.quoteDocModal && !els.quoteDocModal.hidden) closeQuoteDoc();
     else if (els.receiptDocModal && !els.receiptDocModal.hidden) closeReceiptDoc();
+    else if (els.siDocModal && !els.siDocModal.hidden) closeSiDoc();
     else if (els.fareModal && !els.fareModal.hidden) closeFareModal();
   });
 

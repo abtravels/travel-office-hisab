@@ -81,6 +81,19 @@ pub struct Quote {
 }
 
 @derive(std.Json)
+pub struct SavedInvoice {
+    pub id: str,
+    pub mode: str,
+    pub name: str,
+    pub date: str,
+    pub summary: str,
+    pub total: i64,
+    pub balance: i64,
+    pub saved_at: str,
+    pub data_json: str,
+}
+
+@derive(std.Json)
 pub struct State {
     pub sales: Vec<Sale>,
     pub expenses: Vec<Expense>,
@@ -89,6 +102,7 @@ pub struct State {
     pub clients: Vec<Client>,
     pub payments: Vec<Payment>,
     pub quotes: Vec<Quote>,
+    pub invoices: Vec<SavedInvoice>,
 }
 
 @derive(std.Json)
@@ -122,6 +136,11 @@ pub struct Action {
     pub price: i64,
     pub saved_at: str,
     pub fare_json: str,
+    pub mode: str,
+    pub summary: str,
+    pub total: i64,
+    pub balance: i64,
+    pub data_json: str,
 }
 
 @derive(std.Json)
@@ -167,7 +186,7 @@ pub struct Response {
     pub pending: Vec<PendingRow>,
 }
 
-priv fn state_of(sales: Vec<Sale>, expenses: Vec<Expense>, fixes: Vec<Fixed>, draws: Vec<Draw>, clients: Vec<Client>, payments: Vec<Payment>, quotes: Vec<Quote>) -> State {
+priv fn state_of(sales: Vec<Sale>, expenses: Vec<Expense>, fixes: Vec<Fixed>, draws: Vec<Draw>, clients: Vec<Client>, payments: Vec<Payment>, quotes: Vec<Quote>, invoices: Vec<SavedInvoice>) -> State {
     State {
         sales: sales.clone(),
         expenses: expenses.clone(),
@@ -176,6 +195,7 @@ priv fn state_of(sales: Vec<Sale>, expenses: Vec<Expense>, fixes: Vec<Fixed>, dr
         clients: clients.clone(),
         payments: payments.clone(),
         quotes: quotes.clone(),
+        invoices: invoices.clone(),
     }
 }
 
@@ -260,6 +280,17 @@ priv fn valid_quote(a: Action) -> bool {
     if a.price <= 0 || a.price > 1_000_000_000_000 { return false }
     if a.saved_at.trim().is_empty() { return false }
     if a.fare_json.trim().is_empty() { return false }
+    true
+}
+
+priv fn valid_invoice(a: Action) -> bool {
+    if a.mode != "ticket" && a.mode != "umrah" { return false }
+    if a.client.trim().is_empty() { return false }
+    if !valid_date(a.date) { return false }
+    if a.total < 0 || a.total > 1_000_000_000_000 { return false }
+    if a.balance < 0 || a.balance > a.total { return false }
+    if a.saved_at.trim().is_empty() { return false }
+    if a.data_json.trim().is_empty() { return false }
     true
 }
 
@@ -385,6 +416,23 @@ priv fn next_quote_id(list: Vec<Quote>) -> str {
     while has_quote_id(list, id) {
         n += 1
         id = "q${n}"
+    }
+    id
+}
+
+priv fn has_invoice_id(list: Vec<SavedInvoice>, id: str) -> bool {
+    for i in 0..list.len() {
+        if list[i].id == id { return true }
+    }
+    false
+}
+
+priv fn next_invoice_id(list: Vec<SavedInvoice>) -> str {
+    let n: u64 = list.len() + 1
+    let id = "i${n}"
+    while has_invoice_id(list, id) {
+        n += 1
+        id = "i${n}"
     }
     id
 }
@@ -592,6 +640,7 @@ priv fn json_error(msg: str) -> str {
             clients: [],
             payments: [],
             quotes: [],
+            invoices: [],
         },
         view: [],
         expenses: [],
@@ -660,20 +709,21 @@ pub fn apply(text: str) -> str {
     let clients = req.state.clients.clone()
     let payments = req.state.payments.clone()
     let quotes = req.state.quotes.clone()
+    let invoices = req.state.invoices.clone()
 
     if op == "add" {
         if !valid_action(action) {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "sale ki details ghalat he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "sale ki details ghalat he")
         }
         if action.amount < 0 || action.amount > 1_000_000_000_000 {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "advance ghalat he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "advance ghalat he")
         }
         if !valid_method(action.method) {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "payment method ghalat he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "payment method ghalat he")
         }
         let id = if action.id.trim().is_empty() { next_id(sales) } else { action.id.clone() }
         if has_id(sales, id) {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "ye id pehle se mojood he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "ye id pehle se mojood he")
         }
         let adv = if action.amount > action.sale { action.sale } else { action.amount }
         let has_client: u64 = 0
@@ -714,16 +764,16 @@ pub fn apply(text: str) -> str {
                 method: method_of(action.method),
             })
         }
-        return ok_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), month)
+        return ok_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), month)
     }
 
     if op == "edit" {
         if !valid_action(action) {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "sale ki details ghalat he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "sale ki details ghalat he")
         }
         let id = action.id.clone()
         if id.trim().is_empty() {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "edit ke liye id zaroori he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "edit ke liye id zaroori he")
         }
         let found: u64 = 0
         let updated: Vec<Sale> = []
@@ -752,7 +802,7 @@ pub fn apply(text: str) -> str {
             }
         }
         if found == 0 {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "sale nahi mili")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "sale nahi mili")
         }
         let has_client: u64 = 0
         for i in 0..clients.len() {
@@ -792,13 +842,13 @@ pub fn apply(text: str) -> str {
                 })
             }
         }
-        return ok_response(state_of(updated, expenses, fixes, draws, clients, updated_payments, quotes), month)
+        return ok_response(state_of(updated, expenses, fixes, draws, clients, updated_payments, quotes, invoices), month)
     }
 
     if op == "delete" {
         let id = action.id.clone()
         if id.trim().is_empty() {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "delete ke liye id zaroori he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "delete ke liye id zaroori he")
         }
         let kept: Vec<Sale> = []
         for i in 0..sales.len() {
@@ -815,7 +865,7 @@ pub fn apply(text: str) -> str {
             }
         }
         if kept.len() == sales.len() {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "sale nahi mili")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "sale nahi mili")
         }
         let kept_payments: Vec<Payment> = []
         for i in 0..payments.len() {
@@ -831,16 +881,16 @@ pub fn apply(text: str) -> str {
                 })
             }
         }
-        return ok_response(state_of(kept, expenses, fixes, draws, clients, kept_payments, quotes), month)
+        return ok_response(state_of(kept, expenses, fixes, draws, clients, kept_payments, quotes, invoices), month)
     }
 
     if op == "add_expense" {
         if !valid_expense(action) {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "kharcha ki details ghalat he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "kharcha ki details ghalat he")
         }
         let id = if action.id.trim().is_empty() { next_expense_id(expenses) } else { action.id.clone() }
         if has_expense_id(expenses, id) {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "ye id pehle se mojood he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "ye id pehle se mojood he")
         }
         expenses.push(Expense {
             id: id,
@@ -849,13 +899,13 @@ pub fn apply(text: str) -> str {
             amount: action.amount,
             fix: "",
         })
-        return ok_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), month)
+        return ok_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), month)
     }
 
     if op == "delete_expense" {
         let id = action.id.clone()
         if id.trim().is_empty() {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "delete ke liye id zaroori he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "delete ke liye id zaroori he")
         }
         let kept: Vec<Expense> = []
         for i in 0..expenses.len() {
@@ -870,18 +920,18 @@ pub fn apply(text: str) -> str {
             }
         }
         if kept.len() == expenses.len() {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "kharcha nahi mila")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "kharcha nahi mila")
         }
-        return ok_response(state_of(sales, kept, fixes, draws, clients, payments, quotes), month)
+        return ok_response(state_of(sales, kept, fixes, draws, clients, payments, quotes, invoices), month)
     }
 
     if op == "add_fixed" {
         if !valid_fixed(action) {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "fixed expense ki details ghalat he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "fixed expense ki details ghalat he")
         }
         let id = if action.id.trim().is_empty() { next_fixed_id(fixes) } else { action.id.clone() }
         if has_fixed_id(fixes, id) {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "ye id pehle se mojood he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "ye id pehle se mojood he")
         }
         fixes.push(Fixed {
             id: id,
@@ -889,16 +939,16 @@ pub fn apply(text: str) -> str {
             amount: action.amount,
             active: action.active,
         })
-        return ok_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), month)
+        return ok_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), month)
     }
 
     if op == "edit_fixed" {
         if !valid_fixed(action) {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "fixed expense ki details ghalat he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "fixed expense ki details ghalat he")
         }
         let id = action.id.clone()
         if id.trim().is_empty() {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "fixed expense ki id zaroori he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "fixed expense ki id zaroori he")
         }
         let found: u64 = 0
         let updated: Vec<Fixed> = []
@@ -921,15 +971,15 @@ pub fn apply(text: str) -> str {
             }
         }
         if found == 0 {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "fixed expense nahi mila")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "fixed expense nahi mila")
         }
-        return ok_response(state_of(sales, expenses, updated, draws, clients, payments, quotes), month)
+        return ok_response(state_of(sales, expenses, updated, draws, clients, payments, quotes, invoices), month)
     }
 
     if op == "delete_fixed" {
         let id = action.id.clone()
         if id.trim().is_empty() {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "delete ke liye id zaroori he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "delete ke liye id zaroori he")
         }
         let kept: Vec<Fixed> = []
         for i in 0..fixes.len() {
@@ -943,14 +993,14 @@ pub fn apply(text: str) -> str {
             }
         }
         if kept.len() == fixes.len() {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "fixed expense nahi mila")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "fixed expense nahi mila")
         }
-        return ok_response(state_of(sales, expenses, kept, draws, clients, payments, quotes), month)
+        return ok_response(state_of(sales, expenses, kept, draws, clients, payments, quotes, invoices), month)
     }
 
     if op == "apply_fixed" {
         if !valid_date(action.date) {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "fixed expense ki date ghalat he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "fixed expense ki date ghalat he")
         }
         let target = month_of(action.date)
         let kept: Vec<Expense> = []
@@ -985,16 +1035,16 @@ pub fn apply(text: str) -> str {
                 }
             }
         }
-        return ok_response(state_of(sales, kept, fixes, draws, clients, payments, quotes), month)
+        return ok_response(state_of(sales, kept, fixes, draws, clients, payments, quotes, invoices), month)
     }
 
     if op == "add_draw" {
         if !valid_draw(action) {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "nikaasi ki details ghalat he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "nikaasi ki details ghalat he")
         }
         let id = if action.id.trim().is_empty() { next_draw_id(draws) } else { action.id.clone() }
         if has_draw_id(draws, id) {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "ye id pehle se mojood he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "ye id pehle se mojood he")
         }
         draws.push(Draw {
             id: id,
@@ -1003,13 +1053,13 @@ pub fn apply(text: str) -> str {
             amount: action.amount,
             note: action.note,
         })
-        return ok_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), month)
+        return ok_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), month)
     }
 
     if op == "delete_draw" {
         let id = action.id.clone()
         if id.trim().is_empty() {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "delete ke liye id zaroori he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "delete ke liye id zaroori he")
         }
         let kept: Vec<Draw> = []
         for i in 0..draws.len() {
@@ -1024,21 +1074,21 @@ pub fn apply(text: str) -> str {
             }
         }
         if kept.len() == draws.len() {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "nikaasi nahi mili")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "nikaasi nahi mili")
         }
-        return ok_response(state_of(sales, expenses, fixes, kept, clients, payments, quotes), month)
+        return ok_response(state_of(sales, expenses, fixes, kept, clients, payments, quotes, invoices), month)
     }
 
     if op == "add_client" {
         if !valid_client(action) {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "client ka naam zaroori he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "client ka naam zaroori he")
         }
         let id = if action.id.trim().is_empty() { next_client_id(clients) } else { action.id.clone() }
         if has_client_id(clients, id) {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "ye id pehle se mojood he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "ye id pehle se mojood he")
         }
         if has_client_name(clients, action.client) {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "ye client pehle se mojood he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "ye client pehle se mojood he")
         }
         clients.push(Client {
             id: id,
@@ -1047,16 +1097,16 @@ pub fn apply(text: str) -> str {
             nic: action.nic,
             passport: action.passport,
         })
-        return ok_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), month)
+        return ok_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), month)
     }
 
     if op == "edit_client" {
         if !valid_client(action) {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "client ka naam zaroori he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "client ka naam zaroori he")
         }
         let id = action.id.clone()
         if id.trim().is_empty() {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "client ki id zaroori he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "client ki id zaroori he")
         }
         let found: u64 = 0
         let old_name: str = ""
@@ -1083,7 +1133,7 @@ pub fn apply(text: str) -> str {
             }
         }
         if found == 0 {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "client nahi mila")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "client nahi mila")
         }
         let dup: u64 = 0
         for i in 0..updated.len() {
@@ -1094,7 +1144,7 @@ pub fn apply(text: str) -> str {
             }
         }
         if dup == 1 {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "ye client pehle se mojood he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "ye client pehle se mojood he")
         }
         let updated_sales: Vec<Sale> = []
         for i in 0..sales.len() {
@@ -1144,13 +1194,13 @@ pub fn apply(text: str) -> str {
                 })
             }
         }
-        return ok_response(state_of(updated_sales, expenses, fixes, draws, updated, updated_payments, quotes), month)
+        return ok_response(state_of(updated_sales, expenses, fixes, draws, updated, updated_payments, quotes, invoices), month)
     }
 
     if op == "delete_client" {
         let id = action.id.clone()
         if id.trim().is_empty() {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "delete ke liye id zaroori he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "delete ke liye id zaroori he")
         }
         let kept: Vec<Client> = []
         for i in 0..clients.len() {
@@ -1165,18 +1215,18 @@ pub fn apply(text: str) -> str {
             }
         }
         if kept.len() == clients.len() {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "client nahi mila")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "client nahi mila")
         }
-        return ok_response(state_of(sales, expenses, fixes, draws, kept, payments, quotes), month)
+        return ok_response(state_of(sales, expenses, fixes, draws, kept, payments, quotes, invoices), month)
     }
 
     if op == "add_payment" {
         if !valid_payment(action) {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "receipt ki details ghalat he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "receipt ki details ghalat he")
         }
         let id = if action.id.trim().is_empty() { next_payment_id(payments) } else { action.id.clone() }
         if has_payment_id(payments, id) {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "ye id pehle se mojood he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "ye id pehle se mojood he")
         }
         let sale_found: u64 = 0
         let sale_client: str = ""
@@ -1189,15 +1239,15 @@ pub fn apply(text: str) -> str {
             }
         }
         if sale_found == 0 {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "sale nahi mili")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "sale nahi mili")
         }
         let paid = paid_for(payments, action.ref)
         let remaining = sale_amount - paid
         if remaining <= 0 {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "ye sale poori paid he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "ye sale poori paid he")
         }
         if action.amount > remaining {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "raqam baqi se zyada he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "raqam baqi se zyada he")
         }
         payments.push(Payment {
             id: id,
@@ -1208,13 +1258,13 @@ pub fn apply(text: str) -> str {
             note: action.note,
             method: method_of(action.method),
         })
-        return ok_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), month)
+        return ok_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), month)
     }
 
     if op == "delete_payment" {
         let id = action.id.clone()
         if id.trim().is_empty() {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "delete ke liye id zaroori he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "delete ke liye id zaroori he")
         }
         let kept: Vec<Payment> = []
         for i in 0..payments.len() {
@@ -1231,18 +1281,18 @@ pub fn apply(text: str) -> str {
             }
         }
         if kept.len() == payments.len() {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "receipt nahi mili")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "receipt nahi mili")
         }
-        return ok_response(state_of(sales, expenses, fixes, draws, clients, kept, quotes), month)
+        return ok_response(state_of(sales, expenses, fixes, draws, clients, kept, quotes, invoices), month)
     }
 
     if op == "add_quote" {
         if !valid_quote(action) {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "quote ki details ghalat he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "quote ki details ghalat he")
         }
         let id = if action.id.trim().is_empty() { next_quote_id(quotes) } else { action.id.clone() }
         if has_quote_id(quotes, id) {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "ye id pehle se mojood he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "ye id pehle se mojood he")
         }
         quotes.push(Quote {
             id: id,
@@ -1259,13 +1309,13 @@ pub fn apply(text: str) -> str {
             saved_at: action.saved_at,
             fare_json: action.fare_json,
         })
-        return ok_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), month)
+        return ok_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), month)
     }
 
     if op == "delete_quote" {
         let id = action.id.clone()
         if id.trim().is_empty() {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "delete ke liye id zaroori he")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "delete ke liye id zaroori he")
         }
         let kept_quotes: Vec<Quote> = []
         for i in 0..quotes.len() {
@@ -1288,16 +1338,65 @@ pub fn apply(text: str) -> str {
             }
         }
         if kept_quotes.len() == quotes.len() {
-            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "quote nahi mili")
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "quote nahi mili")
         }
-        return ok_response(state_of(sales, expenses, fixes, draws, clients, payments, kept_quotes), month)
+        return ok_response(state_of(sales, expenses, fixes, draws, clients, payments, kept_quotes, invoices), month)
+    }
+
+    if op == "add_invoice" {
+        if !valid_invoice(action) {
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "invoice ki details ghalat he")
+        }
+        let id = if action.id.trim().is_empty() { next_invoice_id(invoices) } else { action.id.clone() }
+        if has_invoice_id(invoices, id) {
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "ye id pehle se mojood he")
+        }
+        invoices.push(SavedInvoice {
+            id: id,
+            mode: action.mode,
+            name: action.client,
+            date: action.date,
+            summary: action.summary,
+            total: action.total,
+            balance: action.balance,
+            saved_at: action.saved_at,
+            data_json: action.data_json,
+        })
+        return ok_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), month)
+    }
+
+    if op == "delete_invoice" {
+        let id = action.id.clone()
+        if id.trim().is_empty() {
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "delete ke liye id zaroori he")
+        }
+        let kept_invoices: Vec<SavedInvoice> = []
+        for i in 0..invoices.len() {
+            if invoices[i].id != id {
+                kept_invoices.push(SavedInvoice {
+                    id: invoices[i].id.clone(),
+                    mode: invoices[i].mode.clone(),
+                    name: invoices[i].name.clone(),
+                    date: invoices[i].date.clone(),
+                    summary: invoices[i].summary.clone(),
+                    total: invoices[i].total,
+                    balance: invoices[i].balance,
+                    saved_at: invoices[i].saved_at.clone(),
+                    data_json: invoices[i].data_json.clone(),
+                })
+            }
+        }
+        if kept_invoices.len() == invoices.len() {
+            return fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "invoice nahi mili")
+        }
+        return ok_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, kept_invoices), month)
     }
 
     if op == "list" {
-        return ok_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), month)
+        return ok_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), month)
     }
 
-    fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes), "op ghalat he")
+    fail_response(state_of(sales, expenses, fixes, draws, clients, payments, quotes, invoices), "op ghalat he")
 }
 
 priv fn write_str(body: str, mut out: [u8]) -> u32 {
