@@ -17,7 +17,7 @@
 
 /* Begin PBXFileReference section */
 		222222222222222222222201 /* ABTravelApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ABTravelApp.swift; sourceTree = "<group>"; };
-		222222222222222222222203 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		222222222222222222222203 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = ABTravel/Assets.xcassets; sourceTree = "<group>"; };
 		222222222222222222222205 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		222222222222222222222206 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
 		222222222222222222222207 /* ABTravel.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ABTravel.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -55,7 +55,7 @@
 			children = (
 				222222222222222222222201 /* ABTravelApp.swift */,
 			);
-			path = Sources;
+			path = ABTravel/Sources;
 			sourceTree = "<group>";
 		};
 		444444444444444444444403 /* Frameworks */ = {
