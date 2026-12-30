@@ -34,6 +34,10 @@ const els = {
   cancel: document.getElementById("cancelEdit"),
   list: document.getElementById("saleList"),
   count: document.getElementById("listCount"),
+  saleSearch: document.getElementById("saleSearch"),
+  saleTypeFilter: document.getElementById("saleTypeFilter"),
+  salePayFilter: document.getElementById("salePayFilter"),
+  saleClearFilters: document.getElementById("saleClearFilters"),
   expenseForm: document.getElementById("expenseForm"),
   expDate: document.getElementById("expDate"),
   expDesc: document.getElementById("expDesc"),
@@ -159,6 +163,10 @@ let fareTimer = null;
 let fareStartAt = 0;
 let fareShowLimit = FARE_PAGE_STEP;
 let dashYear = "all";
+let saleRows = [];
+let saleQuery = "";
+let saleTypeFilter = "all";
+let salePayFilter = "all";
 let toastTimer = null;
 
 function defaultFixes() {
@@ -416,14 +424,43 @@ function paidForSale(saleId) {
   return (state.payments || []).reduce((sum, p) => sum + (p && p.ref === saleId ? Number(p.amount) || 0 : 0), 0);
 }
 
-function renderList(view) {
+function saleMatches(s, q, type, pay) {
+  if (q) {
+    const hay = `${s.client || ""} ${s.detail || ""} ${String(s.kind || "Ticket")}`.toLowerCase();
+    if (!hay.includes(q)) return false;
+  }
+  if (type !== "all") {
+    const kind = String(s.kind || "Ticket").trim().toLowerCase();
+    if (kind !== type.toLowerCase()) return false;
+  }
+  if (pay !== "all") {
+    const due = Math.max(0, (Number(s.sale) || 0) - paidForSale(s.id));
+    if (pay === "due" && !(due > 0)) return false;
+    if (pay === "paid" && due > 0) return false;
+  }
+  return true;
+}
+
+function renderList() {
   if (!els.list) return;
-  const rows = Array.isArray(view)
-    ? view.slice().sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(a.id || "").localeCompare(String(b.id || "")))
-    : [];
-  els.count.textContent = rows.length ? `${rows.length} sale${rows.length === 1 ? "" : "s"}` : "";
+  const total = saleRows.length;
+  const q = saleQuery.trim().toLowerCase();
+  const hasFilter = q !== "" || saleTypeFilter !== "all" || salePayFilter !== "all";
+  if (els.saleClearFilters) els.saleClearFilters.disabled = !hasFilter;
+  const rows = saleRows
+    .filter((s) => saleMatches(s, q, saleTypeFilter, salePayFilter))
+    .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(a.id || "").localeCompare(String(b.id || "")));
+  if (els.count) {
+    els.count.textContent = total
+      ? hasFilter
+        ? `${rows.length} of ${total} sale${total === 1 ? "" : "s"}`
+        : `${total} sale${total === 1 ? "" : "s"}`
+      : "";
+  }
   if (!rows.length) {
-    els.list.innerHTML = `<div class="empty"><strong>Koi sale nahi.</strong><br>Upar form se pehli sale add karein.</div>`;
+    els.list.innerHTML = total
+      ? `<div class="empty"><strong>Is filter par koi sale nahi.</strong><br>Search ya filters badlein, ya Clear filters dabayein.</div>`
+      : `<div class="empty"><strong>Koi sale nahi.</strong><br>Upar form se pehli sale add karein.</div>`;
     return;
   }
   els.list.innerHTML = rows
@@ -2155,7 +2192,8 @@ function render(res) {
   if (els.drawTotal) els.drawTotal.textContent = money(totals.withdrawn);
   if (els.drawSummary) els.drawSummary.textContent = `Umair ${money(totals.umair)} · Sarmad ${money(totals.sarmad)}`;
   renderMonths(res.months);
-  renderList(res.view);
+  saleRows = Array.isArray(res.view) ? res.view.slice() : [];
+  renderList();
   renderExpenses(res.expenses);
   renderDraws(res.draws);
   renderFixes();
@@ -2625,6 +2663,36 @@ async function boot() {
       render(res);
       save();
       toast("Receipt delete ho gayi.");
+    });
+  }
+
+  if (els.saleSearch) {
+    els.saleSearch.addEventListener("input", () => {
+      saleQuery = els.saleSearch.value;
+      renderList();
+    });
+  }
+  if (els.saleTypeFilter) {
+    els.saleTypeFilter.addEventListener("change", () => {
+      saleTypeFilter = els.saleTypeFilter.value;
+      renderList();
+    });
+  }
+  if (els.salePayFilter) {
+    els.salePayFilter.addEventListener("change", () => {
+      salePayFilter = els.salePayFilter.value;
+      renderList();
+    });
+  }
+  if (els.saleClearFilters) {
+    els.saleClearFilters.addEventListener("click", () => {
+      saleQuery = "";
+      saleTypeFilter = "all";
+      salePayFilter = "all";
+      if (els.saleSearch) els.saleSearch.value = "";
+      if (els.saleTypeFilter) els.saleTypeFilter.value = "all";
+      if (els.salePayFilter) els.salePayFilter.value = "all";
+      renderList();
     });
   }
 

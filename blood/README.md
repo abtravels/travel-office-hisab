@@ -6,7 +6,7 @@ Path: `/travel-office-hisab/blood/` (Classic: `/travel-office-hisab/`)
 
 ## Features
 
-- **Sales register:** sale add / list / edit / delete, selected month ke total sales, cost aur sale profit (Blood wasm se).
+- **Sales register:** sale add / list / edit / delete, list par client/detail/PNR/kind search, Type aur Paid/Baqi filters (selected month ke saath), selected month ke total sales, cost aur sale profit (Blood wasm se).
 - **Monthly expenses:** description, amount aur date ke saath kharcha add / delete.
 - **Fixed monthly expenses:** Classic jaisi list (default: Office rent 70,000; Bijli ka bill; Tanker 2,000; Drinking water). Har entry ka name, monthly amount aur "Add" toggle; kisi month par "Add / fix fixed expenses" dabane se active positive entries us month ke kharche mein jure jaate hain (purani fixed entries replace hoti hain).
 - **Partner nikaasi:** Umair / Sarmad ki nikaasi (date, amount, note) add / delete. Nikaasi ka total alag dikhta he.
@@ -21,7 +21,7 @@ Path: `/travel-office-hisab/blood/` (Classic: `/travel-office-hisab/`)
 - **Backup & restore:** poore Blood data ka JSON backup download aur file picker se restore (Blood experimental ka data Classic se alag — alag `ab_blood_sales_v1` store).
 - Sab data (sales, expenses, fixes, draws, clients, payments) ek hi browser store `localStorage` key `ab_blood_sales_v1` mein save hota he — Classic ke `travelOfficeHisab` se alag. Purana sales-only state load par khud naye shape mein migrate ho jata he.
 
-Build: `src/sales.blood` + tests `src/sales_tests.blood`, `wasm32-unknown-unknown` cdylib (`ab_travels_blood.wasm`). Browser shell (`index.html`, `app.js`, `app.css`) koi framework nahi — wasm load karta he, UI dikhata he, aur state localStorage mein rakhta he. Version badge `v0.6.0` aur "Blood (experimental)" label.
+Build: `src/sales.blood` + tests `src/sales_tests.blood`, `wasm32-unknown-unknown` cdylib (`ab_travels_blood.wasm`). Browser shell (`index.html`, `app.js`, `app.css`) koi framework nahi — wasm load karta he, UI dikhata he, aur state localStorage mein rakhta he. Version badge `v0.7.0` aur "Blood (experimental)" label.
 
 Wasm ABI:
 

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AB Travels — Hisab (Blood)</title>
-  <link rel="stylesheet" href="./app.css?v=0.6.0">
+  <link rel="stylesheet" href="./app.css?v=0.7.0">
 </head>
 <body>
   <div class="shell">
@@ -12,7 +12,7 @@
       <div class="brand">
         <span class="mark" aria-hidden="true">AB</span>
         <div class="brand-text">
-          <h1>AB Travels <span class="version" id="verBadge">v0.6.0</span></h1>
+          <h1>AB Travels <span class="version" id="verBadge">v0.7.0</span></h1>
           <p>Sales, invoice, fares, dashboard · <span class="blood-tag">Blood (experimental)</span></p>
         </div>
       </div>
@@ -258,6 +258,35 @@
         <div class="card-head">
           <h2 id="listTitle">Sales</h2>
           <span class="hint" id="listCount"></span>
+        </div>
+        <div class="sales-filters">
+          <label class="field sales-search-field">
+            <span>Search</span>
+            <input type="search" id="saleSearch" maxlength="100" placeholder="Client, detail / PNR ya type…" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>Type</span>
+            <select id="saleTypeFilter">
+              <option value="all">All types</option>
+              <option value="Ticket">Ticket</option>
+              <option value="Umrah">Umrah</option>
+              <option value="Visa">Visa</option>
+              <option value="Hotel">Hotel</option>
+              <option value="Other">Other</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Payment</span>
+            <select id="salePayFilter">
+              <option value="all">All</option>
+              <option value="paid">Paid</option>
+              <option value="due">Baqi</option>
+            </select>
+          </label>
+          <div class="field sales-filter-btn">
+            <span>&nbsp;</span>
+            <button type="button" class="btn small" id="saleClearFilters" disabled>Clear filters</button>
+          </div>
         </div>
         <div id="saleList" class="sales"></div>
       </section>
@@ -553,6 +582,6 @@
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=0.6.0"></script>
+  <script src="./app.js?v=0.7.0"></script>
 </body>
 </html>
