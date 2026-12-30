@@ -152,6 +152,12 @@ const els = {
   quoteDocClose: document.getElementById("quoteDocClose"),
   quoteDocPrintBtn: document.getElementById("quoteDocPrintBtn"),
   quoteDocPdfBtn: document.getElementById("quoteDocPdfBtn"),
+  receiptDocModal: document.getElementById("receiptDocModal"),
+  receiptDocTitle: document.getElementById("receiptDocTitle"),
+  receiptDocBody: document.getElementById("receiptDocBody"),
+  receiptDocClose: document.getElementById("receiptDocClose"),
+  receiptDocPrintBtn: document.getElementById("receiptDocPrintBtn"),
+  receiptDocPdfBtn: document.getElementById("receiptDocPdfBtn"),
   saleMethodField: document.getElementById("saleMethodField"),
   saleMethod: document.getElementById("saleMethod"),
   dashYear: document.getElementById("dashYear"),
@@ -195,6 +201,8 @@ let invoiceMode = "ticket";
 let invoicePdfBusy = false;
 let quotePdfBusy = false;
 let quoteDocId = "";
+let receiptPdfBusy = false;
+let receiptDocId = "";
 let fareFares = [];
 let fareInfo = null;
 let fareSort = "price";
@@ -868,6 +876,7 @@ function renderStatement() {
               </div>
             </div>
             <div class="sale-actions">
+              <button type="button" class="btn small" data-receipt-print="${escapeAttr(p.id)}">Print / PDF</button>
               <button type="button" class="btn small danger" data-del-payment="${escapeAttr(p.id)}">Delete</button>
             </div>
           </article>`;
@@ -2521,6 +2530,138 @@ function closeQuoteDoc() {
   if (els.quoteDocBody) els.quoteDocBody.innerHTML = "";
 }
 
+function receiptById(id) {
+  return (state.payments || []).find((x) => x.id === id) || null;
+}
+
+function receiptFileName(p) {
+  const id = String((p && p.id) || "receipt")
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, "");
+  return "RECEIPT-" + (id || "RECEIPT");
+}
+
+function receiptDocumentHtml(p, saleOverride, paidOverride) {
+  const ink = "#0f172a";
+  const muted = "#64748b";
+  const line = "#dbe2ea";
+  const soft = "#f8fafc";
+  const accent = "#1d4ed8";
+  const sale = saleOverride !== undefined ? saleOverride : (state.sales || []).find((s) => s.id === p.ref) || null;
+  const paid = paidOverride !== undefined ? paidOverride : sale ? paidForSale(sale.id) : 0;
+  const remaining = sale ? Math.max(0, (Number(sale.sale) || 0) - paid) : null;
+  const rid = String(p.id || "—").trim().toUpperCase();
+  const client = String(p.client || (sale && sale.client) || "").trim();
+  const dateTxt = p.date ? dmy(p.date) : "";
+  const method = String(p.method || "Cash").trim();
+  const note = String(p.note || "").trim();
+  const saleRef = sale ? `Sale #${sale.id}${sale.detail ? " — " + sale.detail : ""}` : p.ref ? `Sale #${p.ref}` : "—";
+  const detailRow = (label, value) => `<tr>
+      <td style="padding:6px 0;border-bottom:1px solid #eef2f7;font-size:12px;color:${muted};">${escapeHtml(label)}</td>
+      <td style="padding:6px 0;border-bottom:1px solid #eef2f7;text-align:right;font-size:12.5px;font-weight:700;color:${ink};word-break:break-word;">${escapeHtml(value)}</td>
+    </tr>`;
+  return `<div id="invoicePrint" style="width:100%;max-width:720px;margin:0 auto;background:#ffffff;color:${ink};border:1px solid ${line};border-radius:14px;overflow:hidden;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;box-sizing:border-box;">
+    <div style="display:flex;align-items:center;gap:11px;padding:14px 18px;border-bottom:1px solid ${line};">
+      <div style="width:44px;height:44px;border-radius:50%;background:${ink};color:#ffffff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;letter-spacing:.5px;flex:0 0 auto;">AB</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:19px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;line-height:1.1;">AB Travels</div>
+        <div style="font-size:11px;color:${muted};margin-top:2px;">Travel Office</div>
+      </div>
+      <div style="text-align:right;flex:0 0 auto;">
+        <div style="font-size:15px;font-weight:800;letter-spacing:1.4px;color:${accent};">RECEIPT</div>
+        <div style="font-size:11.5px;color:${muted};margin-top:2px;">${escapeHtml(dateTxt)}</div>
+      </div>
+    </div>
+    <div style="padding:14px 18px 18px;">
+      <div style="text-align:center;">
+        <span style="display:inline-block;background:#eff6ff;border:1.5px dashed ${accent};border-radius:9px;padding:5px 16px;font-weight:800;font-size:18px;letter-spacing:1.6px;color:${accent};">#${escapeHtml(rid)}</span>
+        <div style="font-size:9.5px;font-weight:800;letter-spacing:1.4px;color:${muted};margin-top:4px;">RECEIPT NUMBER</div>
+      </div>
+      <div style="margin-top:12px;border:1px solid ${line};border-radius:10px;padding:10px 12px;">
+        <div style="font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:${muted};text-transform:uppercase;margin-bottom:4px;">Payment details</div>
+        <table style="width:100%;border-collapse:collapse;">
+          ${detailRow("Receipt number", "#" + rid)}
+          ${detailRow("Date", dateTxt || "—")}
+          ${detailRow("Client", client || "—")}
+          ${detailRow("Sale reference", saleRef)}
+          ${detailRow("Payment method", method)}
+          ${detailRow("Note", note || "—")}
+        </table>
+      </div>
+      <div style="margin-top:12px;border:1px solid ${line};border-radius:10px;padding:12px;background:${soft};display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:10.5px;font-weight:800;letter-spacing:1.4px;color:${muted};text-transform:uppercase;">Amount received</div>
+          <div style="font-size:11px;color:${muted};margin-top:2px;">${escapeHtml(method)} · PKR</div>
+        </div>
+        <div style="font-size:22px;font-weight:800;color:${ink};white-space:nowrap;">${escapeHtml(money(p.amount))}</div>
+      </div>
+      <div style="margin-top:12px;border:1px solid ${line};border-radius:10px;padding:10px 12px;background:${soft};display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:10.5px;font-weight:800;letter-spacing:1.4px;color:${muted};text-transform:uppercase;">Remaining sale balance</div>
+          <div style="font-size:11px;color:${muted};margin-top:2px;">${sale ? `Sale #${escapeHtml(sale.id)} — total ${escapeHtml(money(sale.sale))}` : "Sale record nahi mila"}</div>
+        </div>
+        <div style="font-size:18px;font-weight:800;color:${ink};white-space:nowrap;">${remaining == null ? "—" : escapeHtml(money(remaining))}</div>
+      </div>
+      <div style="margin-top:12px;padding-top:8px;border-top:1px solid ${line};font-size:10.5px;color:${muted};text-align:center;">AB Travels — thank you for your payment.</div>
+    </div>
+  </div>`;
+}
+
+function printReceipt(id) {
+  const p = receiptById(id);
+  if (!p) return;
+  printDocument(receiptDocumentHtml(p), receiptFileName(p));
+}
+
+function downloadReceiptPdf(id) {
+  const p = receiptById(id);
+  if (!p || receiptPdfBusy) return;
+  receiptPdfBusy = true;
+  const btn = els.receiptDocPdfBtn;
+  const label = btn ? btn.textContent : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "PDF…";
+  }
+  const finish = () => {
+    receiptPdfBusy = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = label || "Download PDF";
+    }
+  };
+  const name = receiptFileName(p) + ".pdf";
+  documentPdfBlob(receiptDocumentHtml(p)).then(
+    (blob) => {
+      savePdfBlob(blob, name);
+      finish();
+      toast("Receipt PDF download ho gayi — " + name);
+    },
+    () => {
+      finish();
+      toast("PDF nahi ban saki — internet check karein ya Print / Save as PDF dabayein.");
+    }
+  );
+}
+
+function openReceiptDoc(id) {
+  const p = receiptById(id);
+  if (!p || !els.receiptDocModal || !els.receiptDocBody) return;
+  receiptDocId = p.id;
+  if (els.receiptDocTitle) {
+    els.receiptDocTitle.textContent = `Receipt #${p.id}${p.client ? " — " + p.client : ""}`;
+  }
+  els.receiptDocBody.innerHTML = receiptDocumentHtml(p);
+  els.receiptDocModal.hidden = false;
+  if (els.receiptDocClose) els.receiptDocClose.focus();
+}
+
+function closeReceiptDoc() {
+  receiptDocId = "";
+  if (els.receiptDocModal) els.receiptDocModal.hidden = true;
+  if (els.receiptDocBody) els.receiptDocBody.innerHTML = "";
+}
+
 function setFareStatus(text, bad, busy) {
   if (!els.fareStatus) return;
   els.fareStatus.textContent = text || "";
@@ -3594,6 +3735,11 @@ async function boot() {
   }
   if (els.stmtBody) {
     els.stmtBody.addEventListener("click", (ev) => {
+      const pr = ev.target.closest("[data-receipt-print]");
+      if (pr) {
+        openReceiptDoc(pr.getAttribute("data-receipt-print"));
+        return;
+      }
       const del = ev.target.closest("[data-del-payment]");
       if (!del) return;
       const id = del.getAttribute("data-del-payment");
@@ -3810,10 +3956,27 @@ async function boot() {
       if (quoteDocId) downloadQuotePdf(quoteDocId);
     });
   }
+  if (els.receiptDocModal) {
+    els.receiptDocModal.addEventListener("click", (ev) => {
+      if (ev.target === els.receiptDocModal) closeReceiptDoc();
+    });
+  }
+  if (els.receiptDocClose) els.receiptDocClose.addEventListener("click", closeReceiptDoc);
+  if (els.receiptDocPrintBtn) {
+    els.receiptDocPrintBtn.addEventListener("click", () => {
+      if (receiptDocId) printReceipt(receiptDocId);
+    });
+  }
+  if (els.receiptDocPdfBtn) {
+    els.receiptDocPdfBtn.addEventListener("click", () => {
+      if (receiptDocId) downloadReceiptPdf(receiptDocId);
+    });
+  }
   if (els.fareModalClose) els.fareModalClose.addEventListener("click", closeFareModal);
   document.addEventListener("keydown", (ev) => {
     if (ev.key !== "Escape") return;
     if (els.quoteDocModal && !els.quoteDocModal.hidden) closeQuoteDoc();
+    else if (els.receiptDocModal && !els.receiptDocModal.hidden) closeReceiptDoc();
     else if (els.fareModal && !els.fareModal.hidden) closeFareModal();
   });
 

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AB Travels — Hisab (Blood)</title>
-  <link rel="stylesheet" href="./app.css?v=0.13.0">
+  <link rel="stylesheet" href="./app.css?v=0.14.0">
 </head>
 <body>
   <div class="shell">
@@ -12,7 +12,7 @@
       <div class="brand">
         <span class="mark" aria-hidden="true">AB</span>
         <div class="brand-text">
-          <h1>AB Travels <span class="version" id="verBadge">v0.13.0</span></h1>
+          <h1>AB Travels <span class="version" id="verBadge">v0.14.0</span></h1>
           <p>Sales, invoice, fares, quotes, dashboard · <span class="blood-tag">Blood (experimental)</span></p>
         </div>
       </div>
@@ -698,7 +698,20 @@
       </div>
     </div>
   </div>
+  <div class="modal" id="receiptDocModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="receiptDocTitle">
+      <div class="modal-head">
+        <h3 id="receiptDocTitle">Receipt preview</h3>
+        <button type="button" class="btn small ghost" id="receiptDocClose">Close</button>
+      </div>
+      <div id="receiptDocBody" class="invoice-preview"></div>
+      <div class="form-foot quote-doc-actions">
+        <button type="button" class="btn primary small" id="receiptDocPrintBtn">Print / Save as PDF (A4)</button>
+        <button type="button" class="btn small" id="receiptDocPdfBtn">Download PDF</button>
+      </div>
+    </div>
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=0.13.0"></script>
+  <script src="./app.js?v=0.14.0"></script>
 </body>
 </html>
