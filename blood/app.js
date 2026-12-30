@@ -1,4 +1,6 @@
 const STORE_KEY = "ab_blood_sales_v1";
+const MEZAB_WORKER = "https://ab-travels-ignav.umair5075.workers.dev";
+const FARE_PAGE_STEP = 30;
 const DEFAULT_FIXES = [
   { id: "fix-rent", label: "Office rent", amount: 70000, active: true },
   { id: "fix-bijli", label: "Bijli ka bill", amount: 0, active: true },
@@ -98,6 +100,20 @@ const els = {
   invPdfBtn: document.getElementById("invPdfBtn"),
   invStatus: document.getElementById("invStatus"),
   invoicePreview: document.getElementById("invoicePreview"),
+  fareForm: document.getElementById("fareForm"),
+  fareFrom: document.getElementById("fareFrom"),
+  fareTo: document.getElementById("fareTo"),
+  fareTrip: document.getElementById("fareTrip"),
+  fareDate: document.getElementById("fareDate"),
+  fareRet: document.getElementById("fareRet"),
+  fareSearchBtn: document.getElementById("fareSearchBtn"),
+  fareStopBtn: document.getElementById("fareStopBtn"),
+  fareStatus: document.getElementById("fareStatus"),
+  fareResults: document.getElementById("fareResults"),
+  fareModal: document.getElementById("fareModal"),
+  fareModalTitle: document.getElementById("fareModalTitle"),
+  fareModalClose: document.getElementById("fareModalClose"),
+  fareModalBody: document.getElementById("fareModalBody"),
   toast: document.getElementById("toast"),
 };
 
@@ -111,6 +127,14 @@ let statementClient = "";
 let pendingRows = [];
 let invoiceLegs = [];
 let invoicePdfBusy = false;
+let fareFares = [];
+let fareInfo = null;
+let fareSort = "price";
+let fareBusy = false;
+let fareAbort = null;
+let fareTimer = null;
+let fareStartAt = 0;
+let fareShowLimit = FARE_PAGE_STEP;
 let toastTimer = null;
 
 function defaultFixes() {
@@ -1057,6 +1081,705 @@ function downloadInvoicePdf() {
     );
 }
 
+function fareDurText(mins) {
+  const m = Number(mins);
+  if (!Number.isFinite(m) || m <= 0) return "";
+  const h = Math.floor(m / 60);
+  const mi = m % 60;
+  return (h ? h + "h " : "") + (mi ? mi + "m" : h ? "" : "0m");
+}
+
+function fareDate(s) {
+  const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return "";
+  return `${Number(m[3])} ${MONTH_NAMES[Number(m[2]) - 1] || m[2]} ${m[1]}`;
+}
+
+function fareTime(s) {
+  const m = String(s || "").match(/T(\d{2}):(\d{2})/);
+  if (!m) return "";
+  const hh = Number(m[1]);
+  const ampm = hh >= 12 ? "pm" : "am";
+  let h12 = hh % 12;
+  if (h12 === 0) h12 = 12;
+  return `${h12}:${m[2]} ${ampm}`;
+}
+
+function fareDayShift(from, to) {
+  const a = String(from || "").slice(0, 10).split("-");
+  const b = String(to || "").slice(0, 10).split("-");
+  if (a.length !== 3 || b.length !== 3) return "";
+  const d1 = Date.UTC(Number(a[0]), Number(a[1]) - 1, Number(a[2]));
+  const d2 = Date.UTC(Number(b[0]), Number(b[1]) - 1, Number(b[2]));
+  const n = Math.round((d2 - d1) / 86400000);
+  return n > 0 ? " +" + n : "";
+}
+
+function fareStopsText(n) {
+  const v = Number(n) || 0;
+  return v ? `${v} stop${v > 1 ? "s" : ""}` : "Non-stop";
+}
+
+function fareAircraft(code) {
+  const c = String(code || "").toUpperCase();
+  const map = {
+    "320": "Airbus A320",
+    "32N": "Airbus A320neo",
+    "321": "Airbus A321",
+    "32Q": "Airbus A321neo",
+    "319": "Airbus A319",
+    "333": "Airbus A330-300",
+    "332": "Airbus A330-200",
+    "359": "Airbus A350-900",
+    "351": "Airbus A350-1000",
+    "388": "Airbus A380",
+    "738": "Boeing 737-800",
+    "73H": "Boeing 737-800",
+    "7M8": "Boeing 737 MAX 8",
+    "772": "Boeing 777-200",
+    "773": "Boeing 777-300",
+    "77W": "Boeing 777-300ER",
+    "788": "Boeing 787-8",
+    "789": "Boeing 787-9",
+    "AT7": "ATR 72",
+    "ATR": "ATR 72",
+    "E90": "Embraer E190",
+    "E95": "Embraer E195",
+    "BUS": "Bus",
+  };
+  return map[c] || c;
+}
+
+function fareCity(name) {
+  const s = String(name || "").trim();
+  return /^unknown$/i.test(s) ? "" : s;
+}
+
+function fareCabinLabel(c) {
+  const v = String(c || "Economy");
+  return v === "PremiumEconomy" ? "Premium Economy" : v;
+}
+
+function fareGroups(f) {
+  if (Array.isArray(f.legs) && f.legs.length) return f.legs;
+  const segs = Array.isArray(f.segments) ? f.segments : [];
+  const first = segs[0] || {};
+  const last = segs[segs.length - 1] || {};
+  return [
+    {
+      from: f.from || first.from,
+      to: f.to || last.to,
+      from_city: f.from_city || first.from_city,
+      to_city: f.to_city || last.to_city,
+      departure: f.departure || first.departure,
+      arrival: f.arrival || last.arrival,
+      duration_min: f.duration_min,
+      stops: f.stops,
+      stops_at: f.stops_at,
+      segments: segs,
+    },
+  ];
+}
+
+function fareAllSegments(f) {
+  const out = [];
+  fareGroups(f).forEach((g) => {
+    (Array.isArray(g.segments) ? g.segments : []).forEach((s) => out.push(s));
+  });
+  return out;
+}
+
+function fareOverallStops(f) {
+  const groups = fareGroups(f);
+  if (!groups.length) return Number(f.stops) || 0;
+  return groups.reduce((m, g) => Math.max(m, Number(g.stops != null ? g.stops : f.stops) || 0), 0);
+}
+
+function fareLayover(f) {
+  let total = 0;
+  fareGroups(f).forEach((g) => {
+    (Array.isArray(g.segments) ? g.segments : []).forEach((s, i) => {
+      if (i) total += Number(s.layover_min) || 0;
+    });
+  });
+  return total;
+}
+
+function fareBagTokens(b) {
+  return String(b || "")
+    .split("-")
+    .map((raw) => {
+      const m = /^(\d+)\s*([A-Za-z]+)?$/.exec(String(raw || "").trim());
+      if (!m) return null;
+      const n = Number(m[1]) || 0;
+      if (!n) return null;
+      const u = String(m[2] || "").toLowerCase();
+      const unit = /pound|lb/.test(u) ? "lb" : /piece|pc/.test(u) ? "pc" : "kg";
+      return { n, unit };
+    });
+}
+
+function fareBagUnit(n, unit) {
+  if (unit === "pc") return n + (n === 1 ? " piece" : " pieces");
+  if (unit === "lb") return n + " lb";
+  return n + " kg";
+}
+
+function fareBagSummary(b, legs) {
+  const toks = fareBagTokens(b);
+  if (!toks.some(Boolean)) return null;
+  const counts =
+    legs && legs.length
+      ? legs.map((g) => Math.max(1, (g && g.segments && g.segments.length) || 1))
+      : [1];
+  let idx = 0;
+  const perLeg = [];
+  counts.forEach((c) => {
+    let first = null;
+    for (let i = 0; i < c && idx < toks.length; i++, idx++) {
+      if (!first && toks[idx]) first = toks[idx];
+    }
+    perLeg.push(first);
+  });
+  if (!perLeg.some(Boolean)) return null;
+  const used = perLeg.filter(Boolean);
+  const unit = used[0].unit;
+  const same = used.every((t) => t.unit === unit);
+  const all = perLeg.every(Boolean);
+  const total = same && all && used.length > 1 ? used.reduce((s, t) => s + t.n, 0) : 0;
+  const parts = perLeg.map((t) => (t ? fareBagUnit(t.n, t.unit) : "no bag"));
+  const text = parts.join(" + ") + (total ? " = " + fareBagUnit(total, unit) : "");
+  const dirs = parts
+    .map((p, i) => {
+      return (
+        (perLeg.length > 1
+          ? (i === 0 ? "outbound" : i === 1 ? "return" : "leg " + (i + 1)) + " "
+          : "") + p
+      );
+    })
+    .join(" · ");
+  return { text, dirs, total, unit, parts };
+}
+
+function fareBagLabel(b, legs) {
+  const s = fareBagSummary(b, legs);
+  if (s) return "Baggage " + s.text;
+  const raw = String(b || "").trim();
+  if (!raw) return "";
+  return /(^|-)0|nil/i.test(raw) ? "No checked bag" : "";
+}
+
+function fareAirlineBadge(f) {
+  const code = String((f && f.airline_code) || "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .slice(0, 3);
+  const txt = /^[A-Z0-9]{2,3}$/.test(code)
+    ? code
+    : String((f && f.airline) || "FL")
+        .slice(0, 2)
+        .toUpperCase();
+  return `<span class="fare-logo" aria-hidden="true">${escapeHtml(txt)}</span>`;
+}
+
+function fareChipsHtml(f, detailed) {
+  const groups = fareGroups(f);
+  const tripRound = f.trip_type === "round" || (fareInfo && fareInfo.trip === "round");
+  const bag = fareBagLabel(f.baggage, groups);
+  const parts = [];
+  if (tripRound) parts.push('<span class="fare-chip info">Round trip</span>');
+  parts.push(`<span class="fare-chip">${escapeHtml(fareStopsText(fareOverallStops(f)))}</span>`);
+  if (bag) parts.push(`<span class="fare-chip">${escapeHtml(bag)}</span>`);
+  parts.push(
+    f.refundable ? '<span class="fare-chip ok">Refundable</span>' : '<span class="fare-chip">Non-refundable</span>'
+  );
+  if (f.changeable) parts.push('<span class="fare-chip ok">Changeable</span>');
+  if (detailed && f.platform) parts.push(`<span class="fare-chip">${escapeHtml(f.platform)}</span>`);
+  const seats = Number(f.seats) || 0;
+  if (seats > 0 && (detailed || seats <= 5)) {
+    parts.push(`<span class="fare-chip${seats <= 5 ? " warn" : ""}">${escapeHtml(String(seats))} seats left</span>`);
+  }
+  return `<div class="fare-chips">${parts.join("")}</div>`;
+}
+
+function fareLegSummaryHtml(g, i, f, tripRound) {
+  const segs = Array.isArray(g.segments) ? g.segments : [];
+  const first = segs[0] || {};
+  const last = segs[segs.length - 1] || {};
+  const from = String(g.from || first.from || f.from || "");
+  const to = String(g.to || last.to || f.to || "");
+  const dep = String(g.departure || first.departure || f.departure || "");
+  const arr = String(g.arrival || last.arrival || f.arrival || "");
+  const dur = g.duration_min != null ? g.duration_min : f.duration_min;
+  const stops = Number(g.stops != null ? g.stops : f.stops) || 0;
+  const via = String(g.stops_at || "")
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean)
+    .join(", ");
+  const label = tripRound ? (i === 0 ? "Outbound" : i === 1 ? "Return" : "Leg " + (i + 1)) : "";
+  const fromCity = fareCity(g.from_city || first.from_city || f.from_city || "");
+  const toCity = fareCity(g.to_city || last.to_city || f.to_city || "");
+  return `<div class="fare-leg">
+    ${label ? `<div class="fare-leg-tag">${escapeHtml(label)}${from && to ? ` · ${escapeHtml(from)} → ${escapeHtml(to)}` : ""}</div>` : ""}
+    <div class="fare-when">
+      <div class="fare-end">
+        <b>${escapeHtml(fareTime(dep) || "—")}</b>
+        <span>${escapeHtml(fareDate(dep))}</span>
+        <span>${escapeHtml(from)}</span>
+        ${fromCity ? `<span>${escapeHtml(fromCity)}</span>` : ""}
+      </div>
+      <div class="fare-mid">
+        <div class="fare-rail"></div>
+        <div>${escapeHtml(fareDurText(dur) || "—")} · ${escapeHtml(fareStopsText(stops))}</div>
+      </div>
+      <div class="fare-end fare-end-r">
+        <b>${escapeHtml(fareTime(arr) || "—")}<span class="fare-plus">${escapeHtml(fareDayShift(dep, arr))}</span></b>
+        <span>${escapeHtml(fareDate(arr))}</span>
+        <span>${escapeHtml(to)}</span>
+        ${toCity ? `<span>${escapeHtml(toCity)}</span>` : ""}
+      </div>
+    </div>
+    ${via ? `<div class="fare-via">Via ${escapeHtml(via)}</div>` : ""}
+  </div>`;
+}
+
+function fareCardHtml(f, idx) {
+  const groups = fareGroups(f);
+  const segs = fareAllSegments(f);
+  const flightTxt = segs
+    .map((s) => s.flight)
+    .filter(Boolean)
+    .join(" · ");
+  const tripRound = f.trip_type === "round" || (fareInfo && fareInfo.trip === "round");
+  const code = String(f.airline_code || "").toUpperCase();
+  const airline = f.airline || code || "Airline";
+  return `<article class="fare-card">
+    <div class="fare-top">
+      ${fareAirlineBadge(f)}
+      <div class="fare-main">
+        <div class="fare-airline">${escapeHtml(airline)}${code ? `<span class="fare-code">${escapeHtml(code)}</span>` : ""}</div>
+        <div class="fare-flights">${escapeHtml(flightTxt)}${f.overnight ? " · overnight" : ""}</div>
+      </div>
+      <div class="fare-price">
+        <b>${escapeHtml(money(f.amount))}</b>
+        <small>${tripRound ? "round trip · 1 adult" : "per adult"}</small>
+      </div>
+    </div>
+    ${groups.map((g, gi) => fareLegSummaryHtml(g, gi, f, tripRound)).join("")}
+    ${fareChipsHtml(f, false)}
+    <div class="fare-card-act">
+      <button type="button" class="btn small" data-fare-details="${idx}">Fare details</button>
+    </div>
+  </article>`;
+}
+
+function fareView() {
+  const list = fareFares.slice();
+  const mode = fareSort;
+  list.sort((a, b) => {
+    const pa = Number(a.amount) || 0;
+    const pb = Number(b.amount) || 0;
+    if (mode === "layover") return fareLayover(a) - fareLayover(b) || pa - pb;
+    if (mode === "duration") {
+      return (Number(a.duration_min) || 1e9) - (Number(b.duration_min) || 1e9) || pa - pb;
+    }
+    return pa - pb || (Number(a.duration_min) || 0) - (Number(b.duration_min) || 0);
+  });
+  return list;
+}
+
+function renderFareResults() {
+  if (!els.fareResults) return;
+  if (!fareInfo) {
+    els.fareResults.innerHTML = "";
+    return;
+  }
+  const list = fareView();
+  if (!list.length) {
+    els.fareResults.innerHTML = `<div class="empty">${escapeHtml(
+      fareInfo.total
+        ? `Meezab ne ${fareInfo.total} option bataye magar koi fare wapas nahi aaya.`
+        : "Is search mein koi fare nahi mila."
+    )}<br>${escapeHtml(
+      fareInfo.complete === false
+        ? "Suppliers abhi load ho rahe thay — dobara try karein."
+        : "Doosri date ya route try karein."
+    )}</div>`;
+    return;
+  }
+  const shown = list.slice(0, fareShowLimit);
+  const remaining = list.length - shown.length;
+  const route = `${fareInfo.origin} → ${fareInfo.destination}`;
+  const dateText =
+    fareInfo.trip === "round" && fareInfo.ret
+      ? `${fareDate(fareInfo.date)} – ${fareDate(fareInfo.ret)}`
+      : fareDate(fareInfo.date);
+  const metaParts = [
+    fareInfo.trip === "round" ? "Round trip" : "One-way",
+    dateText,
+    "1 adult",
+    fareCabinLabel(fareInfo.cabin || "Economy"),
+  ];
+  if (fareInfo.total) metaParts.push(`${fareInfo.total} options`);
+  if (fareInfo.capped) metaParts.push("sirf sab se saste dekhe gaye");
+  if (fareInfo.complete === false) metaParts.push("partial — suppliers abhi load ho rahe thay");
+  if (fareInfo.cached) metaParts.push("cached");
+  if (fareInfo.stale) metaParts.push("purana data — live search fail hui");
+  if (fareInfo.budget && fareInfo.budget.left != null) {
+    metaParts.push(`budget ${fareInfo.budget.left}/${fareInfo.budget.cap || 0} bache`);
+  }
+  els.fareResults.innerHTML = `<div class="fare-summary">
+      <div class="fare-summary-top">
+        <h3>Meezab — ${escapeHtml(route)}</h3>
+        <span class="hint">${list.length} fare${list.length === 1 ? "" : "s"}</span>
+      </div>
+      <div class="fare-meta">${escapeHtml(metaParts.join(" · "))}</div>
+      <div class="form-grid fare-controls">
+        <label class="field">
+          <span>Sort</span>
+          <select id="fareSort">
+            <option value="price"${fareSort === "price" ? " selected" : ""}>Price (low → high)</option>
+            <option value="duration"${fareSort === "duration" ? " selected" : ""}>Duration (shortest)</option>
+            <option value="layover"${fareSort === "layover" ? " selected" : ""}>Layover (lowest first)</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    ${shown.map((f, i) => fareCardHtml(f, i)).join("")}
+    ${
+      remaining > 0
+        ? `<button type="button" class="btn fare-more" id="fareMoreBtn" data-fare-more>Show more fares (${remaining} remaining)</button>`
+        : ""
+    }
+    <div class="hint" style="margin-top:8px;">Prices Meezab Air (B2B) se live aaye hain, PKR mein — 10 minute tak cache rehti hain. Booking se pehle Meezab portal par fare confirm karein.</div>`;
+}
+
+function fareBagDetailHtml(f) {
+  const groups = fareGroups(f);
+  const rows = [];
+  const add = (label, raw) => {
+    const t = String(raw || "").trim();
+    if (!t) return;
+    const txt = label === "Adult" ? fareBagLabel(t, groups) || t : fareBagLabel(t, null) || t;
+    rows.push(`<div class="fare-detail-row"><span>${escapeHtml(label)}</span><b>${escapeHtml(txt)}</b></div>`);
+  };
+  add("Adult", f.baggage);
+  add("Child", f.baggage_child);
+  add("Infant", f.baggage_infant);
+  if (!rows.length) return `<div class="hint">Portal ne baggage nahi bataya.</div>`;
+  const sum = fareBagSummary(f.baggage, groups);
+  return rows.join("") + (sum && sum.dirs ? `<div class="hint" style="margin-top:6px;">${escapeHtml(sum.dirs)}</div>` : "");
+}
+
+function openFareDetails(idx) {
+  const list = fareView();
+  const f = list[Number(idx)];
+  if (!f || !els.fareModal || !els.fareModalBody) return;
+  const info = fareInfo || {};
+  const groups = fareGroups(f);
+  const tripRound = f.trip_type === "round" || info.trip === "round";
+  const route = `${info.origin || f.from || ""} → ${info.destination || f.to || ""}`;
+  const flightTxt = fareAllSegments(f)
+    .map((s) => s.flight)
+    .filter(Boolean)
+    .join(" · ");
+  const legsHtml = groups
+    .map((g, gi) => {
+      const segs = Array.isArray(g.segments) ? g.segments : [];
+      const first = segs[0] || {};
+      const last = segs[segs.length - 1] || {};
+      const from = String(g.from || first.from || f.from || "");
+      const to = String(g.to || last.to || f.to || "");
+      const label = tripRound ? (gi === 0 ? "Outbound" : gi === 1 ? "Return" : "Leg " + (gi + 1)) : "Flight";
+      const stops = Number(g.stops != null ? g.stops : f.stops) || 0;
+      const via = String(g.stops_at || "")
+        .split(",")
+        .map((v) => v.trim())
+        .filter(Boolean)
+        .join(", ");
+      const dur = g.duration_min != null ? g.duration_min : f.duration_min;
+      const segHtml = segs.length
+        ? segs
+            .map((s, si) => {
+              const lay =
+                si && Number(s.layover_min) > 0
+                  ? `<div class="fare-lay">Layover ${escapeHtml(fareDurText(s.layover_min))} in ${escapeHtml(s.from || "")}</div>`
+                  : "";
+              return `${lay}<div class="fare-seg">
+                <div><b>${escapeHtml(s.flight || "Flight")}</b>${s.aircraft && !s.bus ? ` · ${escapeHtml(fareAircraft(s.aircraft))}` : ""}${s.cls ? ` · Class ${escapeHtml(s.cls)}` : ""}${s.bus ? ' <span class="fare-chip warn">Bus</span>' : ""}</div>
+                <div>${escapeHtml(fareTime(s.departure) || "—")} ${escapeHtml(fareDate(s.departure))} · ${escapeHtml(s.from || "")}${s.from_city ? ` (${escapeHtml(fareCity(s.from_city))})` : ""}</div>
+                <div>→ ${escapeHtml(fareTime(s.arrival) || "—")} ${escapeHtml(fareDate(s.arrival))} · ${escapeHtml(s.to || "")}${s.to_city ? ` (${escapeHtml(fareCity(s.to_city))})` : ""}${Number(s.minutes) > 0 ? ` · ${escapeHtml(fareDurText(s.minutes))}` : ""}</div>
+              </div>`;
+            })
+            .join("")
+        : `<div class="fare-seg">Segment details nahi he.</div>`;
+      return `<div class="fare-leg">
+        <div class="fare-leg-tag">${escapeHtml(label)}${from || to ? ` · ${escapeHtml(from)} → ${escapeHtml(to)}` : ""}</div>
+        <div class="hint" style="margin:2px 0 6px;">${escapeHtml(fareDurText(dur) || "—")} · ${escapeHtml(fareStopsText(stops))}${via ? ` · via ${escapeHtml(via)}` : ""}</div>
+        <div class="fare-segs">${segHtml}</div>
+      </div>`;
+    })
+    .join("");
+  els.fareModalTitle.textContent = `Fare details — ${route}`;
+  els.fareModalBody.innerHTML = `<div class="fare-detail">
+    <div class="fare-detail-head">
+      ${fareAirlineBadge(f)}
+      <div class="fare-main">
+        <div class="fare-airline">${escapeHtml(f.airline || f.airline_code || "Airline")}${f.airline_code ? `<span class="fare-code">${escapeHtml(String(f.airline_code).toUpperCase())}</span>` : ""}</div>
+        <div class="fare-flights">${escapeHtml(flightTxt)}${f.overnight ? " · overnight" : ""}</div>
+      </div>
+      <div class="fare-price">
+        <b>${escapeHtml(money(f.amount))}</b>
+        <small>${tripRound ? "round trip · 1 adult" : "per adult"}</small>
+      </div>
+    </div>
+    ${fareChipsHtml(f, true)}
+    <div class="fare-detail-section">
+      <h4>Itinerary</h4>
+      ${legsHtml}
+    </div>
+    <div class="fare-detail-section">
+      <h4>Baggage</h4>
+      ${fareBagDetailHtml(f)}
+    </div>
+    <div class="fare-detail-section">
+      <h4>Fare conditions</h4>
+      <div class="fare-detail-row"><span>Refundable</span><b>${f.refundable ? "Yes" : "No"}</b></div>
+      <div class="fare-detail-row"><span>Changeable</span><b>${f.changeable ? "Yes" : "No"}</b></div>
+      ${f.platform ? `<div class="fare-detail-row"><span>Platform</span><b>${escapeHtml(f.platform)}</b></div>` : ""}
+      ${Number(f.seats) > 0 ? `<div class="fare-detail-row"><span>Seats left</span><b>${escapeHtml(String(f.seats))}</b></div>` : ""}
+      <div class="fare-detail-row"><span>Cabin</span><b>${escapeHtml(fareCabinLabel(f.cabin || info.cabin || "Economy"))}</b></div>
+    </div>
+    <div class="fare-detail-note">Prices Meezab Air (B2B) se live aaye hain, PKR mein — 10 minute tak cache rehti hain. Booking se pehle Meezab portal par fare confirm karein.</div>
+  </div>`;
+  els.fareModal.hidden = false;
+  if (els.fareModalClose) els.fareModalClose.focus();
+}
+
+function closeFareModal() {
+  if (els.fareModal) els.fareModal.hidden = true;
+  if (els.fareModalBody) els.fareModalBody.innerHTML = "";
+}
+
+function setFareStatus(text, bad, busy) {
+  if (!els.fareStatus) return;
+  els.fareStatus.textContent = text || "";
+  els.fareStatus.classList.toggle("bad", !!bad);
+  els.fareStatus.classList.toggle("busy", !!busy);
+}
+
+function setFareBusyUI(busy) {
+  if (els.fareSearchBtn) els.fareSearchBtn.disabled = !!busy;
+  if (els.fareStopBtn) els.fareStopBtn.hidden = !busy;
+}
+
+function stopFareTimer() {
+  if (fareTimer) {
+    clearInterval(fareTimer);
+    fareTimer = null;
+  }
+}
+
+function startFareTimer() {
+  stopFareTimer();
+  fareStartAt = Date.now();
+  fareTimer = setInterval(() => {
+    if (!fareBusy) {
+      stopFareTimer();
+      return;
+    }
+    const sec = Math.max(0, Math.round((Date.now() - fareStartAt) / 1000));
+    const round = els.fareTrip && els.fareTrip.value === "round";
+    setFareStatus(
+      `Meezab se fares aa rahe hain… ${sec}s${round ? " — round trip mein thora zyada waqt lagta hai" : ""}`,
+      false,
+      true
+    );
+  }, 1000);
+}
+
+function fareWait(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal && signal.aborted) {
+      const e = new Error("aborted");
+      e.name = "AbortError";
+      reject(e);
+      return;
+    }
+    const t = setTimeout(resolve, ms);
+    if (signal) {
+      signal.addEventListener(
+        "abort",
+        () => {
+          clearTimeout(t);
+          const e = new Error("aborted");
+          e.name = "AbortError";
+          reject(e);
+        },
+        { once: true }
+      );
+    }
+  });
+}
+
+async function meezabPost(body, signal) {
+  const r = await fetch(MEZAB_WORKER + "/meezab/search", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal,
+  });
+  let j = null;
+  try {
+    j = await r.json();
+  } catch (e) {
+    j = null;
+  }
+  return { r, j };
+}
+
+async function meezabFetch(payload, signal) {
+  let out;
+  try {
+    out = await meezabPost(payload, signal);
+  } catch (e) {
+    if (e && e.name === "AbortError") throw e;
+    await fareWait(1200, signal);
+    try {
+      out = await meezabPost({ ...payload, pages: 1, light: true }, signal);
+    } catch (e2) {
+      if (e2 && e2.name === "AbortError") throw e2;
+      throw new Error("Meezab/Worker se connection nahi bana — internet ya worker ka masla he. Dobara try karein.");
+    }
+  }
+  let { r, j } = out;
+  if (!r.ok && (r.status === 502 || r.status === 503 || r.status === 504)) {
+    await fareWait(1200, signal);
+    out = await meezabPost({ ...payload, pages: 1, light: true }, signal);
+    r = out.r;
+    j = out.j;
+  }
+  if (!r.ok) {
+    let msg = j && typeof j.error === "string" ? j.error : "";
+    if (!msg) {
+      msg =
+        r.status === 502 || r.status === 503 || r.status === 504
+          ? "Meezab ka jawab worker ki limit par ruk gaya — thori der baad dobara try karein."
+          : "Meezab request failed (HTTP " + r.status + ")";
+    }
+    const err = new Error(msg);
+    err.code = (j && j.code) || (r.status === 429 ? "budget" : "");
+    err.resetAt = (j && j.reset_at) || "";
+    throw err;
+  }
+  if (j && j.error && !((j.fares || []).length)) throw new Error(String(j.error));
+  if (!j || !Array.isArray(j.fares)) throw new Error("Fare response adhoora he — dobara try karein.");
+  return j;
+}
+
+async function fareLookup(ev) {
+  if (ev && ev.preventDefault) ev.preventDefault();
+  if (fareBusy) return;
+  const origin = String((els.fareFrom && els.fareFrom.value) || "")
+    .trim()
+    .toUpperCase();
+  const dest = String((els.fareTo && els.fareTo.value) || "")
+    .trim()
+    .toUpperCase();
+  const trip = els.fareTrip && els.fareTrip.value === "round" ? "round" : "oneway";
+  const date = (els.fareDate && els.fareDate.value) || "";
+  const ret = (els.fareRet && els.fareRet.value) || "";
+  if (!/^[A-Z]{3}$/.test(origin) || !/^[A-Z]{3}$/.test(dest)) {
+    return setFareStatus("From aur To ke 3-letter IATA codes likhein (misal KHI aur DXB).", true);
+  }
+  if (origin === dest) return setFareStatus("From aur To alag hone chahiye.", true);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return setFareStatus("Departure date chunein.", true);
+  if (date < today()) return setFareStatus("Departure date aaj ya us ke baad ki chunein.", true);
+  if (trip === "round") {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(ret)) return setFareStatus("Round trip ke liye return date chunein.", true);
+    if (ret < date) return setFareStatus("Return date departure se pehle nahi ho sakti.", true);
+  }
+  const payload = {
+    origin,
+    destination: dest,
+    departure_date: date,
+    adults: 1,
+    children: 0,
+    infants_on_lap: 0,
+    infants_in_seat: 0,
+    cabin_class: "economy",
+    trip_type: trip,
+  };
+  if (trip === "round") payload.return_date = ret;
+  fareBusy = true;
+  fareFares = [];
+  fareInfo = null;
+  fareShowLimit = FARE_PAGE_STEP;
+  renderFareResults();
+  setFareBusyUI(true);
+  startFareTimer();
+  setFareStatus("Meezab search chal rahi he…", false, true);
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  fareAbort = controller;
+  let timedOut = false;
+  let timeoutId = null;
+  if (controller) {
+    timeoutId = setTimeout(() => {
+      timedOut = true;
+      try {
+        controller.abort();
+      } catch (e) {}
+    }, 300000);
+  }
+  try {
+    const data = await meezabFetch(payload, controller ? controller.signal : undefined);
+    fareFares = Array.isArray(data.fares) ? data.fares.slice() : [];
+    fareInfo = {
+      origin,
+      destination: dest,
+      trip,
+      date,
+      ret: trip === "round" ? ret : "",
+      total: Number(data.total) || 0,
+      complete: !!data.complete,
+      capped: !!data.capped,
+      cached: !!data.cached,
+      stale: !!data.stale,
+      staleReason: data.stale_reason || "",
+      observedAt: data.observed_at || "",
+      cabin: data.trip && data.trip.cabin ? data.trip.cabin : "Economy",
+      pax: data.pax || { adults: 1, children: 0, infants: 0 },
+      budget: data.budget || null,
+    };
+    stopFareTimer();
+    setFareStatus("", false, false);
+    renderFareResults();
+  } catch (e) {
+    stopFareTimer();
+    if (e && e.name === "AbortError") {
+      if (timedOut) {
+        setFareStatus("Meezab ne 5 minute mein jawab nahi diya — portal slow he. Thori der baad dobara try karein.", true, false);
+      } else {
+        setFareStatus("Search rok di gayi.", false, false);
+      }
+    } else {
+      let msg = (e && e.message) || "Search fail";
+      if (msg === "origin") msg = "Worker ne ye origin accept nahi kiya.";
+      if (e && e.code === "budget" && e.resetAt) {
+        msg += ` (reset: ${String(e.resetAt).slice(0, 16).replace("T", " ")} UTC)`;
+      }
+      setFareStatus("Meezab: " + msg, true, false);
+    }
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+    stopFareTimer();
+    fareAbort = null;
+    fareBusy = false;
+    setFareBusyUI(false);
+  }
+}
+
 function render(res) {
   if (res.state) state = res.state;
   const totals = res.totals || {};
@@ -1308,6 +2031,14 @@ function applyFixedToMonth() {
 async function boot() {
   if (els.date) els.date.value = today();
   if (els.cancel) els.cancel.hidden = true;
+  if (els.fareDate) {
+    els.fareDate.value = today();
+    els.fareDate.min = today();
+  }
+  if (els.fareRet) {
+    els.fareRet.disabled = true;
+    els.fareRet.min = today();
+  }
   resetForm();
   resetExpenseForm();
   resetDrawForm();
@@ -1568,6 +2299,68 @@ async function boot() {
       toast("Invoice form clear ho gaya.");
     });
   }
+
+  if (els.fareForm) els.fareForm.addEventListener("submit", fareLookup);
+  if (els.fareTrip) {
+    els.fareTrip.addEventListener("change", () => {
+      const round = els.fareTrip.value === "round";
+      if (els.fareRet) {
+        els.fareRet.disabled = !round;
+        if (!round) els.fareRet.value = "";
+      }
+    });
+  }
+  [els.fareFrom, els.fareTo].forEach((inp) => {
+    if (!inp) return;
+    inp.addEventListener("input", () => {
+      inp.value = inp.value.toUpperCase();
+    });
+  });
+  if (els.fareDate) {
+    els.fareDate.addEventListener("change", () => {
+      if (els.fareRet && els.fareDate.value) els.fareRet.min = els.fareDate.value;
+    });
+  }
+  if (els.fareStopBtn) {
+    els.fareStopBtn.addEventListener("click", () => {
+      if (fareAbort) {
+        try {
+          fareAbort.abort();
+        } catch (e) {}
+      }
+    });
+  }
+  if (els.fareResults) {
+    els.fareResults.addEventListener("click", (ev) => {
+      const det = ev.target.closest("[data-fare-details]");
+      if (det) {
+        openFareDetails(Number(det.getAttribute("data-fare-details")));
+        return;
+      }
+      const more = ev.target.closest("[data-fare-more]");
+      if (more) {
+        fareShowLimit += FARE_PAGE_STEP;
+        renderFareResults();
+      }
+    });
+    els.fareResults.addEventListener("change", (ev) => {
+      const t = ev.target;
+      if (t && t.id === "fareSort") {
+        fareSort = t.value;
+        fareShowLimit = FARE_PAGE_STEP;
+        renderFareResults();
+      }
+    });
+  }
+  if (els.fareModal) {
+    els.fareModal.addEventListener("click", (ev) => {
+      if (ev.target === els.fareModal) closeFareModal();
+    });
+  }
+  if (els.fareModalClose) els.fareModalClose.addEventListener("click", closeFareModal);
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && els.fareModal && !els.fareModal.hidden) closeFareModal();
+  });
 
   try {
     const res = await fetch("./ab_travels_blood.wasm?v=" + encodeURIComponent(els.badge ? els.badge.textContent : "1"), { cache: "no-store" });

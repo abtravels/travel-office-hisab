@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AB Travels — Hisab (Blood)</title>
-  <link rel="stylesheet" href="./app.css?v=0.4.0">
+  <link rel="stylesheet" href="./app.css?v=0.5.0">
 </head>
 <body>
   <div class="shell">
@@ -12,8 +12,8 @@
       <div class="brand">
         <span class="mark" aria-hidden="true">AB</span>
         <div class="brand-text">
-          <h1>AB Travels <span class="version" id="verBadge">v0.4.0</span></h1>
-          <p>Sales, clients, invoice aur hisab · <span class="blood-tag">Blood (experimental)</span></p>
+          <h1>AB Travels <span class="version" id="verBadge">v0.5.0</span></h1>
+          <p>Sales, invoice, fares aur hisab · <span class="blood-tag">Blood (experimental)</span></p>
         </div>
       </div>
       <a class="classic-link" href="../">Classic app</a>
@@ -88,6 +88,52 @@
           </div>
         </div>
         <div id="pendingList" class="sales pending-list"></div>
+      </section>
+
+      <section class="card" id="fareCard" aria-labelledby="fareTitle">
+        <div class="card-head">
+          <h2 id="fareTitle">Price Lookup (Meezab)</h2>
+          <span class="hint">Live PKR fares</span>
+        </div>
+        <form id="fareForm" autocomplete="off">
+          <div class="form-grid form-grid-3">
+            <label class="field">
+              <span>From (IATA)</span>
+              <input type="text" id="fareFrom" class="upper" maxlength="3" placeholder="KHI" autocapitalize="characters">
+            </label>
+            <label class="field">
+              <span>To (IATA)</span>
+              <input type="text" id="fareTo" class="upper" maxlength="3" placeholder="DXB" autocapitalize="characters">
+            </label>
+            <label class="field">
+              <span>Trip type</span>
+              <select id="fareTrip">
+                <option value="oneway">One-way</option>
+                <option value="round">Round trip</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Departure date</span>
+              <input type="date" id="fareDate">
+            </label>
+            <label class="field">
+              <span>Return date</span>
+              <input type="date" id="fareRet" disabled>
+            </label>
+            <div class="field">
+              <span>Search</span>
+              <div class="fare-actions">
+                <button type="submit" class="btn primary" id="fareSearchBtn">Search fares</button>
+                <button type="button" class="btn small" id="fareStopBtn" hidden>Stop</button>
+              </div>
+            </div>
+          </div>
+          <div class="form-foot">
+            <span class="hint">Meezab Air (B2B) se one-way aur round-trip fares — 1 adult, Economy. Search mein 30–60 second lag sakte hain.</span>
+          </div>
+        </form>
+        <div id="fareStatus" class="fare-status" role="status" aria-live="polite"></div>
+        <div id="fareResults" class="fare-results"></div>
       </section>
 
       <section class="card" aria-labelledby="formTitle">
@@ -416,7 +462,16 @@
       </footer>
     </main>
   </div>
+  <div class="modal" id="fareModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="fareModalTitle">
+      <div class="modal-head">
+        <h3 id="fareModalTitle">Fare details</h3>
+        <button type="button" class="btn small ghost" id="fareModalClose">Close</button>
+      </div>
+      <div id="fareModalBody"></div>
+    </div>
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=0.4.0"></script>
+  <script src="./app.js?v=0.5.0"></script>
 </body>
 </html>

@@ -16,9 +16,10 @@ Path: `/travel-office-hisab/blood/` (Classic: `/travel-office-hisab/`)
 - **Pending summary:** sab clients ka total sale, received aur pending — total pending ke saath.
 - **Client statement:** client select karne par poora ledger (sales debit, receipts credit, running balance), summary aur receipts ki list (receipt delete ke saath) dikhti he.
 - **Invoice:** passenger details, multiple flight legs (from/to, date, time, airline, flight number), PNR, fare breakdown (base fare, tax, other charges, discount, total, advance paid, balance), baggage aur optional notes ke saath live invoice preview. A4 print / Save as PDF aur downloadable PDF export (Classic jaisa: hidden iframe print aur html2canvas + jsPDF).
+- **Price Lookup (Meezab):** existing Cloudflare worker ke `/meezab/search` se one-way aur round-trip live PKR fares (1 adult, Economy). Fare cards mein airline, times, price, baggage aur stops; price / duration / layover sorting; "Fare details" par Classic jaisi poori itinerary (segments, flights, aircraft, layover, baggage, refundable/changeable, seats, platform).
 - Sab data (sales, expenses, fixes, draws, clients, payments) ek hi browser store `localStorage` key `ab_blood_sales_v1` mein save hota he — Classic ke `travelOfficeHisab` se alag. Purana sales-only state load par khud naye shape mein migrate ho jata he.
 
-Build: `src/sales.blood` + tests `src/sales_tests.blood`, `wasm32-unknown-unknown` cdylib (`ab_travels_blood.wasm`). Browser shell (`index.html`, `app.js`, `app.css`) koi framework nahi — wasm load karta he, UI dikhata he, aur state localStorage mein rakhta he. Version badge `v0.4.0` aur "Blood (experimental)" label.
+Build: `src/sales.blood` + tests `src/sales_tests.blood`, `wasm32-unknown-unknown` cdylib (`ab_travels_blood.wasm`). Browser shell (`index.html`, `app.js`, `app.css`) koi framework nahi — wasm load karta he, UI dikhata he, aur state localStorage mein rakhta he. Version badge `v0.5.0` aur "Blood (experimental)" label.
 
 Wasm ABI:
 
