@@ -1236,10 +1236,10 @@
     color-scheme:light;
   }
   :root[data-theme="slate"] header{
-    background:linear-gradient(115deg,#0f3542 0%,#16505f 55%,#1c6577 100%);
+    background:#103844;
   }
   :root[data-theme="slate"] header::after{
-    background:linear-gradient(90deg,transparent,#7dd3fc 50%,transparent);
+    background:rgba(255,255,255,.12); opacity:1;
   }
   :root[data-theme="slate"] .ver{
     color:#bae6fd; background:rgba(125,211,252,.14); border-color:rgba(125,211,252,.38);
@@ -1251,12 +1251,12 @@
     border-color:#7dd3fc; color:#ffffff;
   }
   :root[data-theme="slate"] nav#tabs{
-    background:linear-gradient(180deg,#123e4c 0%,#0c2d38 100%);
+    background:#0e333f;
     scrollbar-color:rgba(255,255,255,.18) transparent;
   }
   :root[data-theme="slate"] nav#tabs button{color:#d5e7ee;}
   :root[data-theme="slate"] nav#tabs button:hover{background:rgba(255,255,255,.10); color:#ffffff;}
-  :root[data-theme="slate"] nav#tabs button.active{background:linear-gradient(90deg,rgba(125,211,252,.18),rgba(255,255,255,.06)); color:#ffffff; box-shadow:inset 3px 0 0 #38bdf8;}
+  :root[data-theme="slate"] nav#tabs button.active{background:rgba(255,255,255,.12); color:#ffffff; box-shadow:inset 3px 0 0 #38bdf8;}
   :root[data-theme="slate"] nav#tabs .nav-group-title{color:#9dc4d2;}
   :root[data-theme="slate"] nav#tabs #navClose{background:rgba(255,255,255,.12); color:#e6f4f5;}
   :root[data-theme="slate"] nav#tabs::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);}
