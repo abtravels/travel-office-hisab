@@ -172,6 +172,8 @@ button:focus-visible {
   margin-top: 10px;
 }
 
+.pending-list { margin-top: 10px; }
+
 .stat {
   background: var(--panel-2);
   border: 1px solid var(--line-soft);
@@ -296,6 +298,16 @@ button:focus-visible {
   color: #f7b955;
 }
 
+.pill.paid {
+  background: rgba(63, 185, 80, .14);
+  color: var(--good);
+}
+
+.pill.due {
+  background: rgba(247, 185, 85, .14);
+  color: #f7b955;
+}
+
 .date { color: var(--muted); font-size: 12px; margin-left: auto; }
 .sale-sub { color: var(--muted); font-size: 12.5px; margin: 4px 0 6px; word-break: break-word; }
 
@@ -310,6 +322,7 @@ button:focus-visible {
 .sale-figures b { color: var(--ink); }
 .sale-figures .profit b { color: var(--good); }
 .sale-figures .neg b { color: var(--danger); }
+.sale-figures .due b { color: #f7b955; }
 .neg { color: var(--danger); }
 
 .sale-actions { display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; }
@@ -364,6 +377,58 @@ button:focus-visible {
 
 .fixed-add .btn { min-height: 42px; }
 
+.pay-panel {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.pay-panel .form-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 8px;
+}
+
+.pay-panel .form-foot { margin-top: 8px; }
+
+.stmt-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.stmt-client {
+  background: var(--panel-2);
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.stmt-client strong { color: var(--ink); font-size: 14px; }
+
+.table-wrap { overflow-x: auto; }
+
+.table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.table-wrap th,
+.table-wrap td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--line-soft);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table-wrap th { color: var(--muted); font-weight: 600; font-size: 11.5px; }
+.table-wrap td.num,
+.table-wrap th.num { text-align: right; white-space: nowrap; }
+
 .foot { color: var(--muted); font-size: 12px; padding: 6px 2px; }
 .foot p { margin: 4px 0; }
 .tiny { font-size: 11px; }
@@ -402,6 +467,9 @@ button:focus-visible {
   .sale-actions .btn { flex: 1; }
   .fixed-row { grid-template-columns: 1fr 1fr; }
   .fixed-add { grid-template-columns: 1fr; }
+  .pay-panel .form-grid { grid-template-columns: 1fr; }
+  .stmt-stats { grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .stmt-stats .stat strong { font-size: 12.5px; }
   .top { flex-wrap: wrap; }
 }
 

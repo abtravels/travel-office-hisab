@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AB Travels — Hisab (Blood)</title>
-  <link rel="stylesheet" href="./app.css?v=0.2.0">
+  <link rel="stylesheet" href="./app.css?v=0.3.0">
 </head>
 <body>
   <div class="shell">
@@ -12,8 +12,8 @@
       <div class="brand">
         <span class="mark" aria-hidden="true">AB</span>
         <div class="brand-text">
-          <h1>AB Travels <span class="version" id="verBadge">v0.2.0</span></h1>
-          <p>Sales, kharche aur nikaasi · <span class="blood-tag">Blood (experimental)</span></p>
+          <h1>AB Travels <span class="version" id="verBadge">v0.3.0</span></h1>
+          <p>Sales, clients aur hisab · <span class="blood-tag">Blood (experimental)</span></p>
         </div>
       </div>
       <a class="classic-link" href="../">Classic app</a>
@@ -68,6 +68,28 @@
         <p class="core-status" id="coreStatus"><span class="dot" id="coreDot"></span>Blood wasm load ho raha he…</p>
       </section>
 
+      <section class="card" aria-labelledby="pendingTitle">
+        <div class="card-head">
+          <h2 id="pendingTitle">Pending payments</h2>
+          <span class="hint" id="pendingCount"></span>
+        </div>
+        <div class="draw-stats">
+          <div class="stat expense">
+            <span>Total pending</span>
+            <strong id="pendingTotal">—</strong>
+          </div>
+          <div class="stat">
+            <span>Total sale</span>
+            <strong id="pendingSaleTotal">—</strong>
+          </div>
+          <div class="stat">
+            <span>Received</span>
+            <strong id="pendingReceivedTotal">—</strong>
+          </div>
+        </div>
+        <div id="pendingList" class="sales pending-list"></div>
+      </section>
+
       <section class="card" aria-labelledby="formTitle">
         <div class="card-head">
           <h2 id="formTitle">Add sale</h2>
@@ -81,7 +103,7 @@
             </label>
             <label class="field">
               <span>Client</span>
-              <input type="text" id="saleClient" maxlength="80" placeholder="Client name" required>
+              <input type="text" id="saleClient" list="clientNames" maxlength="80" placeholder="Client name" required>
             </label>
             <label class="field">
               <span>Type</span>
@@ -105,12 +127,18 @@
               <span>Sale (Rs)</span>
               <input type="number" id="saleSale" min="0" step="1" inputmode="numeric" placeholder="0">
             </label>
+            <label class="field" id="advanceField">
+              <span>Advance received (Rs)</span>
+              <input type="number" id="saleAdvance" min="0" step="1" inputmode="numeric" placeholder="0">
+            </label>
           </div>
           <div class="form-foot">
             <button class="btn primary" type="submit" id="saveBtn" disabled>Add sale</button>
             <span class="hint" id="formHint">Saved in this browser only</span>
+            <span class="hint" id="advanceHint">Advance likhein to baqi yahan dikhega.</span>
           </div>
         </form>
+        <datalist id="clientNames"></datalist>
       </section>
 
       <section class="card" aria-labelledby="listTitle">
@@ -211,13 +239,60 @@
         <div id="drawList" class="sales"></div>
       </section>
 
+      <section class="card" aria-labelledby="clientsTitle">
+        <div class="card-head">
+          <h2 id="clientsTitle">Clients</h2>
+          <button class="btn ghost small" type="button" id="clCancel" hidden>Cancel edit</button>
+        </div>
+        <form id="clientForm" autocomplete="off">
+          <div class="form-grid">
+            <label class="field">
+              <span>Name</span>
+              <input type="text" id="clName" maxlength="80" placeholder="Client / passenger name" required>
+            </label>
+            <label class="field">
+              <span>Phone / WhatsApp</span>
+              <input type="text" id="clPhone" maxlength="40" inputmode="tel" placeholder="0300-1234567">
+            </label>
+            <label class="field">
+              <span>NIC</span>
+              <input type="text" id="clNic" maxlength="40" placeholder="42101-1234567-1">
+            </label>
+            <label class="field">
+              <span>Passport</span>
+              <input type="text" id="clPassport" maxlength="40" placeholder="AB1234567">
+            </label>
+          </div>
+          <div class="form-foot">
+            <button class="btn primary" type="submit" id="clSaveBtn" disabled>Add client</button>
+            <span class="hint">Client records isi browser store mein save hote hain</span>
+          </div>
+        </form>
+        <div class="card-head sub-head">
+          <h3>All clients</h3>
+          <span class="hint" id="clientsCount"></span>
+        </div>
+        <div id="clientList" class="sales"></div>
+      </section>
+
+      <section class="card" id="stmtCard" aria-labelledby="stmtTitle">
+        <div class="card-head">
+          <h2 id="stmtTitle">Client statement</h2>
+          <label class="month-pick">
+            <span>Client</span>
+            <select id="stmtClient"></select>
+          </label>
+        </div>
+        <div id="stmtBody"></div>
+      </section>
+
       <footer class="foot">
-        <p>Blood edition ka data is browser mein alag rakha jata ha (sales, kharche, fixed expenses, nikaasi). Classic app aur us ka data bilkul untouched he.</p>
+        <p>Blood edition ka data is browser mein alag rakha jata ha (sales, kharche, fixed expenses, nikaasi, clients aur receipts). Classic app aur us ka data bilkul untouched he.</p>
         <p class="tiny">Core: <span class="mono">ab_travels_blood.wasm</span> · UI: HTML/JS host</p>
       </footer>
     </main>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=0.2.0"></script>
+  <script src="./app.js?v=0.3.0"></script>
 </body>
 </html>

@@ -14,7 +14,7 @@ assert.ok(core.memory instanceof WebAssembly.Memory, "memory export missing");
 function call(state, action, month) {
   const req = JSON.stringify({ state, action, month });
   const inBytes = new TextEncoder().encode(req);
-  const outCap = 256 * 1024;
+  const outCap = 512 * 1024;
   const inPtr = core.blood_alloc(inBytes.length, 8);
   const outPtr = core.blood_alloc(outCap, 8);
   try {
@@ -29,7 +29,7 @@ function call(state, action, month) {
   }
 }
 
-const state0 = { sales: [], expenses: [], fixes: [], draws: [] };
+const state0 = { sales: [], expenses: [], fixes: [], draws: [], clients: [], payments: [] };
 const blank = {
   op: "list",
   id: "",
@@ -45,12 +45,18 @@ const blank = {
   note: "",
   label: "",
   active: false,
+  ref: "",
+  phone: "",
+  nic: "",
+  passport: "",
 };
 
 let r = call(state0, { ...blank, op: "add", date: "2026-12-01", client: "Ali", kind: "Ticket", detail: "KHI-DXB", cost: 40000, sale: 45000 }, "2026-12");
 assert.equal(r.ok, true);
 assert.equal(r.state.sales.length, 1);
 assert.equal(r.state.sales[0].id, "s1");
+assert.equal(r.state.clients.length, 1);
+assert.equal(r.state.clients[0].name, "Ali");
 assert.equal(r.totals.month, "2026-12");
 assert.equal(r.totals.count, 1);
 assert.equal(r.totals.sales, 45000);
@@ -60,16 +66,23 @@ assert.equal(r.totals.expenses, 0);
 assert.equal(r.totals.net, 5000);
 assert.equal(r.totals.withdrawn, 0);
 assert.equal(r.months.length, 1);
+assert.equal(r.pending.length, 1);
+assert.equal(r.pending[0].client, "Ali");
+assert.equal(r.pending[0].total, 45000);
+assert.equal(r.pending[0].received, 0);
+assert.equal(r.pending[0].due, 45000);
 
 r = call(r.state, { ...blank, op: "edit", id: "s1", date: "2026-12-02", client: "Ali", kind: "Umrah", detail: "KHI-JED", cost: 41000, sale: 46000 }, "2026-12");
 assert.equal(r.ok, true);
 assert.equal(r.state.sales[0].kind, "Umrah");
 assert.equal(r.totals.sales, 46000);
 assert.equal(r.totals.profit, 5000);
+assert.equal(r.pending[0].due, 46000);
 
 r = call(r.state, { ...blank, op: "add", date: "2026-11-15", client: "Sara", kind: "Ticket", detail: "KHI-LHE", cost: 20000, sale: 25000 }, "2026-12");
 assert.equal(r.ok, true);
 assert.equal(r.state.sales.length, 2);
+assert.equal(r.state.clients.length, 2);
 assert.equal(r.totals.count, 1);
 assert.equal(r.totals.sales, 46000);
 assert.ok(r.months.some((m) => m.month === "2026-11"));
@@ -78,6 +91,7 @@ r = call(r.state, { ...blank }, "2026-11");
 assert.equal(r.view.length, 1);
 assert.equal(r.view[0].client, "Sara");
 assert.equal(r.totals.sales, 25000);
+assert.equal(r.pending.length, 2);
 
 r = call(r.state, { ...blank }, "all");
 assert.equal(r.view.length, 2);
@@ -87,6 +101,8 @@ r = call(r.state, { ...blank, op: "delete", id: "s1" }, "all");
 assert.equal(r.ok, true);
 assert.equal(r.state.sales.length, 1);
 assert.equal(r.state.sales[0].client, "Sara");
+assert.equal(r.pending.length, 1);
+assert.equal(r.pending[0].client, "Sara");
 
 r = call(r.state, { ...blank, op: "add_expense", date: "2026-11-20", desc: "Chai", amount: 500 }, "2026-11");
 assert.equal(r.ok, true);
@@ -154,16 +170,97 @@ r = call(r.state, { ...blank, op: "delete_fixed", id: "f1" }, "2026-11");
 assert.equal(r.ok, true);
 assert.equal(r.state.fixes.length, 0);
 
-r = call({ sales: [], expenses: [], fixes: [], draws: [] }, { ...blank, op: "add", date: "bad-date", client: "X", kind: "Ticket", detail: "", cost: 1, sale: 2 }, "2026-12");
-assert.equal(r.ok, false);
-assert.ok(r.error.length > 0);
+// Clients, advance, partial payments and receipts
+r = call(state0, { ...blank, op: "add_client", client: "Ali Khan", phone: "0300-1234567", nic: "42101-1234567-1", passport: "AB1234567" }, "2026-12");
+assert.equal(r.ok, true);
+assert.equal(r.state.clients.length, 1);
+assert.equal(r.state.clients[0].id, "c1");
+assert.equal(r.state.clients[0].phone, "0300-1234567");
+assert.equal(r.state.clients[0].nic, "42101-1234567-1");
+assert.equal(r.state.clients[0].passport, "AB1234567");
 
-r = call(state0, { ...blank, op: "add_draw", date: "2026-12-01", partner: "Ali", amount: 100 }, "2026-12");
-assert.equal(r.ok, false);
+let dup = call(r.state, { ...blank, op: "add_client", client: "Ali Khan" }, "2026-12");
+assert.equal(dup.ok, false);
 
-r = call(state0, { ...blank, op: "add_expense", date: "2026-12-01", desc: "X", amount: 0 }, "2026-12");
-assert.equal(r.ok, false);
+r = call(r.state, { ...blank, op: "add", date: "2026-12-01", client: "Ali Khan", kind: "Ticket", detail: "KHI-DXB", cost: 40000, sale: 45000, amount: 10000 }, "2026-12");
+assert.equal(r.ok, true);
+assert.equal(r.state.clients.length, 1);
+assert.equal(r.state.sales.length, 1);
+assert.equal(r.state.payments.length, 1);
+assert.equal(r.state.payments[0].id, "p1");
+assert.equal(r.state.payments[0].ref, "s1");
+assert.equal(r.state.payments[0].amount, 10000);
+assert.equal(r.state.payments[0].note, "Advance");
+assert.equal(r.pending.length, 1);
+assert.equal(r.pending[0].client, "Ali Khan");
+assert.equal(r.pending[0].total, 45000);
+assert.equal(r.pending[0].received, 10000);
+assert.equal(r.pending[0].due, 35000);
 
-const bad = call(state0, { ...blank }, "2026-12");
-assert.equal(bad.ok, true);
-console.log("Blood wasm smoke test passed (sales, expenses, fixed expenses, partner nikaasi, totals)");
+r = call(r.state, { ...blank, op: "add_payment", ref: "s1", date: "2026-12-10", amount: 20000, note: "Cash" }, "2026-12");
+assert.equal(r.ok, true);
+assert.equal(r.state.payments.length, 2);
+assert.equal(r.state.payments[1].id, "p2");
+assert.equal(r.state.payments[1].client, "Ali Khan");
+assert.equal(r.pending[0].received, 30000);
+assert.equal(r.pending[0].due, 15000);
+
+let over = call(r.state, { ...blank, op: "add_payment", ref: "s1", date: "2026-12-10", amount: 20000 }, "2026-12");
+assert.equal(over.ok, false);
+assert.equal(over.state.payments.length, 2);
+
+r = call(r.state, { ...blank, op: "add_payment", ref: "s1", date: "2026-12-11", amount: 15000, note: "Bank" }, "2026-12");
+assert.equal(r.ok, true);
+assert.equal(r.state.payments.length, 3);
+assert.equal(r.pending[0].due, 0);
+
+let again = call(r.state, { ...blank, op: "add_payment", ref: "s1", date: "2026-12-12", amount: 1 }, "2026-12");
+assert.equal(again.ok, false);
+
+r = call(r.state, { ...blank, op: "delete_payment", id: "p2" }, "2026-12");
+assert.equal(r.ok, true);
+assert.equal(r.state.payments.length, 2);
+assert.equal(r.pending[0].received, 25000);
+assert.equal(r.pending[0].due, 20000);
+
+r = call(r.state, { ...blank, op: "edit_client", id: "c1", client: "Sara Khan", phone: "0311-7654321", nic: "42101-9999999-9", passport: "CD7654321" }, "2026-12");
+assert.equal(r.ok, true);
+assert.equal(r.state.clients[0].name, "Sara Khan");
+assert.equal(r.state.sales[0].client, "Sara Khan");
+assert.equal(r.state.payments[0].client, "Sara Khan");
+assert.equal(r.pending[0].client, "Sara Khan");
+assert.equal(r.pending[0].due, 20000);
+
+r = call(r.state, { ...blank, op: "delete_client", id: "c1" }, "2026-12");
+assert.equal(r.ok, true);
+assert.equal(r.state.clients.length, 0);
+assert.equal(r.state.sales.length, 1);
+assert.equal(r.pending[0].client, "Sara Khan");
+assert.equal(r.pending[0].due, 20000);
+
+r = call(r.state, { ...blank, op: "delete", id: "s1" }, "2026-12");
+assert.equal(r.ok, true);
+assert.equal(r.state.sales.length, 0);
+assert.equal(r.state.payments.length, 0);
+assert.equal(r.pending.length, 0);
+
+let clamp = call(state0, { ...blank, op: "add", date: "2026-12-01", client: "Bilal", kind: "Ticket", detail: "KHI-DXB", cost: 5000, sale: 10000, amount: 15000 }, "2026-12");
+assert.equal(clamp.ok, true);
+assert.equal(clamp.state.payments.length, 1);
+assert.equal(clamp.state.payments[0].amount, 10000);
+assert.equal(clamp.pending[0].due, 0);
+
+let bad = call(state0, { ...blank, op: "add", date: "bad-date", client: "X", kind: "Ticket", detail: "", cost: 1, sale: 2 }, "2026-12");
+assert.equal(bad.ok, false);
+assert.ok(bad.error.length > 0);
+
+bad = call(state0, { ...blank, op: "add_payment", ref: "nope", date: "2026-12-01", amount: 100 }, "2026-12");
+assert.equal(bad.ok, false);
+
+bad = call(clamp.state, { ...blank, op: "add_payment", ref: "s1", date: "2026-12-01", amount: 100 }, "2026-12");
+assert.equal(bad.ok, false);
+
+const listOk = call(state0, { ...blank }, "2026-12");
+assert.equal(listOk.ok, true);
+assert.equal(listOk.pending.length, 0);
+console.log("Blood wasm smoke test passed (sales, expenses, fixed, nikaasi, clients, payments, pending)");

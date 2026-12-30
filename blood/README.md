@@ -11,9 +11,13 @@ Path: `/travel-office-hisab/blood/` (Classic: `/travel-office-hisab/`)
 - **Fixed monthly expenses:** Classic jaisi list (default: Office rent 70,000; Bijli ka bill; Tanker 2,000; Drinking water). Har entry ka name, monthly amount aur "Add" toggle; kisi month par "Add / fix fixed expenses" dabane se active positive entries us month ke kharche mein jure jaate hain (purani fixed entries replace hoti hain).
 - **Partner nikaasi:** Umair / Sarmad ki nikaasi (date, amount, note) add / delete. Nikaasi ka total alag dikhta he.
 - **Classic-like totals:** month ke liye Sales, Cost, Sale profit, Expenses, Net profit (sale profit − expenses), Umair nikaasi, Sarmad nikaasi aur Total nikaasi. Partner nikaasi net profit se minus nahi hoti (Classic ki tarah).
-- Sab data (sales, expenses, fixes, draws) ek hi browser store `localStorage` key `ab_blood_sales_v1` mein save hota he — Classic ke `travelOfficeHisab` se alag. Purana sales-only state load par khud naye shape mein migrate ho jata he.
+- **Clients:** client records (naam, phone, NIC, passport) add / edit / delete. Nayi sale ke client ka record khud bhi ban jata he; client edit par rename purani sales/receipts par bhi lag jata he.
+- **Advance / partial payments:** sale add karte waqt advance likha ja sakta he; sale ke "Payment" button se baqi payment (partial ya poori) receive hoti he. Har payment ka receipt banta he aur sale ka baqi amount khud calculate hota he (payment baqi se zyada nahi ho sakti).
+- **Pending summary:** sab clients ka total sale, received aur pending — total pending ke saath.
+- **Client statement:** client select karne par poora ledger (sales debit, receipts credit, running balance), summary aur receipts ki list (receipt delete ke saath) dikhti he.
+- Sab data (sales, expenses, fixes, draws, clients, payments) ek hi browser store `localStorage` key `ab_blood_sales_v1` mein save hota he — Classic ke `travelOfficeHisab` se alag. Purana sales-only state load par khud naye shape mein migrate ho jata he.
 
-Build: `src/sales.blood` + tests `src/sales_tests.blood`, `wasm32-unknown-unknown` cdylib (`ab_travels_blood.wasm`). Browser shell (`index.html`, `app.js`, `app.css`) koi framework nahi — wasm load karta he, UI dikhata he, aur state localStorage mein rakhta he. Version badge `v0.2.0` aur "Blood (experimental)" label.
+Build: `src/sales.blood` + tests `src/sales_tests.blood`, `wasm32-unknown-unknown` cdylib (`ab_travels_blood.wasm`). Browser shell (`index.html`, `app.js`, `app.css`) koi framework nahi — wasm load karta he, UI dikhata he, aur state localStorage mein rakhta he. Version badge `v0.3.0` aur "Blood (experimental)" label.
 
 Wasm ABI:
 
@@ -21,7 +25,7 @@ Wasm ABI:
 ab_sales(input_ptr, input_len, out_ptr, out_len) -> bytes written (u32; 0xFFFFFFFF = out too small)
 ```
 
-Request/response JSON (`src/sales.blood` ke `Request` / `Response` structs dekhein). State hamesha browser ke paas rehta he; Blood har action par naya state + totals return karta he. Ops: `add`, `edit`, `delete`, `add_expense`, `delete_expense`, `add_fixed`, `edit_fixed`, `delete_fixed`, `apply_fixed`, `add_draw`, `delete_draw`, `list`.
+Request/response JSON (`src/sales.blood` ke `Request` / `Response` structs dekhein). State hamesha browser ke paas rehta he; Blood har action par naya state + totals + pending rows return karta he. Ops: `add`, `edit`, `delete`, `add_expense`, `delete_expense`, `add_fixed`, `edit_fixed`, `delete_fixed`, `apply_fixed`, `add_draw`, `delete_draw`, `add_client`, `edit_client`, `delete_client`, `add_payment`, `delete_payment`, `list`.
 
 ## Local build / test
 

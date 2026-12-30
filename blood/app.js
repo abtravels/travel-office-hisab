@@ -54,6 +54,27 @@ const els = {
   drawList: document.getElementById("drawList"),
   drawCount: document.getElementById("drawCount"),
   drawSummary: document.getElementById("drawSummary"),
+  pendingTotal: document.getElementById("pendingTotal"),
+  pendingSaleTotal: document.getElementById("pendingSaleTotal"),
+  pendingReceivedTotal: document.getElementById("pendingReceivedTotal"),
+  pendingCount: document.getElementById("pendingCount"),
+  pendingList: document.getElementById("pendingList"),
+  advanceField: document.getElementById("advanceField"),
+  saleAdvance: document.getElementById("saleAdvance"),
+  advanceHint: document.getElementById("advanceHint"),
+  clientNames: document.getElementById("clientNames"),
+  clientForm: document.getElementById("clientForm"),
+  clName: document.getElementById("clName"),
+  clPhone: document.getElementById("clPhone"),
+  clNic: document.getElementById("clNic"),
+  clPassport: document.getElementById("clPassport"),
+  clSaveBtn: document.getElementById("clSaveBtn"),
+  clCancel: document.getElementById("clCancel"),
+  clientList: document.getElementById("clientList"),
+  clientsCount: document.getElementById("clientsCount"),
+  stmtCard: document.getElementById("stmtCard"),
+  stmtClient: document.getElementById("stmtClient"),
+  stmtBody: document.getElementById("stmtBody"),
   toast: document.getElementById("toast"),
 };
 
@@ -61,6 +82,10 @@ let core = null;
 let state = load();
 let month = monthFrom(state);
 let editingId = "";
+let paySaleId = "";
+let editingClientId = "";
+let statementClient = "";
+let pendingRows = [];
 let toastTimer = null;
 
 function defaultFixes() {
@@ -68,7 +93,7 @@ function defaultFixes() {
 }
 
 function blankState() {
-  return { sales: [], expenses: [], fixes: defaultFixes(), draws: [] };
+  return { sales: [], expenses: [], fixes: defaultFixes(), draws: [], clients: [], payments: [] };
 }
 
 function normalizeFix(f) {
@@ -93,7 +118,9 @@ function load() {
     const fixes = Array.isArray(parsed.fixes)
       ? parsed.fixes.map(normalizeFix).filter((f) => f && f.id)
       : defaultFixes();
-    return { sales, expenses, fixes, draws };
+    const clients = Array.isArray(parsed.clients) ? parsed.clients : [];
+    const payments = Array.isArray(parsed.payments) ? parsed.payments : [];
+    return { sales, expenses, fixes, draws, clients, payments };
   } catch {
     return blankState();
   }
@@ -158,6 +185,10 @@ function makeAction(op, fields) {
     note: "",
     label: "",
     active: false,
+    ref: "",
+    phone: "",
+    nic: "",
+    passport: "",
     ...(fields || {}),
   };
 }
@@ -183,6 +214,7 @@ function emptyResponse() {
       withdrawn: 0,
     },
     months: [],
+    pending: [],
   };
 }
 
@@ -235,6 +267,10 @@ function renderMonths(months) {
   els.month.value = month;
 }
 
+function paidForSale(saleId) {
+  return (state.payments || []).reduce((sum, p) => sum + (p && p.ref === saleId ? Number(p.amount) || 0 : 0), 0);
+}
+
 function renderList(view) {
   if (!els.list) return;
   const rows = Array.isArray(view)
@@ -248,11 +284,31 @@ function renderList(view) {
   els.list.innerHTML = rows
     .map((s) => {
       const profit = (Number(s.sale) || 0) - (Number(s.cost) || 0);
+      const saleAmount = Number(s.sale) || 0;
+      const paid = paidForSale(s.id);
+      const due = Math.max(0, saleAmount - paid);
+      const status = saleAmount > 0 ? (due > 0 ? `<span class="pill due">Baqi</span>` : `<span class="pill paid">Paid</span>`) : "";
+      const panel =
+        paySaleId === s.id
+          ? `<div class="pay-panel">
+              <div class="form-grid">
+                <label class="field"><span>Date</span><input type="date" data-pay-date value="${today()}"></label>
+                <label class="field"><span>Amount (Rs)</span><input type="number" min="1" step="1" inputmode="numeric" data-pay-amount placeholder="0" value="${Math.round(due) || ""}"></label>
+                <label class="field"><span>Note</span><input type="text" maxlength="100" data-pay-note placeholder="Payment / receipt note"></label>
+              </div>
+              <div class="form-foot">
+                <button type="button" class="btn primary small" data-pay-save="${escapeAttr(s.id)}">Save payment</button>
+                <button type="button" class="btn small" data-pay-cancel>Cancel</button>
+                <span class="hint">Baqi ${escapeHtml(money(due))}</span>
+              </div>
+            </div>`
+          : "";
       return `<article class="sale" data-id="${escapeAttr(s.id)}">
         <div class="sale-main">
           <div class="sale-top">
             <strong>${escapeHtml(s.client)}</strong>
             <span class="pill">${escapeHtml(s.kind || "Ticket")}</span>
+            ${status}
             <span class="date">${escapeHtml(dmy(s.date))}</span>
           </div>
           <div class="sale-sub">${escapeHtml(s.detail || "—")}</div>
@@ -260,10 +316,14 @@ function renderList(view) {
             <span>Sale <b>${escapeHtml(money(s.sale))}</b></span>
             <span>Cost <b>${escapeHtml(money(s.cost))}</b></span>
             <span class="profit">Profit <b>${escapeHtml(money(profit))}</b></span>
+            <span>Received <b>${escapeHtml(money(paid))}</b></span>
+            <span class="${due > 0 ? "due" : "profit"}">Baqi <b>${escapeHtml(money(due))}</b></span>
           </div>
+          ${panel}
         </div>
         <div class="sale-actions">
           <button type="button" class="btn small" data-edit="${escapeAttr(s.id)}">Edit</button>
+          ${due > 0 ? `<button type="button" class="btn small" data-pay="${escapeAttr(s.id)}">Payment</button>` : ""}
           <button type="button" class="btn small danger" data-delete="${escapeAttr(s.id)}">Delete</button>
         </div>
       </article>`;
@@ -353,6 +413,234 @@ function renderFixes() {
     .join("");
 }
 
+function allClientNames() {
+  const names = [];
+  (state.clients || []).forEach((c) => {
+    if (c && c.name && !names.includes(c.name)) names.push(c.name);
+  });
+  (state.sales || []).forEach((s) => {
+    if (s && s.client && !names.includes(s.client)) names.push(s.client);
+  });
+  return names.sort((a, b) => a.localeCompare(b));
+}
+
+function renderClientOptions() {
+  if (!els.clientNames) return;
+  els.clientNames.innerHTML = allClientNames()
+    .map((n) => `<option value="${escapeAttr(n)}"></option>`)
+    .join("");
+}
+
+function renderPending(pending) {
+  pendingRows = Array.isArray(pending) ? pending : [];
+  const totalDue = pendingRows.reduce((a, r) => a + (Number(r.due) || 0), 0);
+  const totalSale = pendingRows.reduce((a, r) => a + (Number(r.total) || 0), 0);
+  const totalReceived = pendingRows.reduce((a, r) => a + (Number(r.received) || 0), 0);
+  if (els.pendingTotal) els.pendingTotal.textContent = money(totalDue);
+  if (els.pendingSaleTotal) els.pendingSaleTotal.textContent = money(totalSale);
+  if (els.pendingReceivedTotal) els.pendingReceivedTotal.textContent = money(totalReceived);
+  const rows = pendingRows
+    .filter((r) => (Number(r.due) || 0) > 0)
+    .sort((a, b) => (Number(b.due) || 0) - (Number(a.due) || 0) || String(a.client || "").localeCompare(String(b.client || "")));
+  if (els.pendingCount) els.pendingCount.textContent = rows.length ? `${rows.length} client${rows.length === 1 ? "" : "s"}` : "";
+  if (!els.pendingList) return;
+  if (!rows.length) {
+    els.pendingList.innerHTML = `<div class="empty">Koi pending payment nahi — sab clear he.</div>`;
+    return;
+  }
+  els.pendingList.innerHTML = rows
+    .map(
+      (r) => `<article class="sale">
+        <div class="sale-main">
+          <div class="sale-top">
+            <strong>${escapeHtml(r.client)}</strong>
+            <span class="pill due">Baqi</span>
+          </div>
+          <div class="sale-sub">${Number(r.count) || 0} sale(s)</div>
+          <div class="sale-figures">
+            <span>Total <b>${escapeHtml(money(r.total))}</b></span>
+            <span>Received <b>${escapeHtml(money(r.received))}</b></span>
+            <span class="due">Baqi <b>${escapeHtml(money(r.due))}</b></span>
+          </div>
+        </div>
+        <div class="sale-actions">
+          <button type="button" class="btn small" data-statement="${escapeAttr(r.client)}">Statement</button>
+        </div>
+      </article>`
+    )
+    .join("");
+}
+
+function renderClients() {
+  if (!els.clientList) return;
+  const clients = (state.clients || []).slice().sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+  if (els.clientsCount) els.clientsCount.textContent = clients.length ? `${clients.length} client${clients.length === 1 ? "" : "s"}` : "";
+  if (!clients.length) {
+    els.clientList.innerHTML = `<div class="empty">Abhi koi client record nahi.<br>Upar form se add karein — nayi sale se client khud bhi jud jayega.</div>`;
+    return;
+  }
+  const pmap = {};
+  pendingRows.forEach((r) => {
+    pmap[r.client] = r;
+  });
+  els.clientList.innerHTML = clients
+    .map((c) => {
+      const p = pmap[c.name];
+      const count = p ? Number(p.count) || 0 : 0;
+      const total = p ? Number(p.total) || 0 : 0;
+      const due = p ? Number(p.due) || 0 : 0;
+      const pill = count > 0 ? (due > 0 ? `<span class="pill due">Baqi</span>` : `<span class="pill paid">Clear</span>`) : "";
+      return `<article class="sale">
+        <div class="sale-main">
+          <div class="sale-top">
+            <strong>${escapeHtml(c.name)}</strong>
+            ${pill}
+          </div>
+          <div class="sale-sub">Phone: ${escapeHtml(c.phone || "—")} · NIC: ${escapeHtml(c.nic || "—")} · Passport: ${escapeHtml(c.passport || "—")}</div>
+          <div class="sale-figures">
+            <span>Sales <b>${escapeHtml(money(total))}</b></span>
+            <span>${count} sale(s)</span>
+            <span class="${due > 0 ? "due" : "profit"}">Baqi <b>${escapeHtml(money(due))}</b></span>
+          </div>
+        </div>
+        <div class="sale-actions">
+          <button type="button" class="btn small" data-client-edit="${escapeAttr(c.id)}">Edit</button>
+          <button type="button" class="btn small" data-statement="${escapeAttr(c.name)}">Statement</button>
+          <button type="button" class="btn small danger" data-client-del="${escapeAttr(c.id)}">Delete</button>
+        </div>
+      </article>`;
+    })
+    .join("");
+}
+
+function renderStatement() {
+  if (!els.stmtBody || !els.stmtClient) return;
+  const names = allClientNames();
+  if (statementClient && !names.includes(statementClient)) statementClient = "";
+  els.stmtClient.innerHTML =
+    `<option value="">Select client</option>` +
+    names.map((n) => `<option value="${escapeAttr(n)}"${n === statementClient ? " selected" : ""}>${escapeHtml(n)}</option>`).join("");
+  els.stmtClient.value = statementClient;
+  if (!statementClient) {
+    els.stmtBody.innerHTML = `<div class="empty">Client select karein — statement aur receipts yahan dikhenge.</div>`;
+    return;
+  }
+  const cRecord = (state.clients || []).find((c) => c.name === statementClient);
+  const sales = (state.sales || [])
+    .filter((s) => s.client === statementClient)
+    .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")) || String(a.id || "").localeCompare(String(b.id || "")));
+  const saleById = {};
+  sales.forEach((s) => {
+    saleById[s.id] = s;
+  });
+  const payments = (state.payments || [])
+    .filter((p) => p && saleById[p.ref])
+    .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")) || String(a.id || "").localeCompare(String(b.id || "")));
+  let totalSale = 0;
+  let pending = 0;
+  sales.forEach((s) => {
+    const amount = Number(s.sale) || 0;
+    totalSale += amount;
+    pending += Math.max(0, amount - paidForSale(s.id));
+  });
+  let totalReceived = 0;
+  payments.forEach((p) => {
+    totalReceived += Number(p.amount) || 0;
+  });
+  const info = cRecord
+    ? `<div class="stmt-client"><strong>${escapeHtml(cRecord.name)}</strong><br>Phone: ${escapeHtml(cRecord.phone || "—")} · NIC: ${escapeHtml(cRecord.nic || "—")} · Passport: ${escapeHtml(cRecord.passport || "—")}</div>`
+    : `<div class="stmt-client"><strong>${escapeHtml(statementClient)}</strong><br>Client record nahi mila — ye naam sale se aaya he.</div>`;
+  const entries = [];
+  let seq = 0;
+  sales.forEach((s) => {
+    entries.push({
+      date: s.date,
+      order: 0,
+      seq: seq++,
+      desc: `Sale #${s.id} — ${s.kind || "Sale"}${s.detail ? " — " + s.detail : ""}`,
+      debit: Number(s.sale) || 0,
+      credit: 0,
+    });
+  });
+  payments.forEach((p) => {
+    const s = saleById[p.ref];
+    entries.push({
+      date: p.date,
+      order: 1,
+      seq: seq++,
+      desc: `Receipt #${p.id} — ${p.note || "Payment"}${s ? ` (Sale #${s.id}${s.detail ? " · " + s.detail : ""})` : ""}`,
+      debit: 0,
+      credit: Number(p.amount) || 0,
+    });
+  });
+  entries.sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")) || a.order - b.order || a.seq - b.seq);
+  let bal = 0;
+  const ledgerRows = entries
+    .map((e) => {
+      bal += e.debit - e.credit;
+      return `<tr>
+        <td>${escapeHtml(dmy(e.date))}</td>
+        <td>${escapeHtml(e.desc)}</td>
+        <td class="num">${e.debit ? escapeHtml(money(e.debit)) : ""}</td>
+        <td class="num">${e.credit ? escapeHtml(money(e.credit)) : ""}</td>
+        <td class="num"><b>${escapeHtml(money(bal))}</b></td>
+      </tr>`;
+    })
+    .join("");
+  const receipts = payments
+    .slice()
+    .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(b.id || "").localeCompare(String(a.id || "")));
+  const receiptHtml = receipts.length
+    ? receipts
+        .map((p) => {
+          const s = saleById[p.ref];
+          const remaining = s ? Math.max(0, (Number(s.sale) || 0) - paidForSale(s.id)) : 0;
+          return `<article class="sale">
+            <div class="sale-main">
+              <div class="sale-top">
+                <strong>Receipt #${escapeHtml(p.id)}</strong>
+                <span class="pill paid">Received</span>
+                <span class="date">${escapeHtml(dmy(p.date))}</span>
+              </div>
+              <div class="sale-sub">${escapeHtml(p.note || "Payment")}${s ? ` · Sale #${escapeHtml(s.id)} — ${escapeHtml(s.kind || "Sale")}${s.detail ? " · " + escapeHtml(s.detail) : ""}` : ""}</div>
+              <div class="sale-figures">
+                <span>Amount <b>${escapeHtml(money(p.amount))}</b></span>
+                ${s ? `<span class="${remaining > 0 ? "due" : "profit"}">Sale baqi <b>${escapeHtml(money(remaining))}</b></span>` : ""}
+              </div>
+            </div>
+            <div class="sale-actions">
+              <button type="button" class="btn small danger" data-del-payment="${escapeAttr(p.id)}">Delete</button>
+            </div>
+          </article>`;
+        })
+        .join("")
+    : `<div class="empty">Is client ka koi receipt nahi.</div>`;
+  els.stmtBody.innerHTML = `${info}
+    <div class="stmt-stats">
+      <div class="stat"><span>Total sale</span><strong>${escapeHtml(money(totalSale))}</strong></div>
+      <div class="stat"><span>Received</span><strong>${escapeHtml(money(totalReceived))}</strong></div>
+      <div class="stat expense"><span>Pending</span><strong>${escapeHtml(money(pending))}</strong></div>
+    </div>
+    <div class="card-head sub-head">
+      <h3>Ledger</h3>
+      <span class="hint">${entries.length} entr${entries.length === 1 ? "y" : "ies"}</span>
+    </div>
+    ${
+      entries.length
+        ? `<div class="table-wrap"><table><tr><th>Date</th><th>Detail</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr>${ledgerRows}</table></div>`
+        : `<div class="empty">Is client ki koi sale ya receipt nahi.</div>`
+    }
+    <div class="card-head sub-head">
+      <h3>Receipts</h3>
+      <span class="hint">${receipts.length} receipt${receipts.length === 1 ? "" : "s"}</span>
+    </div>
+    ${receiptHtml}`;
+}
+
+function scrollStatement() {
+  if (els.stmtCard && els.stmtCard.scrollIntoView) els.stmtCard.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 function escapeHtml(v) {
   return String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
@@ -379,6 +667,10 @@ function render(res) {
   renderExpenses(res.expenses);
   renderDraws(res.draws);
   renderFixes();
+  renderPending(res.pending);
+  renderClients();
+  renderClientOptions();
+  renderStatement();
 }
 
 function resetForm() {
@@ -387,11 +679,31 @@ function resetForm() {
   els.saveBtn.textContent = "Add sale";
   els.cancel.hidden = true;
   els.form.reset();
+  if (els.advanceField) els.advanceField.hidden = false;
   els.date.value = pickDate();
   els.kind.value = "Ticket";
   els.saleCost.value = "";
   els.saleSale.value = "";
+  if (els.saleAdvance) els.saleAdvance.value = "";
+  updateAdvanceHint();
   els.saveBtn.disabled = !core;
+}
+
+function updateAdvanceHint() {
+  if (!els.advanceHint) return;
+  if (editingId) {
+    els.advanceHint.textContent = "Advance/payments neeche sale ke Payment button se add hote hain.";
+    return;
+  }
+  const saleN = Number(els.saleSale && els.saleSale.value) || 0;
+  const rawAdv = Number(els.saleAdvance && els.saleAdvance.value) || 0;
+  if (!saleN && !rawAdv) {
+    els.advanceHint.textContent = "Advance likhein to baqi yahan dikhega.";
+    return;
+  }
+  const adv = Math.min(saleN, Math.max(0, rawAdv));
+  const left = Math.max(0, saleN - adv);
+  els.advanceHint.textContent = adv > 0 ? `Advance ${money(adv)} · Baqi ${money(left)}` : `Poora ${money(saleN)} baqi`;
 }
 
 function resetExpenseForm() {
@@ -413,6 +725,15 @@ function resetFixedForm() {
   if (!els.fixedForm) return;
   els.fixedForm.reset();
   els.fixedAddBtn.disabled = !core;
+}
+
+function resetClientForm() {
+  if (!els.clientForm) return;
+  editingClientId = "";
+  els.clientForm.reset();
+  els.clSaveBtn.textContent = "Add client";
+  els.clCancel.hidden = true;
+  els.clSaveBtn.disabled = !core;
 }
 
 function pickDate() {
@@ -438,13 +759,29 @@ function fillForm(s) {
   els.detail.value = s.detail || "";
   els.saleCost.value = Number(s.cost) || "";
   els.saleSale.value = Number(s.sale) || "";
+  if (els.advanceField) els.advanceField.hidden = true;
+  if (els.saleAdvance) els.saleAdvance.value = "";
+  updateAdvanceHint();
   els.form.scrollIntoView({ behavior: "smooth", block: "start" });
   els.client.focus();
+}
+
+function fillClientForm(c) {
+  editingClientId = c.id;
+  els.clName.value = c.name || "";
+  els.clPhone.value = c.phone || "";
+  els.clNic.value = c.nic || "";
+  els.clPassport.value = c.passport || "";
+  els.clSaveBtn.textContent = "Update client";
+  els.clCancel.hidden = false;
+  els.clientForm.scrollIntoView({ behavior: "smooth", block: "start" });
+  els.clName.focus();
 }
 
 function submit(ev) {
   ev.preventDefault();
   if (!core) return toast("Blood core load nahi hua — page reload karein.");
+  const adv = editingId ? 0 : Number(els.saleAdvance && els.saleAdvance.value) || 0;
   const action = makeAction(editingId ? "edit" : "add", {
     id: editingId,
     date: els.date.value,
@@ -453,6 +790,7 @@ function submit(ev) {
     detail: els.detail.value.trim(),
     cost: Number(els.saleCost.value) || 0,
     sale: Number(els.saleSale.value) || 0,
+    amount: adv,
   });
   const wasEdit = !!editingId;
   if (/^\d{4}-\d{2}-\d{2}$/.test(action.date)) month = action.date.slice(0, 7);
@@ -461,7 +799,28 @@ function submit(ev) {
   render(res);
   save();
   resetForm();
-  toast(wasEdit ? "Sale update ho gayi." : "Sale add ho gayi.");
+  toast(wasEdit ? "Sale update ho gayi." : adv > 0 ? "Sale add ho gayi — advance receipt bhi save ho gaya." : "Sale add ho gayi.");
+}
+
+function submitClient(ev) {
+  ev.preventDefault();
+  if (!core) return toast("Blood core load nahi hua — page reload karein.");
+  const oldName = editingClientId ? (((state.clients || []).find((c) => c.id === editingClientId) || {}).name || "") : "";
+  const action = makeAction(editingClientId ? "edit_client" : "add_client", {
+    id: editingClientId,
+    client: els.clName.value.trim(),
+    phone: els.clPhone.value.trim(),
+    nic: els.clNic.value.trim(),
+    passport: els.clPassport.value.trim(),
+  });
+  const wasEdit = !!editingClientId;
+  const res = callCore(action, month);
+  if (!res.ok) return toast(res.error || "Client save nahi hua.");
+  if (wasEdit && statementClient && statementClient === oldName) statementClient = action.client;
+  render(res);
+  save();
+  resetClientForm();
+  toast(wasEdit ? "Client update ho gaya." : "Client add ho gaya.");
 }
 
 function submitExpense(ev) {
@@ -545,8 +904,17 @@ async function boot() {
   resetExpenseForm();
   resetDrawForm();
   resetFixedForm();
+  resetClientForm();
 
   els.form.addEventListener("submit", submit);
+  if (els.saleSale) {
+    els.saleSale.addEventListener("input", updateAdvanceHint);
+    els.saleSale.addEventListener("change", updateAdvanceHint);
+  }
+  if (els.saleAdvance) {
+    els.saleAdvance.addEventListener("input", updateAdvanceHint);
+    els.saleAdvance.addEventListener("change", updateAdvanceHint);
+  }
   els.cancel.addEventListener("click", () => {
     resetForm();
     render(callCore(makeAction("list"), month));
@@ -559,14 +927,18 @@ async function boot() {
   els.list.addEventListener("click", (ev) => {
     const del = ev.target.closest("[data-delete]");
     const edit = ev.target.closest("[data-edit]");
+    const pay = ev.target.closest("[data-pay]");
+    const paySave = ev.target.closest("[data-pay-save]");
+    const payCancel = ev.target.closest("[data-pay-cancel]");
     if (del) {
       const id = del.getAttribute("data-delete");
       const row = (state.sales || []).find((x) => x.id === id);
       if (!row) return;
-      if (!window.confirm(`Delete this sale?\n\n${row.client} — ${money(row.sale)} (${dmy(row.date)})`)) return;
+      if (!window.confirm(`Delete this sale?\n\n${row.client} — ${money(row.sale)} (${dmy(row.date)})\n\nIs sale ke receipts bhi delete ho jayenge.`)) return;
       const res = callCore(makeAction("delete", { id }), month);
       if (!res.ok) return toast(res.error || "Delete nahi hua.");
       if (editingId === id) resetForm();
+      if (paySaleId === id) paySaleId = "";
       render(res);
       save();
       toast("Sale delete ho gayi.");
@@ -574,6 +946,30 @@ async function boot() {
       const id = edit.getAttribute("data-edit");
       const row = (state.sales || []).find((x) => x.id === id);
       if (row) fillForm(row);
+    } else if (pay) {
+      paySaleId = pay.getAttribute("data-pay") || "";
+      render(callCore(makeAction("list"), month));
+    } else if (payCancel) {
+      paySaleId = "";
+      render(callCore(makeAction("list"), month));
+    } else if (paySave) {
+      const id = paySave.getAttribute("data-pay-save");
+      const panel = paySave.closest(".pay-panel");
+      const dateEl = panel ? panel.querySelector("[data-pay-date]") : null;
+      const amountEl = panel ? panel.querySelector("[data-pay-amount]") : null;
+      const noteEl = panel ? panel.querySelector("[data-pay-note]") : null;
+      const action = makeAction("add_payment", {
+        ref: id,
+        date: dateEl ? dateEl.value : "",
+        amount: amountEl ? Number(amountEl.value) || 0 : 0,
+        note: noteEl ? noteEl.value.trim() : "",
+      });
+      const res = callCore(action, month);
+      if (!res.ok) return toast(res.error || "Payment save nahi hui.");
+      paySaleId = "";
+      render(res);
+      save();
+      toast("Payment save ho gaya — receipt client statement mein nazar aayega.");
     }
   });
 
@@ -654,6 +1050,74 @@ async function boot() {
     });
   }
 
+  if (els.clientForm) els.clientForm.addEventListener("submit", submitClient);
+  if (els.clCancel)
+    els.clCancel.addEventListener("click", () => {
+      resetClientForm();
+      render(callCore(makeAction("list"), month));
+    });
+  if (els.clientList) {
+    els.clientList.addEventListener("click", (ev) => {
+      const edit = ev.target.closest("[data-client-edit]");
+      const del = ev.target.closest("[data-client-del]");
+      const stmt = ev.target.closest("[data-statement]");
+      if (edit) {
+        const id = edit.getAttribute("data-client-edit");
+        const c = (state.clients || []).find((x) => x.id === id);
+        if (c) fillClientForm(c);
+        return;
+      }
+      if (del) {
+        const id = del.getAttribute("data-client-del");
+        const c = (state.clients || []).find((x) => x.id === id);
+        if (!c) return;
+        if (!window.confirm(`Delete this client record?\n\n${c.name}\n\nSales aur receipts mehfooz rahenge.`)) return;
+        const res = callCore(makeAction("delete_client", { id }), month);
+        if (!res.ok) return toast(res.error || "Delete nahi hua.");
+        if (editingClientId === id) resetClientForm();
+        render(res);
+        save();
+        toast("Client record delete ho gaya.");
+        return;
+      }
+      if (stmt) {
+        statementClient = stmt.getAttribute("data-statement") || "";
+        renderStatement();
+        scrollStatement();
+      }
+    });
+  }
+  if (els.pendingList) {
+    els.pendingList.addEventListener("click", (ev) => {
+      const stmt = ev.target.closest("[data-statement]");
+      if (!stmt) return;
+      statementClient = stmt.getAttribute("data-statement") || "";
+      renderStatement();
+      scrollStatement();
+    });
+  }
+  if (els.stmtClient) {
+    els.stmtClient.addEventListener("change", () => {
+      statementClient = els.stmtClient.value;
+      renderStatement();
+    });
+  }
+  if (els.stmtBody) {
+    els.stmtBody.addEventListener("click", (ev) => {
+      const del = ev.target.closest("[data-del-payment]");
+      if (!del) return;
+      const id = del.getAttribute("data-del-payment");
+      const p = (state.payments || []).find((x) => x.id === id);
+      if (!p) return;
+      if (!window.confirm(`Delete this receipt?\n\nReceipt #${p.id} — ${money(p.amount)} (${dmy(p.date)})`)) return;
+      const res = callCore(makeAction("delete_payment", { id }), month);
+      if (!res.ok) return toast(res.error || "Delete nahi hua.");
+      render(res);
+      save();
+      toast("Receipt delete ho gayi.");
+    });
+  }
+
   try {
     const res = await fetch("./ab_travels_blood.wasm?v=" + encodeURIComponent(els.badge ? els.badge.textContent : "1"), { cache: "no-store" });
     if (!res.ok) throw new Error("wasm fetch " + res.status);
@@ -661,7 +1125,7 @@ async function boot() {
     const { instance } = await WebAssembly.instantiate(bytes, {});
     core = instance.exports;
     if (typeof core.ab_sales !== "function" || typeof core.blood_alloc !== "function" || typeof core.blood_free !== "function" || !core.memory) throw new Error("wasm exports missing");
-    setCoreStatus(true, "Blood wasm core chal raha he — sales, kharche, nikaasi aur totals blood wasm se aa rahe hain.");
+    setCoreStatus(true, "Blood wasm core chal raha he — sales, kharche, nikaasi, clients aur payments blood wasm se aa rahe hain.");
   } catch (e) {
     core = null;
     setCoreStatus(false, "Blood wasm load nahi hua (" + String((e && e.message) || e) + ") — data mehfooz he, page reload karein.");
@@ -670,6 +1134,7 @@ async function boot() {
   resetExpenseForm();
   resetDrawForm();
   resetFixedForm();
+  resetClientForm();
 
   render(callCore(makeAction("list"), month));
 }
