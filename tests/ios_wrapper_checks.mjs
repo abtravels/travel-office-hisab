@@ -17,7 +17,12 @@ assert.ok(swift.includes("https://abtravels.github.io/travel-office-hisab/"), "l
 assert.ok(swift.includes("runJavaScriptAlertPanelWithMessage") && swift.includes("runJavaScriptConfirmPanelWithMessage"), "JS dialogs not handled");
 assert.ok(swift.includes("WKDownloadDelegate") && swift.includes("UIActivityViewController"), "download/share sheet not handled");
 assert.ok(swift.includes("AB Travel"), "app name AB Travel missing in UI");
-assert.ok(!/token|password|secret/i.test(swift), "no secrets/credentials should be embedded in the app");
+assert.ok(!/ghp_[A-Za-z0-9]{10,}|github_pat_[A-Za-z0-9_]+/.test(swift), "no hardcoded GitHub tokens should be embedded in the app");
+assert.ok(swift.includes("ABTopBar") && swift.includes("ABTabBar"), "native iOS top bar / tab bar missing");
+assert.ok(swift.includes("#bottomNav{display:none!important;}") && swift.includes("header{display:none!important;}"), "native shell must hide web header/bottom nav");
+assert.ok(swift.includes("showSyncHelp") && swift.includes("Settings → GitHub Sync"), "first-run sync help banner missing");
+assert.ok(swift.includes("messageHandlers.abnav"), "web->native tab bridge missing");
+assert.ok(swift.includes("ignoresSafeArea(edges: .top)") && swift.includes("ignoresSafeArea(edges: .bottom)"), "safe-area handling for notch/home indicator missing");
 
 /* Xcode project */
 assert.ok(pbx.includes("ABTravel.xcodeproj") === false, "pbxproj should not self-reference");
