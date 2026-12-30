@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AB Travels — Hisab (Blood)</title>
-  <link rel="stylesheet" href="./app.css?v=0.15.0">
+  <link rel="stylesheet" href="./app.css?v=0.16.0">
 </head>
 <body>
   <div class="shell">
@@ -12,7 +12,7 @@
       <div class="brand">
         <span class="mark" aria-hidden="true">AB</span>
         <div class="brand-text">
-          <h1>AB Travels <span class="version" id="verBadge">v0.15.0</span></h1>
+          <h1>AB Travels <span class="version" id="verBadge">v0.16.0</span></h1>
           <p>Sales, invoice, fares, quotes, dashboard · <span class="blood-tag">Blood (experimental)</span></p>
         </div>
       </div>
@@ -93,10 +93,13 @@
       <section class="card" id="dashboardCard" aria-labelledby="dashboardTitle">
         <div class="card-head">
           <h2 id="dashboardTitle">Dashboard</h2>
-          <label class="month-pick">
-            <span>Year</span>
-            <select id="dashYear"></select>
-          </label>
+          <div class="dash-tools">
+            <label class="month-pick">
+              <span>Year</span>
+              <select id="dashYear"></select>
+            </label>
+            <button type="button" class="btn small" id="dashReportBtn" disabled>Print / PDF</button>
+          </div>
         </div>
         <p class="calc-note">Blood (experimental) — ye dashboard sirf Blood data se banta he; Classic app ka data alag rehta he.</p>
         <div class="dash-stats">
@@ -735,7 +738,20 @@
       </div>
     </div>
   </div>
+  <div class="modal" id="dashReportModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="dashReportTitle">
+      <div class="modal-head">
+        <h3 id="dashReportTitle">Profit &amp; loss report</h3>
+        <button type="button" class="btn small ghost" id="dashReportClose">Close</button>
+      </div>
+      <div id="dashReportBody" class="invoice-preview"></div>
+      <div class="form-foot quote-doc-actions">
+        <button type="button" class="btn primary small" id="dashReportPrintBtn">Print / Save as PDF (A4)</button>
+        <button type="button" class="btn small" id="dashReportPdfBtn">Download PDF</button>
+      </div>
+    </div>
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=0.15.0"></script>
+  <script src="./app.js?v=0.16.0"></script>
 </body>
 </html>

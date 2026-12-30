@@ -167,6 +167,13 @@ const els = {
   siDocClose: document.getElementById("siDocClose"),
   siDocPrintBtn: document.getElementById("siDocPrintBtn"),
   siDocPdfBtn: document.getElementById("siDocPdfBtn"),
+  dashReportBtn: document.getElementById("dashReportBtn"),
+  dashReportModal: document.getElementById("dashReportModal"),
+  dashReportTitle: document.getElementById("dashReportTitle"),
+  dashReportBody: document.getElementById("dashReportBody"),
+  dashReportClose: document.getElementById("dashReportClose"),
+  dashReportPrintBtn: document.getElementById("dashReportPrintBtn"),
+  dashReportPdfBtn: document.getElementById("dashReportPdfBtn"),
   saleMethodField: document.getElementById("saleMethodField"),
   saleMethod: document.getElementById("saleMethod"),
   dashYear: document.getElementById("dashYear"),
@@ -214,6 +221,8 @@ let receiptPdfBusy = false;
 let receiptDocId = "";
 let savedInvPdfBusy = false;
 let siDocId = "";
+let dashReportPdfBusy = false;
+let dashReportYear = "";
 let fareFares = [];
 let fareInfo = null;
 let fareSort = "price";
@@ -3285,6 +3294,11 @@ function renderDashboard() {
   });
   const years = Object.keys(yearsSet).sort().reverse();
   if (dashYear !== "all" && !yearsSet[dashYear]) dashYear = "all";
+  if (els.dashReportBtn) {
+    const canReport = dashYear !== "all";
+    els.dashReportBtn.disabled = !canReport;
+    els.dashReportBtn.title = canReport ? `Yearly profit & loss — ${dashYear}` : "Year select karein";
+  }
   if (els.dashYear) {
     els.dashYear.innerHTML =
       `<option value="all"${dashYear === "all" ? " selected" : ""}>All years</option>` +
@@ -3441,6 +3455,182 @@ function renderDashboard() {
         )
         .join("")}</table>`
     : `<div class="empty">Abhi koi client sale nahi.</div>`;
+}
+
+function yearlyReportData(year, sales, expenses) {
+  const y = String(year || "");
+  const yearOk = /^\d{4}$/.test(y);
+  const inYear = (d) => yearOk && String(d || "").slice(0, 4) === y;
+  const monthMap = {};
+  let totalSales = 0;
+  let totalCost = 0;
+  let totalExpenses = 0;
+  (Array.isArray(sales) ? sales : []).forEach((s) => {
+    if (!s || !inYear(s.date)) return;
+    const amt = Number(s.sale) || 0;
+    const cost = Number(s.cost) || 0;
+    totalSales += amt;
+    totalCost += cost;
+    const m = dashMonthOf(s.date);
+    if (!m) return;
+    const r = monthMap[m] || (monthMap[m] = { month: m, sales: 0, cost: 0, expenses: 0 });
+    r.sales += amt;
+    r.cost += cost;
+  });
+  (Array.isArray(expenses) ? expenses : []).forEach((e) => {
+    if (!e || !inYear(e.date)) return;
+    const amt = Number(e.amount) || 0;
+    totalExpenses += amt;
+    const m = dashMonthOf(e.date);
+    if (!m) return;
+    const r = monthMap[m] || (monthMap[m] = { month: m, sales: 0, cost: 0, expenses: 0 });
+    r.expenses += amt;
+  });
+  const months = Object.values(monthMap)
+    .sort((a, b) => String(a.month).localeCompare(String(b.month)))
+    .map((r) => ({
+      month: r.month,
+      sales: r.sales,
+      cost: r.cost,
+      profit: r.sales - r.cost,
+      expenses: r.expenses,
+      net: r.sales - r.cost - r.expenses,
+    }));
+  return {
+    year: y,
+    sales: totalSales,
+    cost: totalCost,
+    profit: totalSales - totalCost,
+    expenses: totalExpenses,
+    net: totalSales - totalCost - totalExpenses,
+    months,
+  };
+}
+
+function yearlyReportFileName(year) {
+  const y = String(year || "").replace(/[^0-9]/g, "");
+  return y ? `PROFIT-LOSS-${y}` : "PROFIT-LOSS";
+}
+
+function yearlyReportHtml(r) {
+  const ink = "#0f172a";
+  const muted = "#64748b";
+  const line = "#dbe2ea";
+  const soft = "#f8fafc";
+  const accent = "#1d4ed8";
+  const yearTxt = String(r.year || "—");
+  const moneyRow = (label, value, strong) => `<tr>
+      <td style="padding:7px 0;border-bottom:1px solid #eef2f7;font-size:12.5px;color:${strong ? ink : muted};${strong ? "font-weight:800;" : ""}">${escapeHtml(label)}</td>
+      <td style="padding:7px 0;border-bottom:1px solid #eef2f7;text-align:right;font-size:13px;color:${ink};${strong ? "font-weight:800;" : "font-weight:700;"}white-space:nowrap;">${escapeHtml(money(value))}</td>
+    </tr>`;
+  const th = (label) =>
+    `<th style="text-align:${label === "Month" ? "left" : "right"};padding:5px 6px;font-size:9.5px;font-weight:800;letter-spacing:.6px;color:${muted};text-transform:uppercase;white-space:nowrap;">${escapeHtml(label)}</th>`;
+  const td = (value, strong) =>
+    `<td style="padding:5px 6px;border-bottom:1px solid #eef2f7;text-align:right;font-size:11px;color:${ink};${strong ? "font-weight:800;" : ""}white-space:nowrap;">${escapeHtml(value)}</td>`;
+  const monthRows =
+    r.months && r.months.length
+      ? r.months
+          .map(
+            (m) =>
+              `<tr><td style="padding:5px 6px;border-bottom:1px solid #eef2f7;font-size:11px;font-weight:700;color:${ink};white-space:nowrap;">${escapeHtml(monthLabel(m.month))}</td>${td(money(m.sales))}${td(money(m.cost))}${td(money(m.profit))}${td(money(m.expenses))}${td(money(m.net), true)}</tr>`
+          )
+          .join("")
+      : `<tr><td colspan="6" style="padding:12px;text-align:center;font-size:11.5px;color:${muted};">Is year mein koi sale ya expense nahi.</td></tr>`;
+  return `<div id="invoicePrint" style="width:100%;max-width:720px;margin:0 auto;background:#ffffff;color:${ink};border:1px solid ${line};border-radius:14px;overflow:hidden;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;box-sizing:border-box;">
+    <div style="display:flex;align-items:center;gap:11px;padding:14px 18px;border-bottom:1px solid ${line};">
+      <div style="width:44px;height:44px;border-radius:50%;background:${ink};color:#ffffff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;letter-spacing:.5px;flex:0 0 auto;">AB</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:19px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;line-height:1.1;">AB Travels</div>
+        <div style="font-size:11px;color:${muted};margin-top:2px;">Travel Office</div>
+      </div>
+      <div style="text-align:right;flex:0 0 auto;">
+        <div style="font-size:14px;font-weight:800;letter-spacing:1.2px;color:${accent};">PROFIT &amp; LOSS</div>
+        <div style="font-size:11.5px;color:${muted};margin-top:2px;">${escapeHtml(dmy(today()))}</div>
+      </div>
+    </div>
+    <div style="padding:14px 18px 18px;">
+      <div style="text-align:center;">
+        <span style="display:inline-block;background:#eff6ff;border:1.5px dashed ${accent};border-radius:9px;padding:5px 16px;font-weight:800;font-size:18px;letter-spacing:1.6px;color:${accent};">YEAR ${escapeHtml(yearTxt)}</span>
+        <div style="font-size:9.5px;font-weight:800;letter-spacing:1.4px;color:${muted};margin-top:4px;">ANNUAL PROFIT &amp; LOSS</div>
+      </div>
+      <div style="margin-top:12px;border:1px solid ${line};border-radius:10px;padding:10px 12px;">
+        <div style="font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:${muted};text-transform:uppercase;margin-bottom:4px;">Yearly summary</div>
+        <table style="width:100%;border-collapse:collapse;">
+          ${moneyRow("Sales", r.sales, false)}
+          ${moneyRow("Cost", r.cost, false)}
+          ${moneyRow("Sale profit", r.profit, false)}
+          ${moneyRow("Expenses", r.expenses, false)}
+          ${moneyRow("Net profit", r.net, true)}
+        </table>
+      </div>
+      <div style="margin-top:12px;">
+        <div style="font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:${muted};text-transform:uppercase;margin-bottom:4px;">Month-wise breakdown</div>
+        <div style="border:1px solid ${line};border-radius:10px;padding:6px 10px;overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;">
+            <thead><tr>${th("Month")}${th("Sales")}${th("Cost")}${th("Profit")}${th("Expenses")}${th("Net")}</tr></thead>
+            <tbody>${monthRows}</tbody>
+          </table>
+        </div>
+      </div>
+      <div style="margin-top:12px;padding-top:8px;border-top:1px solid ${line};font-size:10.5px;color:${muted};text-align:center;">AB Travels — profit &amp; loss report.</div>
+    </div>
+  </div>`;
+}
+
+function openDashReport(year) {
+  const y = String(year || "");
+  if (!/^\d{4}$/.test(y) || !els.dashReportModal || !els.dashReportBody) return;
+  const report = yearlyReportData(y, state.sales, state.expenses);
+  dashReportYear = y;
+  if (els.dashReportTitle) els.dashReportTitle.textContent = `Profit & loss report — ${y}`;
+  els.dashReportBody.innerHTML = yearlyReportHtml(report);
+  els.dashReportModal.hidden = false;
+  if (els.dashReportClose) els.dashReportClose.focus();
+}
+
+function closeDashReport() {
+  dashReportYear = "";
+  if (els.dashReportModal) els.dashReportModal.hidden = true;
+  if (els.dashReportBody) els.dashReportBody.innerHTML = "";
+}
+
+function printYearlyReport(year) {
+  const y = String(year || "");
+  if (!/^\d{4}$/.test(y)) return;
+  const report = yearlyReportData(y, state.sales, state.expenses);
+  printDocument(yearlyReportHtml(report), yearlyReportFileName(y));
+}
+
+function downloadYearlyReportPdf(year) {
+  const y = String(year || "");
+  if (!/^\d{4}$/.test(y) || dashReportPdfBusy) return;
+  dashReportPdfBusy = true;
+  const btn = els.dashReportPdfBtn;
+  const label = btn ? btn.textContent : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "PDF…";
+  }
+  const finish = () => {
+    dashReportPdfBusy = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = label || "Download PDF";
+    }
+  };
+  const report = yearlyReportData(y, state.sales, state.expenses);
+  const name = yearlyReportFileName(y) + ".pdf";
+  documentPdfBlob(yearlyReportHtml(report)).then(
+    (blob) => {
+      savePdfBlob(blob, name);
+      finish();
+      toast("Report PDF download ho gayi — " + name);
+    },
+    () => {
+      finish();
+      toast("PDF nahi ban saki — internet check karein ya Print / Save as PDF dabayein.");
+    }
+  );
 }
 
 function renderBackupInfo() {
@@ -4285,12 +4475,29 @@ async function boot() {
       if (siDocId) downloadSavedInvoicePdf(siDocId);
     });
   }
+  if (els.dashReportModal) {
+    els.dashReportModal.addEventListener("click", (ev) => {
+      if (ev.target === els.dashReportModal) closeDashReport();
+    });
+  }
+  if (els.dashReportClose) els.dashReportClose.addEventListener("click", closeDashReport);
+  if (els.dashReportPrintBtn) {
+    els.dashReportPrintBtn.addEventListener("click", () => {
+      if (dashReportYear) printYearlyReport(dashReportYear);
+    });
+  }
+  if (els.dashReportPdfBtn) {
+    els.dashReportPdfBtn.addEventListener("click", () => {
+      if (dashReportYear) downloadYearlyReportPdf(dashReportYear);
+    });
+  }
   if (els.fareModalClose) els.fareModalClose.addEventListener("click", closeFareModal);
   document.addEventListener("keydown", (ev) => {
     if (ev.key !== "Escape") return;
     if (els.quoteDocModal && !els.quoteDocModal.hidden) closeQuoteDoc();
     else if (els.receiptDocModal && !els.receiptDocModal.hidden) closeReceiptDoc();
     else if (els.siDocModal && !els.siDocModal.hidden) closeSiDoc();
+    else if (els.dashReportModal && !els.dashReportModal.hidden) closeDashReport();
     else if (els.fareModal && !els.fareModal.hidden) closeFareModal();
   });
 
@@ -4298,6 +4505,11 @@ async function boot() {
     els.dashYear.addEventListener("change", () => {
       dashYear = els.dashYear.value;
       renderDashboard();
+    });
+  }
+  if (els.dashReportBtn) {
+    els.dashReportBtn.addEventListener("click", () => {
+      if (dashYear !== "all") openDashReport(dashYear);
     });
   }
   if (els.dashChart) {

@@ -648,6 +648,7 @@ button:focus-visible {
 .quote-empty-link { color: var(--accent); font-weight: 700; }
 .quote-doc-actions { margin-top: 12px; }
 .inv-preview-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dash-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 .si-card {
   background: var(--panel-2);
