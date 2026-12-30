@@ -19,10 +19,17 @@ assert.ok(swift.includes("WKDownloadDelegate") && swift.includes("UIActivityView
 assert.ok(swift.includes("AB Travel"), "app name AB Travel missing in UI");
 assert.ok(!/ghp_[A-Za-z0-9]{10,}|github_pat_[A-Za-z0-9_]+/.test(swift), "no hardcoded GitHub tokens should be embedded in the app");
 assert.ok(swift.includes("ABTopBar") && swift.includes("ABTabBar"), "native iOS top bar / tab bar missing");
+assert.ok(!swift.includes('Text("Travel Office Hisab")'), "subtitle under AB Travel must be removed");
+assert.ok(swift.includes('Text("AB Travel")'), "AB Travel title missing");
+assert.ok(swift.includes("Menu {") && swift.includes("ABMenuTab") && swift.includes('label: "All sections"') === false, "airplane menu for all sections missing");
+assert.ok(swift.includes('menuTabs') && swift.includes('id: "pdftoword"') && swift.includes('id: "tracker"'), "all web sections missing from airplane menu");
+assert.ok(/abTabs[\s\S]*?\(\"invoice\"[\s\S]*?\(\"fares\"[\s\S]*?\(\"files\"/.test(swift), "Flights must be the middle bottom tab");
 assert.ok(swift.includes("#bottomNav{display:none!important;}") && swift.includes("header{display:none!important;}"), "native shell must hide web header/bottom nav");
 assert.ok(swift.includes("showSyncHelp") && swift.includes("Settings → GitHub Sync"), "first-run sync help banner missing");
 assert.ok(swift.includes("messageHandlers.abnav"), "web->native tab bridge missing");
 assert.ok(swift.includes("ignoresSafeArea(edges: .top)") && swift.includes("ignoresSafeArea(edges: .bottom)"), "safe-area handling for notch/home indicator missing");
+assert.ok(swift.includes("iPhone 15 Pro Max") && swift.includes("iPhone 17 Pro Max"), "device size notes missing");
+assert.ok(swift.includes("padding(.bottom, 16)") && swift.includes("ignoresSafeArea(.container, edges: .bottom)"), "bottom bar not lowered into safe area");
 
 /* Xcode project */
 assert.ok(pbx.includes("ABTravel.xcodeproj") === false, "pbxproj should not self-reference");

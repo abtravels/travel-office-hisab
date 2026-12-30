@@ -38,6 +38,8 @@ final class ABWebModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
     @Published var loadError: String?
     @Published var currentTab = "tickets"
     @Published var showSyncHelp = false
+    @Published var partnerA = "Partner 1"
+    @Published var partnerB = "Partner 2"
 
     weak var webView: WKWebView?
     private var downloadDestinations: [WKDownload: URL] = [:]
@@ -92,6 +94,14 @@ final class ABWebModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
         webView.evaluateJavaScript("(typeof S!=='undefined' && S.settings && S.settings.githubPat) ? '1' : '0')") { [weak self] value, _ in
             DispatchQueue.main.async {
                 self?.showSyncHelp = (value as? String) == "0"
+            }
+        }
+        webView.evaluateJavaScript("(typeof S!=='undefined' && S.settings) ? JSON.stringify([S.settings.partnerA||'Partner 1', S.settings.partnerB||'Partner 2']) : ''") { [weak self] value, _ in
+            guard let raw = value as? String, let data = raw.data(using: .utf8),
+                  let arr = try? JSONSerialization.jsonObject(with: data) as? [String], arr.count >= 2 else { return }
+            DispatchQueue.main.async {
+                self?.partnerA = arr[0]
+                self?.partnerB = arr[1]
             }
         }
     }
@@ -280,30 +290,74 @@ struct ABWebView: UIViewRepresentable {
 }
 
 // MARK: - Native iOS chrome
+// Tuned for current Pro Max screens (points, portrait):
+//   iPhone 15 Pro Max: 430 x 932 pt, 1290 x 2796 px, safe top 59 / bottom 34
+//   iPhone 17 Pro Max: 440 x 956 pt, 1320 x 2868 px, safe top 62 / bottom 34
+// Layout uses flexible widths + SwiftUI safe areas rather than fixed device sizes.
 
 private let abBarTeal = Color(red: 0.059, green: 0.208, blue: 0.259)
 private let abBarTealLight = Color(red: 0.11, green: 0.36, blue: 0.43)
 private let abSky = Color(red: 0.49, green: 0.83, blue: 0.99)
 
+struct ABMenuTab: Identifiable {
+    let id: String
+    let label: String
+    let icon: String
+}
+
 struct ABTopBar: View {
-    var onHome: () -> Void
+    var partnerA: String
+    var partnerB: String
+    var onSelect: (String) -> Void
     var onRefresh: () -> Void
+
+    private var menuTabs: [ABMenuTab] {
+        [
+            ABMenuTab(id: "tickets", label: "Sales", icon: "banknote.fill"),
+            ABMenuTab(id: "exp", label: "Expenses", icon: "creditcard.fill"),
+            ABMenuTab(id: "invoice", label: "Invoice", icon: "doc.text.fill"),
+            ABMenuTab(id: "files", label: "Ticket Files", icon: "folder.fill"),
+            ABMenuTab(id: "clients", label: "Clients", icon: "person.2.fill"),
+            ABMenuTab(id: "bakaya", label: "Pending Payments", icon: "clock.arrow.circlepath"),
+            ABMenuTab(id: "lookup", label: "PNR Lookup", icon: "magnifyingglass"),
+            ABMenuTab(id: "fares", label: "Price Lookup", icon: "airplane"),
+            ABMenuTab(id: "tracker", label: "Price Tracker", icon: "chart.line.uptrend.xyaxis"),
+            ABMenuTab(id: "pdftoword", label: "PDF to Word", icon: "doc.richtext"),
+            ABMenuTab(id: "month", label: "Monthly Accounts", icon: "calendar"),
+            ABMenuTab(id: "dash", label: "Summary", icon: "chart.bar.fill"),
+            ABMenuTab(id: "qarza", label: "Loan", icon: "building.columns.fill"),
+            ABMenuTab(id: "abbu", label: "Father (Owner)", icon: "crown.fill"),
+            ABMenuTab(id: "pA", label: partnerA, icon: "person.fill"),
+            ABMenuTab(id: "pB", label: partnerB, icon: "person.fill"),
+            ABMenuTab(id: "settings", label: "Settings", icon: "gearshape.fill")
+        ]
+    }
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "airplane.circle.fill")
-                .font(.system(size: 27, weight: .semibold))
-                .foregroundStyle(.white)
-            VStack(alignment: .leading, spacing: 1) {
-                Text("AB Travel")
-                    .font(.system(size: 18, weight: .bold, design: .default))
+            Menu {
+                ForEach(menuTabs) { tab in
+                    Button {
+                        onSelect(tab.id)
+                    } label: {
+                        Label(tab.label, systemImage: tab.icon)
+                    }
+                }
+            } label: {
+                Image(systemName: "airplane.circle.fill")
+                    .font(.system(size: 28, weight: .semibold))
                     .foregroundStyle(.white)
-                Text("Travel Office Hisab")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.72))
+                    .frame(width: 40, height: 40)
+                    .contentShape(Rectangle())
             }
+            .accessibilityLabel("All sections")
+            Text("AB Travel")
+                .font(.system(size: 19, weight: .bold))
+                .foregroundStyle(.white)
             Spacer(minLength: 8)
-            Button(action: onHome) {
+            Button {
+                onSelect("tickets")
+            } label: {
                 Image(systemName: "house.fill")
                     .font(.system(size: 16, weight: .semibold))
                     .frame(width: 38, height: 38)
@@ -317,8 +371,8 @@ struct ABTopBar: View {
             .accessibilityLabel("Refresh")
         }
         .foregroundStyle(.white)
-        .padding(.horizontal, 14)
-        .frame(height: 52)
+        .padding(.horizontal, 12)
+        .frame(height: 50)
         .background(
             LinearGradient(colors: [abBarTeal, abBarTealLight], startPoint: .leading, endPoint: .trailing)
                 .ignoresSafeArea(edges: .top)
@@ -328,9 +382,9 @@ struct ABTopBar: View {
 
 private let abTabs: [(id: String, label: String, icon: String)] = [
     ("tickets", "Sales", "banknote.fill"),
+    ("invoice", "Invoice", "doc.text.fill"),
     ("fares", "Flights", "airplane"),
     ("files", "Files", "folder.fill"),
-    ("invoice", "Invoice", "doc.text.fill"),
     ("settings", "Settings", "gearshape.fill")
 ]
 
@@ -344,14 +398,14 @@ struct ABTabBar: View {
                 Button {
                     onSelect(tab.id)
                 } label: {
-                    VStack(spacing: 3) {
+                    VStack(spacing: 2) {
                         Image(systemName: tab.icon)
                             .font(.system(size: 18, weight: .semibold))
                         Text(tab.label)
                             .font(.system(size: 10, weight: .semibold))
                     }
                     .frame(maxWidth: .infinity)
-                    .frame(height: 52)
+                    .frame(height: 48)
                     .foregroundStyle(selected == tab.id ? abSky : Color.white.opacity(0.62))
                 }
                 .buttonStyle(.plain)
@@ -359,6 +413,7 @@ struct ABTabBar: View {
                 .accessibilityValue(selected == tab.id ? "Selected" : "")
             }
         }
+        .padding(.bottom, 16)
         .background(
             Color(red: 0.047, green: 0.176, blue: 0.22)
                 .ignoresSafeArea(edges: .bottom)
@@ -377,7 +432,9 @@ struct ABTravelRootView: View {
     var body: some View {
         VStack(spacing: 0) {
             ABTopBar(
-                onHome: { model.openTab("tickets") },
+                partnerA: model.partnerA,
+                partnerB: model.partnerB,
+                onSelect: { id in model.openTab(id) },
                 onRefresh: { model.reload() }
             )
             ZStack(alignment: .top) {
@@ -442,6 +499,7 @@ struct ABTravelRootView: View {
                 model.openTab(id)
             }
         }
+        .ignoresSafeArea(.container, edges: .bottom)
         .background(Color(red: 0.043, green: 0.071, blue: 0.125).ignoresSafeArea())
         .preferredColorScheme(.dark)
     }
