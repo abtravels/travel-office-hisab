@@ -449,6 +449,7 @@ button:focus-visible {
 
 .upper { text-transform: uppercase; }
 .inv-legs { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+#invExtraPax:empty { display: none; }
 .inv-leg {
   border: 1px dashed var(--line);
   border-radius: 12px;

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AB Travels — Hisab (Blood)</title>
-  <link rel="stylesheet" href="./app.css?v=0.11.0">
+  <link rel="stylesheet" href="./app.css?v=0.12.0">
 </head>
 <body>
   <div class="shell">
@@ -12,7 +12,7 @@
       <div class="brand">
         <span class="mark" aria-hidden="true">AB</span>
         <div class="brand-text">
-          <h1>AB Travels <span class="version" id="verBadge">v0.11.0</span></h1>
+          <h1>AB Travels <span class="version" id="verBadge">v0.12.0</span></h1>
           <p>Sales, invoice, fares, quotes, dashboard · <span class="blood-tag">Blood (experimental)</span></p>
         </div>
       </div>
@@ -317,6 +317,7 @@
           </div>
           <div class="card-head sub-head">
             <h3>Passenger details</h3>
+            <button class="btn small" type="button" id="invAddPax">+ Add passenger</button>
           </div>
           <div class="form-grid">
             <label class="field">
@@ -336,6 +337,7 @@
               <input type="date" id="invDate" required>
             </label>
           </div>
+          <div id="invExtraPax" class="inv-legs"></div>
 
           <div id="invTicketFields">
             <div class="card-head sub-head">
@@ -680,6 +682,6 @@
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=0.11.0"></script>
+  <script src="./app.js?v=0.12.0"></script>
 </body>
 </html>

@@ -90,6 +90,8 @@ const els = {
   invPnr: document.getElementById("invPnr"),
   invLegs: document.getElementById("invLegs"),
   invAddLeg: document.getElementById("invAddLeg"),
+  invAddPax: document.getElementById("invAddPax"),
+  invExtraPax: document.getElementById("invExtraPax"),
   invBase: document.getElementById("invBase"),
   invTax: document.getElementById("invTax"),
   invOther: document.getElementById("invOther"),
@@ -181,6 +183,7 @@ let editingClientId = "";
 let statementClient = "";
 let pendingRows = [];
 let invoiceLegs = [];
+let invoicePassengers = [];
 let invoiceMode = "ticket";
 let invoicePdfBusy = false;
 let quotePdfBusy = false;
@@ -919,6 +922,8 @@ function setInvoiceMode(mode) {
   if (els.invUmrahFields) els.invUmrahFields.classList.toggle("inv-hide", !umrah);
   if (els.invTicketBaggage) els.invTicketBaggage.classList.toggle("inv-hide", umrah);
   if (els.invUmrahNotesHead) els.invUmrahNotesHead.classList.toggle("inv-hide", !umrah);
+  if (els.invAddPax) els.invAddPax.classList.toggle("inv-hide", umrah);
+  if (els.invExtraPax) els.invExtraPax.classList.toggle("inv-hide", umrah);
   renderInvoicePreview();
 }
 
@@ -930,7 +935,9 @@ function resetInvoiceForm() {
   if (els.invBag) els.invBag.value = "0";
   if (els.invUPax) els.invUPax.value = "1";
   invoiceLegs = [blankInvoiceLeg()];
+  invoicePassengers = [];
   renderInvoiceLegs();
+  renderInvoicePassengers();
   setInvoiceMode("ticket");
 }
 
@@ -951,6 +958,24 @@ function renderInvoiceLegs() {
           <label class="field"><span>Flight number</span><input type="text" class="upper" data-leg-field="flightNo" value="${escapeAttr(leg.flightNo)}" maxlength="20" placeholder="PK 308"></label>
           <label class="field"><span>Date</span><input type="date" data-leg-field="date" value="${escapeAttr(leg.date)}"></label>
           <label class="field"><span>Time</span><input type="time" data-leg-field="time" value="${escapeAttr(leg.time)}"></label>
+        </div>
+      </div>`
+    )
+    .join("");
+}
+
+function renderInvoicePassengers() {
+  if (!els.invExtraPax) return;
+  els.invExtraPax.innerHTML = invoicePassengers
+    .map(
+      (p, i) => `<div class="inv-leg" data-pax-index="${i}">
+        <div class="inv-leg-head">
+          <strong>Passenger ${i + 2}</strong>
+          <button type="button" class="btn small danger" data-pax-remove="${i}">Remove</button>
+        </div>
+        <div class="form-grid">
+          <label class="field"><span>Name</span><input type="text" data-pax-field="name" value="${escapeAttr(p.name)}" maxlength="80" placeholder="Passenger full name"></label>
+          <label class="field"><span>NIC / Passport</span><input type="text" data-pax-field="nic" value="${escapeAttr(p.nic)}" maxlength="40" placeholder="42101-1234567-1 / AB1234567"></label>
         </div>
       </div>`
     )
@@ -993,6 +1018,14 @@ function readInvoiceData() {
   const uChild = numVal(els.invUChild);
   const uPax = Math.max(1, Math.round(Number(els.invUPax && els.invUPax.value) || 1));
   const uPaid = numVal(els.invUPaid);
+  const name = els.invName ? els.invName.value.trim() : "";
+  const nic = els.invNic ? els.invNic.value.trim() : "";
+  const passengers = [{ name, nic }];
+  invoicePassengers.forEach((p) => {
+    const pn = String((p && p.name) || "").trim();
+    const pi = String((p && p.nic) || "").trim();
+    if (pn || pi) passengers.push({ name: pn, nic: pi });
+  });
   const total = mode === "umrah" ? uPrice * uPax + uChild : Math.max(0, base + tax + other - discount);
   const paid = mode === "umrah" ? uPaid : ticketPaid;
   const balance = Math.max(0, total - paid);
@@ -1000,9 +1033,10 @@ function readInvoiceData() {
     mode,
     date: els.invDate ? els.invDate.value : today(),
     pnr: els.invPnr ? els.invPnr.value.trim() : "",
-    name: els.invName ? els.invName.value.trim() : "",
+    name,
     phone: els.invPhone ? els.invPhone.value.trim() : "",
-    nic: els.invNic ? els.invNic.value.trim() : "",
+    nic,
+    passengers,
     legs,
     base,
     tax,
@@ -1027,6 +1061,9 @@ function readInvoiceData() {
 
 function validateInvoice(d) {
   if (!d.name) return "Passenger ka naam likhein.";
+  if (d.mode !== "umrah" && Array.isArray(d.passengers) && d.passengers.slice(1).some((p) => p && !p.name)) {
+    return "Har passenger ka naam likhein.";
+  }
   if (d.mode !== "umrah" && !d.legs.some((l) => l.from && l.to)) return "Flight leg ka From aur To bharein.";
   return "";
 }
@@ -1052,6 +1089,16 @@ function invoiceHtml(d) {
   const pnr = String(d.pnr || "").trim().toUpperCase();
   const phone = String(d.phone || "").trim();
   const nic = String(d.nic || "").trim().toUpperCase();
+  const extraPax = Array.isArray(d.passengers)
+    ? d.passengers
+        .slice(1)
+        .map((p) => ({
+          name: String((p && p.name) || "").trim().toUpperCase(),
+          nic: String((p && p.nic) || "").trim().toUpperCase(),
+        }))
+        .filter((p) => p.name || p.nic)
+    : [];
+  const multiPax = extraPax.length > 0;
   const infoRow = (label, value) =>
     value
       ? `<tr><td style="padding:5px 0;font-size:12px;color:${muted};">${escapeHtml(label)}</td><td style="padding:5px 0;text-align:right;font-size:12.5px;font-weight:700;color:${ink};word-break:break-word;">${escapeHtml(value)}</td></tr>`
@@ -1114,11 +1161,23 @@ function invoiceHtml(d) {
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
         <div style="flex:1 1 220px;border:1px solid ${line};border-radius:10px;padding:10px 12px;">
-          <div style="font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:${muted};text-transform:uppercase;margin-bottom:4px;">Passenger</div>
+          <div style="font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:${muted};text-transform:uppercase;margin-bottom:4px;">${
+            multiPax ? `Passengers (${extraPax.length + 1})` : "Passenger"
+          }</div>
           <table style="width:100%;border-collapse:collapse;">
-            ${infoRow("Name", name || "—")}
+            ${
+              multiPax
+                ? `${[{ name, nic }, ...extraPax]
+                    .map(
+                      (p, i) =>
+                        `<tr><td colspan="2" style="padding:${i ? "8px" : "2px"} 0 2px;font-size:10px;font-weight:800;letter-spacing:1.1px;color:${muted};text-transform:uppercase;">Passenger ${i + 1}</td></tr>${infoRow("Name", p.name || "—")}${infoRow("NIC / Passport", p.nic || "—")}`
+                    )
+                    .join("")}
+                   ${infoRow("Phone", phone)}`
+                : `${infoRow("Name", name || "—")}
             ${infoRow("Phone", phone)}
-            ${infoRow("NIC / Passport", nic)}
+            ${infoRow("NIC / Passport", nic)}`
+            }
           </table>
         </div>
         <div style="flex:1 1 220px;border:1px solid ${line};border-radius:10px;padding:10px 12px;">
@@ -2130,7 +2189,9 @@ function sendQuoteToInvoice(id) {
   if (els.invDiscount) els.invDiscount.value = "";
   if (els.invPaid) els.invPaid.value = "";
   invoiceLegs = legs;
+  invoicePassengers = [];
   renderInvoiceLegs();
+  renderInvoicePassengers();
   setInvoiceMode("ticket");
   const card = document.getElementById("invoiceCard");
   if (card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -3438,10 +3499,34 @@ async function boot() {
         const field = t.getAttribute("data-leg-field");
         if (idx >= 0 && invoiceLegs[idx] && field) invoiceLegs[idx][field] = t.value;
       }
+      if (t && t.matches && t.matches("[data-pax-field]")) {
+        const wrap = t.closest("[data-pax-index]");
+        const idx = wrap ? Number(wrap.getAttribute("data-pax-index")) : -1;
+        const field = t.getAttribute("data-pax-field");
+        if (idx >= 0 && invoicePassengers[idx] && field) invoicePassengers[idx][field] = t.value;
+      }
       renderInvoicePreview();
     };
     els.invoiceForm.addEventListener("input", onInv);
     els.invoiceForm.addEventListener("change", onInv);
+  }
+  if (els.invExtraPax) {
+    els.invExtraPax.addEventListener("click", (ev) => {
+      const rm = ev.target.closest("[data-pax-remove]");
+      if (!rm) return;
+      const idx = Number(rm.getAttribute("data-pax-remove"));
+      if (!Number.isInteger(idx) || idx < 0 || idx >= invoicePassengers.length) return;
+      invoicePassengers.splice(idx, 1);
+      renderInvoicePassengers();
+      renderInvoicePreview();
+    });
+  }
+  if (els.invAddPax) {
+    els.invAddPax.addEventListener("click", () => {
+      invoicePassengers.push({ name: "", nic: "" });
+      renderInvoicePassengers();
+      renderInvoicePreview();
+    });
   }
   if (els.invLegs) {
     els.invLegs.addEventListener("click", (ev) => {
