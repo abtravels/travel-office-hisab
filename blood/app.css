@@ -34,6 +34,37 @@ body { line-height: 1.45; }
   padding: 18px 14px 40px;
 }
 
+.scr-hide { display: none !important; }
+.tabbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 8px 2px;
+  margin: 0 -2px 12px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line-soft);
+  scrollbar-width: none;
+}
+.tabbar::-webkit-scrollbar { display: none; }
+.tab-btn {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tab-btn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
 .top {
   display: flex;
   align-items: center;

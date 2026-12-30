@@ -10,6 +10,7 @@ const DEFAULT_FIXES = [
 
 const els = {
   badge: document.getElementById("verBadge"),
+  tabBar: document.getElementById("tabBar"),
   month: document.getElementById("monthSelect"),
   totalSales: document.getElementById("totalSales"),
   totalCost: document.getElementById("totalCost"),
@@ -223,6 +224,7 @@ let savedInvPdfBusy = false;
 let siDocId = "";
 let dashReportPdfBusy = false;
 let dashReportYear = "";
+let activeScreen = "dashboard";
 let fareFares = [];
 let fareInfo = null;
 let fareSort = "price";
@@ -2393,6 +2395,7 @@ function sendQuoteToInvoice(id) {
   renderInvoiceLegs();
   renderInvoicePassengers();
   setInvoiceMode("ticket");
+  setScreen("invoices");
   const card = document.getElementById("invoiceCard");
   if (card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "start" });
   toast("Quote invoice form mein bhej diya — passenger details bhar dein.");
@@ -2877,6 +2880,7 @@ function openSavedInvoiceInForm(id) {
   renderInvoiceLegs();
   renderInvoicePassengers();
   setInvoiceMode(d.mode);
+  setScreen("invoices");
   const card = document.getElementById("invoiceCard");
   if (card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "start" });
   toast("Saved invoice invoice form mein khul gaya.");
@@ -3987,7 +3991,33 @@ function applyFixedToMonth() {
   );
 }
 
+function setScreen(name) {
+  const screens = ["dashboard", "sales", "invoices", "expenses", "fares", "calendar", "clients", "backup"];
+  const next = screens.includes(name) ? name : "dashboard";
+  activeScreen = next;
+  const buttons = document.querySelectorAll("[data-screen-btn]");
+  for (let i = 0; i < buttons.length; i++) {
+    const on = buttons[i].getAttribute("data-screen-btn") === next;
+    buttons[i].classList.toggle("on", on);
+    if (on) buttons[i].setAttribute("aria-current", "page");
+    else buttons[i].removeAttribute("aria-current");
+  }
+  const sections = document.querySelectorAll("main > section[data-screen]");
+  for (let i = 0; i < sections.length; i++) {
+    sections[i].classList.toggle("scr-hide", sections[i].getAttribute("data-screen") !== next);
+  }
+  if (window.scrollTo) window.scrollTo(0, 0);
+}
+
 async function boot() {
+  if (els.tabBar) {
+    els.tabBar.addEventListener("click", (ev) => {
+      const btn = ev.target.closest("[data-screen-btn]");
+      if (!btn) return;
+      setScreen(btn.getAttribute("data-screen-btn"));
+    });
+  }
+  setScreen("dashboard");
   if (els.date) els.date.value = today();
   if (els.cancel) els.cancel.hidden = true;
   if (els.fareDate) {

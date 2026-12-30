@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AB Travels — Hisab (Blood)</title>
-  <link rel="stylesheet" href="./app.css?v=0.16.0">
+  <link rel="stylesheet" href="./app.css?v=0.17.0">
 </head>
 <body>
   <div class="shell">
@@ -12,15 +12,26 @@
       <div class="brand">
         <span class="mark" aria-hidden="true">AB</span>
         <div class="brand-text">
-          <h1>AB Travels <span class="version" id="verBadge">v0.16.0</span></h1>
+          <h1>AB Travels <span class="version" id="verBadge">v0.17.0</span></h1>
           <p>Sales, invoice, fares, quotes, dashboard · <span class="blood-tag">Blood (experimental)</span></p>
         </div>
       </div>
       <a class="classic-link" href="../">Classic app</a>
     </header>
 
+    <nav class="tabbar" id="tabBar" aria-label="Blood app sections">
+      <button type="button" class="tab-btn on" data-screen-btn="dashboard" aria-current="page">Dashboard</button>
+      <button type="button" class="tab-btn" data-screen-btn="sales">Sales</button>
+      <button type="button" class="tab-btn" data-screen-btn="invoices">Invoices</button>
+      <button type="button" class="tab-btn" data-screen-btn="expenses">Expenses</button>
+      <button type="button" class="tab-btn" data-screen-btn="fares">Fares</button>
+      <button type="button" class="tab-btn" data-screen-btn="calendar">Calendar</button>
+      <button type="button" class="tab-btn" data-screen-btn="clients">Clients</button>
+      <button type="button" class="tab-btn" data-screen-btn="backup">Backup</button>
+    </nav>
+
     <main>
-      <section class="card overview" aria-labelledby="overviewTitle">
+      <section class="card overview" data-screen="dashboard" aria-labelledby="overviewTitle">
         <div class="overview-head">
           <h2 id="overviewTitle">Month totals</h2>
           <label class="month-pick">
@@ -68,7 +79,7 @@
         <p class="core-status" id="coreStatus"><span class="dot" id="coreDot"></span>Blood wasm load ho raha he…</p>
       </section>
 
-      <section class="card" aria-labelledby="pendingTitle">
+      <section class="card scr-hide" data-screen="clients" aria-labelledby="pendingTitle">
         <div class="card-head">
           <h2 id="pendingTitle">Pending payments</h2>
           <span class="hint" id="pendingCount"></span>
@@ -90,7 +101,7 @@
         <div id="pendingList" class="sales pending-list"></div>
       </section>
 
-      <section class="card" id="dashboardCard" aria-labelledby="dashboardTitle">
+      <section class="card" id="dashboardCard" data-screen="dashboard" aria-labelledby="dashboardTitle">
         <div class="card-head">
           <h2 id="dashboardTitle">Dashboard</h2>
           <div class="dash-tools">
@@ -159,7 +170,7 @@
         <div id="dashClients" class="table-wrap"></div>
       </section>
 
-      <section class="card" id="fareCard" aria-labelledby="fareTitle">
+      <section class="card scr-hide" id="fareCard" data-screen="fares" aria-labelledby="fareTitle">
         <div class="card-head">
           <h2 id="fareTitle">Price Lookup (Meezab)</h2>
           <span class="hint">Live PKR fares</span>
@@ -205,7 +216,7 @@
         <div id="fareResults" class="fare-results"></div>
       </section>
 
-      <section class="card" id="quotesCard" aria-labelledby="quotesTitle">
+      <section class="card scr-hide" id="quotesCard" data-screen="fares" aria-labelledby="quotesTitle">
         <div class="card-head">
           <h2 id="quotesTitle">Saved quotes</h2>
           <span class="hint" id="quotesCount"></span>
@@ -213,7 +224,7 @@
         <div id="quotesList" class="quotes"></div>
       </section>
 
-      <section class="card" id="savedInvoicesCard" aria-labelledby="savedInvoicesTitle">
+      <section class="card scr-hide" id="savedInvoicesCard" data-screen="invoices" aria-labelledby="savedInvoicesTitle">
         <div class="card-head">
           <h2 id="savedInvoicesTitle">Saved invoices</h2>
           <span class="hint" id="savedInvoicesCount"></span>
@@ -221,7 +232,7 @@
         <div id="savedInvoicesList" class="quotes"></div>
       </section>
 
-      <section class="card" id="calendarCard" aria-labelledby="calendarTitle">
+      <section class="card scr-hide" id="calendarCard" data-screen="calendar" aria-labelledby="calendarTitle">
         <div class="card-head">
           <h2 id="calendarTitle">Booking calendar</h2>
           <div class="cal-nav">
@@ -238,7 +249,7 @@
         <div id="calList" class="cal-list"></div>
       </section>
 
-      <section class="card" aria-labelledby="formTitle">
+      <section class="card scr-hide" data-screen="sales" aria-labelledby="formTitle">
         <div class="card-head">
           <h2 id="formTitle">Add sale</h2>
           <button class="btn ghost small" type="button" id="cancelEdit" hidden>Cancel edit</button>
@@ -296,7 +307,7 @@
         <datalist id="clientNames"></datalist>
       </section>
 
-      <section class="card" aria-labelledby="listTitle">
+      <section class="card scr-hide" data-screen="sales" aria-labelledby="listTitle">
         <div class="card-head">
           <h2 id="listTitle">Sales</h2>
           <span class="hint" id="listCount"></span>
@@ -333,7 +344,7 @@
         <div id="saleList" class="sales"></div>
       </section>
 
-      <section class="card" id="invoiceCard" aria-labelledby="invoiceTitle">
+      <section class="card scr-hide" id="invoiceCard" data-screen="invoices" aria-labelledby="invoiceTitle">
         <div class="card-head">
           <h2 id="invoiceTitle">Invoice</h2>
           <button class="btn ghost small" type="button" id="invClearBtn">Clear form</button>
@@ -522,7 +533,7 @@
         </datalist>
       </section>
 
-      <section class="card" aria-labelledby="previewTitle">
+      <section class="card scr-hide" data-screen="invoices" aria-labelledby="previewTitle">
         <div class="card-head">
           <h2 id="previewTitle">Invoice preview</h2>
           <div class="inv-preview-tools">
@@ -533,7 +544,7 @@
         <div id="invoicePreview" class="invoice-preview"></div>
       </section>
 
-      <section class="card" aria-labelledby="expTitle">
+      <section class="card scr-hide" data-screen="expenses" aria-labelledby="expTitle">
         <div class="card-head">
           <h2 id="expTitle">Monthly expenses</h2>
           <button class="btn small" type="button" id="applyFixed">Add / fix fixed expenses</button>
@@ -565,7 +576,7 @@
         <div id="expenseList" class="sales"></div>
       </section>
 
-      <section class="card" aria-labelledby="fixedTitle">
+      <section class="card scr-hide" data-screen="expenses" aria-labelledby="fixedTitle">
         <div class="card-head">
           <h2 id="fixedTitle">Fixed monthly expenses</h2>
           <span class="hint">Month mein apply karne par jure jaate hain</span>
@@ -584,7 +595,7 @@
         </form>
       </section>
 
-      <section class="card" aria-labelledby="drawTitle">
+      <section class="card scr-hide" data-screen="expenses" aria-labelledby="drawTitle">
         <div class="card-head">
           <h2 id="drawTitle">Partner nikaasi</h2>
           <span class="hint" id="drawSummary"></span>
@@ -623,7 +634,7 @@
         <div id="drawList" class="sales"></div>
       </section>
 
-      <section class="card" aria-labelledby="clientsTitle">
+      <section class="card scr-hide" data-screen="clients" aria-labelledby="clientsTitle">
         <div class="card-head">
           <h2 id="clientsTitle">Clients</h2>
           <button class="btn ghost small" type="button" id="clCancel" hidden>Cancel edit</button>
@@ -659,7 +670,7 @@
         <div id="clientList" class="sales"></div>
       </section>
 
-      <section class="card" id="stmtCard" aria-labelledby="stmtTitle">
+      <section class="card scr-hide" id="stmtCard" data-screen="clients" aria-labelledby="stmtTitle">
         <div class="card-head">
           <h2 id="stmtTitle">Client statement</h2>
           <label class="month-pick">
@@ -670,7 +681,7 @@
         <div id="stmtBody"></div>
       </section>
 
-      <section class="card" id="backupCard" aria-labelledby="backupTitle">
+      <section class="card scr-hide" id="backupCard" data-screen="backup" aria-labelledby="backupTitle">
         <div class="card-head">
           <h2 id="backupTitle">Backup &amp; restore</h2>
           <span class="hint">Blood data only</span>
@@ -752,6 +763,6 @@
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=0.16.0"></script>
+  <script src="./app.js?v=0.17.0"></script>
 </body>
 </html>

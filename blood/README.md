@@ -6,6 +6,7 @@ Path: `/travel-office-hisab/blood/` (Classic: `/travel-office-hisab/`)
 
 ## Features
 
+- **Tabbed screens:** top sticky tab bar se ek waqt par ek screen dikhti he — Dashboard, Sales, Invoices, Expenses, Fares, Calendar, Clients aur Backup. Default Dashboard khulta he; saved quote se invoice form mein bhejne ya saved invoice kholne par Invoices tab khud khul jata he.
 - **Sales register:** sale add / list / edit / delete, list par client/detail/PNR/kind search, Type aur Paid/Baqi filters (selected month ke saath), selected month ke total sales, cost aur sale profit (Blood wasm se).
 - **Monthly expenses:** description, amount aur date ke saath kharcha add / delete.
 - **Fixed monthly expenses:** Classic jaisi list (default: Office rent 70,000; Bijli ka bill; Tanker 2,000; Drinking water). Har entry ka name, monthly amount aur "Add" toggle; kisi month par "Add / fix fixed expenses" dabane se active positive entries us month ke kharche mein jure jaate hain (purani fixed entries replace hoti hain).
@@ -24,7 +25,7 @@ Path: `/travel-office-hisab/blood/` (Classic: `/travel-office-hisab/`)
 - **Backup & restore:** poore Blood data ka JSON backup download aur file picker se restore (Blood experimental ka data Classic se alag — alag `ab_blood_sales_v1` store).
 - Sab data (sales, expenses, fixes, draws, clients, payments, quotes, invoices) ek hi browser store `localStorage` key `ab_blood_sales_v1` mein save hota he — Classic ke `travelOfficeHisab` se alag. Purana sales-only state load par khud naye shape mein migrate ho jata he.
 
-Build: `src/sales.blood` + tests `src/sales_tests.blood`, `wasm32-unknown-unknown` cdylib (`ab_travels_blood.wasm`). Browser shell (`index.html`, `app.js`, `app.css`) koi framework nahi — wasm load karta he, UI dikhata he, aur state localStorage mein rakhta he. Version badge `v0.16.0` aur "Blood (experimental)" label.
+Build: `src/sales.blood` + tests `src/sales_tests.blood`, `wasm32-unknown-unknown` cdylib (`ab_travels_blood.wasm`). Browser shell (`index.html`, `app.js`, `app.css`) koi framework nahi — wasm load karta he, UI dikhata he, aur state localStorage mein rakhta he. Version badge `v0.17.0` aur "Blood (experimental)" label.
 
 Wasm ABI:
 
