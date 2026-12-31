@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AB Travels — Hisab (Blood)</title>
-  <link rel="stylesheet" href="./app.css?v=0.20.0">
+  <link rel="stylesheet" href="./app.css?v=0.21.0">
 </head>
 <body>
   <div class="shell">
@@ -12,7 +12,7 @@
       <div class="brand">
         <span class="mark" aria-hidden="true">AB</span>
         <div class="brand-text">
-          <h1>AB Travels <span class="version" id="verBadge">v0.20.0</span></h1>
+          <h1>AB Travels <span class="version" id="verBadge">v0.21.0</span></h1>
           <p>Sales, invoice, fares, tracker, lookup, dashboard · <span class="blood-tag">Blood (experimental)</span></p>
         </div>
       </div>
@@ -855,6 +855,38 @@
         <p class="hint" id="backupInfo"></p>
       </section>
 
+      <section class="card scr-hide" id="ghSyncCard" data-screen="backup" aria-labelledby="ghSyncTitle">
+        <div class="card-head">
+          <h2 id="ghSyncTitle">GitHub sync</h2>
+          <span class="hint">Blood data only</span>
+        </div>
+        <p class="calc-note gh-note">Blood data ko apne GitHub repo ki JSON file par push / pull karein. Token sirf is device par save hota he — backup file ya sync payload mein kabhi nahi jata. Classic ka data is sync se bilkul alag rehta he.</p>
+        <div class="form-grid">
+          <label class="field">
+            <span>Repo (owner/name)</span>
+            <input type="text" id="ghRepo" class="mono" maxlength="140" placeholder="owner/repo (misal Ali122/travel-office-hisab)" autocomplete="off" autocapitalize="none" spellcheck="false">
+          </label>
+          <label class="field">
+            <span>Branch</span>
+            <input type="text" id="ghBranch" class="mono" maxlength="80" placeholder="main" autocomplete="off" autocapitalize="none" spellcheck="false">
+          </label>
+          <label class="field">
+            <span>File path</span>
+            <input type="text" id="ghPath" class="mono" maxlength="200" placeholder="blood-data.json" autocomplete="off" autocapitalize="none" spellcheck="false">
+          </label>
+          <label class="field">
+            <span>Personal access token (is device par)</span>
+            <input type="password" id="ghToken" class="mono" maxlength="300" placeholder="ghp_… ya github_pat_…" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+        <p class="hint gh-token-hint">Fine-grained PAT banayein (GitHub → Settings → Developer settings → Personal access tokens), sirf is repo ko choose karein aur <b>Contents → Read and write</b> permission dein. Token backup ya push/pull JSON mein shamil nahi hota.</p>
+        <div class="backup-actions">
+          <button type="button" class="btn primary" id="ghPushBtn">Push now</button>
+          <button type="button" class="btn" id="ghPullBtn">Pull now</button>
+        </div>
+        <p class="gh-sync-status" id="ghSyncStatus" role="status" aria-live="polite"></p>
+      </section>
+
       <footer class="foot">
         <p>Blood edition ka data is browser mein alag rakha jata ha (sales, kharche, fixed expenses, nikaasi, clients aur receipts). Classic app aur us ka data bilkul untouched he.</p>
         <p class="tiny">Core: <span class="mono">ab_travels_blood.wasm</span> · UI: HTML/JS host</p>
@@ -936,6 +968,6 @@
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=0.20.0"></script>
+  <script src="./app.js?v=0.21.0"></script>
 </body>
 </html>

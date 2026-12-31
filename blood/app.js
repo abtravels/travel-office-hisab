@@ -7,6 +7,8 @@ const DEFAULT_FIXES = [
   { id: "fix-tanker", label: "Tanker", amount: 2000, active: true },
   { id: "fix-water", label: "Drinking water", amount: 0, active: true },
 ];
+const GH_SYNC_KEY = "ab_blood_ghsync_v1";
+const GH_SYNC_DEFAULTS = { branch: "main", path: "blood-data.json" };
 const LOOKUP_PORTALS_KEY = "ab_blood_portals_v1";
 const LOOKUP_RECENT_KEY = "ab_blood_lookups_v1";
 const LOOKUP_AIRLINES = [
@@ -277,6 +279,13 @@ const els = {
   backupRestoreBtn: document.getElementById("backupRestoreBtn"),
   backupFile: document.getElementById("backupFile"),
   backupInfo: document.getElementById("backupInfo"),
+  ghRepo: document.getElementById("ghRepo"),
+  ghBranch: document.getElementById("ghBranch"),
+  ghPath: document.getElementById("ghPath"),
+  ghToken: document.getElementById("ghToken"),
+  ghPushBtn: document.getElementById("ghPushBtn"),
+  ghPullBtn: document.getElementById("ghPullBtn"),
+  ghSyncStatus: document.getElementById("ghSyncStatus"),
   toast: document.getElementById("toast"),
 };
 
@@ -321,6 +330,7 @@ let saleQuery = "";
 let saleTypeFilter = "all";
 let salePayFilter = "all";
 let toastTimer = null;
+let ghSyncBusy = false;
 
 const trk = {
   list: [],
@@ -4559,15 +4569,19 @@ function renderBackupInfo() {
   } clients · ${(s.payments || []).length} receipts · ${(s.quotes || []).length} quotes · ${(s.invoices || []).length} invoices.`;
 }
 
+function buildBloodBackup() {
+  return {
+    app: "AB Travels Blood",
+    format: 1,
+    exported_at: new Date().toISOString(),
+    note: "Blood edition data — Classic app ka data alag he",
+    state,
+  };
+}
+
 function downloadBackup() {
   try {
-    const payload = {
-      app: "AB Travels Blood",
-      format: 1,
-      exported_at: new Date().toISOString(),
-      note: "Blood edition data — Classic app ka data alag he",
-      state,
-    };
+    const payload = buildBloodBackup();
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -4643,6 +4657,314 @@ async function restoreBackupFile(file) {
     toast("Restore nahi hua: " + ((e && e.message) || e));
   } finally {
     if (els.backupFile) els.backupFile.value = "";
+  }
+}
+
+function readGhSyncRaw() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(GH_SYNC_KEY) || "null");
+    if (raw && typeof raw === "object") return raw;
+  } catch (e) {}
+  return {};
+}
+
+function loadGhSyncSettings() {
+  const raw = readGhSyncRaw();
+  return {
+    repo: String(raw.repo || "").trim(),
+    branch: String(raw.branch || "").trim() || GH_SYNC_DEFAULTS.branch,
+    path: String(raw.path || "").trim() || GH_SYNC_DEFAULTS.path,
+    token: String(raw.token || "").trim(),
+    lastSyncAt: Number(raw.lastSyncAt) || 0,
+    lastSyncOk: !!raw.lastSyncOk,
+    lastSyncMsg: String(raw.lastSyncMsg || ""),
+  };
+}
+
+function writeGhSyncSettings(obj) {
+  try {
+    localStorage.setItem(GH_SYNC_KEY, JSON.stringify(obj));
+    return true;
+  } catch (e) {
+    toast("GitHub sync settings save nahi hui — browser storage full ho sakti he.");
+    return false;
+  }
+}
+
+function fillGhSyncForm() {
+  const s = loadGhSyncSettings();
+  if (els.ghRepo) els.ghRepo.value = s.repo;
+  if (els.ghBranch) els.ghBranch.value = s.branch;
+  if (els.ghPath) els.ghPath.value = s.path;
+  if (els.ghToken) els.ghToken.value = s.token;
+}
+
+function persistGhSyncForm() {
+  const prev = readGhSyncRaw();
+  const next = {
+    repo: els.ghRepo ? els.ghRepo.value.trim() : "",
+    branch: els.ghBranch ? els.ghBranch.value.trim() : "",
+    path: els.ghPath ? els.ghPath.value.trim() : "",
+    token: els.ghToken ? els.ghToken.value.trim() : "",
+    lastSyncAt: Number(prev.lastSyncAt) || 0,
+    lastSyncOk: !!prev.lastSyncOk,
+    lastSyncMsg: String(prev.lastSyncMsg || ""),
+  };
+  writeGhSyncSettings(next);
+  return next;
+}
+
+function ghSyncTimeLabel(ts) {
+  const d = new Date(Number(ts) || Date.now());
+  const iso = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  return `${dmy(iso)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+function setGhSyncStatus(text, tone) {
+  if (!els.ghSyncStatus) return;
+  els.ghSyncStatus.textContent = text;
+  els.ghSyncStatus.classList.toggle("bad", tone === "bad");
+  els.ghSyncStatus.classList.toggle("good", tone === "good");
+}
+
+function renderGhSyncStatus() {
+  const s = loadGhSyncSettings();
+  if (!s.lastSyncAt) {
+    setGhSyncStatus("Aakhri sync: abhi tak nahi hua.", "");
+    return;
+  }
+  const fallback = s.lastSyncOk ? "Kamyab" : "Fail";
+  setGhSyncStatus(`Aakhri sync: ${ghSyncTimeLabel(s.lastSyncAt)} — ${s.lastSyncMsg || fallback}`, s.lastSyncOk ? "good" : "bad");
+}
+
+function recordGhSync(ok, msg) {
+  const prev = readGhSyncRaw();
+  const ts = Date.now();
+  writeGhSyncSettings(
+    Object.assign({}, prev, {
+      lastSyncAt: ts,
+      lastSyncOk: !!ok,
+      lastSyncMsg: String(msg || ""),
+    })
+  );
+  setGhSyncStatus(`Aakhri sync: ${ghSyncTimeLabel(ts)} — ${msg}`, ok ? "good" : "bad");
+}
+
+function ghSyncConfig() {
+  const s = loadGhSyncSettings();
+  if (!s.repo) throw new Error("Repo nahi — pehle owner/name likhein (misal Ali122/travel-office-hisab).");
+  if (!/^[^/\s]+\/[^/\s]+$/.test(s.repo)) throw new Error("Repo owner/name format mein likhein (misal Ali122/travel-office-hisab).");
+  if (!s.token) throw new Error("Token nahi — pehle personal access token likhein.");
+  const path = String(s.path || GH_SYNC_DEFAULTS.path).trim().replace(/^\/+|\/+$/g, "");
+  if (!path) throw new Error("File path khali he — misal blood-data.json.");
+  const segs = path.split("/");
+  if (segs.some((seg) => !seg || seg === "." || seg === "..")) {
+    throw new Error("File path sahi likhein (misal blood-data.json ya blood/blood-data.json).");
+  }
+  return { repo: s.repo, branch: s.branch || GH_SYNC_DEFAULTS.branch, path, token: s.token };
+}
+
+function ghBase64Encode(text) {
+  return btoa(unescape(encodeURIComponent(String(text || ""))));
+}
+
+function ghPathEncoded(path) {
+  return String(path || "")
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/");
+}
+
+function ghContentsUrl(cfg) {
+  const parts = cfg.repo.split("/");
+  return (
+    "https://api.github.com/repos/" + encodeURIComponent(parts[0]) + "/" + encodeURIComponent(parts[1]) + "/contents/" + ghPathEncoded(cfg.path)
+  );
+}
+
+function ghHeaders(token, accept, json) {
+  const h = {
+    Authorization: "token " + token,
+    Accept: accept || "application/vnd.github+json",
+    "User-Agent": "AB-Travels-Blood",
+  };
+  if (json) h["Content-Type"] = "application/json";
+  return h;
+}
+
+function ghErrorText(status, message) {
+  const base = String(message || "").trim();
+  if (status === 401) return "Token ghalat ya expire ho gaya (401).";
+  if (status === 403) return "GitHub ne permission ya rate limit rok di (403)" + (base ? " — " + base : ".");
+  if (status === 404) return "Repo, branch ya file nahi mili (404)" + (base ? " — " + base : ".");
+  if (status === 409) return "GitHub conflict (409)" + (base ? " — " + base : ".") + " Dobara koshish karein.";
+  if (status === 422) return "Branch ya path ghalat lag raha he (422)" + (base ? " — " + base : ".");
+  return (base || "GitHub error") + " (" + status + ")";
+}
+
+async function ghFetchJson(url, init) {
+  let r;
+  try {
+    r = await fetch(url, init);
+  } catch (e) {
+    throw new Error("Network error — GitHub se rabta nahi hua (" + ((e && e.message) || e) + ")");
+  }
+  const text = await r.text();
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch (e) {}
+  if (!r.ok) {
+    const msg = data && data.message ? String(data.message) : "";
+    const err = new Error(ghErrorText(r.status, msg));
+    err.status = r.status;
+    throw err;
+  }
+  return data;
+}
+
+async function ghFetchText(url, init) {
+  let r;
+  try {
+    r = await fetch(url, init);
+  } catch (e) {
+    throw new Error("Network error — GitHub se rabta nahi hua (" + ((e && e.message) || e) + ")");
+  }
+  const text = await r.text();
+  if (!r.ok) {
+    let msg = "";
+    try {
+      const j = JSON.parse(text);
+      if (j && j.message) msg = String(j.message);
+    } catch (e) {}
+    const err = new Error(ghErrorText(r.status, msg));
+    err.status = r.status;
+    throw err;
+  }
+  return text;
+}
+
+async function ghSyncPush() {
+  if (ghSyncBusy) return;
+  persistGhSyncForm();
+  let cfg;
+  try {
+    cfg = ghSyncConfig();
+  } catch (e) {
+    setGhSyncStatus((e && e.message) || "GitHub sync settings adhoori hain.", "bad");
+    return;
+  }
+  ghSyncBusy = true;
+  if (els.ghPushBtn) els.ghPushBtn.disabled = true;
+  if (els.ghPullBtn) els.ghPullBtn.disabled = true;
+  setGhSyncStatus("GitHub par push ho raha he…", "");
+  try {
+    const json = JSON.stringify(buildBloodBackup(), null, 2);
+    let sha = null;
+    try {
+      const meta = await ghFetchJson(ghContentsUrl(cfg) + "?ref=" + encodeURIComponent(cfg.branch), {
+        method: "GET",
+        headers: ghHeaders(cfg.token, "application/vnd.github+json", false),
+        cache: "no-store",
+      });
+      sha = meta && meta.sha ? String(meta.sha) : null;
+    } catch (e) {
+      if (e.status !== 404) throw e;
+    }
+    const body = {
+      message: "Blood sync " + new Date().toISOString(),
+      content: ghBase64Encode(json),
+      branch: cfg.branch,
+    };
+    if (sha) body.sha = sha;
+    const put = await ghFetchJson(ghContentsUrl(cfg), {
+      method: "PUT",
+      headers: ghHeaders(cfg.token, "application/vnd.github+json", true),
+      body: JSON.stringify(body),
+    });
+    const written = (put && put.content && put.content.path) || cfg.path;
+    recordGhSync(true, `Push kamyab — ${written} par Blood data likh diya.`);
+    toast("GitHub push kamyab ho gaya.");
+  } catch (e) {
+    recordGhSync(false, "Push fail — " + ((e && e.message) || e));
+    toast("GitHub push fail hua.");
+  } finally {
+    ghSyncBusy = false;
+    if (els.ghPushBtn) els.ghPushBtn.disabled = false;
+    if (els.ghPullBtn) els.ghPullBtn.disabled = false;
+  }
+}
+
+async function ghSyncPull() {
+  if (ghSyncBusy) return;
+  persistGhSyncForm();
+  let cfg;
+  try {
+    cfg = ghSyncConfig();
+  } catch (e) {
+    setGhSyncStatus((e && e.message) || "GitHub sync settings adhoori hain.", "bad");
+    return;
+  }
+  ghSyncBusy = true;
+  if (els.ghPushBtn) els.ghPushBtn.disabled = true;
+  if (els.ghPullBtn) els.ghPullBtn.disabled = true;
+  setGhSyncStatus("GitHub se Blood data pull ho raha he…", "");
+  try {
+    const text = await ghFetchText(ghContentsUrl(cfg) + "?ref=" + encodeURIComponent(cfg.branch), {
+      method: "GET",
+      headers: ghHeaders(cfg.token, "application/vnd.github.raw+json", false),
+      cache: "no-store",
+    });
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch (e) {
+      throw new Error("Repo file mein JSON ghalat he.");
+    }
+    const raw = parsed && typeof parsed === "object" && parsed.state && typeof parsed.state === "object" ? parsed.state : parsed;
+    const imported = normalizeState(raw);
+    if (!imported) throw new Error("Repo file mein Blood data nahi mila.");
+    const counts = `${imported.sales.length} sales, ${imported.expenses.length} expenses, ${imported.clients.length} clients, ${imported.payments.length} receipts`;
+    if (
+      !window.confirm(
+        `Pull Blood data?\n\nGitHub file (${cfg.path}) se is browser ka Blood data replace ho jayega (${counts}).\n\nClassic app ka data alag rehta he — us par koi asar nahi.`
+      )
+    ) {
+      renderGhSyncStatus();
+      toast("Pull cancel ho gaya.");
+      return;
+    }
+    const oldState = state;
+    const oldMonth = month;
+    state = imported;
+    month = monthFrom(imported);
+    const res = callCore(makeAction("list"), month);
+    if (!res.ok) {
+      state = oldState;
+      month = oldMonth;
+      throw new Error(res.error || "data ghalat he.");
+    }
+    state = res.state;
+    editingId = "";
+    paySaleId = "";
+    editingClientId = "";
+    statementClient = "";
+    save();
+    render(res);
+    resetForm();
+    resetExpenseForm();
+    resetDrawForm();
+    resetFixedForm();
+    resetClientForm();
+    recordGhSync(true, `Pull kamyab — ${cfg.path} se Blood data load ho gaya.`);
+    toast("GitHub se Blood data pull ho gaya.");
+  } catch (e) {
+    recordGhSync(false, "Pull fail — " + ((e && e.message) || e));
+    toast("GitHub pull fail hua.");
+  } finally {
+    ghSyncBusy = false;
+    if (els.ghPushBtn) els.ghPushBtn.disabled = false;
+    if (els.ghPullBtn) els.ghPullBtn.disabled = false;
   }
 }
 
@@ -5158,6 +5480,8 @@ async function boot() {
   setScreen("dashboard");
   fillLookupAirlines();
   renderLookup();
+  fillGhSyncForm();
+  renderGhSyncStatus();
   if (els.date) els.date.value = today();
   if (els.cancel) els.cancel.hidden = true;
   if (els.fareDate) {
@@ -5864,6 +6188,13 @@ async function boot() {
       if (f) restoreBackupFile(f);
     });
   }
+  [els.ghRepo, els.ghBranch, els.ghPath, els.ghToken].forEach((inp) => {
+    if (!inp) return;
+    inp.addEventListener("input", persistGhSyncForm);
+    inp.addEventListener("change", persistGhSyncForm);
+  });
+  if (els.ghPushBtn) els.ghPushBtn.addEventListener("click", ghSyncPush);
+  if (els.ghPullBtn) els.ghPullBtn.addEventListener("click", ghSyncPull);
 
   try {
     const res = await fetch("./ab_travels_blood.wasm?v=" + encodeURIComponent(els.badge ? els.badge.textContent : "1"), { cache: "no-store" });
