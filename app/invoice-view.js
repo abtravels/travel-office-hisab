@@ -18,7 +18,7 @@ function viewInvoice(){
         + '<div class="hint" id="invLinkStatus">'+(invLinkId?'This invoice will be saved with the selected sale.':'Not every client needs an invoice — leave this empty if not needed.')+'</div></div></div>';
   html += '<label style="display:flex; gap:8px; align-items:center; margin-top:8px;"><input type="checkbox" id="invSaveIt" style="width:auto" checked> Save this invoice (default) — uncheck karein to sirf generate hogi, save nahi hogi</label>';
   html += '<div id="invUmrahWrap" style="display:none; border:1px dashed var(--line); border-radius:12px; padding:10px; margin-top:10px;">'
-        + '<div style="font-weight:700; font-size:13px; margin-bottom:6px;">Umrah package details</div>'
+        + '<div style="font-weight:600; font-size:13px; margin-bottom:6px;">Umrah package details</div>'
         + '<div class="row"><div><label for="invBed">Bed type</label><select id="invBed"><option>Single</option><option>Double</option><option>Triple</option><option>Quad</option><option>Sharing</option></select></div>'
         + '<div><label for="invBeds">Beds (quantity)</label><input type="number" id="invBeds" min="0" value="1" inputmode="numeric"></div>'
         + '<div><label for="invFlightType">Flight</label><select id="invFlightType"><option>Direct</option><option>Connecting</option></select></div></div>'
@@ -37,7 +37,7 @@ function viewInvoice(){
         + '<div class="hint">Total and remaining are calculated from the number of passengers.</div>'
         + '</div>';
   html += '<div class="sec-head">Passengers</div>';
-  html += '<div class="row" style="margin-top:8px;"><div class="umrah-hide"><label for="invPnr">PNR / Booking ref</label><input id="invPnr" maxlength="8" placeholder="ABC123" autocomplete="off" style="text-transform:uppercase; letter-spacing:2px; font-weight:700;"></div>'
+  html += '<div class="row" style="margin-top:8px;"><div class="umrah-hide"><label for="invPnr">PNR / Booking ref</label><input id="invPnr" maxlength="8" placeholder="ABC123" autocomplete="off" style="text-transform:uppercase; letter-spacing:2px; font-weight:600;"></div>'
         + '<div><label for="invPax">Number of passengers</label><input type="number" id="invPax" min="1" value="'+invPaxCount+'" inputmode="numeric"></div></div>';
   html += '<div class="row" style="margin-top:8px;'+(invPaxCount>1?' display:none;':'')+'" id="invTkRow"><div><label for="invClient" id="invClientLabel">Client name</label><input id="invClient" placeholder="Passenger name" autocomplete="off" style="text-transform:uppercase;"></div>'
         + '<div class="umrah-hide"><label for="invTk">Ticket number</label><input id="invTk" placeholder="Ticket number" autocomplete="off" style="text-transform:uppercase;"></div></div>';
@@ -72,7 +72,7 @@ function viewInvoice(){
         + '</div></div>';
   html += '</div>';
   html += '<div id="invRetWrap" class="inv-sub" style="display:none; border:1px dashed var(--line); border-radius:12px; padding:10px; margin-top:10px;">'
-        + '<div style="font-weight:700; font-size:13px; margin-bottom:6px;">Return flight</div>'
+        + '<div style="font-weight:600; font-size:13px; margin-bottom:6px;">Return flight</div>'
         + '<div class="row"><div><label for="invRetFrom">From (airport)</label><input id="invRetFrom" placeholder="Country / city / code" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '<div class="inv-arrow" style="flex:0 0 auto; text-align:center; color:var(--muted);">→</div>'
         + '<div><label for="invRetTo">To (airport)</label><input id="invRetTo" placeholder="Country / city / code" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div></div>'

@@ -37,9 +37,9 @@ if(OFFICE_TEST){
   header::after{content:""; position:absolute; left:0; right:0; bottom:0; height:2px; background:linear-gradient(90deg,var(--tone-gold-a),var(--tone-d97706) 35%,var(--tone-fbbf24) 50%,var(--tone-d97706) 65%,var(--tone-gold-a)); opacity:.75; pointer-events:none;}
   header .brand{display:flex; align-items:center; gap:12px; min-width:0;}
   header .brand img{width:38px; height:38px; border-radius:50%; object-fit:cover; flex:0 0 auto; border:1.5px solid var(--tone-amber-a55); box-shadow:0 0 0 3px var(--tone-white-a5); background:var(--tone-white);}
-  header h1{margin:0; font-size:16.5px; font-weight:700; letter-spacing:.2px; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  header h1{margin:0; font-size:16.5px; font-weight:600; letter-spacing:.2px; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   header .tag{font-size:12px; color:var(--tone-8fa3bb); margin-top:1px; letter-spacing:.15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-  .ver{font-size:11px; color:var(--tone-fbbf24); font-weight:700; margin-left:8px; background:var(--tone-gold-a16); border:1px solid var(--tone-amber-a3); padding:2px 8px; border-radius:8px; vertical-align:1px;}
+  .ver{font-size:11px; color:var(--tone-fbbf24); font-weight:600; margin-left:8px; background:var(--tone-gold-a16); border:1px solid var(--tone-amber-a3); padding:2px 8px; border-radius:8px; vertical-align:1px;}
   /* Company name ke sath plane ka nishan — ek tap par seedha Price Lookup */
   header .brand-fares{flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; padding:0; margin-left:2px; border-radius:10px; border:1px solid var(--tone-amber-a55); background:transparent; color:var(--tone-fbbf24); font-size:17px; line-height:1; cursor:pointer; transition:background .15s,border-color .15s,color .15s,transform .15s;}
   header .brand-fares:hover{background:transparent; border-color:var(--tone-amber-a78); color:var(--tone-white);}
@@ -60,11 +60,11 @@ if(OFFICE_TEST){
   .mez-stop{color:var(--red); border-color:var(--red); background:transparent;}
   .mez-stop:hover{background:var(--red-bg); border-color:var(--red);}
   .mez-load-top .mez-stop{margin-left:8px; flex:0 0 auto;}
-  #flyMenu .fly-n{font-size:11px; font-weight:700; background:var(--gold-bg); color:var(--gold); border:1px solid var(--gold); border-radius:8px; padding:2px 8px;}
+  #flyMenu .fly-n{font-size:11px; font-weight:600; background:var(--gold-bg); color:var(--gold); border:1px solid var(--gold); border-radius:8px; padding:2px 8px;}
   @keyframes flyIn{from{opacity:0; transform:translateY(-6px);} to{opacity:1; transform:none;}}
   @keyframes flyUp{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
   .card.fly-flash{box-shadow:0 0 0 2px var(--gold); transition:box-shadow .3s;}
-  .hints-btn{margin-left:auto; flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:36px; border:1px solid var(--tone-slate-a28); background:var(--tone-white-a5); color:var(--tone-cbd5e1); border-radius:10px; padding:8px 12px; font-size:12px; font-weight:700; cursor:pointer; transition:background .15s,border-color .15s,color .15s;}
+  .hints-btn{margin-left:auto; flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:36px; border:1px solid var(--tone-slate-a28); background:var(--tone-white-a5); color:var(--tone-cbd5e1); border-radius:10px; padding:8px 12px; font-size:12px; font-weight:600; cursor:pointer; transition:background .15s,border-color .15s,color .15s;}
   .hints-btn:hover{background:var(--tone-white-a1); border-color:var(--tone-amber-a45); color:var(--tone-white);}
   #menuBtn{display:none; align-items:center; justify-content:center; flex:0 0 auto; width:36px; height:36px; border:1px solid var(--tone-slate-a28); background:transparent; color:var(--tone-white); border-radius:10px; font-size:16px; line-height:1; cursor:pointer;}
   .hints-btn .ic, #menuBtn .ic, .brand-fares .ic, .nav-head .ic{width:18px; height:18px; display:block; flex:0 0 auto; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round;}
@@ -83,13 +83,13 @@ if(OFFICE_TEST){
   }
   nav#tabs::-webkit-scrollbar{width:8px;}
   nav#tabs::-webkit-scrollbar-thumb{background:var(--tone-1e293b); border-radius:8px;}
-  .nav-head{display:none; align-items:center; padding:2px 12px 12px; color:var(--tone-94a3b8); font-size:11px; font-weight:700;}
+  .nav-head{display:none; align-items:center; padding:2px 12px 12px; color:var(--tone-94a3b8); font-size:11px; font-weight:600;}
   nav#tabs #navClose{display:none; align-items:center; justify-content:center; margin-left:auto; border:none; background:var(--tone-1e293b); color:var(--tone-cbd5e1); width:32px; height:32px; border-radius:8px; font-size:13px; cursor:pointer;}
   .nav-group{margin-bottom:16px;}
-  .nav-group-title{padding:8px 12px 8px; font-size:11px; font-weight:700; color:var(--tone-94a3b8);}
+  .nav-group-title{padding:8px 12px 8px; font-size:11px; font-weight:600; color:var(--tone-94a3b8);}
   nav#tabs button{display:flex; align-items:center; gap:12px; width:100%; text-align:left; border:none; background:transparent; color:var(--tone-cbd5e1); padding:12px 12px; border-radius:10px; font-size:14.5px; font-weight:600; cursor:pointer; margin-bottom:2px; transition:background .15s,color .15s;}
   nav#tabs button:hover{background:var(--tone-1e293b); color:var(--tone-white);}
-  nav#tabs button.active{background:var(--tone-1e293b); color:var(--tone-white); box-shadow:inset 3px 0 0 var(--gold);}
+  nav#tabs button.active{background:var(--tone-1e293b); color:var(--tone-white); box-shadow:inset 0 0 0 1px var(--gold);}
   nav#tabs button .ic{width:18px; height:18px; flex:0 0 18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
   nav#tabs button .lbl{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   #navBackdrop{display:none;}
@@ -126,7 +126,7 @@ if(OFFICE_TEST){
   .card-head{display:flex; align-items:center; gap:12px; cursor:pointer; -webkit-user-select:none; user-select:none;}
   .card-head h2{margin:0; flex:1; min-width:0; font-size:16px;}
   .card-head .collapse-arrow{flex:0 0 auto; width:32px; height:32px; padding:0; border:1px solid var(--line); border-radius:9px; background:var(--card); color:var(--muted); font-size:11px; line-height:1; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:transform .18s ease, background .15s, color .15s, border-color .15s;}
-  .card-head:hover .collapse-arrow{background:var(--blue-bg); color:var(--blue); border-color:var(--blue);}
+  .card-head:hover .collapse-arrow{background:var(--gold-bg); color:var(--gold); border-color:var(--gold);}
   .card.collapsed > .card-body{display:none;}
   .card.collapsed .collapse-arrow{transform:rotate(0deg);}
   .card:not(.collapsed) .collapse-arrow{transform:rotate(180deg);}
@@ -140,7 +140,7 @@ if(OFFICE_TEST){
   .row.dt-row .hint{margin-top:2px; font-size:11px; line-height:1.4;}
   .inv-arrow{align-self:flex-end; padding-bottom:12px;}
   /* Invoice form ke section headings — lamba form parhne mein asaan */
-  .sec-head{font-size:11px; font-weight:700; color:var(--muted); margin:16px 0 8px; padding-top:12px; border-top:1px solid var(--line-soft);}
+  .sec-head{font-size:11px; font-weight:600; color:var(--muted); margin:16px 0 8px; padding-top:12px; border-top:1px solid var(--line-soft);}
   .sec-head:first-of-type{margin-top:4px; padding-top:0; border-top:0;}
   /* Return / connecting flight ka dabba thora dark — card se alag nazar aata hai */
   .inv-sub{background:var(--stat-b);}
@@ -150,7 +150,7 @@ if(OFFICE_TEST){
   label{display:block; font-size:13px; color:var(--muted); margin-bottom:4px; font-weight:600;}
   input,select,textarea{width:100%; padding:12px 12px; border:1px solid var(--line); border-radius:10px; font-size:16px; background:var(--field); color:var(--ink);}
   /* Checkbox/radio ko full width stretch na karo — warna labels card se bahar nikal jate hain */
-  input[type="checkbox"], input[type="radio"]{width:18px; height:18px; min-height:18px; padding:0; margin:0; flex:0 0 auto; accent-color:var(--blue); cursor:pointer; vertical-align:middle;}
+  input[type="checkbox"], input[type="radio"]{width:18px; height:18px; min-height:18px; padding:0; margin:0; flex:0 0 auto; accent-color:var(--gold); cursor:pointer; vertical-align:middle;}
   /* Sab form boxes ki height ek jaisi — native date/time picker boxes baray nahi lagte */
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select{height:42px; min-height:42px;}
   /* Date/time/select ke native boxes apni intrinsic width se card se bahar na niklein */
@@ -160,13 +160,13 @@ if(OFFICE_TEST){
   .date-wrap > input[type="date"]{width:100%; color:transparent !important; -webkit-text-fill-color:transparent !important; caret-color:transparent; background:var(--field); position:relative; z-index:2;}
   .date-wrap > input[type="date"]::-webkit-datetime-edit{color:transparent;}
   .date-wrap > input[type="date"]::-webkit-calendar-picker-indicator{opacity:1; position:relative; z-index:4; cursor:pointer;}
-  .date-wrap > input[type="date"]:focus{outline:2px solid var(--blue); border-color:var(--blue);}
+  .date-wrap > input[type="date"]:focus{outline:2px solid var(--gold); border-color:var(--gold);}
   .date-wrap .date-display{position:absolute; left:12px; right:34px; top:50%; transform:translateY(-50%); font-size:16px; line-height:1; color:var(--ink); pointer-events:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; z-index:3;}
   .date-wrap .date-display.empty{color:var(--muted);}
   textarea{resize:vertical; min-height:76px; line-height:1.5;}
-  input:focus,select:focus{outline:2px solid var(--blue); border-color:var(--blue);}
+  input:focus,select:focus{outline:2px solid var(--gold); border-color:var(--gold);}
   /* Keyboard users ke liye clear focus ring (mouse clicks par nahi dikhta) */
-  :focus-visible{outline:2px solid var(--blue); outline-offset:2px; border-radius:8px;}
+  :focus-visible{outline:2px solid var(--gold); outline-offset:2px; border-radius:8px;}
   /* Sticky header ke neeche koi card/anchor chhupay na ho */
   .card,section[id],h2[id]{scroll-margin-top:calc(var(--header-h) + 10px);}
   /* Default look har .btn ko — bina rang wale buttons ab UA ke grey dabbe nahi lagte */
@@ -199,20 +199,20 @@ if(OFFICE_TEST){
   }
   .set-chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;}
   .set-chips .btn{margin-top:0; flex:0 0 auto;}
-  .set-chips .btn.on{background:var(--blue-bg); color:var(--blue); border-color:transparent; font-weight:700;}
+  .set-chips .btn.on{background:var(--gold-bg); color:var(--gold); border-color:transparent; font-weight:600;}
   /* Destructive actions — chhota, baqi buttons se alag, ghalti se na dabay */
-  body .btn.btn-del{width:auto; background:transparent; color:var(--red); border:1px solid var(--red); font-size:11.5px; font-weight:700; padding:4px 8px; border-radius:7px; margin-top:8px; opacity:.75;}
+  body .btn.btn-del{width:auto; background:transparent; color:var(--red); border:1px solid var(--red); font-size:11.5px; font-weight:600; padding:4px 8px; border-radius:7px; margin-top:8px; opacity:.75;}
   body .btn.btn-del:hover{opacity:1; background:var(--red-bg);}
   body.dark .btn.btn-del{background:transparent !important; color:var(--tone-f87171) !important; border-color:var(--tone-b91c1c) !important;}
   .btn:disabled{background:var(--stat-b); color:var(--muted); border-color:var(--line-soft); cursor:not-allowed;}
   .stat{border-radius:12px; padding:12px; background:var(--bg);}
-  .stat .v{font-size:20px; font-weight:700; margin-top:2px;}
+  .stat .v{font-size:20px; font-weight:600; margin-top:2px;}
   .stat .t{font-size:12px; color:var(--muted); font-weight:600;}
   /* Profit trend chart — SVG responsive, koi animation nahi (reduced-motion safe) */
   .trend-wrap{margin:2px 0 12px;}
   .trend-wrap svg{display:block; width:100%; height:auto; overflow:visible;}
   .trend-note{font-size:11.5px; color:var(--muted); margin:0 0 8px;}
-.sum-btn{display:inline-flex; align-items:center; gap:8px; margin:2px 0 12px; background:var(--stat-a); border:1px dashed var(--line); color:var(--muted); border-radius:9px; padding:4px 12px; font-size:12px; font-weight:700; cursor:pointer; font-family:var(--font-sans);}
+.sum-btn{display:inline-flex; align-items:center; gap:8px; margin:2px 0 12px; background:var(--stat-a); border:1px dashed var(--line); color:var(--muted); border-radius:9px; padding:4px 12px; font-size:12px; font-weight:600; cursor:pointer; font-family:var(--font-sans);}
 .sum-btn:hover{border-color:var(--tone-94a3b8); background:var(--stat-b);}
   .pos{color:var(--green);} .neg{color:var(--red);} .blu{color:var(--blue);} .gld{color:var(--gold);}
   table{width:100%; border-collapse:collapse; font-size:14px;}
@@ -227,7 +227,7 @@ if(OFFICE_TEST){
     .table-wrap table.stack-mobile tr.tbl-head{display:none;}
     .table-wrap table.stack-mobile tr:last-child{margin-bottom:0;}
     .table-wrap table.stack-mobile td,.table-wrap table.stack-mobile th{display:block; border:0; padding:4px 0;}
-    .table-wrap table.stack-mobile td::before{content:attr(data-label); display:block; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:2px;}
+    .table-wrap table.stack-mobile td::before{content:attr(data-label); display:block; font-size:11px; font-weight:600; color:var(--muted); margin-bottom:2px;}
     .table-wrap table.stack-mobile td:not([data-label])::before{display:none;}
     .table-wrap table.stack-mobile td.act-cell{display:flex; flex-wrap:wrap; align-items:center; gap:8px; white-space:normal; padding-top:8px;}
     .table-wrap table.stack-mobile td.act-cell::before{display:none;}
@@ -243,12 +243,12 @@ if(OFFICE_TEST){
   .sheet-bar-row .sb-search{flex:1; min-width:0;}
   .sheet-card{padding:0; overflow:hidden;}
   .sheet-top{display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 12px; background:var(--stat-a); border-bottom:1px solid var(--line);}
-  .sheet-title{display:flex; align-items:center; gap:8px; flex:1; min-width:0; font-size:14px; font-weight:700;}
+  .sheet-title{display:flex; align-items:center; gap:8px; flex:1; min-width:0; font-size:14px; font-weight:600;}
   .sheet-title > span{min-width:0;}
   .sheet-title > span:nth-child(2){overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .sheet-dot{color:var(--green); flex:0 0 auto;}
+  .sheet-dot{color:var(--muted); flex:0 0 auto;}
   .sheet-sub-title{font-weight:600; color:var(--muted); font-size:12px;}
-  .sheet-count{flex:0 0 auto; font-size:11px; font-weight:700; color:var(--green); background:var(--green-bg); border-radius:8px; padding:2px 8px;}
+  .sheet-count{flex:0 0 auto; font-size:11px; font-weight:600; color:var(--muted); background:var(--stat-a); border-radius:8px; padding:2px 8px;}
   .sheet-tools{display:flex; gap:8px; flex:0 0 auto;}
   .sheet-tools .btn{margin-top:0; white-space:nowrap; width:auto; flex:0 0 auto;}
   .sheet-bar-row > div{min-width:0;}
@@ -265,35 +265,35 @@ if(OFFICE_TEST){
   }
   table.sheet-grid{width:auto; min-width:100%; border-collapse:separate; border-spacing:0; font-size:12.5px; line-height:1.25;}
   .sheet-grid th, .sheet-grid td{padding:4px 8px; height:31px; white-space:nowrap; vertical-align:middle; text-align:left; border-right:1px solid var(--line-soft); border-bottom:1px solid var(--line-soft);}
-  .sheet-grid thead th{z-index:3; background:var(--sheet-head-bg); color:var(--sheet-head-ink); font-size:11px; font-weight:700; border-bottom:1px solid var(--line);}
+  .sheet-grid thead th{z-index:3; background:var(--sheet-head-bg); color:var(--sheet-head-ink); font-size:11px; font-weight:600; border-bottom:1px solid var(--line);}
   .sheet-grid td{max-width:200px; overflow:hidden; text-overflow:ellipsis;}
   .sheet-grid tbody tr:nth-child(even) td{background:var(--stat-a);}
-  .sheet-grid tbody tr:hover td{background:var(--blue-bg);}
+  .sheet-grid tbody tr:hover td{background:var(--stat-a);}
   .sheet-grid .rn{position:sticky; left:0; z-index:2; width:32px; min-width:32px; text-align:right; font-size:11px; color:var(--muted); background:var(--stat-a); border-right:1px solid var(--line);}
   .sheet-grid thead .rn{z-index:6; background:var(--stat-b);}
   .sheet-grid .c-date{position:sticky; left:32px; z-index:2; background:var(--card); box-shadow:2px 0 0 var(--line);}
   .sheet-grid thead .c-date{z-index:6; background:var(--stat-b);}
   .sheet-grid tbody tr:nth-child(even) .rn, .sheet-grid tbody tr:nth-child(even) .c-date{background:var(--stat-a);}
-  .sheet-grid tbody tr:hover .rn, .sheet-grid tbody tr:hover .c-date{background:var(--blue-bg);}
+  .sheet-grid tbody tr:hover .rn, .sheet-grid tbody tr:hover .c-date{background:var(--stat-a);}
   .sheet-grid .num{text-align:right; font-variant-numeric:tabular-nums;}
   .sheet-grid .c-act{text-align:right;}
-  .sheet-grid .c-phone a{color:var(--blue); text-decoration:none; font-weight:600;}
-  .sheet-grid .ia{display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; padding:0; margin:0 0 0 4px; border:0; border-radius:6px; font-size:12px; line-height:1; cursor:pointer; background:var(--blue-bg); color:var(--blue);}
+  .sheet-grid .c-phone a{color:var(--gold); text-decoration:none; font-weight:600;}
+  .sheet-grid .ia{display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; padding:0; margin:0 0 0 4px; border:0; border-radius:6px; font-size:12px; line-height:1; cursor:pointer; background:var(--gold-bg); color:var(--gold);}
   .sheet-grid .ia-red{background:var(--red-bg); color:var(--red);}
   .sheet-grid .ia-gold{background:var(--gold-bg); color:var(--gold);}
   .sheet-grid .ia-green{background:var(--green-bg); color:var(--green);}
   .sheet-grid .ia-gray{background:var(--stat-b); color:var(--muted);}
-  .sheet-grid tfoot td{position:sticky; bottom:0; z-index:2; background:var(--stat-a); font-weight:700; border-top:2px solid var(--line); border-bottom:0;}
+  .sheet-grid tfoot td{position:sticky; bottom:0; z-index:2; background:var(--stat-a); font-weight:600; border-top:2px solid var(--line); border-bottom:0;}
   .sheet-grid tfoot .rn{z-index:3;}
   .sheet-grid tbody tr{cursor:pointer;}
-  .sheet-grid .c-sale{font-weight:700;}
+  .sheet-grid .c-sale{font-weight:600;}
   /* Chhota ⋯ column hamesha daayen freeze — kabhi sideways scroll karne ki zaroorat nahi */
   .sheet-grid .c-act{position:sticky; right:0; z-index:3; width:40px; min-width:40px; text-align:center; padding-left:4px; padding-right:4px; background:var(--card); box-shadow:-2px 0 0 var(--line);}
   .sheet-grid thead .c-act{z-index:6; background:var(--stat-b);}
   .sheet-grid tbody tr:nth-child(even) .c-act{background:var(--stat-a);}
-  .sheet-grid tbody tr:hover .c-act{background:var(--blue-bg);}
+  .sheet-grid tbody tr:hover .c-act{background:var(--stat-a);}
   .sheet-grid tfoot .c-act{background:var(--stat-a);}
-  .sheet-grid .ia-more{width:36px; height:32px; margin:0; font-size:16px; font-weight:700; letter-spacing:1px; background:var(--stat-b); color:var(--ink); border:1px solid var(--line);}
+  .sheet-grid .ia-more{width:36px; height:32px; margin:0; font-size:16px; font-weight:600; letter-spacing:1px; background:var(--stat-b); color:var(--ink); border:1px solid var(--line);}
   /* Row tap -> neeche chhota action bar (Sheets ke context menu jaisa) */
   .row-sheet-back{position:fixed; inset:0; background:var(--tone-navy-a38); z-index:94;}
   .row-sheet-actions{position:fixed; left:0; right:0; bottom:0; z-index:95; background:var(--card); border-top:0; box-shadow:0 -10px 30px var(--tone-navy-a22); padding:12px 12px calc(12px + env(safe-area-inset-bottom));}
@@ -304,15 +304,15 @@ if(OFFICE_TEST){
   .cell-sub{font-size:11px; font-weight:600; color:var(--muted); margin-left:4px;}
   /* Booking expiry reminder box (sale form) */
   .tk-exp{margin-top:8px; padding:12px; border:1px dashed var(--line); border-radius:12px;}
-  .tk-exp-title{font-size:12.5px; font-weight:700;}
+  .tk-exp-title{font-size:12.5px; font-weight:600;}
   .tk-exp-opt{font-weight:600; color:var(--muted);}
   .tk-exp-quick{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;}
   .tk-exp-quick .btn{margin-top:0; flex:0 0 auto; padding:8px 12px; font-size:12px;}
-  .tk-exp-quick .btn.on{background:var(--gold-bg); color:var(--gold); border-color:transparent; font-weight:700;}
+  .tk-exp-quick .btn.on{background:var(--gold-bg); color:var(--gold); border-color:transparent; font-weight:600;}
   .tk-exp-quick .bk-lead.on::before{content:"✓ ";}
-  .tk-exp-note{font-size:12px; color:var(--gold); font-weight:700;}
+  .tk-exp-note{font-size:12px; color:var(--gold); font-weight:600;}
   .tk-exp-row{display:flex; align-items:center; gap:12px; justify-content:space-between; border:1px solid var(--line); border-radius:12px; padding:12px 12px; margin-bottom:8px; flex-wrap:wrap;}
-  .tk-exp-when{font-size:12.5px; font-weight:700; color:var(--gold);}
+  .tk-exp-when{font-size:12.5px; font-weight:600; color:var(--gold);}
   /* Adj sub-line registers mein — gross ke neeche chhoti si line */
   td.num .cell-sub{display:block; margin:1px 0 0; font-size:11px; font-weight:600; letter-spacing:0.1px; color:var(--muted); white-space:nowrap;}
   td.num .cell-sub b{color:var(--text, inherit);}
@@ -324,9 +324,9 @@ if(OFFICE_TEST){
   }
   .cell-clip{display:inline-block; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:middle;}
   .c-client .cell-clip{max-width:170px;}
-  .cell-chip{display:inline-block; font-size:11px; font-weight:700; padding:2px 8px; border-radius:8px; background:var(--blue-bg); color:var(--blue);}
+  .cell-chip{display:inline-block; font-size:11px; font-weight:600; padding:2px 8px; border-radius:8px; background:var(--blue-bg); color:var(--blue);}
   .cell-flag{font-size:11px; color:var(--gold);}
-  .cell-warn{color:var(--gold); font-weight:700;}
+  .cell-warn{color:var(--gold); font-weight:600;}
   .cell-muted{color:var(--muted);}
   .sheet-foot-hint{padding:8px 12px; font-size:11px; color:var(--muted); border-top:1px solid var(--line-soft);}
   .app-toast{position:fixed; left:50%; bottom:18px; transform:translate(-50%,20px); max-width:min(92vw,420px); background:var(--toast-bg); color:var(--toast-ink); padding:12px 16px; border-radius:12px; font-size:13.5px; font-weight:600; box-shadow:0 8px 24px var(--tone-navy-a35); opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease; z-index:90; text-align:center; line-height:1.45;}
@@ -340,8 +340,8 @@ if(OFFICE_TEST){
   }
 
 
-  .del{min-height:32px; min-width:32px; background:var(--red-bg); color:var(--red); border:none; border-radius:8px; padding:4px 8px; font-weight:700; cursor:pointer;}
-  .pill{display:inline-block; padding:4px 12px; border-radius:999px; font-size:12px; font-weight:700;}
+  .del{min-height:32px; min-width:32px; background:var(--red-bg); color:var(--red); border:none; border-radius:8px; padding:4px 8px; font-weight:600; cursor:pointer;}
+  .pill{display:inline-block; padding:4px 12px; border-radius:999px; font-size:12px; font-weight:600;}
   .pill.done{background:var(--green-bg); color:var(--green);}
   .pill.pending{background:var(--gold-bg); color:var(--gold);}
   .empty{color:var(--muted); text-align:center; padding:16px; font-size:14px;}
@@ -354,19 +354,19 @@ if(OFFICE_TEST){
   /* ---------- Price Tracker (v3.17) ---------- */
   .trk-form{border:1px dashed var(--line); border-radius:12px; padding:12px; margin-top:12px;}
   .trk-list-head{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px;}
-  .trk-count{font-size:12px; font-weight:700; color:var(--muted); background:var(--bg); border-radius:8px; padding:2px 8px;}
+  .trk-count{font-size:12px; font-weight:600; color:var(--muted); background:var(--bg); border-radius:8px; padding:2px 8px;}
   .trk-row{border:1px solid var(--line-soft); border-radius:12px; padding:12px 12px; margin-top:8px; background:var(--card);}
   .trk-row.paused{opacity:.62;}
   .trk-head{display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap;}
   .trk-route{font-size:14px; display:flex; align-items:baseline; gap:4px; flex-wrap:wrap;}
-  .trk-arrow{color:var(--muted); font-weight:700;}
+  .trk-arrow{color:var(--muted); font-weight:600;}
   .trk-date{font-size:11.5px; color:var(--muted); font-weight:600;}
-  .trk-price{font-size:15px; font-weight:700; white-space:nowrap;}
-  .trk-delta{font-size:11px; font-weight:700; margin-left:4px;}
+  .trk-price{font-size:15px; font-weight:600; white-space:nowrap;}
+  .trk-delta{font-size:11px; font-weight:600; margin-left:4px;}
   .trk-delta.down{color:var(--green);}
   .trk-delta.up{color:var(--red);}
   .trk-meta{display:flex; flex-wrap:wrap; gap:4px; margin-top:8px;}
-  .trk-chip{font-size:11px; font-weight:700; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:1px 8px;}
+  .trk-chip{font-size:11px; font-weight:600; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:1px 8px;}
   .trk-chip.ok{color:var(--green); border-color:var(--green); background:var(--green-bg);}
   .trk-chip.warn{color:var(--gold); border-color:var(--gold); background:var(--gold-bg);}
   .trk-foot{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px; font-size:11px; color:var(--muted);}
@@ -375,11 +375,11 @@ if(OFFICE_TEST){
   .trk-actions .btn.small{margin-top:0;}
   /* Tracker form ke tabs (Route & price / Kab tak & interval) */
   .trk-tabs{display:flex; gap:8px; margin-top:12px; border-bottom:1px solid var(--line);}
-  .trk-tab{border:0; background:transparent; color:var(--muted); font-family:var(--font-sans); font-size:12.5px; font-weight:700;
+  .trk-tab{border:0; background:transparent; color:var(--muted); font-family:var(--font-sans); font-size:12.5px; font-weight:600;
     padding:8px 12px; cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; border-radius:6px 6px 0 0;}
   .trk-tab:hover{color:var(--ink);}
-  .trk-tab.on{color:var(--blue); border-bottom-color:var(--blue);}
-  .trk-sec{margin-top:12px; padding-top:12px; border-top:1px solid var(--line-soft); font-size:12.5px; font-weight:700;}
+  .trk-tab.on{color:var(--gold); border-bottom-color:var(--gold);}
+  .trk-sec{margin-top:12px; padding-top:12px; border-top:1px solid var(--line-soft); font-size:12.5px; font-weight:600;}
   .trk-row.expiring{border-color:var(--gold);}
   .tk-exp-row.urgent{border-color:var(--red); background:var(--red-bg);}
   .tk-exp-row.urgent .tk-exp-when{color:var(--red);}
@@ -393,33 +393,33 @@ if(OFFICE_TEST){
   .mez-flex{flex:1 1 auto; min-width:0; display:flex; gap:8px; overflow-x:auto; overflow-y:hidden; padding:4px 2px; position:relative; -webkit-overflow-scrolling:touch; scroll-snap-type:x proximity; scrollbar-width:thin; overscroll-behavior-x:contain;}
   .mez-flex::-webkit-scrollbar{height:6px;}
   .mez-flex::-webkit-scrollbar-thumb{background:var(--line); border-radius:6px;}
-  .mez-flex-nav{flex:0 0 auto; width:28px; min-width:28px; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:10px; cursor:pointer; padding:0; font-size:17px; font-weight:700; line-height:1; display:inline-flex; align-items:center; justify-content:center; transition:transform 140ms var(--spring), border-color .15s;}
+  .mez-flex-nav{flex:0 0 auto; width:28px; min-width:28px; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:10px; cursor:pointer; padding:0; font-size:17px; font-weight:600; line-height:1; display:inline-flex; align-items:center; justify-content:center; transition:transform 140ms var(--spring), border-color .15s;}
   .mez-flex-nav:active:not([disabled]){transform:scale(.94);}
   .mez-flex-nav[disabled]{background:var(--stat-b); color:var(--muted); border-color:var(--line-soft); cursor:not-allowed;}
-  .mez-flex-day{flex:1 0 auto; min-width:84px; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:10px; padding:8px 8px; cursor:pointer; margin:0; text-align:center; font-size:12px; font-weight:700; scroll-snap-align:start;}
+  .mez-flex-day{flex:1 0 auto; min-width:84px; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:10px; padding:8px 8px; cursor:pointer; margin:0; text-align:center; font-size:12px; font-weight:600; scroll-snap-align:start;}
   .mez-flex-day small{display:block; font-size:11px; font-weight:600; color:var(--muted);}
   .mez-flex-day b{display:block; font-size:13px; margin-top:2px;}
   .mez-flex-day.best{background:var(--green-bg); border-color:var(--green);}
   .mez-flex-day.best b{color:var(--green);}
-  .mez-flex-day.sel{box-shadow:0 0 0 2px var(--blue) inset;}
+  .mez-flex-day.sel{box-shadow:0 0 0 2px var(--gold) inset;}
   .mez-card-act .btn{margin-top:0;}
 
   /* ---------- Meezab fare cards (v2.76) ---------- */
   .mez-tools{display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; margin-top:8px;}
   .mez-tools > div{flex:1 1 120px; min-width:108px;}
-  .mez-tools label{font-size:11px; font-weight:700; color:var(--muted); display:block; margin-bottom:4px;}
+  .mez-tools label{font-size:11px; font-weight:600; color:var(--muted); display:block; margin-bottom:4px;}
   .mez-tools select{width:100%; padding:8px 8px; font-size:12.5px;}
   .mez-card{border:1px solid var(--line-soft); border-radius:12px; padding:12px 12px; margin-top:8px; background:var(--card);}
   .mez-top{display:flex; gap:12px; align-items:flex-start;}
   .mez-logo{width:38px; height:38px; flex:0 0 38px; border-radius:9px; border:1px solid var(--line-soft); background:var(--tone-white); display:flex; align-items:center; justify-content:center; overflow:hidden;}
   .mez-logo img{width:30px; height:30px; object-fit:contain; display:block;}
-  .mez-logo span{font-size:11px; font-weight:700; color:var(--muted); letter-spacing:.02em;}
+  .mez-logo span{font-size:11px; font-weight:600; color:var(--muted); letter-spacing:.02em;}
   .mez-main{flex:1; min-width:0;}
-  .mez-airline{font-weight:700; font-size:13.5px; line-height:1.25; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .mez-code{font-size:11px; font-weight:700; color:var(--muted); border:1px solid var(--line); border-radius:5px; padding:0 4px; margin-left:4px; vertical-align:middle;}
+  .mez-airline{font-weight:600; font-size:13.5px; line-height:1.25; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .mez-code{font-size:11px; font-weight:600; color:var(--muted); border:1px solid var(--line); border-radius:5px; padding:0 4px; margin-left:4px; vertical-align:middle;}
   .mez-sub{font-size:11.5px; color:var(--muted); margin-top:1px;}
   .mez-price{text-align:right; white-space:nowrap;}
-  .mez-price b{font-size:16px; font-weight:700; letter-spacing:-.01em;}
+  .mez-price b{font-size:16px; font-weight:600; letter-spacing:-.01em;}
   .mez-price small{display:block; font-size:11px; color:var(--muted); font-weight:600;}
   /* Selling price = fare + apna commission (v3.03) */
   .mez-price .sell{margin-top:4px; padding-top:4px; border-top:1px dashed var(--line);}
@@ -427,7 +427,7 @@ if(OFFICE_TEST){
   .mez-price .sell small{color:var(--green); opacity:.8;}
   .mez-when{display:flex; align-items:center; gap:8px; margin-top:8px;}
   .mez-end{min-width:62px; max-width:104px;}
-  .mez-end b{font-size:15px; font-weight:700;}
+  .mez-end b{font-size:15px; font-weight:600;}
   .mez-end span{display:block; font-size:11px; color:var(--muted); font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .mez-mid{flex:1; text-align:center; font-size:11px; color:var(--muted); line-height:1.35; min-width:0;}
   .mez-rail{height:1px; background:var(--line); margin:4px 0; position:relative;}
@@ -436,37 +436,37 @@ if(OFFICE_TEST){
   .mez-rail:after{right:0;}
   .mez-chips{margin-top:8px; display:flex; flex-wrap:wrap; gap:4px;}
   /* Per-passenger breakdown (v2.86) */
-  .mez-pax-toggle{width:100%; display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; padding:8px 8px; border:1px solid var(--line); background:var(--stat-a); color:var(--ink); border-radius:9px; font-size:11.5px; font-weight:700; cursor:pointer;}
+  .mez-pax-toggle{width:100%; display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; padding:8px 8px; border:1px solid var(--line); background:var(--stat-a); color:var(--ink); border-radius:9px; font-size:11.5px; font-weight:600; cursor:pointer;}
   .mez-pax-toggle .mez-pax-arrow{font-size:11px; color:var(--muted); transition:transform .15s;}
   .mez-pax-toggle.on .mez-pax-arrow{transform:rotate(180deg);}
   .mez-pax-box{margin-top:8px;}
   .mez-pax-table{width:100%; border-collapse:collapse; font-size:11.5px;}
-  .mez-pax-table th{text-align:left; font-size:11px; font-weight:700; color:var(--muted); padding:4px 8px; border-bottom:1px solid var(--line);}
+  .mez-pax-table th{text-align:left; font-size:11px; font-weight:600; color:var(--muted); padding:4px 8px; border-bottom:1px solid var(--line);}
   .mez-pax-table td{padding:4px 8px; border-bottom:1px solid var(--line-soft); vertical-align:top;}
   .mez-pax-table td:nth-child(2),.mez-pax-table td:nth-child(3),.mez-pax-table th:nth-child(2),.mez-pax-table th:nth-child(3){text-align:right; white-space:nowrap;}
-  .mez-pax-table tfoot td{font-weight:700; border-bottom:0; border-top:1px solid var(--line);}
-  .mez-pax-n{font-size:11px; font-weight:700; color:var(--muted); margin-left:4px;}
+  .mez-pax-table tfoot td{font-weight:600; border-bottom:0; border-top:1px solid var(--line);}
+  .mez-pax-n{font-size:11px; font-weight:600; color:var(--muted); margin-left:4px;}
   .mez-pax-na{color:var(--muted);}
   .mez-pax-note{font-size:11px; color:var(--muted); margin-top:4px; line-height:1.4;}
-  .mez-chip{font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:var(--stat-a); border:1px solid var(--line-soft); color:var(--muted);}
+  .mez-chip{font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; background:var(--stat-a); border:1px solid var(--line-soft); color:var(--muted);}
   .mez-chip.ok{background:var(--green-bg); color:var(--green); border-color:transparent;}
   .mez-chip.warn{background:var(--gold-bg); color:var(--gold); border-color:transparent;}
   .mez-chip.info{background:var(--blue-bg); color:var(--blue); border-color:transparent;}
- .mez-chip.mez-m{appearance:none; cursor:pointer; font-weight:700; padding:2px 8px; line-height:1.45; border-color:var(--line); color:var(--muted); background:var(--card);}
+ .mez-chip.mez-m{appearance:none; cursor:pointer; font-weight:600; padding:2px 8px; line-height:1.45; border-color:var(--line); color:var(--muted); background:var(--card);}
  .mez-chip.mez-m:hover{border-color:var(--blue); color:var(--blue);}
- .mez-vo{display:inline-block; font-size:8.5px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; padding:1px 5px; border-radius:999px; background:var(--gold-bg); color:var(--gold); border:1px solid var(--gold); vertical-align:middle;}
+ .mez-vo{display:inline-block; font-size:11px; font-weight:600; letter-spacing:0; padding:1px 6px; border-radius:999px; background:var(--gold-bg); color:var(--gold); border:1px solid var(--gold); vertical-align:middle;}
  .mez-minfo{margin-top:8px; font-size:11.5px; font-weight:600; color:var(--muted); background:var(--card); border:1px solid var(--line-soft); border-radius:8px; padding:6px 9px; line-height:1.4;}
   .mez-legs{margin-top:8px; border-top:1px dashed var(--line); padding-top:4px;}
   .mez-leg{font-size:11.5px; color:var(--ink); padding:2px 0; line-height:1.45;}
-  .mez-leg b{font-weight:700;}
+  .mez-leg b{font-weight:600;}
   .mez-leg .m{color:var(--muted);}
   .mez-trip + .mez-trip{margin-top:8px; border-top:1px dashed var(--line); padding-top:4px;}
-  .mez-leg-tag{font-size:11px; font-weight:700; color:var(--muted); margin-top:8px;}
-  .mez-lay{font-size:11px; color:var(--gold); font-weight:700; padding:2px 0 2px 8px; border-left:2px solid var(--gold); margin:2px 0;}
+  .mez-leg-tag{font-size:11px; font-weight:600; color:var(--muted); margin-top:8px;}
+  .mez-lay{font-size:11px; color:var(--gold); font-weight:600; padding:2px 0 2px 8px; border-left:2px solid var(--gold); margin:2px 0;}
   .mez-pager{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:12px; flex-wrap:wrap;}
   .mez-pages{display:flex; gap:4px; flex-wrap:wrap; align-items:center; justify-content:center;}
-  .mez-pages .pg{min-width:30px; padding:4px 8px; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:7px; font-size:12px; font-weight:700; cursor:pointer; margin:0;}
-  .mez-pages .pg.on{background:var(--blue); border-color:var(--blue); color:var(--tone-white);}
+  .mez-pages .pg{min-width:30px; padding:4px 8px; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; margin:0;}
+  .mez-pages .pg.on{background:var(--gold-bg); border-color:var(--gold); color:var(--gold);}
   .mez-pages .pg[disabled]{background:var(--stat-b); color:var(--muted); border-color:var(--line-soft); cursor:not-allowed;}
   .mez-pages .gap{color:var(--muted); font-size:11px; padding:0 2px;}
   .mez-count{font-size:11.5px; color:var(--muted); font-weight:600;}
@@ -474,25 +474,25 @@ if(OFFICE_TEST){
   .mez-airlines{display:flex; gap:8px; overflow-x:auto; padding:4px 0 4px; margin-top:8px; -webkit-overflow-scrolling:touch;}
   .mez-air-btn{flex:0 0 auto; display:flex; align-items:center; gap:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:10px; padding:4px 8px; cursor:pointer; margin:0; text-align:left;}
   .mez-air-btn img{width:22px; height:22px; object-fit:contain; flex:0 0 22px;}
-  .mez-air-btn .nm{font-size:11px; font-weight:700; line-height:1.15; max-width:88px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .mez-air-btn .pr{font-size:11.5px; font-weight:700; line-height:1.15; white-space:nowrap;}
-  .mez-air-btn .ct{font-size:11px; font-weight:700; color:var(--muted);}
-  .mez-air-btn.on{border-color:var(--blue); background:var(--blue-bg); box-shadow:0 0 0 1px var(--blue) inset;}
+  .mez-air-btn .nm{font-size:11px; font-weight:600; line-height:1.15; max-width:88px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .mez-air-btn .pr{font-size:11.5px; font-weight:600; line-height:1.15; white-space:nowrap;}
+  .mez-air-btn .ct{font-size:11px; font-weight:600; color:var(--muted);}
+  .mez-air-btn.on{border-color:var(--gold); background:var(--gold-bg); box-shadow:0 0 0 1px var(--gold) inset;}
   .mez-air-btn.all{background:var(--stat-a);}
-  .mez-air-btn.all.on{background:var(--blue-bg);}
+  .mez-air-btn.all.on{background:var(--gold-bg);}
   .mez-chip.plat{background:var(--blue-bg); color:var(--blue); border-color:transparent;}
-  .mez-airlabel{font-size:11px; font-weight:700; color:var(--muted); margin-top:8px;}
+  .mez-airlabel{font-size:11px; font-weight:600; color:var(--muted); margin-top:8px;}
   .mez-country-row{display:flex; align-items:center; gap:8px; width:100%; text-align:left; border:1px solid var(--line-soft); border-radius:11px; padding:8px 12px; margin-top:8px; background:var(--card); color:var(--ink); cursor:pointer; font-weight:600;}
-  .mez-country-row:hover{border-color:var(--blue); background:var(--blue-bg);}
+  .mez-country-row:hover{border-color:var(--gold); background:var(--stat-a);}
   .mez-country-row img{width:24px; height:24px; object-fit:contain; flex:0 0 24px;}
-  .mez-country-row .cc{font-weight:700; font-size:13px;}
+  .mez-country-row .cc{font-weight:600; font-size:13px;}
   .mez-country-row .cs{font-size:11px; color:var(--muted); font-weight:600;}
-  .mez-country-row .cp{margin-left:auto; text-align:right; white-space:nowrap; font-weight:700; font-size:13.5px;}
-  .mez-country-row .cp small{display:block; font-size:11px; color:var(--muted); font-weight:700;}
+  .mez-country-row .cp{margin-left:auto; text-align:right; white-space:nowrap; font-weight:600; font-size:13.5px;}
+  .mez-country-row .cp small{display:block; font-size:11px; color:var(--muted); font-weight:600;}
   .mez-country-row.err{opacity:.6; cursor:default;}
   .mez-country-row.err:hover{border-color:var(--line-soft); background:var(--card);}
-  .mez-country-row.on{border-color:var(--blue); background:var(--blue-bg); box-shadow:0 0 0 1px var(--blue) inset;}
-  .mez-kid{font-size:11px; color:var(--muted); font-weight:700;}
+  .mez-country-row.on{border-color:var(--gold); background:var(--gold-bg); box-shadow:0 0 0 1px var(--gold) inset;}
+  .mez-kid{font-size:11px; color:var(--muted); font-weight:600;}
 
   #mezHead{scroll-margin-top:86px;}
 
@@ -500,7 +500,7 @@ if(OFFICE_TEST){
   .card{box-shadow:0 1px 2px var(--tone-shadow-a4), 0 3px 10px var(--tone-shadow-a5); border:1px solid var(--line-soft);}
   .stat{background:linear-gradient(180deg,var(--stat-a),var(--stat-b)); border:1px solid var(--line-soft);}
   .stat .v{letter-spacing:-.01em;}
-  th{font-size:11.5px; font-weight:700;}
+  th{font-size:11.5px; font-weight:600;}
   tr:last-child td{border-bottom:none;}
   .btn:active{transform:translateY(1px);}
 
@@ -533,7 +533,7 @@ if(OFFICE_TEST){
   }
   body.dark{color-scheme:dark;}
   body.dark .card{box-shadow:0 1px 2px var(--tone-black-a45), 0 6px 18px var(--tone-black-a32);}
-  body.dark input::placeholder, body.dark textarea::placeholder{color:var(--tone-64748b);}
+  input::placeholder, textarea::placeholder{color:var(--muted); opacity:1;}
   body.dark option{background:var(--card); color:var(--ink);}
   body.dark .sum-btn:hover{border-color:var(--tone-3b4c66);}
   body.dark .ayat{background:linear-gradient(135deg,var(--tone-241d0e),var(--tone-2f2611)); border-color:var(--tone-4a3a14);}
@@ -799,7 +799,7 @@ if(OFFICE_TEST){
   body.oled .btn.primary:hover{background:var(--btn-primary-hover-bg); border-color:var(--btn-primary-hover-bg); box-shadow:none;}
   body.oled .btn.green{background:var(--green-bg); color:var(--green); border-color:var(--green); box-shadow:none;}
   body.oled input, body.oled select, body.oled textarea{background-color:var(--field);}
-  body.oled input:focus, body.oled select:focus, body.oled textarea:focus{outline:2px solid var(--blue); outline-offset:1px; border-color:var(--blue); box-shadow:0 0 0 3px var(--ring);}
+  body.oled input:focus, body.oled select:focus, body.oled textarea:focus{outline:2px solid var(--gold); outline-offset:1px; border-color:var(--gold); box-shadow:0 0 0 3px var(--ring);}
   body.oled .card-head .collapse-arrow{background:var(--field);}
   body.oled .sum-btn{background:var(--card);}
   body.oled nav#tabs{background:var(--tone-070a10);}
@@ -878,7 +878,7 @@ if(OFFICE_TEST){
   #bottomNav{display:none;}
   @media (max-width: 860px){
     #bottomNav{display:flex; position:fixed; left:0; right:0; bottom:0; z-index:52; background:var(--tone-0f172a); border-top:1px solid var(--tone-slate-a160); box-shadow:0 -8px 22px var(--tone-navy-a300); padding:4px 4px calc(4px + env(safe-area-inset-bottom));}
-    #bottomNav button{flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; border:0; background:transparent; color:var(--tone-94a3b8); padding:8px 2px 4px; border-radius:10px; font-family:var(--font-sans); font-size:11px; font-weight:700; line-height:1.15; cursor:pointer; position:relative; transition:background .15s,color .15s;}
+    #bottomNav button{flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; border:0; background:transparent; color:var(--tone-94a3b8); padding:8px 2px 4px; border-radius:10px; font-family:var(--font-sans); font-size:11px; font-weight:600; line-height:1.15; cursor:pointer; position:relative; transition:background .15s,color .15s;}
     #bottomNav button .bi{width:20px; height:20px; display:block; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
     #bottomNav button .bl{max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
     #bottomNav button.active{color:var(--tone-white); background:var(--tone-slate-a130);}
@@ -936,7 +936,7 @@ if(OFFICE_TEST){
   @media (hover:hover){ .card:hover{box-shadow:var(--card-shadow-hover);} }
   body.dark .card{box-shadow:var(--card-shadow);}
   body.oled .card{box-shadow:none;}
-  .card h2{font-size:16.5px; font-weight:700; letter-spacing:-.012em; margin:0 0 12px;}
+  .card h2{font-size:16.5px; font-weight:600; letter-spacing:-.012em; margin:0 0 12px;}
   .card-head h2{font-size:16.5px; letter-spacing:-.012em;}
   /* Jin cards ki apni padding hai wo waisi hi rahein (warna register ka toolbar andar ghus jata hai) */
   .card.sheet-bar{padding:12px 12px 2px;}
@@ -954,17 +954,17 @@ if(OFFICE_TEST){
 
   /* Fields — focus par outline ring */
   input,select,textarea{border-radius:var(--radius-sm); border-color:var(--field-line);}
-  input:focus,select:focus,textarea:focus{outline:2px solid var(--blue); outline-offset:1px; border-color:var(--blue); box-shadow:0 0 0 3px var(--ring);}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--gold); outline-offset:1px; border-color:var(--gold); box-shadow:0 0 0 3px var(--ring);}
   body.dark input:focus, body.dark select:focus, body.dark textarea:focus,
-  body.oled input:focus, body.oled select:focus, body.oled textarea:focus{outline:2px solid var(--blue); outline-offset:1px; border-color:var(--blue); box-shadow:0 0 0 3px var(--ring);}
+  body.oled input:focus, body.oled select:focus, body.oled textarea:focus{outline:2px solid var(--gold); outline-offset:1px; border-color:var(--gold); box-shadow:0 0 0 3px var(--ring);}
 
   /* Stat tiles */
   .stat{border-radius:14px; padding:12px 16px; border-color:var(--line-soft);}
-  .stat .t{font-size:11px; font-weight:700; letter-spacing:.02em;}
-  .stat .v{font-size:21px; font-weight:700; letter-spacing:-.02em; margin-top:4px; font-variant-numeric:tabular-nums;}
+  .stat .t{font-size:11px; font-weight:600; letter-spacing:.02em;}
+  .stat .v{font-size:21px; font-weight:600; letter-spacing:-.02em; margin-top:4px; font-variant-numeric:tabular-nums;}
 
   /* Chips, banners, hints */
-  .pill{font-weight:700; letter-spacing:.01em;}
+  .pill{font-weight:600; letter-spacing:.01em;}
   .sum-btn{border-style:solid; background:var(--card); border-radius:999px; box-shadow:0 1px 2px var(--tone-shadow-a5); color:var(--muted);}
   .sum-btn:hover{color:var(--ink); border-color:var(--tone-94a3b8);}
   body.dark .sum-btn{background:var(--card);}
@@ -979,7 +979,7 @@ if(OFFICE_TEST){
   nav#tabs::-webkit-scrollbar{width:6px;}
   nav#tabs::-webkit-scrollbar-thumb{background:var(--tone-1e293b); border-radius:8px; border:0; background-clip:border-box;}
   nav#tabs button{border-radius:11px;}
-  nav#tabs button.active{background:linear-gradient(90deg,var(--tone-gold-a18),var(--tone-ink-a92) 55%); box-shadow:inset 3px 0 0 var(--gold);}
+  nav#tabs button.active{background:var(--tone-gold-a18); box-shadow:inset 0 0 0 1px var(--gold);}
   header .brand img{box-shadow:0 0 0 3px var(--tone-amber-a1);}
 
   /* Patli modern scrollbars */
@@ -1018,7 +1018,7 @@ if(OFFICE_TEST){
 
   /* ---------- Price Lookup — compact form (v2.75) ---------- */
   .fa-help{margin:0 0 2px;}
-  .fa-help > summary{cursor:pointer; font-size:12.5px; font-weight:700; color:var(--muted); padding:4px 0; list-style:none;}
+  .fa-help > summary{cursor:pointer; font-size:12.5px; font-weight:600; color:var(--muted); padding:4px 0; list-style:none;}
   .fa-help > summary::-webkit-details-marker{display:none;}
   .fa-help > summary::before{content:"▸ "; font-size:11px;}
   .fa-help[open] > summary::before{content:"▾ ";}
@@ -1030,24 +1030,24 @@ if(OFFICE_TEST){
   /* Trip / class / passengers — ek summary line, tap par khulti he (v2.98).
      Pehle ye 6 boxes hamesha khule rehte thay, is liye form lamba lagta tha. */
   .fa-more{margin-top:8px; border:1px solid var(--line); border-radius:12px; background:var(--field);}
-  .fa-more > summary{list-style:none; cursor:pointer; display:flex; align-items:center; gap:8px; padding:8px 12px; font-size:12.5px; font-weight:700; color:var(--ink);}
+  .fa-more > summary{list-style:none; cursor:pointer; display:flex; align-items:center; gap:8px; padding:8px 12px; font-size:12.5px; font-weight:600; color:var(--ink);}
   .fa-more > summary::-webkit-details-marker{display:none;}
   .fa-more > summary::before{content:"▸"; font-size:11px; color:var(--muted);}
   .fa-more[open] > summary::before{content:"▾";}
-  .fa-more > summary .fa-more-edit{margin-left:auto; font-size:11px; font-weight:700; color:var(--blue);}
+  .fa-more > summary .fa-more-edit{margin-left:auto; font-size:11px; font-weight:600; color:var(--gold);}
   .fa-more .fa-more-body{padding:0 12px 12px;}
   .fa-more .row.fa-compact{margin-top:0 !important;}
   /* Airline / B2B portals — ek hi jagah se khulne wali list (v3.08) */
   .lk-ports{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:8px;}
   .lk-port{display:flex; gap:4px; align-items:stretch; min-width:0;}
-  .lk-port-go{flex:1; min-width:0; text-align:left; font-size:13px; font-weight:700; padding:8px 12px;
+  .lk-port-go{flex:1; min-width:0; text-align:left; font-size:13px; font-weight:600; padding:8px 12px;
     border-radius:10px; border:1px solid var(--line); background:var(--field); color:var(--ink);
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer;}
-  .lk-port-go:hover{border-color:var(--blue); color:var(--blue);}
+  .lk-port-go:hover{border-color:var(--gold); color:var(--gold);}
   .lk-port-ed,.lk-port-del{flex:0 0 28px; min-width:0; border-radius:10px; border:1px solid var(--line);
     background:transparent; color:var(--muted); font-size:12px; cursor:pointer;}
   .lk-port-del:hover{color:var(--red); border-color:var(--red);}
-  .lk-port :focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+  .lk-port :focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
   @media (max-width:600px){
     .lk-ports{grid-template-columns:1fr;}
     .lk-port{min-height:44px; gap:8px;}
@@ -1057,21 +1057,18 @@ if(OFFICE_TEST){
   /* Search ke doran chalti hui bar (v3.00) — pehle lambi text line thi. */
   .mez-loading{padding:12px 16px;}
   .mez-load-top{display:flex; align-items:center; gap:8px; font-size:13px;}
-  .mez-load-top b{flex:1; min-width:0; font-size:13px; font-weight:700;}
-  .mez-load-sec{font-size:11.5px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums;}
+  .mez-load-top b{flex:1; min-width:0; font-size:13px; font-weight:600;}
+  .mez-load-sec{font-size:11.5px; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums;}
   .mez-load-bar{position:relative; height:6px; margin-top:8px; border-radius:99px; background:var(--tone-slate-a22); overflow:hidden;}
-  .mez-load-bar > i{position:absolute; top:0; bottom:0; left:0; width:38%; border-radius:99px; transform:translateX(-110%);
-    background:linear-gradient(90deg, var(--blue), var(--tone-22d3ee), var(--blue)); animation:mezLoadSlide 1.15s ease-in-out infinite;}
-  @keyframes mezLoadSlide{0%{transform:translateX(-110%);}100%{transform:translateX(360%);}}
+  .mez-load-bar > i{position:absolute; inset:0; border-radius:99px; background:var(--gold); opacity:.55;}
   .mez-load-note{margin-top:8px; font-size:11.5px;}
-  @media (prefers-reduced-motion: reduce){ .mez-load-bar > i{animation:none; transform:none; width:100%;} }
   .fa-nonstop{display:flex; gap:8px; align-items:center; margin:12px 0 0; font-size:13px; font-weight:600;}
   /* From/To ke neeche wali airport line ek hi line mein kate (ellipsis) —
      warna lambi line box ki height badal deti he aur columns alag lagte hain. */
   .airport-info{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-height:15px;}
   /* Band field saaf nazar aaye (maslan Return date jab trip one-way ho) */
   input:disabled, select:disabled, textarea:disabled{background:var(--stat-b); color:var(--muted); border-color:var(--line-soft); cursor:not-allowed; -webkit-text-fill-color:var(--muted);}
-  .skip-link{position:absolute; left:-9999px; top:0; z-index:10000; background:var(--blue); color:var(--on-accent); padding:8px 14px; border-radius:0 0 10px 0; font-weight:700;}
+  .skip-link{position:absolute; left:-9999px; top:0; z-index:10000; background:var(--blue); color:var(--on-accent); padding:8px 14px; border-radius:0 0 10px 0; font-weight:600;}
   .skip-link:focus{left:0; outline:2px solid var(--ink); outline-offset:2px;}
   /* Touch par tap ke baad blue ring chipki nahi rehti (keyboard walon ko ring milta rahe) */
   @media (hover:none){
@@ -1088,12 +1085,11 @@ if(OFFICE_TEST){
   @media (prefers-reduced-motion: reduce){
     *{transition:none !important; animation:none !important;}
   }
-  /* PNR / code inputs uppercase rehte hain; data cells sentence case. */
-  input[type="text"], input[type="search"], input[type="tel"], input:not([type]), textarea{text-transform:uppercase;}
+  /* PNR / code inputs apni jagah inline uppercase rakhte hain; baqi sentence case. */
   #app [data-preserve-case]{text-transform:none;}
 
   /* ---------- Settings group labels ---------- */
-  .set-group-title{display:flex; align-items:center; gap:8px; margin:20px 4px 8px; font-size:12px; font-weight:700; color:var(--muted);}
+  .set-group-title{display:flex; align-items:center; gap:8px; margin:20px 4px 8px; font-size:12px; font-weight:600; color:var(--muted);}
   .set-group-title::after{content:""; flex:1; height:1px; background:var(--line-soft);}
 
   /* ---------- Mobile Sales register (priority columns, no clipped COST) ---------- */
@@ -1205,24 +1201,23 @@ if(OFFICE_TEST){
   }
   /* v3.98: feedback at the point of interaction */
   #app input[type=search]{padding-inline-start:34px;background-image:radial-gradient(circle at 15px 47%,transparent 4px,var(--muted) 4.5px 5.5px,transparent 6px),linear-gradient(45deg,transparent 36%,var(--muted) 38% 60%,transparent 62%);background-size:28px 100%,6px 6px;background-position:left center,19px calc(47% + 6px);background-repeat:no-repeat;}
-  #app input[type=search]:focus{outline:2px solid var(--blue); outline-offset:1px; box-shadow:0 0 0 3px var(--blue-bg);}
+  #app input[type=search]:focus{outline:2px solid var(--gold); outline-offset:1px; box-shadow:0 0 0 3px var(--gold-bg);}
   #tkSearchCount:empty,#fileSearchCount:empty{display:none;}
-  #tkShowMissing[aria-pressed=true]{background:var(--blue-bg);color:var(--blue);border-color:var(--blue);}
-  #app :is(button,input,textarea,select,summary):focus-visible,#bottomNav button:focus-visible{outline:2px solid var(--blue);outline-offset:3px;}
+  #tkShowMissing[aria-pressed=true]{background:var(--gold-bg);color:var(--gold);border-color:var(--gold);}
+  #app :is(button,input,textarea,select,summary):focus-visible,#bottomNav button:focus-visible{outline:2px solid var(--gold);outline-offset:3px;}
   #mezHead,#mezCountryHead,#mezMsg,#faStatus{scroll-margin-block:calc(var(--header-h) + 14px) 88px;}
   #mezMsg:not(:empty){padding:8px 12px;border:1px solid var(--red);background:var(--red-bg);border-radius:8px;}
   .airport-options{overscroll-behavior:contain;scrollbar-width:thin;}
   .airport-options > div{line-height:1.45;overflow-wrap:anywhere;}
   .airport-options > div span{color:var(--muted) !important;}
   .fa-more > summary,#faMeezab,#faSearch{min-height:44px;}
-  .fa-more > summary::before,.fa-more[open] > summary::before{content:"";width:7px;height:7px;flex:none;border:solid var(--blue);border-width:0 2px 2px 0;transform:rotate(-45deg);margin-inline:2px 8px;}
+  .fa-more > summary::before,.fa-more[open] > summary::before{content:"";width:7px;height:7px;flex:none;border:solid var(--gold);border-width:0 2px 2px 0;transform:rotate(-45deg);margin-inline:2px 8px;}
   .fa-more[open] > summary::before{transform:rotate(45deg);}
-  .fa-more[open]{border-color:var(--blue);}
+  .fa-more[open]{border-color:var(--gold);}
   #faMeezab[aria-busy=true],#faSearch:disabled{cursor:progress;}
   #faMeezab[aria-busy=true]::before,#faSearch:disabled::before{content:"";display:inline-block;width:.82em;height:.82em;margin-right:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-.13em;}
   .route-meter{height:5px;border-radius:6px;overflow:hidden;background:var(--line-soft);margin:12px 0;}
-  .route-meter i{display:block;height:100%;background:var(--blue);transform-origin:left;transform:scaleX(var(--done));}
-  .mez-country-row.on{box-shadow:inset 3px 0 var(--blue);}
+  .route-meter i{display:block;height:100%;background:var(--gold);transform-origin:left;transform:scaleX(var(--done));}
   .mez-country-row,.mez-flex-day,.mez-load-sec,.sheet-grid .num{font-variant-numeric:tabular-nums;}
   @media (pointer:coarse){
     .airport-options > div,.mez-country-row,#faSwap,.mez-card-act .btn,#mezCountryClose{min-height:44px;}
@@ -1230,8 +1225,8 @@ if(OFFICE_TEST){
     .mez-flex-nav{width:34px; min-width:34px; min-height:52px;}
   }
   @media (hover:hover) and (pointer:fine){
-    .airport-options > div:hover{background:var(--blue-bg) !important;}
-    .mez-card:hover,button.mez-country-row:hover,.mez-flex-day:hover,.mez-flex-nav:not([disabled]):hover{border-color:var(--blue);}
+    .airport-options > div:hover{background:var(--stat-a) !important;}
+    .mez-card:hover,button.mez-country-row:hover,.mez-flex-day:hover,.mez-flex-nav:not([disabled]):hover{border-color:var(--gold);}
   }
   @keyframes abReveal{from{opacity:.35;transform:translateY(5px)}to{opacity:1;transform:none}}
   @keyframes abTurn{to{transform:rotate(360deg)}}
@@ -1284,7 +1279,7 @@ if(OFFICE_TEST){
   }
   :root[data-theme="slate"] nav#tabs button{color:#d5e7ee;}
   :root[data-theme="slate"] nav#tabs button:hover{background:rgba(255,255,255,.10); color:#ffffff;}
-  :root[data-theme="slate"] nav#tabs button.active{background:rgba(255,255,255,.12); color:#ffffff; box-shadow:inset 3px 0 0 #38bdf8;}
+  :root[data-theme="slate"] nav#tabs button.active{background:rgba(255,255,255,.12); color:#ffffff; box-shadow:inset 0 0 0 1px #38bdf8;}
   :root[data-theme="slate"] nav#tabs .nav-group-title{color:#9dc4d2;}
   :root[data-theme="slate"] nav#tabs #navClose{background:rgba(255,255,255,.12); color:#e6f4f5;}
   :root[data-theme="slate"] nav#tabs::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);}
@@ -1293,8 +1288,8 @@ if(OFFICE_TEST){
   }
   :root[data-theme="slate"] #bottomNav button{color:#b9d6e2;}
   :root[data-theme="slate"] #bottomNav button.active{background:rgba(125,211,252,.14); color:#ffffff;}
-  :root[data-theme="slate"] #bottomNav button#bnFares .bf-circle{color:#0b3340; box-shadow:0 6px 16px rgba(125,211,252,.35), 0 0 0 4px rgba(12,45,56,.9);}
-  :root[data-theme="slate"] #bottomNav button#bnFares.active .bf-circle{box-shadow:0 6px 18px rgba(125,211,252,.48), 0 0 0 4px rgba(12,45,56,.9);}
+  :root[data-theme="slate"] #bottomNav button#bnFares .bf-circle{color:#0b3340; box-shadow:0 6px 16px rgba(0,0,0,.35), 0 0 0 4px rgba(12,45,56,.9);}
+  :root[data-theme="slate"] #bottomNav button#bnFares.active .bf-circle{box-shadow:0 6px 18px rgba(0,0,0,.45), 0 0 0 4px rgba(12,45,56,.9);}
   :root[data-theme="slate"] .hints-btn:hover{border-color:#7dd3fc; color:#ffffff;}
   :root[data-theme="slate"] .ayat{
     background:linear-gradient(135deg,#eef8fc,#e4f2f8); border-color:#bfdaea;
@@ -1310,24 +1305,24 @@ if(OFFICE_TEST){
 #officeSheet>div{padding:20px 20px max(20px,env(safe-area-inset-bottom));}
 #officeSheet h2{margin:0;font-size:19px;letter-spacing:-.45px;}
 #officeSheet input,#officeSheet select{font-size:16px;min-height:46px;}
-#officeSheet button:focus-visible,.office-days .office-day:focus-visible{outline:2px solid var(--blue);outline-offset:-3px;}
+#officeSheet button:focus-visible,.office-days .office-day:focus-visible{outline:2px solid var(--gold);outline-offset:-3px;}
 #officeSheet label{margin-top:12px;}
 .office-close{width:38px;height:38px;border:0;border-radius:50%;background:var(--bg);color:var(--ink);font-size:22px;cursor:pointer;}
 .office-tools{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;min-width:0;}
 .office-tools .btn,.office-exp.btn{width:auto;margin:0;min-height:38px;}
-.office-tools .btn[aria-pressed=true]{background:var(--blue-bg);border-color:var(--blue);color:var(--blue);}
+.office-tools .btn[aria-pressed=true]{background:var(--gold-bg);border-color:var(--gold);color:var(--gold);}
 .office-tools small,.office-sub{font-size:12px;color:var(--muted);line-height:1.55;}
 .office-body{margin-top:12px;}
 .office-body>.office-tools,.dash-tools{margin:12px 0;}
 #officePins,#officeChoices,#dashPins{justify-content:flex-start;}
 .office-result{flex:1;min-width:0;width:100%;padding:12px 8px;text-align:left;display:flex;gap:12px;align-items:center;justify-content:space-between;border:0;border-bottom:1px solid var(--line-soft);background:none;color:var(--ink);cursor:pointer;overflow-wrap:anywhere;font-size:14px;}
 .office-result small{display:block;font-size:12px;color:var(--muted);margin-top:4px;}
-.office-result em{font-size:11px;font-weight:700;font-style:normal;border-radius:8px;padding:4px 8px;background:var(--blue-bg);color:var(--blue);}
-.office-result:focus-visible,.office-result:hover{background:var(--blue-bg);}
-.office-found,.office-found td{background:var(--blue-bg) !important;box-shadow:inset 0 -2px var(--blue);}
+.office-result em{font-size:11px;font-weight:600;font-style:normal;border-radius:8px;padding:4px 8px;background:var(--gold-bg);color:var(--gold);}
+.office-result:focus-visible,.office-result:hover{background:var(--stat-a);}
+.office-found,.office-found td{background:var(--gold-bg) !important;box-shadow:inset 0 -2px var(--gold);}
 #officeError{color:var(--red);}
 #extraLegs fieldset{min-width:0;border:0;border-top:1px solid var(--line);margin:16px 0 0;padding:12px 0;}
-#extraLegs legend{color:var(--blue);font-size:13px;font-weight:700;padding-inline:0 8px;}
+#extraLegs legend{color:var(--gold);font-size:13px;font-weight:600;padding-inline:0 8px;}
 #addLeg[hidden]{display:none;}
 #farePanel:not(:empty){margin-top:16px;padding-top:16px;border-top:1px solid var(--line-soft);}
 .office-fares>.office-tools>button{flex:1 1 auto;}
@@ -1337,11 +1332,11 @@ if(OFFICE_TEST){
 .office-days small{display:block;font-size:12px;color:var(--muted);}
 .office-days b{display:block;font-size:14px;letter-spacing:-.25px;margin-top:4px;font-variant-numeric:tabular-nums;}
 .office-days .lowest{color:var(--green);background:var(--green-bg);border-color:var(--green);}
-.office-days .busy,.office-days .office-day:hover{border-color:var(--blue);background:var(--blue-bg);}
+.office-days .busy,.office-days .office-day:hover{border-color:var(--gold);background:var(--gold-bg);}
 .office-days .error{color:var(--red);}
-.office-graph{display:block;width:100%;max-height:240px;background:linear-gradient(transparent,var(--blue-bg));border-radius:12px;}
+.office-graph{display:block;width:100%;max-height:240px;background:var(--stat-a);border-radius:12px;}
 .metrics{padding:16px 0;font-size:13px;font-variant-numeric:tabular-nums;}
-.metrics b{color:var(--blue);font-size:17px;}
+.metrics b{color:var(--gold);font-size:17px;}
 .row-sheet-actions::before,#officeSheet>div::before{content:"";display:block;margin:0 auto 12px;background:var(--line);height:4px;width:44px;border-radius:6px;}
 .row-sheet-actions .rsa-btns .btn{min-height:44px;}
 .row-sheet-actions .office-close{float:right;margin-left:8px;}
@@ -1432,7 +1427,7 @@ document.addEventListener("DOMContentLoaded", function(){
   <div class="brand">
     <img src="logo.png" alt="AB Travels" decoding="async" onerror="this.style.display='none'">
     <div style="min-width:0;">
-      <h1>AB Travels <span class="ver" id="verBadge">v4.32</span></h1>
+      <h1>AB Travels <span class="ver" id="verBadge">v4.33</span></h1>
       <div class="tag">Ahmed Brothers Hajj &amp; Umra Services (Pvt) Ltd</div>
     </div>
     <button id="brandFares" class="brand-fares" type="button" title="Flights — Price Lookup / Tracker / Booking alerts" aria-label="Flights menu" aria-haspopup="menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-plane"></use></svg></button>
@@ -1503,7 +1498,7 @@ document.addEventListener("DOMContentLoaded", function(){
 <script>
 /* ================= DATA ================= */
 var KEY = OFFICE_TEST ? "qa_travelOfficeHisab" : "travelOfficeHisab";
-var APP_VER = "4.32";
+var APP_VER = "4.33";
 var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 /* Cloudflare Worker — Ignav flight prices proxy (free plan, no credit card) */
 var IGNAV_WORKER_CODE = "// AB Travels - Ignav flight prices proxy (Cloudflare Worker)\n// Ignav API key SERVER par rehti hai - app/browser mein kabhi nahi aati.\n//\n// SETUP (ek dafa, ~5 min, free):\n// 1) ignav.com/signup -> free account -> dashboard se API key\n// 2) cloudflare.com -> free account -> Workers & Pages -> Create Worker -> yeh code paste -> Deploy\n// 3) Worker -> Settings -> Variables and Secrets -> secret add karein:\n//      IGNAV_API_KEY = (aap ki Ignav key)\n// 4) Worker URL (https://xxx.workers.dev) app -> Settings -> Flight prices -> paste -> Save & test\n\nexport default {\n  async fetch(request, env) {\n    const cors = {\n      'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',\n      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',\n      'Access-Control-Allow-Headers': 'Content-Type',\n      'Access-Control-Max-Age': '86400'\n    };\n    const url = new URL(request.url);\n    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });\n    if (!env.IGNAV_API_KEY) {\n      return new Response(JSON.stringify({ error: { code: 'no_key', message: 'IGNAV_API_KEY secret is not set in the Worker.' } }), { status: 500, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    const base = 'https://ignav.com/api';\n    let target = '';\n    let init = { method: 'GET', headers: { 'X-Api-Key': env.IGNAV_API_KEY } };\n    if (url.pathname === '/health') {\n      target = base + '/health';\n    } else if (url.pathname === '/fares') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/one-way';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/search') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/search';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/round-trip') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/round-trip';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else if (url.pathname === '/booking-links') {\n      if (request.method !== 'POST') return new Response(JSON.stringify({ error: { message: 'POST only' } }), { status: 405, headers: cors });\n      const body = await request.text();\n      target = base + '/fares/booking-links';\n      init = { method: 'POST', headers: { 'X-Api-Key': env.IGNAV_API_KEY, 'Content-Type': 'application/json' }, body };\n    } else {\n      return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n    try {\n      const r = await fetch(target, init);\n      const text = await r.text();\n      return new Response(text, { status: r.status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    } catch (e) {\n      return new Response(JSON.stringify({ error: { message: String((e && e.message) || e) } }), { status: 502, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });\n    }\n  }\n};\n";
@@ -2404,11 +2399,11 @@ function ghShowPasswordDialog(cfg){
   ov.id = "ghSetupOverlay";
   ov.style.cssText = "position:fixed; inset:0; z-index:100000; background:var(--scrim); display:flex; align-items:center; justify-content:center; padding:18px; box-sizing:border-box;";
   ov.innerHTML = '<div role="dialog" aria-modal="true" style="background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:16px; width:100%; max-width:460px; padding:18px; box-shadow:var(--modal-shadow-2); font-family:inherit;">'
-    + '<div style="font-weight:700; font-size:17px; line-height:1.3;">' + esc(cfg.title || "Setup Password") + '</div>'
+    + '<div style="font-weight:600; font-size:17px; line-height:1.3;">' + esc(cfg.title || "Setup Password") + '</div>'
     + '<div style="font-size:13px; color:var(--muted); margin-top:5px; line-height:1.45;">' + esc(cfg.hint || "Enter the password for this setup link.") + '</div>'
-    + '<label for="ghSetupPass" style="display:block; margin-top:14px; margin-bottom:4px; font-size:13px; font-weight:700; color:var(--muted);">Password</label>'
+    + '<label for="ghSetupPass" style="display:block; margin-top:14px; margin-bottom:4px; font-size:13px; font-weight:600; color:var(--muted);">Password</label>'
     + '<input id="ghSetupPass" type="password" autocomplete="new-password" style="width:100%; box-sizing:border-box;">'
-    + (cfg.confirm ? '<label for="ghSetupPass2" style="display:block; margin-top:10px; margin-bottom:4px; font-size:13px; font-weight:700; color:var(--muted);">Confirm password</label><input id="ghSetupPass2" type="password" autocomplete="new-password" style="width:100%; box-sizing:border-box;">' : '')
+    + (cfg.confirm ? '<label for="ghSetupPass2" style="display:block; margin-top:10px; margin-bottom:4px; font-size:13px; font-weight:600; color:var(--muted);">Confirm password</label><input id="ghSetupPass2" type="password" autocomplete="new-password" style="width:100%; box-sizing:border-box;">' : '')
     + '<div id="ghSetupErr" style="color:var(--red); font-size:12.5px; min-height:17px; margin-top:8px; line-height:1.35;"></div>'
     + '<div style="display:flex; gap:8px; justify-content:flex-end; margin-top:10px;">'
     +   '<button type="button" class="btn small" id="ghSetupCancel" style="margin-top:0;">Cancel</button>'
@@ -3070,11 +3065,11 @@ function _appDialogRender(o, done){
   var head = document.createElement("div");
   head.style.cssText = "display:flex; align-items:flex-start; gap:12px;";
   var icon = document.createElement("div");
-  icon.style.cssText = "flex:0 0 auto; width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:" + colors.bg + "; color:" + colors.fg + "; font-size:20px; font-weight:700; line-height:1;";
+  icon.style.cssText = "flex:0 0 auto; width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:" + colors.bg + "; color:" + colors.fg + "; font-size:20px; font-weight:600; line-height:1;";
   icon.textContent = colors.icon;
   var title = document.createElement("div");
   title.id = "appDialogTitle";
-  title.style.cssText = "flex:1; min-width:0; font-size:17px; font-weight:700; line-height:1.35; padding-top:6px;";
+  title.style.cssText = "flex:1; min-width:0; font-size:17px; font-weight:600; line-height:1.35; padding-top:6px;";
   title.textContent = o.title || (kind === "confirm" ? "Please confirm" : "Notice");
   head.appendChild(icon); head.appendChild(title);
   var msg = document.createElement("div");
@@ -3406,7 +3401,7 @@ function undoToast(){
   el.id = "undoToast";
   el.style.cssText = "position:fixed; left:12px; right:12px; bottom:14px; z-index:9999; background:var(--undo-bg); color:var(--toast-ink); border-radius:12px; padding:12px 16px; display:flex; gap:12px; align-items:center; box-shadow:var(--undo-shadow); font-size:13px;";
   el.innerHTML = '<span style="flex:1;">Backup liya gaya — ' + esc(undoInfo.label) + (undoInfo.canUndo ? '' : ' (backup file download hui hai)') + '</span>'
-    + (undoInfo.canUndo ? '<button class="btn small" id="undoToastBtn" style="background:var(--on-accent); color:var(--tone-0f172a); font-weight:700; padding:8px 12px; flex:0 0 auto;">↩ Undo</button>' : '');
+    + (undoInfo.canUndo ? '<button class="btn small" id="undoToastBtn" style="background:var(--on-accent); color:var(--tone-0f172a); font-weight:600; padding:8px 12px; flex:0 0 auto;">↩ Undo</button>' : '');
   document.body.appendChild(el);
   var b = el.querySelector("#undoToastBtn");
   if(b) b.onclick = function(){ restoreLastSnapshot(); };
@@ -3498,7 +3493,7 @@ function receiptOffer(msg, text, phone){
   a.rel = "noopener";
   a.className = "btn small";
   a.textContent = "Receipt";
-  a.style.cssText = "background:var(--on-accent); color:var(--tone-0f172a); font-weight:700; padding:8px 12px; flex:0 0 auto; margin-top:0; text-decoration:none;";
+  a.style.cssText = "background:var(--on-accent); color:var(--tone-0f172a); font-weight:600; padding:8px 12px; flex:0 0 auto; margin-top:0; text-decoration:none;";
   a.onclick = function(){ setTimeout(close, 300); };
   var x = document.createElement("button");
   x.type = "button";
@@ -3625,7 +3620,7 @@ function printDoc(title, html){
   doc.write('<!DOCTYPE html><html><head><title>' + esc(title) + '</title></head><body>' + html + '</body></html>');
   doc.close();
   var st = doc.createElement("style");
-  st.textContent = "@page{size:A4 portrait; margin:12mm;} body{margin:0; color:#111827; font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;} table{width:100%; border-collapse:collapse; font-size:12px;} th,td{border:1px solid #374151; padding:4px 8px; text-align:left; vertical-align:top;} th{font-size:11px; font-weight:700;} tr{page-break-inside:avoid;}";
+  st.textContent = "@page{size:A4 portrait; margin:12mm;} body{margin:0; color:#111827; font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;} table{width:100%; border-collapse:collapse; font-size:12px;} th,td{border:1px solid #374151; padding:4px 8px; text-align:left; vertical-align:top;} th{font-size:11px; font-weight:600;} tr{page-break-inside:avoid;}";
   doc.head.appendChild(st);
   var oldTitle = document.title;
   document.title = title;
@@ -3672,7 +3667,7 @@ function openRowSheet(tr){
   title.innerHTML = "<b>"+esc(t.client||"")+"</b> · "+esc(dmy(t.date))+" · Sale "+money(ticketNet(t))
     + (ticketAdj(t) ? " (adj −"+money(ticketAdj(t))+")" : "")
     + (t.detail ? " · "+esc(t.detail) : "")
-    + (t.paid === false ? " · <span style='color:var(--gold); font-weight:700;'>Unpaid</span>" : "")
+    + (t.paid === false ? " · <span style='color:var(--gold); font-weight:600;'>Unpaid</span>" : "")
     + (ticketRefund(t) ? " · "+esc(refundStatusText(t)) : "");
   bar.appendChild(title);
 
@@ -4283,15 +4278,15 @@ function bindAirportField(inputId){
   });
 }
 function invRowAlways(k, v){
-  return '<tr><td style="padding:7px 4px; color:var(--inv-muted); width:40%; border-bottom:1px solid var(--inv-row);">'+esc(k)+'</td><td style="padding:7px 4px; font-weight:700; border-bottom:1px solid var(--inv-row);">'+up(v||"—")+'</td></tr>';
+  return '<tr><td style="padding:7px 4px; color:var(--inv-muted); width:40%; border-bottom:1px solid var(--inv-row);">'+esc(k)+'</td><td style="padding:7px 4px; font-weight:600; border-bottom:1px solid var(--inv-row);">'+up(v||"—")+'</td></tr>';
 }
 function invRow(k, v){
   if(!v) return "";
-  return '<tr><td style="padding:7px 4px; color:var(--inv-muted); width:40%; border-bottom:1px solid var(--inv-row);">'+esc(k)+'</td><td style="padding:7px 4px; font-weight:700; border-bottom:1px solid var(--inv-row);">'+up(v)+'</td></tr>';
+  return '<tr><td style="padding:7px 4px; color:var(--inv-muted); width:40%; border-bottom:1px solid var(--inv-row);">'+esc(k)+'</td><td style="padding:7px 4px; font-weight:600; border-bottom:1px solid var(--inv-row);">'+up(v)+'</td></tr>';
 }
 function invRowRaw(k, v){
   if(!v) return "";
-  return '<tr><td style="padding:7px 4px; color:var(--inv-muted); width:40%; border-bottom:1px solid var(--inv-row);">'+esc(k)+'</td><td style="padding:7px 4px; font-weight:700; border-bottom:1px solid var(--inv-row);">'+esc(v)+'</td></tr>';
+  return '<tr><td style="padding:7px 4px; color:var(--inv-muted); width:40%; border-bottom:1px solid var(--inv-row);">'+esc(k)+'</td><td style="padding:7px 4px; font-weight:600; border-bottom:1px solid var(--inv-row);">'+esc(v)+'</td></tr>';
 }
 function totalsPinOk(){
   var pin = String(S.settings.totalsPin || "");
@@ -4621,21 +4616,21 @@ function invFlightBlock(leg, title, seats, bagKg, direct){
     var arrTime = l.arrTxt || invTimeTxt(l.arr);
     return '<table style="width:100%; border-collapse:collapse;"><tr>'
       + '<td style="width:41%; vertical-align:top; text-align:left; padding:0;">'
-      + (depTime ? '<div style="font-size:20px; font-weight:700; line-height:1.15; color:var(--inv-ink); white-space:nowrap;">'+esc(depTime)+'</div>' : '')
-      + (depDateTxt ? '<div style="font-size:11.5px; font-weight:700; color:var(--inv-ink-2); margin-top:2px;">'+esc(depDateTxt)+'</div>' : '')
-      + '<div style="font-size:11.5px; font-weight:700; color:var(--inv-muted); margin-top:3px; line-height:1.35; text-transform:uppercase; word-break:break-word;">'+esc(fromTxt)+'</div>'
+      + (depTime ? '<div style="font-size:20px; font-weight:600; line-height:1.15; color:var(--inv-ink); white-space:nowrap;">'+esc(depTime)+'</div>' : '')
+      + (depDateTxt ? '<div style="font-size:11.5px; font-weight:600; color:var(--inv-ink-2); margin-top:2px;">'+esc(depDateTxt)+'</div>' : '')
+      + '<div style="font-size:11.5px; font-weight:600; color:var(--inv-muted); margin-top:3px; line-height:1.35; text-transform:uppercase; word-break:break-word;">'+esc(fromTxt)+'</div>'
       + '</td>'
       + '<td style="width:18%; vertical-align:middle; text-align:center; padding:0 6px;">'
       +   '<div style="position:relative; border-top:1px dashed var(--inv-dash); height:1px; margin:6px 0;">'
       +     '<span style="position:absolute; left:50%; top:-10px; transform:translateX(-50%); background:var(--inv-paper); padding:0 5px; font-size:15px; line-height:1; color:var(--inv-ink);">&#9992;</span>'
       +   '</div>'
-      +   (direct ? '<div style="font-size:8.5px; font-weight:700; letter-spacing:.8px; color:var(--inv-faint); text-transform:uppercase; margin-top:5px; line-height:1.1; white-space:nowrap;">Direct flight</div>' : '')
+      +   (direct ? '<div style="font-size:8.5px; font-weight:600; letter-spacing:.8px; color:var(--inv-faint); text-transform:uppercase; margin-top:5px; line-height:1.1; white-space:nowrap;">Direct flight</div>' : '')
       + '</td>'
       + '<td style="width:41%; vertical-align:top; text-align:right; padding:0;">'
-      + (arrTime ? '<div style="font-size:20px; font-weight:700; line-height:1.15; color:var(--inv-ink); white-space:nowrap;">'+esc(arrTime)+'</div>'
-                    : (depTime ? '<div style="font-size:20px; font-weight:700; line-height:1.15;">&nbsp;</div>' : ''))
-      + (arrDateTxt ? '<div style="font-size:11.5px; font-weight:700; color:var(--inv-ink-2); margin-top:2px;">'+esc(arrDateTxt)+'</div>' : '')
-      + '<div style="font-size:11.5px; font-weight:700; color:var(--inv-muted); margin-top:3px; line-height:1.35; text-transform:uppercase; word-break:break-word;">'+esc(toTxt)+'</div>'
+      + (arrTime ? '<div style="font-size:20px; font-weight:600; line-height:1.15; color:var(--inv-ink); white-space:nowrap;">'+esc(arrTime)+'</div>'
+                    : (depTime ? '<div style="font-size:20px; font-weight:600; line-height:1.15;">&nbsp;</div>' : ''))
+      + (arrDateTxt ? '<div style="font-size:11.5px; font-weight:600; color:var(--inv-ink-2); margin-top:2px;">'+esc(arrDateTxt)+'</div>' : '')
+      + '<div style="font-size:11.5px; font-weight:600; color:var(--inv-muted); margin-top:3px; line-height:1.35; text-transform:uppercase; word-break:break-word;">'+esc(toTxt)+'</div>'
       + '</td>'
       + '</tr></table>';
   }
@@ -4647,31 +4642,31 @@ function invFlightBlock(leg, title, seats, bagKg, direct){
   var _accentBrd = _ret ? "var(--inv-return-border)" : "var(--inv-blue-border)";
   h += '<div style="display:flex; align-items:center; gap:8px; margin-bottom:9px;">'
      + '<div style="flex:1; min-width:0;">'
-     +   '<span style="display:inline-block; font-size:11.5px; font-weight:700; letter-spacing:1.1px; color:'+_accent+'; background:'+_accentBg+'; border:1px solid '+_accentBrd+'; border-radius:6px; padding:3px 8px; text-transform:uppercase;">'+esc(title)+'</span>'
-     +   (leg.flightNo ? ' <span style="display:inline-block; margin-left:6px; font-size:11.5px; font-weight:700; letter-spacing:.5px; color:var(--inv-body); vertical-align:middle; white-space:nowrap;">'+esc(String(leg.flightNo).toUpperCase())+'</span>' : '')
+     +   '<span style="display:inline-block; font-size:11.5px; font-weight:600; letter-spacing:1.1px; color:'+_accent+'; background:'+_accentBg+'; border:1px solid '+_accentBrd+'; border-radius:6px; padding:3px 8px; text-transform:uppercase;">'+esc(title)+'</span>'
+     +   (leg.flightNo ? ' <span style="display:inline-block; margin-left:6px; font-size:11.5px; font-weight:600; letter-spacing:.5px; color:var(--inv-body); vertical-align:middle; white-space:nowrap;">'+esc(String(leg.flightNo).toUpperCase())+'</span>' : '')
      + '</div>';
   if(air){
     h += '<img src="'+invAirLogo(air.c)+'" alt="" onerror="if(this.getAttribute(\'data-fb\')!==\'1\'){this.setAttribute(\'data-fb\',\'1\');this.src=\'https://images.kiwi.com/airlines/64/'+encodeURIComponent(air.c)+'.png\';}else{this.style.display=\'none\';var s=this.nextElementSibling;if(s)s.style.display=\'flex\';}" style="width:26px; height:26px; object-fit:contain; border:1px solid var(--inv-line); border-radius:6px; background:var(--inv-paper); flex:0 0 auto;">'
-       + '<span style="display:none; width:26px; height:26px; border:1px solid var(--inv-line); border-radius:6px; background:var(--inv-soft); align-items:center; justify-content:center; font-size:9px; font-weight:700; color:var(--inv-blue); flex:0 0 auto;">'+esc(air.c)+'</span>'
-       + '<div style="font-size:11px; font-weight:700; color:var(--inv-body); white-space:nowrap; flex:0 0 auto;">'+esc(air.n)+'</div>';
+       + '<span style="display:none; width:26px; height:26px; border:1px solid var(--inv-line); border-radius:6px; background:var(--inv-soft); align-items:center; justify-content:center; font-size:9px; font-weight:600; color:var(--inv-blue); flex:0 0 auto;">'+esc(air.c)+'</span>'
+       + '<div style="font-size:11px; font-weight:600; color:var(--inv-body); white-space:nowrap; flex:0 0 auto;">'+esc(air.n)+'</div>';
   }
   h += '</div>';
   h += legTable(leg);
   var seatList = (seats || []).map(function(s){ return String(s || "").trim().toUpperCase(); }).filter(Boolean);
   if(seatList.length){
     h += '<div style="margin-top:9px; padding-top:7px; border-top:1px solid var(--inv-line-2); display:flex; gap:8px; align-items:baseline;">'
-       + '<span style="font-size:9.5px; font-weight:700; letter-spacing:1.4px; color:var(--inv-faint);">'+(seatList.length > 1 ? "SEATS" : "SEAT")+'</span>'
-       + '<span style="font-size:11.5px; font-weight:700; color:var(--inv-body); letter-spacing:0.6px;">'+esc(seatList.join(" · "))+'</span>'
+       + '<span style="font-size:9.5px; font-weight:600; letter-spacing:1.4px; color:var(--inv-faint);">'+(seatList.length > 1 ? "SEATS" : "SEAT")+'</span>'
+       + '<span style="font-size:11.5px; font-weight:600; color:var(--inv-body); letter-spacing:0.6px;">'+esc(seatList.join(" · "))+'</span>'
        + '</div>';
   }
   if(bagKg !== null && bagKg !== undefined){
     h += '<div style="margin-top:7px; padding-top:7px; border-top:1px solid var(--inv-line-2); display:flex; gap:8px; align-items:baseline;">'
-       + '<span style="font-size:9.5px; font-weight:700; letter-spacing:1.4px; color:var(--inv-faint);">CHECKED-IN BAG</span>'
-       + '<span style="font-size:11.5px; font-weight:700; color:var(--inv-body);">'+esc(invBagLabel(bagKg))+'</span>'
+       + '<span style="font-size:9.5px; font-weight:600; letter-spacing:1.4px; color:var(--inv-faint);">CHECKED-IN BAG</span>'
+       + '<span style="font-size:11.5px; font-weight:600; color:var(--inv-body);">'+esc(invBagLabel(bagKg))+'</span>'
        + '</div>';
   }  if(leg.meal){
     h += '<div style="margin-top:9px; text-align:center;">'
-       + '<span style="display:inline-block; background:var(--inv-line-2); color:var(--inv-muted); border:1px solid var(--inv-dash); border-radius:999px; padding:2px 10px; font-size:10.5px; font-weight:700;">Meal included</span>'
+       + '<span style="display:inline-block; background:var(--inv-line-2); color:var(--inv-muted); border:1px solid var(--inv-dash); border-radius:999px; padding:2px 10px; font-size:10.5px; font-weight:600;">Meal included</span>'
        + '</div>';
   }
   h += '</div>';
@@ -4695,7 +4690,7 @@ function invLayoverHtml(leg1, cx){
   }
   return '<div style="display:flex; align-items:center; gap:8px; margin:11px 0 10px;">'
      + '<div style="flex:1; border-top:1px dashed var(--inv-dash);"></div>'
-     + '<div style="font-size:10px; font-weight:700; letter-spacing:0.8px; color:var(--inv-muted); background:var(--inv-soft); border:1px solid var(--inv-line); border-radius:999px; padding:3px 10px; white-space:nowrap; text-transform:uppercase;">'+esc(txt)+'</div>'
+     + '<div style="font-size:10px; font-weight:600; letter-spacing:0.8px; color:var(--inv-muted); background:var(--inv-soft); border:1px solid var(--inv-line); border-radius:999px; padding:3px 10px; white-space:nowrap; text-transform:uppercase;">'+esc(txt)+'</div>'
      + '<div style="flex:1; border-top:1px dashed var(--inv-dash);"></div>'
      + '</div>';
 }
@@ -4730,20 +4725,20 @@ function invHtml(d, bw){
   var h = '<div id="invPrint" style="max-width:640px; margin:0 auto; background:var(--inv-paper); border:1px solid var(--inv-line); border-radius:16px; overflow:hidden; font-family:var(--font-sans); color:var(--inv-text); position:relative;">'
     + '<div class="inv-head" style="background:var(--inv-paper); padding:12px 18px; display:flex; align-items:center; gap:11px; border-bottom:1px solid var(--inv-line);">'
     + '<img src="'+logo+'" alt="'+esc(company)+'" onerror="this.style.display=\'none\';var s=this.nextElementSibling;if(s)s.style.display=\'flex\';" style="width:44px; height:44px; border-radius:50%; object-fit:cover; border:1px solid var(--inv-line); background:var(--inv-paper); flex:0 0 auto;">'
-    + '<span style="display:none; width:44px; height:44px; border-radius:50%; border:1px solid var(--inv-line); background:var(--inv-ink); color:var(--inv-paper); align-items:center; justify-content:center; font-weight:700; font-size:13px; letter-spacing:.5px; flex:0 0 auto;">AB</span>'
+    + '<span style="display:none; width:44px; height:44px; border-radius:50%; border:1px solid var(--inv-line); background:var(--inv-ink); color:var(--inv-paper); align-items:center; justify-content:center; font-weight:600; font-size:13px; letter-spacing:.5px; flex:0 0 auto;">AB</span>'
     + '<div style="flex:1; min-width:0;">'
-    + '<div style="color:var(--inv-ink); font-weight:700; font-size:19px; letter-spacing:1.6px; line-height:1.1; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">'+esc(company)+'</div>'
+    + '<div style="color:var(--inv-ink); font-weight:600; font-size:19px; letter-spacing:1.6px; line-height:1.1; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">'+esc(company)+'</div>'
     + '</div>'
-    + '<div style="text-align:right; font-size:11.5px; line-height:1.55; color:var(--inv-body); font-weight:700; flex:0 0 auto;">'
+    + '<div style="text-align:right; font-size:11.5px; line-height:1.55; color:var(--inv-body); font-weight:600; flex:0 0 auto;">'
     + '<div>'+esc(p1)+'</div>'
     + '<div>'+esc(p2)+'</div>'
     + '</div></div>'
     + '<div style="padding:18px;">'
     + '<div style="display:flex; align-items:center; justify-content:flex-start; gap:10px;">'
-    + '<div style="font-weight:700; letter-spacing:2px; font-size:12px; color:var(--inv-muted);">'+(d.docType === "umrah" ? "UMRAH PACKAGE — BOOKING CONFIRMATION" : "PNR / BOOKING REFERENCE NO:")+'</div>'
-    + (d.trip === "round" && d.docType !== "umrah" ? '<span style="display:inline-block; background:var(--inv-paper); border:2px solid var(--inv-bw-ink); border-radius:7px; padding:2px; flex:0 0 auto;"><span style="display:block; border:1px solid var(--inv-bw-ink); border-radius:5px; padding:3px 9px 4px; color:var(--inv-bw-ink); font-weight:700; font-size:9px; letter-spacing:1.7px; line-height:1; white-space:nowrap;">ROUND TRIP</span></span>' : '')
+    + '<div style="font-weight:600; letter-spacing:2px; font-size:12px; color:var(--inv-muted);">'+(d.docType === "umrah" ? "UMRAH PACKAGE — BOOKING CONFIRMATION" : "PNR / BOOKING REFERENCE NO:")+'</div>'
+    + (d.trip === "round" && d.docType !== "umrah" ? '<span style="display:inline-block; background:var(--inv-paper); border:2px solid var(--inv-bw-ink); border-radius:7px; padding:2px; flex:0 0 auto;"><span style="display:block; border:1px solid var(--inv-bw-ink); border-radius:5px; padding:3px 9px 4px; color:var(--inv-bw-ink); font-weight:600; font-size:9px; letter-spacing:1.7px; line-height:1; white-space:nowrap;">ROUND TRIP</span></span>' : '')
     + '<div style="flex:1; min-width:0;"></div>'
-    + (d.nr ? '<span style="display:inline-block; background:var(--inv-paper); border:2px solid '+stampInk+'; border-radius:7px; padding:2px; flex:0 0 auto;"><span style="display:block; border:1px solid '+stampInk+'; border-radius:5px; padding:3px 9px 4px; color:'+stampInk+'; font-weight:700; font-size:9px; letter-spacing:1.7px; line-height:1; white-space:nowrap;">NON-REFUNDABLE</span></span>' : '')
+    + (d.nr ? '<span style="display:inline-block; background:var(--inv-paper); border:2px solid '+stampInk+'; border-radius:7px; padding:2px; flex:0 0 auto;"><span style="display:block; border:1px solid '+stampInk+'; border-radius:5px; padding:3px 9px 4px; color:'+stampInk+'; font-weight:600; font-size:9px; letter-spacing:1.7px; line-height:1; white-space:nowrap;">NON-REFUNDABLE</span></span>' : '')
     + '</div>';
   if(d.docType === "umrah"){
     var uPax = Math.max(1, Number(d.pax)||1);
@@ -4752,7 +4747,7 @@ function invHtml(d, bw){
     var uTotal = uPkg * uPax + uChild;
     var uPaid = Number(d.paid)||0;
     h += '<div style="border:1px solid var(--inv-line); border-radius:12px; padding:12px 14px; margin-top:12px;">'
-       + '<div style="font-size:10.5px; font-weight:700; letter-spacing:2px; color:var(--inv-faint); margin-bottom:8px;"> PACKAGE DETAILS</div>'
+       + '<div style="font-size:10.5px; font-weight:600; letter-spacing:2px; color:var(--inv-faint); margin-bottom:8px;"> PACKAGE DETAILS</div>'
        + '<table style="width:100%; border-collapse:collapse; font-size:13.5px;">'
        + invRowAlways("Bed type", d.bed)
        + (d.beds ? invRowAlways("Beds (quantity)", String(d.beds)) : "")
@@ -4770,7 +4765,7 @@ function invHtml(d, bw){
        + (uPaid ? invRowAlways("Remaining", money(Math.max(0, uTotal - uPaid))) : "")
        + '</table></div>';
     h += '<div style="border:1px solid var(--inv-line); border-radius:12px; padding:12px 14px; margin-top:12px;">'
-       + '<div style="font-size:10.5px; font-weight:700; letter-spacing:2px; color:var(--inv-faint); margin-bottom:8px;">PASSENGERS ('+d.pax+')</div>';
+       + '<div style="font-size:10.5px; font-weight:600; letter-spacing:2px; color:var(--inv-faint); margin-bottom:8px;">PASSENGERS ('+d.pax+')</div>';
     if(d.pax <= 1){
       h += '<table style="width:100%; border-collapse:collapse; font-size:13.5px;">'
          + invRow("Passenger", d.name)
@@ -4793,12 +4788,12 @@ function invHtml(d, bw){
   } else {
     var outSeats = (d.paxSeats && d.paxSeats.length) ? d.paxSeats : (d.seat ? [d.seat] : []);
     var retSeats = (d.paxRetSeats && d.paxRetSeats.length) ? d.paxRetSeats : (d.retSeat ? [d.retSeat] : []);
-    h += '<div style="text-align:center; margin-top:8px;"><span style="display:inline-block; background:'+pnrBg+'; border:'+pnrBrd+'; border-radius:10px; padding:6px 18px; font-weight:700; font-size:22px; letter-spacing:3px; color:'+pnrTx+';">'+up(d.pnr)+'</span></div>'
+    h += '<div style="text-align:center; margin-top:8px;"><span style="display:inline-block; background:'+pnrBg+'; border:'+pnrBrd+'; border-radius:10px; padding:6px 18px; font-weight:600; font-size:22px; letter-spacing:3px; color:'+pnrTx+';">'+up(d.pnr)+'</span></div>'
     + invLegBlocks(d, outSeats, false)
     + invLegBlocks(d, retSeats, true);
     // Passengers
     h += '<div style="border:1px solid var(--inv-line); border-radius:12px; padding:12px 14px; margin-top:12px;">'
-       + '<div style="font-size:10.5px; font-weight:700; letter-spacing:2px; color:var(--inv-faint); margin-bottom:8px;">PASSENGERS ('+d.pax+')</div>';
+       + '<div style="font-size:10.5px; font-weight:600; letter-spacing:2px; color:var(--inv-faint); margin-bottom:8px;">PASSENGERS ('+d.pax+')</div>';
     if(d.pax <= 1){
       h += '<table style="width:100%; border-collapse:collapse; font-size:13.5px;">'
          + invRow("Passenger", d.name)
@@ -4823,15 +4818,15 @@ function invHtml(d, bw){
     var bag = invBagLabel(d.bag);
     var split = invBagSplit(d);
     h += '<div style="margin-top:10px; border:1px solid var(--inv-line); border-radius:10px; padding:7px 12px; display:flex; gap:14px; font-size:11.3px; color:var(--inv-body);">'
-       + '<div style="flex:1;"><span style="color:var(--inv-faint); font-weight:700; letter-spacing:1px; font-size:9.5px;">HAND CARRY</span> &nbsp;<b>'+esc(d.hand)+' kg</b></div>'
-       + (split ? '' : '<div style="flex:1;"><span style="color:var(--inv-faint); font-weight:700; letter-spacing:1px; font-size:9.5px;">CHECKED-IN</span> &nbsp;<b>'+esc(bag)+'</b></div>')
+       + '<div style="flex:1;"><span style="color:var(--inv-faint); font-weight:600; letter-spacing:1px; font-size:9.5px;">HAND CARRY</span> &nbsp;<b>'+esc(d.hand)+' kg</b></div>'
+       + (split ? '' : '<div style="flex:1;"><span style="color:var(--inv-faint); font-weight:600; letter-spacing:1px; font-size:9.5px;">CHECKED-IN</span> &nbsp;<b>'+esc(bag)+'</b></div>')
        + '</div>';
   }
   if(d.nr && d.docType !== "umrah") h += '<div style="margin-top:8px; font-size:11.3px; line-height:1.5; color:var(--inv-body);">⚠ Non-refundable — refund and change charges depend solely on the airline&rsquo;s policy.</div>';
   if(d.tmp && d.docType !== "umrah") h += '<div style="margin-top:4px; font-size:11.3px; line-height:1.5; color:var(--inv-body);">Temporary booking only — this booking can be cancelled at any time.</div>';
   if(d.docType !== "umrah"){
     h += '<div style="margin-top:12px; border:1px solid var(--inv-line); border-radius:12px; padding:10px 14px; background:var(--inv-soft);">'
-       + '<div style="font-size:10.5px; font-weight:700; letter-spacing:2px; color:var(--inv-faint); margin-bottom:6px;">TRAVEL GUIDELINES</div>'
+       + '<div style="font-size:10.5px; font-weight:600; letter-spacing:2px; color:var(--inv-faint); margin-bottom:6px;">TRAVEL GUIDELINES</div>'
        + '<ul style="margin:0 0 0 16px; padding:0; font-size:11.3px; line-height:1.5; color:var(--inv-body);">'
        + '<li>Carry your original passport and valid visa (international) or original CNIC (domestic).</li>'
        + '<li>Arrive at the airport at least <b>4 hours</b> before international and <b>2 hours</b> before domestic departure.</li>'
@@ -4842,7 +4837,7 @@ function invHtml(d, bw){
        + '</ul></div>';
   } else {
     h += '<div style="margin-top:12px; border:1px solid var(--inv-line); border-radius:12px; padding:10px 14px; background:var(--inv-soft);">'
-       + '<div style="font-size:10.5px; font-weight:700; letter-spacing:2px; color:var(--inv-faint); margin-bottom:6px;">TERMS &amp; CONDITIONS</div>'
+       + '<div style="font-size:10.5px; font-weight:600; letter-spacing:2px; color:var(--inv-faint); margin-bottom:6px;">TERMS &amp; CONDITIONS</div>'
        + '<ol style="margin:0 0 0 16px; padding:0; font-size:11.3px; line-height:1.5; color:var(--inv-body);">'
        + '<li>Send to embassy: visa charges will be charged separately.</li>'
        + '<li>No guarantee shall be provided for any decision, delay, objection, restriction, or any other matter arising from any concerned authority or airport-related authority.</li>'
@@ -4912,7 +4907,7 @@ function viewInvoice(){
         + '<div class="hint" id="invLinkStatus">'+(invLinkId?'This invoice will be saved with the selected sale.':'Not every client needs an invoice — leave this empty if not needed.')+'</div></div></div>';
   html += '<label style="display:flex; gap:8px; align-items:center; margin-top:8px;"><input type="checkbox" id="invSaveIt" style="width:auto" checked> Save this invoice (default) — uncheck karein to sirf generate hogi, save nahi hogi</label>';
   html += '<div id="invUmrahWrap" style="display:none; border:1px dashed var(--line); border-radius:12px; padding:10px; margin-top:10px;">'
-        + '<div style="font-weight:700; font-size:13px; margin-bottom:6px;">Umrah package details</div>'
+        + '<div style="font-weight:600; font-size:13px; margin-bottom:6px;">Umrah package details</div>'
         + '<div class="row"><div><label for="invBed">Bed type</label><select id="invBed"><option>Single</option><option>Double</option><option>Triple</option><option>Quad</option><option>Sharing</option></select></div>'
         + '<div><label for="invBeds">Beds (quantity)</label><input type="number" id="invBeds" min="0" value="1" inputmode="numeric"></div>'
         + '<div><label for="invFlightType">Flight</label><select id="invFlightType"><option>Direct</option><option>Connecting</option></select></div></div>'
@@ -4931,7 +4926,7 @@ function viewInvoice(){
         + '<div class="hint">Total and remaining are calculated from the number of passengers.</div>'
         + '</div>';
   html += '<div class="sec-head">Passengers</div>';
-  html += '<div class="row" style="margin-top:8px;"><div class="umrah-hide"><label for="invPnr">PNR / Booking ref</label><input id="invPnr" maxlength="8" placeholder="ABC123" autocomplete="off" style="text-transform:uppercase; letter-spacing:2px; font-weight:700;"></div>'
+  html += '<div class="row" style="margin-top:8px;"><div class="umrah-hide"><label for="invPnr">PNR / Booking ref</label><input id="invPnr" maxlength="8" placeholder="ABC123" autocomplete="off" style="text-transform:uppercase; letter-spacing:2px; font-weight:600;"></div>'
         + '<div><label for="invPax">Number of passengers</label><input type="number" id="invPax" min="1" value="'+invPaxCount+'" inputmode="numeric"></div></div>';
   html += '<div class="row" style="margin-top:8px;'+(invPaxCount>1?' display:none;':'')+'" id="invTkRow"><div><label for="invClient" id="invClientLabel">Client name</label><input id="invClient" placeholder="Passenger name" autocomplete="off" style="text-transform:uppercase;"></div>'
         + '<div class="umrah-hide"><label for="invTk">Ticket number</label><input id="invTk" placeholder="Ticket number" autocomplete="off" style="text-transform:uppercase;"></div></div>';
@@ -4966,7 +4961,7 @@ function viewInvoice(){
         + '</div></div>';
   html += '</div>';
   html += '<div id="invRetWrap" class="inv-sub" style="display:none; border:1px dashed var(--line); border-radius:12px; padding:10px; margin-top:10px;">'
-        + '<div style="font-weight:700; font-size:13px; margin-bottom:6px;">Return flight</div>'
+        + '<div style="font-weight:600; font-size:13px; margin-bottom:6px;">Return flight</div>'
         + '<div class="row"><div><label for="invRetFrom">From (airport)</label><input id="invRetFrom" placeholder="Country / city / code" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '<div class="inv-arrow" style="flex:0 0 auto; text-align:center; color:var(--muted);">→</div>'
         + '<div><label for="invRetTo">To (airport)</label><input id="invRetTo" placeholder="Country / city / code" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div></div>'
@@ -6783,7 +6778,7 @@ function viewTickets(){
         + '</div>';
   /* Change sale — purani ticket ka refund credit client ki price se minus (v3.12) */
   html += '<div id="tkChangeBox" style="display:none; margin-top:8px; padding:10px; border:1px dashed var(--line); border-radius:12px;">'
-        + '<div style="font-size:12.5px; font-weight:700; margin-bottom:6px;">⇄ Ticket change — purani ticket ka adj</div>'
+        + '<div style="font-size:12.5px; font-weight:600; margin-bottom:6px;">⇄ Ticket change — purani ticket ka adj</div>'
         + '<div class="row" style="margin-top:0;">'
         + '<div><label for="tkPrev">Previous ticket (PNR / sale)</label><select id="tkPrev"><option value="">— purani sale chunein —</option></select>'
         + '<div class="hint" style="margin-top:2px;">Purani sale chunein to us ka baqi amount neeche total mein jud jayega.</div></div>'
@@ -8417,10 +8412,10 @@ function viewTracker(){
 
   /* Form */
   html += '<div class="trk-form">';
-  html += '<div style="font-weight:700; font-size:13.5px; margin-bottom:6px;">' + (trkEditId ? "Tracker edit" : "＋ Naya tracker") + '</div>';
+  html += '<div style="font-weight:600; font-size:13.5px; margin-bottom:6px;">' + (trkEditId ? "Tracker edit" : "＋ Naya tracker") + '</div>';
   html += '<div class="row" style="align-items:flex-start;">'
-        + '<div><label for="trkFrom">From *</label><input id="trkFrom" value="' + esc(f.origin || "") + '" placeholder="KHI" autocomplete="off" style="text-transform:uppercase; font-weight:700; letter-spacing:.1em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
-        + '<div><label for="trkTo">To *</label><input id="trkTo" value="' + esc(f.destination || "") + '" placeholder="UET" autocomplete="off" style="text-transform:uppercase; font-weight:700; letter-spacing:.1em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
+        + '<div><label for="trkFrom">From *</label><input id="trkFrom" value="' + esc(f.origin || "") + '" placeholder="KHI" autocomplete="off" style="text-transform:uppercase; font-weight:600; letter-spacing:.1em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
+        + '<div><label for="trkTo">To *</label><input id="trkTo" value="' + esc(f.destination || "") + '" placeholder="UET" autocomplete="off" style="text-transform:uppercase; font-weight:600; letter-spacing:.1em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '</div>';
   html += '<div class="row" style="margin-top:8px; align-items:flex-start;">'
         + '<div><label for="trkDate">Departure *</label><input type="date" id="trkDate" value="' + esc(f.departure || today()) + '"></div>'
@@ -8759,18 +8754,18 @@ function viewFares(){
         + 'Prices <b>indicative</b> hain; Ignav ki pehli 1,000 requests one-time free, uske baad $2/1,000.'
         + '</div></details>';
   html += '<div class="row" style="margin-top:8px; align-items:flex-start;">'
-        + '<div><label for="faFrom">From</label><input id="faFrom" value="'+esc(last.from || "")+'" placeholder="KHI / Karachi" autocomplete="off" style="text-transform:uppercase; font-size:18px; font-weight:700; letter-spacing:.12em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
+        + '<div><label for="faFrom">From</label><input id="faFrom" value="'+esc(last.from || "")+'" placeholder="KHI / Karachi" autocomplete="off" style="text-transform:uppercase; font-size:18px; font-weight:600; letter-spacing:.12em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '<div class="fa-arrow" style="flex:0 0 26px; min-width:0; align-self:stretch; display:flex; align-items:center; justify-content:center; font-size:20px;">→</div>'
-        + '<div><label for="faTo">To</label><input id="faTo" value="'+esc(last.to || "")+'" placeholder="DXB / Dubai" autocomplete="off" style="text-transform:uppercase; font-size:18px; font-weight:700; letter-spacing:.12em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
+        + '<div><label for="faTo">To</label><input id="faTo" value="'+esc(last.to || "")+'" placeholder="DXB / Dubai" autocomplete="off" style="text-transform:uppercase; font-size:18px; font-weight:600; letter-spacing:.12em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '</div>';
   html += '<div style="display:flex; justify-content:flex-end; margin-top:4px;"><button type="button" class="btn small" id="faSwap" title="From aur To badal dein" style="margin:0; padding:4px 10px; font-size:12px;">⇄ Swap</button></div>';
   html += '<div id="faLeg2Wrap" style="display:none; border:1px dashed var(--line); border-radius:12px; padding:10px; margin-top:8px;">'
-        + '<div style="font-weight:700; font-size:13px; margin-bottom:2px;">Second leg — multi-city</div>'
+        + '<div style="font-weight:600; font-size:13px; margin-bottom:2px;">Second leg — multi-city</div>'
         + '<div class="hint" style="margin-top:0;">Add up to 5 flights. Each departure can be a different airport.</div>'
         + '<div class="row" style="margin-top:8px; align-items:flex-start;">'
-        + '<div><label for="faFrom2">From (leg 2)</label><input id="faFrom2" placeholder="DXB / Dubai" autocomplete="off" style="text-transform:uppercase; font-weight:700;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
+        + '<div><label for="faFrom2">From (leg 2)</label><input id="faFrom2" placeholder="DXB / Dubai" autocomplete="off" style="text-transform:uppercase; font-weight:600;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '<div class="fa-arrow" style="flex:0 0 26px; min-width:0; align-self:stretch; display:flex; align-items:center; justify-content:center; font-size:20px;">→</div>'
-        + '<div><label for="faTo2">To (leg 2)</label><input id="faTo2" placeholder="LHR / London" autocomplete="off" style="text-transform:uppercase; font-weight:700;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
+        + '<div><label for="faTo2">To (leg 2)</label><input id="faTo2" placeholder="LHR / London" autocomplete="off" style="text-transform:uppercase; font-weight:600;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '</div>'
         + '<div class="row" style="margin-top:8px;"><div><label for="faDate2">Leg 2 departure date</label><input id="faDate2" type="date" value="'+today()+'"></div></div>'
         + '<div id="extraLegs"></div><button type="button" class="btn small" id="addLeg">+ Add flight</button>'
@@ -8940,7 +8935,7 @@ function faOfferCard(o, curr){
     var via = segs.slice(0, -1).map(function(s){ return s.arrival_airport; }).filter(Boolean).join(", ");
     var dur = faDurMins(x.d.duration_minutes);
     return '<div style="margin-top:7px; padding-top:6px; border-top:1px solid var(--line-soft);">'
-      + (rawLegs.length > 1 ? '<div style="font-size:9.5px; font-weight:700; letter-spacing:1.3px; color:var(--muted); margin-bottom:2px;">'+esc(x.label)+'</div>' : '')
+      + (rawLegs.length > 1 ? '<div style="font-size:9.5px; font-weight:600; letter-spacing:1.3px; color:var(--muted); margin-bottom:2px;">'+esc(x.label)+'</div>' : '')
       + '<div style="font-size:13px; font-weight:600;">'+esc(a.departure_airport)+' '+esc(faTimeOnly(a.departure_time_local))+' → '+esc(z.arrival_airport)+' '+esc(faTimeOnly(z.arrival_time_local))+'</div>'
       + '<div style="font-size:11.5px; color:var(--muted); margin-top:2px;">'
       +   esc(a.departure_airport)+' → '+esc(z.arrival_airport)
@@ -8979,7 +8974,7 @@ function faOfferCard(o, curr){
     +   '<div style="flex:1; min-width:0;">'
     +     '<div style="display:flex; justify-content:space-between; gap:8px; align-items:baseline; flex-wrap:wrap;">'
     +       '<div><b>'+esc(code)+(first.flight_number ? ' '+esc(first.flight_number) : '')+'</b> <span style="color:var(--muted); font-size:12px;">'+esc(airlineName)+(rawLegs.length > 2 ? ' · '+rawLegs.length+' legs' : '')+'</span></div>'
-    +       '<div style="font-size:19px; font-weight:700; color:var(--blue); white-space:nowrap;">'+esc(priceOut)+'</div>'
+    +       '<div style="font-size:19px; font-weight:600; color:var(--blue); white-space:nowrap;">'+esc(priceOut)+'</div>'
     +     '</div>'
     +     legsHtml
     +     '<div style="font-size:11.5px; color:var(--muted); margin-top:3px;">'
@@ -9095,7 +9090,7 @@ function faRenderSasta(){
     + '<span class="pill" style="background:var(--gold-bg); color:var(--gold);">External / indicative</span>'
     + '<button class="del" id="faSastaClear" title="Clear Sasta result" style="background:var(--red-bg); color:var(--red); padding:4px 9px;">✕</button>'
     + '</div>'
-    + '<div style="font-size:22px; font-weight:700; color:var(--blue); margin-top:8px;">'+esc(amount)+'</div>'
+    + '<div style="font-size:22px; font-weight:600; color:var(--blue); margin-top:8px;">'+esc(amount)+'</div>'
     + '<div class="hint" style="margin-top:2px;">'+esc(d.origin || "")+' → '+esc(d.destination || "")
     + (age ? ' · updated '+esc(age) : '')+' · route-level price, not date-specific</div>'
     + (src ? '<a href="'+esc(src)+'" target="_blank" rel="noopener noreferrer" class="btn small" style="margin-top:8px; display:inline-block; background:var(--gold-bg); color:var(--gold); text-decoration:none;">Open Sasta Ticket ↗</a>' : '')
@@ -9176,7 +9171,7 @@ function faLoadBookingLinks(ignavId, btn){
         var priceTxt = (l.price && l.price.amount) ? faMoney(l.price.amount, l.price.currency) : "";
         rows.push('<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" style="display:flex; justify-content:space-between; gap:8px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; text-decoration:none; color:inherit; margin-bottom:6px;">'
           + '<span><b>'+esc(l.provider_name || "Seller")+'</b>'+(l.provider_type ? ' <span style="color:var(--muted); font-size:11px;">'+esc(l.provider_type)+'</span>' : '')+(l.fare_name ? '<div style="font-size:11.5px; color:var(--muted);">'+esc(l.fare_name)+'</div>' : '')+'</span>'
-          + '<span style="font-weight:700; white-space:nowrap;">'+esc(priceTxt)+' ↗</span></a>');
+          + '<span style="font-weight:600; white-space:nowrap;">'+esc(priceTxt)+' ↗</span></a>');
       });
     });
     if(box) box.innerHTML = rows.length ? rows.join("") : '<div class="hint" style="margin:0;">Is fare ke liye abhi koi booking link nahi mila — seller site par khud dekh lein.</div>';
@@ -9589,7 +9584,7 @@ function mezCardHtml(f, idx){
       + '<span style="font-weight:500;">' + esc(mezCity(g.from_city)) + '</span></div>'
       + '<div class="mez-mid"><div class="mez-rail"></div><div>' + esc(faDurMins(g.duration_min) || "—") + ' · ' + esc(mezStopsText(g)) + '</div></div>'
       + '<div class="mez-end" style="text-align:right;"><b>' + esc(mezTime(g.arrival))
-      + '<span style="display:inline; font-size:11px; color:var(--gold); font-weight:700;">' + esc(mezDayShift(g.departure, g.arrival)) + '</span></b>'
+      + '<span style="display:inline; font-size:11px; color:var(--gold); font-weight:600;">' + esc(mezDayShift(g.departure, g.arrival)) + '</span></b>'
       + '<span>' + esc(mezDate(g.arrival)) + '</span><span>' + esc(g.to || "") + '</span>'
       + '<span style="font-weight:500;">' + esc(mezCity(g.to_city)) + '</span></div>'
       + '</div>';
@@ -9927,7 +9922,7 @@ function mezRender(){
     + (info.stale ? ' · <b style="color:var(--red);" title="' + esc(info.staleReason || "") + '">purana data — live search fail hui</b>' : '')
     + (MEZ.budget && MEZ.budget.left != null ? ' · <span title="Meezab ka rozana search budget">budget ' + esc(String(MEZ.budget.left)) + '/' + esc(String(MEZ.budget.cap || 0)) + ' bache</span>' : '')
     + (info.auto ? ' · <b style="color:var(--green);">auto-refreshed</b>' : '')
-    + (MEZ.autoErr ? ' · <span style="color:var(--red);font-weight:700;">refresh fail: ' + esc(MEZ.autoErr) + '</span>' : '')
+    + (MEZ.autoErr ? ' · <span style="color:var(--red);font-weight:600;">refresh fail: ' + esc(MEZ.autoErr) + '</span>' : '')
     /* App version wahin jahan user he (Price Lookup results) — support mein
        "purana version chal raha he" ka pata foran chal jaye (v3.92). Version
        var na mil jaye to line chup rehti he (results kabhi khaali na hon). */
@@ -11187,7 +11182,7 @@ function mezRenderFlex(){
   }
   var best = null;
   F.days.forEach(function(d){ if(d.cheapest != null && (best === null || d.cheapest < best)) best = d.cheapest; });
-  var h = '<div class="card" id="mezFlexCard"><div style="font-weight:700; font-size:13px;">Flexible dates — '
+  var h = '<div class="card" id="mezFlexCard"><div style="font-weight:600; font-size:13px;">Flexible dates — '
     + esc(F.base.origin) + ' → ' + esc(F.base.destination)
     + (F.stay ? ' · ' + F.stay + ' din ka safar' : '') + '</div>'
     + '<div class="mez-flex-wrap">'
@@ -12476,10 +12471,10 @@ function viewClients(){
       + st.count+' sale(s) · '+money(st.sale)
       + (st.unpaid ? ' · <b style="color:var(--gold);">'+st.unpaid+' unpaid</b>' : '')
       + '</div>'
-      + (st.bak ? '<div style="font-size:12.5px; color:var(--red); font-weight:700;">Bakaya: '+money(st.bak)+'</div>' : '')
-      + (lg.refundDue ? '<div style="font-size:12.5px; color:var(--red); font-weight:700;">↩ Refund dena he: '+money(lg.refundDue)+'</div>' : '')
+      + (st.bak ? '<div style="font-size:12.5px; color:var(--red); font-weight:600;">Bakaya: '+money(st.bak)+'</div>' : '')
+      + (lg.refundDue ? '<div style="font-size:12.5px; color:var(--red); font-weight:600;">↩ Refund dena he: '+money(lg.refundDue)+'</div>' : '')
       + (c.note ? '<div style="font-size:12px; color:var(--muted);">'+esc(c.note)+'</div>' : '')
-      + (idle ? '<div style="font-size:12px; color:var(--gold); font-weight:700;">'+idleDays+' din se koi sale nahi (aakhri '+esc(dmy(lastDate))+')</div>' : '')
+      + (idle ? '<div style="font-size:12px; color:var(--gold); font-weight:600;">'+idleDays+' din se koi sale nahi (aakhri '+esc(dmy(lastDate))+')</div>' : '')
       + '</div>'
       + '<div style="display:flex; gap:6px; flex:0 0 auto; align-items:center; flex-wrap:wrap; justify-content:flex-end;">'
       + (c.phone ? '<button class="btn small cl-wa" data-id="'+esc(c.id)+'" title="WhatsApp par message" style="background:var(--green-bg); color:var(--green);"><svg class="ib" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5H7l-4 3v-6.5A8.5 8.5 0 1 1 21 11.5z"/></svg></button>' : '')
@@ -12760,12 +12755,12 @@ function clientStatementHtml(name){
   var co = String((S.settings && S.settings.invCompany) || "AB Travels").trim();
   var p1 = S.settings.invPhone1 || "", p2 = S.settings.invPhone2 || "";
   return '<div style="border-bottom:2px solid var(--inv-bw-ink); padding-bottom:8px; margin-bottom:10px; display:flex; align-items:flex-end; gap:12px;">'
-    + '<div style="flex:1;"><div style="font-size:19px; font-weight:700; letter-spacing:1.4px; text-transform:uppercase;">' + esc(co) + '</div>'
-    + '<div style="font-size:12px; font-weight:700; letter-spacing:1.6px; margin-top:2px;">ACCOUNT STATEMENT</div></div>'
-    + '<div style="text-align:right; font-size:11.5px; font-weight:700; line-height:1.5;">' + esc(p1) + (p2 ? '<br>' + esc(p2) : '') + '</div></div>'
+    + '<div style="flex:1;"><div style="font-size:19px; font-weight:600; letter-spacing:1.4px; text-transform:uppercase;">' + esc(co) + '</div>'
+    + '<div style="font-size:12px; font-weight:600; letter-spacing:1.6px; margin-top:2px;">ACCOUNT STATEMENT</div></div>'
+    + '<div style="text-align:right; font-size:11.5px; font-weight:600; line-height:1.5;">' + esc(p1) + (p2 ? '<br>' + esc(p2) : '') + '</div></div>'
     + '<div style="font-size:13px; margin-bottom:8px;"><b>' + up(name) + '</b> &nbsp;·&nbsp; ' + esc(dmy(today())) + '</div>'
     + clientStatementTable(lg)
-    + '<div style="margin-top:10px; font-size:14px; font-weight:700; text-align:right;">' + esc(clientBalanceText(lg.balance)) + '</div>'
+    + '<div style="margin-top:10px; font-size:14px; font-weight:600; text-align:right;">' + esc(clientBalanceText(lg.balance)) + '</div>'
     + '<div style="margin-top:6px; font-size:10.5px;">Debit = client ke zimme · Credit = client se mila ya refund · Balance = baqi (minus ho to client ko wapas dena he).</div>';
 }
 function pendingAgeTag(dateStr){
@@ -12792,7 +12787,7 @@ function viewBakaya(){
     var agBox = function(label, amt, color){
       return '<div style="flex:1 1 110px; border:1px solid var(--line); border-radius:10px; padding:8px 10px;">'
            + '<div style="font-size:11.5px; color:var(--muted);">' + label + '</div>'
-           + '<div style="font-weight:700; color:' + color + ';">' + money(amt) + '</div></div>';
+           + '<div style="font-weight:600; color:' + color + ';">' + money(amt) + '</div></div>';
     };
     html += '<div class="card" style="padding-bottom:12px;"><h2>Pending kitna purana he</h2>'
           + '<div style="display:flex; gap:8px; flex-wrap:wrap;">'
@@ -12823,7 +12818,7 @@ function viewBakaya(){
       html += '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">';
       html += '<div><b>'+esc(x.client)+'</b>'+pendingAgeTag(x.date)+'<div style="font-size:13px; color:var(--muted);">'+esc(dmy(x.date||""))+' • '+esc(x.detail||"")+'</div></div>';
       var xNet = ticketNet(x), xAdj = ticketAdj(x);
-      html += '<div style="text-align:right;"><div class="gld" style="font-weight:700;">'+money(rem)+'</div><div style="font-size:12px; color:var(--muted);">'+esc(T("ublbl2"))+(paid?' · Received '+money(paid)+' of '+money(xNet):' · Sale '+money(xNet))+'</div></div>';
+      html += '<div style="text-align:right;"><div class="gld" style="font-weight:600;">'+money(rem)+'</div><div style="font-size:12px; color:var(--muted);">'+esc(T("ublbl2"))+(paid?' · Received '+money(paid)+' of '+money(xNet):' · Sale '+money(xNet))+'</div></div>';
       html += '</div>';
       if(xAdj) html += '<div class="hint" style="margin-top:5px;">⇄ Change: sale '+money(x.sale)+' − adj '+money(xAdj)+' = <b>'+money(ticketBilled(x))+'</b>'+(x.prevRef?' · previous '+esc(x.prevRef):'')+'</div>';
       if(ticketRefCli(x)) html += '<div class="hint" style="margin-top:5px;">↩ Refund: '+money(ticketBilled(x))+' − refund '+money(ticketRefCli(x))+' = <b>'+money(xNet)+'</b></div>';
@@ -12865,7 +12860,7 @@ function viewBakaya(){
       html += '<div style="border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px;">';
       html += '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">';
       html += '<div><b>'+esc(r.client)+'</b>'+(rem > 0 ? pendingAgeTag(r.date) : '')+'<div style="font-size:13px; color:var(--muted);">'+esc(r.date ? dmy(r.date) : "old entry (no date)")+(r.note ? " • "+esc(r.note) : "")+'</div></div>';
-      html += '<div style="text-align:right;"><div class="'+(rem<=0?"pos":"gld")+'" style="font-weight:700;">'+money(rem)+'</div><div style="font-size:12px; color:var(--muted);">Total '+money(r.total)+' • Received '+money(paid)+'</div></div>';
+      html += '<div style="text-align:right;"><div class="'+(rem<=0?"pos":"gld")+'" style="font-weight:600;">'+money(rem)+'</div><div style="font-size:12px; color:var(--muted);">Total '+money(r.total)+' • Received '+money(paid)+'</div></div>';
       html += '</div>';
       if(rem > 0){
         html += '<div class="row" style="margin-top:10px;">';
@@ -12908,9 +12903,9 @@ function viewBakaya(){
             + '<div><b>'+esc(x.client)+'</b>'+pendingAgeTag(rf.date)
             + '<div style="font-size:13px; color:var(--muted);">Refund '+esc(dmy(rf.date||""))+' • sale '+esc(dmy(x.date||""))+(x.detail ? ' • '+esc(x.detail) : '')+'</div></div>'
             + '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">'
-            + '<div style="flex:1 1 130px;"><div style="font-size:11.5px; color:var(--muted);">Airline se aana he</div><div style="font-weight:700;" class="'+(sd > 0 ? "gld" : "pos")+'">'+(sd > 0 ? money(sd) : "✓ mil gaya")+'</div>'
+            + '<div style="flex:1 1 130px;"><div style="font-size:11.5px; color:var(--muted);">Airline se aana he</div><div style="font-weight:600;" class="'+(sd > 0 ? "gld" : "pos")+'">'+(sd > 0 ? money(sd) : "✓ mil gaya")+'</div>'
             + '<div style="font-size:11.5px; color:var(--muted);">'+money(ticketRefSup(x))+' mein se '+money(payListSum(rf.supGot))+' mila</div></div>'
-            + '<div style="flex:1 1 130px;"><div style="font-size:11.5px; color:var(--muted);">Client ko dena he</div><div style="font-weight:700;" class="'+(cd > 0 ? "neg" : "pos")+'">'+(cd > 0 ? money(cd) : "✓ kuch nahi")+'</div>'
+            + '<div style="flex:1 1 130px;"><div style="font-size:11.5px; color:var(--muted);">Client ko dena he</div><div style="font-weight:600;" class="'+(cd > 0 ? "neg" : "pos")+'">'+(cd > 0 ? money(cd) : "✓ kuch nahi")+'</div>'
             + '<div style="font-size:11.5px; color:var(--muted);">refund '+money(ticketRefCli(x))+' · diya '+money(payListSum(rf.cliGiven))+'</div></div>'
             + '</div><div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">'
             + (sd > 0 ? '<button class="btn small rf-sup" data-id="'+esc(x.id)+'" style="flex:0 0 auto; margin-top:0;">Airline se mila</button>' : '')
@@ -12997,7 +12992,7 @@ function viewSettings(){
         + '<input type="password" id="setTgDiscord" value="'+esc(st.tgDiscord||"")+'" placeholder="https://discord.com/api/webhooks/…" autocomplete="off" style="font-family:monospace;">'
         + '<div class="hint">Discord channel → Edit Channel → Integrations → Webhooks → New Webhook → Copy Webhook URL. Ye URL Worker ke <code>DISCORD_WEBHOOK</code> secret ka mutabadil bhi hai (Worker redeploy ke baad), aur private settings ke saath sync hoti hai.</div>'
         + (st.tgNotifyOn === false
-            ? '<div class="hint" style="color:var(--red); font-weight:700; margin-top:8px;">Notifications abhi OFF hain — nayi sale, kharcha aur nikasi par kuch bhi nahi jayega. Neeche tick laga kar “Save &amp; send test” dabayein.</div>'
+            ? '<div class="hint" style="color:var(--red); font-weight:600; margin-top:8px;">Notifications abhi OFF hain — nayi sale, kharcha aur nikasi par kuch bhi nahi jayega. Neeche tick laga kar “Save &amp; send test” dabayein.</div>'
             : '')
         + '<label for="setTgToken" style="margin-top:8px;">Bot token (optional)</label>'
         + '<input type="password" id="setTgToken" value="'+esc(st.tgBotToken||"")+'" placeholder="123456:ABC-DEF…" autocomplete="off" style="font-family:monospace;">'
@@ -13807,7 +13802,7 @@ function bkExpCard(){
             + '</div>'
             + '<div style="text-align:right; flex:0 0 auto;">'
             + '<div class="tk-exp-when">' + esc(tkExpLabel(e.expAt)) + '</div>'
-            + '<div style="font-size:11.5px; color:' + (urgent ? 'var(--red); font-weight:700' : 'var(--muted)') + ';">' + esc(tkExpLeft(e.expAt)) + '</div>'
+            + '<div style="font-size:11.5px; color:' + (urgent ? 'var(--red); font-weight:600' : 'var(--muted)') + ';">' + esc(tkExpLeft(e.expAt)) + '</div>'
             + '</div>'
             + '<div style="display:flex; gap:6px; flex:0 0 auto;">'
             + '<button class="btn small bk-exp-edit" data-id="' + esc(e.id) + '" title="Edit" style="margin-top:0;">Edit</button>'

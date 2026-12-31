@@ -452,10 +452,10 @@ function viewClients(){
       + st.count+' sale(s) · '+money(st.sale)
       + (st.unpaid ? ' · <b style="color:var(--gold);">'+st.unpaid+' unpaid</b>' : '')
       + '</div>'
-      + (st.bak ? '<div style="font-size:12.5px; color:var(--red); font-weight:700;">Bakaya: '+money(st.bak)+'</div>' : '')
-      + (lg.refundDue ? '<div style="font-size:12.5px; color:var(--red); font-weight:700;">↩ Refund dena he: '+money(lg.refundDue)+'</div>' : '')
+      + (st.bak ? '<div style="font-size:12.5px; color:var(--red); font-weight:600;">Bakaya: '+money(st.bak)+'</div>' : '')
+      + (lg.refundDue ? '<div style="font-size:12.5px; color:var(--red); font-weight:600;">↩ Refund dena he: '+money(lg.refundDue)+'</div>' : '')
       + (c.note ? '<div style="font-size:12px; color:var(--muted);">'+esc(c.note)+'</div>' : '')
-      + (idle ? '<div style="font-size:12px; color:var(--gold); font-weight:700;">'+idleDays+' din se koi sale nahi (aakhri '+esc(dmy(lastDate))+')</div>' : '')
+      + (idle ? '<div style="font-size:12px; color:var(--gold); font-weight:600;">'+idleDays+' din se koi sale nahi (aakhri '+esc(dmy(lastDate))+')</div>' : '')
       + '</div>'
       + '<div style="display:flex; gap:6px; flex:0 0 auto; align-items:center; flex-wrap:wrap; justify-content:flex-end;">'
       + (c.phone ? '<button class="btn small cl-wa" data-id="'+esc(c.id)+'" title="WhatsApp par message" style="background:var(--green-bg); color:var(--green);"><svg class="ib" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5H7l-4 3v-6.5A8.5 8.5 0 1 1 21 11.5z"/></svg></button>' : '')

@@ -293,10 +293,10 @@ function viewTracker(){
 
   /* Form */
   html += '<div class="trk-form">';
-  html += '<div style="font-weight:700; font-size:13.5px; margin-bottom:6px;">' + (trkEditId ? "Tracker edit" : "＋ Naya tracker") + '</div>';
+  html += '<div style="font-weight:600; font-size:13.5px; margin-bottom:6px;">' + (trkEditId ? "Tracker edit" : "＋ Naya tracker") + '</div>';
   html += '<div class="row" style="align-items:flex-start;">'
-        + '<div><label for="trkFrom">From *</label><input id="trkFrom" value="' + esc(f.origin || "") + '" placeholder="KHI" autocomplete="off" style="text-transform:uppercase; font-weight:700; letter-spacing:.1em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
-        + '<div><label for="trkTo">To *</label><input id="trkTo" value="' + esc(f.destination || "") + '" placeholder="UET" autocomplete="off" style="text-transform:uppercase; font-weight:700; letter-spacing:.1em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
+        + '<div><label for="trkFrom">From *</label><input id="trkFrom" value="' + esc(f.origin || "") + '" placeholder="KHI" autocomplete="off" style="text-transform:uppercase; font-weight:600; letter-spacing:.1em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
+        + '<div><label for="trkTo">To *</label><input id="trkTo" value="' + esc(f.destination || "") + '" placeholder="UET" autocomplete="off" style="text-transform:uppercase; font-weight:600; letter-spacing:.1em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '</div>';
   html += '<div class="row" style="margin-top:8px; align-items:flex-start;">'
         + '<div><label for="trkDate">Departure *</label><input type="date" id="trkDate" value="' + esc(f.departure || today()) + '"></div>'
