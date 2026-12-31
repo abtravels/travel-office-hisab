@@ -117,7 +117,7 @@ async function meezabLookup(){
   var flexMultiOk = trip !== "multi" || (Array.isArray(payload.legs) && payload.legs.length >= 2);
   var flexOn = flexRequested && picks.length === 1 && flexMultiOk;
   if(!flexOn || !MEZ.flex || MEZ.flex.key !== mezFlexKey(Object.assign({}, payload, { destination:picks[0].iata }))
-      || !mezFlexDay(MEZ.flex, date)){
+      || !mezFlexHasDate(MEZ.flex, date)){
     MEZ.flex = null;
     mezRenderFlex();
   }

@@ -639,8 +639,10 @@ function mezStopSearch(){
   if(F && F.busy){
     F.stop = true;
     F.busy = false;
-    (F.days || []).forEach(function(d){
-      if(d.state === "pending" || d.state === "searching"){ d.state = "err"; d.error = "Search stopped"; }
+    (F.strips || []).forEach(function(s){
+      (s.days || []).forEach(function(d){
+        if(d.state === "pending" || d.state === "searching"){ d.state = "err"; d.error = "Search stopped"; }
+      });
     });
   }
   if(C && C.busy) C.stopped = true;
