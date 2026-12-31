@@ -828,6 +828,72 @@ button:focus-visible {
 .trk-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .trk-actions .btn { flex: 1 1 auto; }
 
+.lk-note { margin: 0 0 10px; display: block; }
+.lk-ports { display: flex; flex-wrap: wrap; gap: 8px; }
+.lk-ports .empty { flex: 1 1 100%; }
+.lk-port {
+  display: flex;
+  align-items: stretch;
+  background: var(--panel-2);
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+}
+.lk-port-go {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.lk-port-go:hover { background: rgba(79, 140, 255, .12); }
+.lk-port-ed,
+.lk-port-del {
+  flex: 0 0 auto;
+  min-width: 36px;
+  min-height: 40px;
+  border: 0;
+  border-left: 1px solid var(--line-soft);
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.lk-port-ed:hover { color: var(--ink); background: rgba(255, 255, 255, .05); }
+.lk-port-del { color: var(--danger); }
+.lk-port-del:hover { background: rgba(248, 81, 73, .12); }
+.lk-port-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+.lk-recent { display: flex; flex-direction: column; gap: 8px; }
+.lk-recent-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  padding: 10px 12px;
+  min-width: 0;
+}
+.lk-recent-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.lk-recent-main strong { font-size: 14px; color: var(--ink); word-break: break-word; }
+.lk-recent-pnr { font-size: 12px; color: var(--muted); word-break: break-word; }
+.lk-recent-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+
 .backup-actions {
   display: flex;
   align-items: center;

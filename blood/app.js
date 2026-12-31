@@ -7,6 +7,38 @@ const DEFAULT_FIXES = [
   { id: "fix-tanker", label: "Tanker", amount: 2000, active: true },
   { id: "fix-water", label: "Drinking water", amount: 0, active: true },
 ];
+const LOOKUP_PORTALS_KEY = "ab_blood_portals_v1";
+const LOOKUP_RECENT_KEY = "ab_blood_lookups_v1";
+const LOOKUP_AIRLINES = [
+  { c: "PK", n: "PIA", m: "https://www.piac.com.pk/manage-booking", s: "https://www.piac.com.pk/flight-status" },
+  { c: "PA", n: "AirBlue", m: "https://www.airblue.com/manage-booking", s: "https://www.airblue.com/flight-status" },
+  { c: "ER", n: "Serene Air", m: "https://www.sereneair.com/manage-booking", s: "https://www.sereneair.com/flight-status" },
+  { c: "EK", n: "Emirates", m: "https://www.emirates.com/manage-booking", s: "https://www.emirates.com/flight-status" },
+  { c: "QR", n: "Qatar Airways", m: "https://www.qatarairways.com/managebooking", s: "https://www.qatarairways.com/flight-status" },
+  { c: "EY", n: "Etihad", m: "https://www.etihad.com/manage", s: "https://www.etihad.com/flight-status" },
+  { c: "TK", n: "Turkish Airlines", m: "https://www.turkishairlines.com/manage-booking", s: "https://www.turkishairlines.com/flight-status" },
+  { c: "SV", n: "Saudia", m: "https://www.saudia.com/manage-booking", s: "https://www.saudia.com/flight-status" },
+  { c: "FZ", n: "flydubai", m: "https://www.flydubai.com/manage-booking", s: "https://www.flydubai.com/flight-status" },
+  { c: "NL", n: "Flynas", m: "https://www.flynas.com/en/manage-booking", s: "https://www.flynas.com/en/flight-status" },
+  { c: "XF", n: "Flyadeal", m: "https://www.flyadeal.com/en/manage-booking", s: "https://www.flyadeal.com/en/flight-status" },
+  { c: "G9", n: "Air Arabia", m: "https://www.airarabia.com/manage-booking", s: "https://www.airarabia.com/flight-status" },
+  { c: "BA", n: "British Airways", m: "https://www.britishairways.com/travel/managebooking", s: "https://www.britishairways.com/travel/flightstatus" },
+  { c: "SQ", n: "Singapore Air", m: "https://www.singaporeair.com/manage-booking", s: "https://www.singaporeair.com/flight-status" },
+  { c: "TG", n: "Thai Airways", m: "https://www.thaiairways.com/manage-booking", s: "https://www.thaiairways.com/flight-status" },
+  { c: "MH", n: "Malaysia Air", m: "https://www.malaysiaairlines.com/manage-booking", s: "https://www.malaysiaairlines.com/flight-status" },
+  { c: "ME", n: "MEA", m: "https://www.mea.com.lb/english/manage-booking", s: "https://www.mea.com.lb/english/flight-status" },
+  { c: "RJ", n: "Royal Jordanian", m: "https://www.rj.com/en/manage-booking", s: "https://www.rj.com/en/flight-status" },
+  { c: "ET", n: "Ethiopian", m: "https://www.ethiopianairlines.com/aa/manage-booking", s: "https://www.ethiopianairlines.com/aa/flight-status" },
+  { c: "MS", n: "EgyptAir", m: "https://www.egyptair.com/en/fly/Pages/manage-booking.aspx", s: "https://www.egyptair.com/en/fly/Pages/flight-status.aspx" },
+  { c: "GF", n: "Gulf Air", m: "https://www.gulfair.com/manage-booking", s: "https://www.gulfair.com/flight-status" },
+  { c: "KU", n: "Kuwait Airways", m: "https://www.kuwaitairways.com/en/manage-booking", s: "https://www.kuwaitairways.com/en/flight-status" },
+  { c: "WY", n: "Oman Air", m: "https://www.omanair.com/en/manage-booking", s: "https://www.omanair.com/en/flight-status" },
+  { c: "UL", n: "SriLankan", m: "https://www.srilankan.com/en_uk/manage-booking", s: "https://www.srilankan.com/en_uk/flight-status" },
+  { c: "BG", n: "Biman BD", m: "https://www.biman-airlines.com/manage-booking", s: "https://www.biman-airlines.com/flight-status" },
+  { c: "9P", n: "Fly Jinnah", m: "https://www.flyjinnah.com/manage-bookings", s: "https://www.flyjinnah.com/en/manage/flight-status" },
+  { c: "PF", n: "AirSial", m: "https://www.airsial.com/manage-reservation", s: "https://www.airsial.com/flight-status" },
+  { c: "OV", n: "Salam Air", m: "https://www.salamair.com/", s: "https://www.salamair.com/" },
+];
 
 const els = {
   badge: document.getElementById("verBadge"),
@@ -175,6 +207,18 @@ const els = {
   trkCount: document.getElementById("trkCount"),
   trkStatus: document.getElementById("trkStatus"),
   trkList: document.getElementById("trkList"),
+  lkPorts: document.getElementById("lkPorts"),
+  lkPortAdd: document.getElementById("lkPortAdd"),
+  lkPortReset: document.getElementById("lkPortReset"),
+  lkForm: document.getElementById("lkForm"),
+  lkAir: document.getElementById("lkAir"),
+  lkPnr: document.getElementById("lkPnr"),
+  lkName: document.getElementById("lkName"),
+  lkGo: document.getElementById("lkGo"),
+  lkSt: document.getElementById("lkSt"),
+  lkMsg: document.getElementById("lkMsg"),
+  lkRecent: document.getElementById("lkRecent"),
+  lkRecentCount: document.getElementById("lkRecentCount"),
   calMonthLabel: document.getElementById("calMonthLabel"),
   calPrev: document.getElementById("calPrev"),
   calNext: document.getElementById("calNext"),
@@ -4602,6 +4646,228 @@ async function restoreBackupFile(file) {
   }
 }
 
+function lookupClean(v) {
+  return String(v || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+function lookupPortalDefaults() {
+  return [
+    { n: "Meezab B2B", u: "https://b2b.meezabair.com.pk/" },
+    { n: "Fly Jinnah", u: "https://www.flyjinnah.com/" },
+    { n: "AirBlue", u: "https://www.airblue.com/" },
+    { n: "AirSial", u: "https://www.airsial.com/" },
+    { n: "Salam Air", u: "https://www.salamair.com/" },
+    { n: "PIA", u: "https://www.piac.com.pk/" },
+    { n: "Serene Air", u: "https://www.sereneair.com/" },
+  ];
+}
+
+function normalizePortalUrl(raw) {
+  const u = String(raw || "").trim();
+  if (!u) return "";
+  return /^https?:\/\//i.test(u) ? u : "https://" + u;
+}
+
+function loadLookupPortals() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LOOKUP_PORTALS_KEY) || "null");
+    if (Array.isArray(raw)) {
+      return raw
+        .filter((p) => p && typeof p === "object" && String(p.n || "").trim() && String(p.u || "").trim())
+        .map((p) => ({ n: String(p.n).trim(), u: String(p.u).trim() }));
+    }
+  } catch (e) {}
+  return lookupPortalDefaults();
+}
+
+function saveLookupPortals(list) {
+  try {
+    localStorage.setItem(LOOKUP_PORTALS_KEY, JSON.stringify(list));
+  } catch (e) {
+    toast("Portals save nahi hue — browser storage full ho sakti he.");
+  }
+}
+
+function lookupRecent() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LOOKUP_RECENT_KEY) || "[]");
+    if (Array.isArray(raw)) {
+      return raw
+        .filter((x) => x && typeof x === "object" && String(x.code || "").trim() && String(x.pnr || "").trim())
+        .map((x) => ({
+          code: String(x.code).trim(),
+          pnr: String(x.pnr).trim(),
+          name: String(x.name || "").trim(),
+          ts: Number(x.ts) || 0,
+        }));
+    }
+  } catch (e) {}
+  return [];
+}
+
+function saveLookupRecent(list) {
+  try {
+    localStorage.setItem(LOOKUP_RECENT_KEY, JSON.stringify(list));
+  } catch (e) {
+    toast("Lookup save nahi hua — browser storage full ho sakti he.");
+  }
+}
+
+function addLookupRecent(code, pnr, name) {
+  const list = lookupRecent().filter((x) => !(x.code === code && x.pnr === pnr));
+  list.unshift({ code, pnr, name, ts: Date.now() });
+  saveLookupRecent(list.slice(0, 20));
+}
+
+function fillLookupAirlines() {
+  if (!els.lkAir || els.lkAir.options.length > 1) return;
+  LOOKUP_AIRLINES.forEach((a) => {
+    const o = document.createElement("option");
+    o.value = a.c;
+    o.textContent = `${a.n} (${a.c})`;
+    els.lkAir.appendChild(o);
+  });
+}
+
+function openExternalUrl(url) {
+  const u = String(url || "").trim();
+  if (!u) return;
+  const w = window.open(u, "_blank");
+  if (!w) location.href = u;
+}
+
+function renderLookupPortals() {
+  if (!els.lkPorts) return;
+  const list = loadLookupPortals();
+  if (!list.length) {
+    els.lkPorts.innerHTML =
+      '<p class="empty">Koi portal save nahi he. Add portal se naya portal banayein ya Reset list se default portals wapas layein.</p>';
+    return;
+  }
+  els.lkPorts.innerHTML = list
+    .map(
+      (p, i) =>
+        '<div class="lk-port">' +
+        `<button type="button" class="lk-port-go" data-portal-open="${escapeAttr(p.u)}" title="${escapeAttr(p.u)}">${escapeHtml(p.n)}</button>` +
+        `<button type="button" class="lk-port-ed" data-portal-edit="${i}" title="Edit" aria-label="Edit ${escapeAttr(p.n)}">✎</button>` +
+        `<button type="button" class="lk-port-del" data-portal-del="${i}" title="Remove" aria-label="Remove ${escapeAttr(p.n)}">✕</button>` +
+        "</div>"
+    )
+    .join("");
+}
+
+function renderLookupRecent() {
+  if (!els.lkRecent) return;
+  const list = lookupRecent();
+  if (els.lkRecentCount) els.lkRecentCount.textContent = list.length ? `${list.length} saved` : "";
+  if (!list.length) {
+    els.lkRecent.innerHTML =
+      '<div class="empty">Abhi koi lookup nahi. Upar form se PNR lookup karein — yahan save ho jayega.</div>';
+    return;
+  }
+  els.lkRecent.innerHTML = list
+    .map((x, i) => {
+      const a = LOOKUP_AIRLINES.find((y) => y.c === x.code);
+      const nm = a ? a.n : x.code;
+      return (
+        '<div class="lk-recent-row">' +
+        '<div class="lk-recent-main">' +
+        `<strong>${escapeHtml(nm)}</strong>` +
+        `<span class="lk-recent-pnr">${escapeHtml(x.pnr)}${x.name ? " · " + escapeHtml(x.name) : ""}</span>` +
+        "</div>" +
+        '<div class="lk-recent-actions">' +
+        `<button type="button" class="btn small" data-lookup-open="${i}">Open</button>` +
+        `<button type="button" class="btn small danger" data-lookup-del="${i}" title="Delete" aria-label="Delete ${escapeAttr(x.pnr)}">✕</button>` +
+        "</div>" +
+        "</div>"
+      );
+    })
+    .join("");
+}
+
+function renderLookup() {
+  renderLookupPortals();
+  renderLookupRecent();
+}
+
+function lookupGo(kind) {
+  const code = els.lkAir ? els.lkAir.value : "";
+  const pnr = lookupClean(els.lkPnr ? els.lkPnr.value : "");
+  const nm = lookupClean(els.lkName ? els.lkName.value : "");
+  const msg = (t) => {
+    if (els.lkMsg) els.lkMsg.textContent = t;
+  };
+  if (!code) return msg("Pehle airline chunein.");
+  if (pnr.length < 5) return msg("PNR kam az kam 5 characters ka hota he.");
+  const a = LOOKUP_AIRLINES.find((x) => x.c === code);
+  if (!a) return msg("Ye airline list mein nahi he.");
+  if (els.lkPnr) els.lkPnr.value = pnr;
+  if (els.lkName) els.lkName.value = nm;
+  addLookupRecent(code, pnr, nm);
+  const txt = pnr + (nm ? " " + nm : "");
+  let copy = null;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try {
+      copy = navigator.clipboard.writeText(txt);
+    } catch (e) {
+      copy = null;
+    }
+  }
+  const url = kind === "s" ? a.s : a.m;
+  openExternalUrl(url);
+  const what = kind === "s" ? "Flight status" : "Manage booking";
+  if (copy && typeof copy.then === "function") {
+    copy.then(
+      () => msg(`${what} khula — ${pnr} clipboard mein copy ho gaya, wahan paste karein.`),
+      () => msg(`${what} khula — clipboard copy nahi hua, PNR khud paste karein.`)
+    );
+  } else {
+    msg(`${what} khula — is browser mein clipboard copy nahi hui, PNR khud paste karein.`);
+  }
+  renderLookupRecent();
+}
+
+function editLookupPortal(index) {
+  const list = loadLookupPortals().slice();
+  const p = list[index];
+  if (!p) return;
+  const n = window.prompt("Portal ka naam:", p.n);
+  if (n == null) return;
+  const u = window.prompt("Portal ka pata (https://…):", p.u);
+  if (u == null) return;
+  list[index] = {
+    n: String(n).trim() || p.n,
+    u: normalizePortalUrl(u) || p.u,
+  };
+  saveLookupPortals(list);
+  renderLookupPortals();
+  toast("Portal update ho gaya.");
+}
+
+function addLookupPortal() {
+  const n = window.prompt("Naye portal ka naam (misal Sabre):");
+  if (n == null || !String(n).trim()) return;
+  const u = window.prompt("Portal ka pata (https://…):");
+  if (u == null) return;
+  const url = normalizePortalUrl(u);
+  if (!url) {
+    toast("Portal ka pata khali he.");
+    return;
+  }
+  const list = loadLookupPortals().slice();
+  list.push({ n: String(n).trim(), u: url });
+  saveLookupPortals(list);
+  renderLookupPortals();
+  toast("Portal add ho gaya.");
+}
+
+function resetLookupPortals() {
+  if (!window.confirm("Portal list default par wapas le aayen?")) return;
+  saveLookupPortals(lookupPortalDefaults());
+  renderLookupPortals();
+  toast("Portal list reset ho gayi.");
+}
+
 function render(res) {
   if (res.state) state = res.state;
   const totals = res.totals || {};
@@ -4862,7 +5128,7 @@ function applyFixedToMonth() {
 }
 
 function setScreen(name) {
-  const screens = ["dashboard", "sales", "invoices", "expenses", "fares", "tracker", "calendar", "clients", "backup"];
+  const screens = ["dashboard", "sales", "invoices", "expenses", "fares", "tracker", "lookup", "calendar", "clients", "backup"];
   const next = screens.includes(name) ? name : "dashboard";
   activeScreen = next;
   const buttons = document.querySelectorAll("[data-screen-btn]");
@@ -4877,6 +5143,7 @@ function setScreen(name) {
     sections[i].classList.toggle("scr-hide", sections[i].getAttribute("data-screen") !== next);
   }
   if (next === "tracker") loadTrackers(false);
+  if (next === "lookup") renderLookup();
   if (window.scrollTo) window.scrollTo(0, 0);
 }
 
@@ -4889,6 +5156,8 @@ async function boot() {
     });
   }
   setScreen("dashboard");
+  fillLookupAirlines();
+  renderLookup();
   if (els.date) els.date.value = today();
   if (els.cancel) els.cancel.hidden = true;
   if (els.fareDate) {
@@ -5354,6 +5623,77 @@ async function boot() {
   }
   if (els.trkList) els.trkList.addEventListener("click", onTrackerListClick);
   setInterval(trackerLiveTick, 30000);
+  if (els.lkPortAdd) els.lkPortAdd.addEventListener("click", addLookupPortal);
+  if (els.lkPortReset) els.lkPortReset.addEventListener("click", resetLookupPortals);
+  if (els.lkPorts) {
+    els.lkPorts.addEventListener("click", (ev) => {
+      const open = ev.target.closest("[data-portal-open]");
+      if (open) {
+        openExternalUrl(normalizePortalUrl(open.getAttribute("data-portal-open")));
+        return;
+      }
+      const ed = ev.target.closest("[data-portal-edit]");
+      if (ed) {
+        editLookupPortal(Number(ed.getAttribute("data-portal-edit")));
+        return;
+      }
+      const del = ev.target.closest("[data-portal-del]");
+      if (del) {
+        const i = Number(del.getAttribute("data-portal-del"));
+        const list = loadLookupPortals().slice();
+        if (!list[i]) return;
+        const name = list[i].n;
+        list.splice(i, 1);
+        saveLookupPortals(list);
+        renderLookupPortals();
+        toast(`${name} portal hata diya.`);
+      }
+    });
+  }
+  if (els.lkForm) {
+    els.lkForm.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      lookupGo("m");
+    });
+  }
+  if (els.lkGo) els.lkGo.addEventListener("click", () => lookupGo("m"));
+  if (els.lkSt) els.lkSt.addEventListener("click", () => lookupGo("s"));
+  [els.lkPnr, els.lkName].forEach((inp) => {
+    if (!inp) return;
+    inp.addEventListener("input", () => {
+      inp.value = inp.value.toUpperCase();
+      if (els.lkMsg && els.lkMsg.textContent) els.lkMsg.textContent = "";
+    });
+  });
+  if (els.lkAir) {
+    els.lkAir.addEventListener("change", () => {
+      if (els.lkMsg && els.lkMsg.textContent) els.lkMsg.textContent = "";
+    });
+  }
+  if (els.lkRecent) {
+    els.lkRecent.addEventListener("click", (ev) => {
+      const again = ev.target.closest("[data-lookup-open]");
+      if (again) {
+        const x = lookupRecent()[Number(again.getAttribute("data-lookup-open"))];
+        if (!x) return;
+        if (els.lkAir) els.lkAir.value = x.code;
+        if (els.lkPnr) els.lkPnr.value = x.pnr;
+        if (els.lkName) els.lkName.value = x.name || "";
+        lookupGo("m");
+        return;
+      }
+      const del = ev.target.closest("[data-lookup-del]");
+      if (del) {
+        const i = Number(del.getAttribute("data-lookup-del"));
+        const list = lookupRecent().slice();
+        if (!list[i]) return;
+        list.splice(i, 1);
+        saveLookupRecent(list);
+        renderLookupRecent();
+        toast("Lookup delete ho gaya.");
+      }
+    });
+  }
   if (els.quotesList) {
     els.quotesList.addEventListener("click", (ev) => {
       const det = ev.target.closest("[data-quote-details]");

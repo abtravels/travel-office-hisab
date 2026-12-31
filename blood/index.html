@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AB Travels — Hisab (Blood)</title>
-  <link rel="stylesheet" href="./app.css?v=0.19.0">
+  <link rel="stylesheet" href="./app.css?v=0.20.0">
 </head>
 <body>
   <div class="shell">
@@ -12,8 +12,8 @@
       <div class="brand">
         <span class="mark" aria-hidden="true">AB</span>
         <div class="brand-text">
-          <h1>AB Travels <span class="version" id="verBadge">v0.19.0</span></h1>
-          <p>Sales, invoice, fares, tracker, dashboard · <span class="blood-tag">Blood (experimental)</span></p>
+          <h1>AB Travels <span class="version" id="verBadge">v0.20.0</span></h1>
+          <p>Sales, invoice, fares, tracker, lookup, dashboard · <span class="blood-tag">Blood (experimental)</span></p>
         </div>
       </div>
       <a class="classic-link" href="../">Classic app</a>
@@ -26,6 +26,7 @@
       <button type="button" class="tab-btn" data-screen-btn="expenses">Expenses</button>
       <button type="button" class="tab-btn" data-screen-btn="fares">Fares</button>
       <button type="button" class="tab-btn" data-screen-btn="tracker">Tracker</button>
+      <button type="button" class="tab-btn" data-screen-btn="lookup">Lookup</button>
       <button type="button" class="tab-btn" data-screen-btn="calendar">Calendar</button>
       <button type="button" class="tab-btn" data-screen-btn="clients">Clients</button>
       <button type="button" class="tab-btn" data-screen-btn="backup">Backup</button>
@@ -315,6 +316,56 @@
         <p class="hint trk-note">Alerts Telegram par aate hain — price girne ya target poore hone par. Flight number khali chhorein to poore route ka sab se sasta fare track hota he.</p>
         <div id="trkStatus" class="fare-status" role="status" aria-live="polite"></div>
         <div id="trkList" class="tracker-list"></div>
+      </section>
+
+      <section class="card scr-hide" id="lookupPortalsCard" data-screen="lookup" aria-labelledby="lookupPortalsTitle">
+        <div class="card-head">
+          <h2 id="lookupPortalsTitle">Airline portals</h2>
+        </div>
+        <p class="hint lk-note">Sab portals ek hi jagah se khul jayen. Apne agent login ka pata badalna ho to ✎ dabayein. Agar koi site mobile par na khule to browser ke menu se <b>Request desktop website</b> karein.</p>
+        <div id="lkPorts" class="lk-ports"></div>
+        <div class="lk-port-actions">
+          <button type="button" class="btn small" id="lkPortAdd">+ Add portal</button>
+          <button type="button" class="btn small" id="lkPortReset">Reset list</button>
+        </div>
+      </section>
+
+      <section class="card scr-hide" id="lookupCard" data-screen="lookup" aria-labelledby="lookupTitle">
+        <div class="card-head">
+          <h2 id="lookupTitle">PNR / Booking Lookup</h2>
+        </div>
+        <p class="hint lk-note">Airline chunein, phir PNR aur last name likhein. Button dabane par airline ka page khulta he aur PNR + name clipboard mein copy ho jata he — wahan paste kar dein. Koi server request nahi hoti; browser seedha airline site par jata he.</p>
+        <form id="lkForm" autocomplete="off">
+          <div class="form-grid form-grid-3">
+            <label class="field">
+              <span>Airline</span>
+              <select id="lkAir">
+                <option value="">— Choose airline —</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>PNR / Booking reference</span>
+              <input type="text" id="lkPnr" class="upper" maxlength="8" placeholder="ABC123" autocomplete="off" autocapitalize="characters">
+            </label>
+            <label class="field">
+              <span>Last name</span>
+              <input type="text" id="lkName" class="upper" maxlength="40" placeholder="KHAN" autocomplete="off" autocapitalize="characters">
+            </label>
+          </div>
+          <div class="form-foot">
+            <button type="button" class="btn primary" id="lkGo">Open Manage Booking</button>
+            <button type="button" class="btn small" id="lkSt">Open Flight Status</button>
+          </div>
+        </form>
+        <p class="fare-status" id="lkMsg" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="card scr-hide" id="lookupRecentCard" data-screen="lookup" aria-labelledby="lookupRecentTitle">
+        <div class="card-head">
+          <h2 id="lookupRecentTitle">Recent lookups</h2>
+          <span class="hint" id="lkRecentCount"></span>
+        </div>
+        <div id="lkRecent" class="lk-recent"></div>
       </section>
 
       <section class="card scr-hide" id="savedInvoicesCard" data-screen="invoices" aria-labelledby="savedInvoicesTitle">
@@ -885,6 +936,6 @@
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=0.19.0"></script>
+  <script src="./app.js?v=0.20.0"></script>
 </body>
 </html>
