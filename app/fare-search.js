@@ -111,8 +111,11 @@ async function meezabLookup(){
   payload.destination = picks[0].iata;
   if(connect) payload.legs = mezLegsForCountry(payload.legs, payload.destination);
   mezLastSave(payload);
-  /* Flexible dates: sirf ek airport ki one-way / round trip search par. */
-  var flexOn = flexRequested && trip !== "multi" && picks.length === 1;
+  /* Flexible dates: ek airport ki search par (one-way / round trip / multi-city).
+     Multi-city mein poori trip ki saari legs ki dates ek sath shift hoti hein.
+     Country/city (ek se zyada airport) par flex nahi chalta. */
+  var flexMultiOk = trip !== "multi" || (Array.isArray(payload.legs) && payload.legs.length >= 2);
+  var flexOn = flexRequested && picks.length === 1 && flexMultiOk;
   if(!flexOn || !MEZ.flex || MEZ.flex.key !== mezFlexKey(Object.assign({}, payload, { destination:picks[0].iata }))
       || !mezFlexDay(MEZ.flex, date)){
     MEZ.flex = null;

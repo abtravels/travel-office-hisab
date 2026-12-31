@@ -133,8 +133,38 @@ assert.ok(html.includes("function mezFlexScrollCheck("), "reaching the edge does
 
 /* wiring */
 assert.ok(html.includes('id="faFlex"') && html.includes('id="faMeezabFlex"'), "flexible dates checkbox + strip host");
-assert.ok(html.includes('var flexOn = flexRequested && trip !== "multi" && picks.length === 1;'),
-  "flexible dates only on a single-airport one-way / round trip");
+assert.ok(html.includes('var flexOn = flexRequested && picks.length === 1 && flexMultiOk;'),
+  "flexible dates only on a single-airport search (one-way / round / multi-city)");
+assert.ok(html.includes('var flexMultiOk = trip !== "multi" || (Array.isArray(payload.legs) && payload.legs.length >= 2);'),
+  "multi-city flexible dates require complete legs");
+assert.ok(!html.includes('flexible.disabled = trip === "multi";'),
+  "flexible dates checkbox must stay enabled for multi-city");
+
+/* ---------- v4.33: multi-city flexible dates — poori trip shift ---------- */
+const mk1 = run("mezFlexKey({ origin:'KHI', destination:'JED', trip_type:'multi', departure_date:'2026-12-27', legs:[{origin:'KHI',destination:'JED',date:'2026-12-27'},{origin:'JED',destination:'DXB',date:'2026-12-30'}] })");
+const mk2 = run("mezFlexKey({ origin:'KHI', destination:'JED', trip_type:'multi', departure_date:'2026-12-29', legs:[{origin:'KHI',destination:'JED',date:'2026-12-29'},{origin:'JED',destination:'DXB',date:'2027-01-01'}] })");
+const mk3 = run("mezFlexKey({ origin:'KHI', destination:'JED', trip_type:'multi', departure_date:'2026-12-27', legs:[{origin:'KHI',destination:'DXB',date:'2026-12-27'},{origin:'DXB',destination:'JED',date:'2026-12-30'}] })");
+assert.equal(mk1, mk2, "multi-city strip survives whole-trip date shifts");
+assert.notEqual(mk1, mk3, "different multi-city legs start a new strip");
+assert.equal(run(`MEZ.flex = { base:{ departure_date:'2026-12-27', trip_type:'multi', origin:'KHI', destination:'JED',
+  legs:[{origin:'KHI',destination:'JED',date:'2026-12-27'},{origin:'JED',destination:'DXB',date:'2026-12-30'},{origin:'DXB',destination:'KHI',date:'2027-01-04'}] },
+  stay:0, spanL:3, spanR:3, lanes:0, busy:false, stop:false, days:[] };
+  MEZ.flex.days = mezFlexDates('2026-12-27').map(function(d){ return mezFlexNewDay(MEZ.flex, d); });
+  var md = mezFlexDay(MEZ.flex, '2026-12-29');
+  md.legs.map(function(l){ return l.date; }).join(',');`),
+  "2026-12-29,2027-01-01,2027-01-06", "all legs shift together by the same number of days");
+assert.equal(run("mezFlexDay(MEZ.flex, '2026-12-24').legs[1].date"), "2026-12-27", "earlier day shifts legs back together");
+assert.deepEqual(JSON.parse(await run(`(async function(){
+  var got = null; var old = mezFetchSearch;
+  mezFetchSearch = async function(p){ got = p; return { fares: [] }; };
+  await mezFlexFetchDay(MEZ.flex, mezFlexDay(MEZ.flex, '2026-12-29'));
+  mezFetchSearch = old;
+  return JSON.stringify({ departure_date:got.departure_date, legs:got.legs });
+})()`)) , { departure_date: "2026-12-29", legs: [
+  { origin: "KHI", destination: "JED", date: "2026-12-29" },
+  { origin: "JED", destination: "DXB", date: "2027-01-01" },
+  { origin: "DXB", destination: "KHI", date: "2027-01-06" }
+] }, "multi-city flex search sends shifted dates for every leg");
 assert.ok(html.includes('data-mez-inv="'), "fare card has the invoice button");
 assert.ok(html.indexOf('id="faTrip"') < html.indexOf('id="faDate"'), "trip box sits above the dates");
 

@@ -12,7 +12,11 @@ function mezFlexStay(p){
   return Math.round((Date.parse(p.return_date) - Date.parse(p.departure_date)) / 86400000) || 0;
 }
 function mezFlexKey(p){
-  return [p.origin, p.destination, p.trip_type || "oneway", mezFlexStay(p), p.cabin_class || "",
+  /* Multi-city: route (legs ke airports) key ka hissa he, dates nahi — kyunki
+     flexible dates mein poori trip ki saari dates ek sath shift hoti hein. */
+  var multi = (p.trip_type === "multi" && Array.isArray(p.legs) && p.legs.length)
+    ? p.legs.map(function(l){ return l.origin + ">" + l.destination; }).join(",") : "";
+  return [p.origin, p.destination, p.trip_type || "oneway", mezFlexStay(p), multi, p.cabin_class || "",
     p.adults || 1, p.children || 0, p.infants_on_lap || 0, p.infants_in_seat || 0,
     p.max_stops === 0 ? "ns" : "", p.airline || ""].join("|");
 }
@@ -36,17 +40,32 @@ function mezFlexNote(payload, j){
   day.cheapest = mezCheapest(j);
   mezRenderFlex();
 }
+function mezFlexDateOk(d, t){
+  if(!d || d < t) return false;
+  /* Worker ek saal se aage ki date accept nahi karta. */
+  var max = invIsoAddDays(t || today(), 364);
+  return !max || d <= max;
+}
 function mezFlexDates(date, span){
   var out = [], t = today(), s = (span == null) ? MEZ_FLEX_SPAN : span;
   for(var n = -s; n <= s; n++){
     var d = invIsoAddDays(date, n);
-    if(d && d >= t) out.push(d);
+    if(mezFlexDateOk(d, t)) out.push(d);
   }
   return out;
 }
+/* Multi-city: base trip ke saare legs ki dates utne hi din shift karein
+   (stay lengths/leg gaps waisi hi rehti hein). */
+function mezFlexShiftLegs(F, date){
+  if(!F || !F.base || F.base.trip_type !== "multi" || !Array.isArray(F.base.legs)) return null;
+  var delta = Math.round((Date.parse(date) - Date.parse(F.base.departure_date)) / 86400000) || 0;
+  return F.base.legs.map(function(l){
+    return Object.assign({}, l, { date: invIsoAddDays(l.date, delta) });
+  });
+}
 function mezFlexNewDay(F, date){
   return { date:date, ret:(F.base.trip_type === "round") ? invIsoAddDays(date, F.stay) : "",
-    state:"pending", cheapest:null, error:"" };
+    legs:mezFlexShiftLegs(F, date), state:"pending", cheapest:null, error:"" };
 }
 /* v4.07: patti ke kinare par pahunchein to us taraf ki aur tareekhein jodein
    (aur un ki search bhi shuru karein). Had ±MEZ_FLEX_MAX din — har naya din ek
@@ -60,14 +79,15 @@ function mezFlexExtend(dir){
     while(added < MEZ_FLEX_STEP && F.spanR < MEZ_FLEX_MAX){
       F.spanR++;
       var d = invIsoAddDays(F.base.departure_date, F.spanR);
-      if(d && !mezFlexDay(F, d)){ F.days.push(mezFlexNewDay(F, d)); added++; }
+      if(!mezFlexDateOk(d, t)){ F.spanR = MEZ_FLEX_MAX; break; }
+      if(!mezFlexDay(F, d)){ F.days.push(mezFlexNewDay(F, d)); added++; }
     }
   }else{
     while(added < MEZ_FLEX_STEP && F.spanL < MEZ_FLEX_MAX){
       F.spanL++;
       var b = invIsoAddDays(F.base.departure_date, -F.spanL);
       /* Pichhli tareekhein guzar chuki hain — aage koi din nahi. */
-      if(!b || b < t){ F.spanL = MEZ_FLEX_MAX; break; }
+      if(!mezFlexDateOk(b, t)){ F.spanL = MEZ_FLEX_MAX; break; }
       if(!mezFlexDay(F, b)){ F.days.unshift(mezFlexNewDay(F, b)); added++; }
     }
   }
@@ -87,6 +107,7 @@ function mezFlexFetchDay(F, day){
   var p = Object.assign({}, F.base, { departure_date:day.date });
   if(F.base.max_stops !== 0) p.pages = 2;
   if(day.ret) p.return_date = day.ret;
+  if(day.legs) p.legs = day.legs.map(function(l){ return Object.assign({}, l); });
   return mezFetchSearch(p);
 }
 function mezFlexSettle(F){
@@ -255,9 +276,13 @@ function mezRenderFlex(){
   }
   var best = null;
   F.days.forEach(function(d){ if(d.cheapest != null && (best === null || d.cheapest < best)) best = d.cheapest; });
+  var isMulti = F.base.trip_type === "multi" && Array.isArray(F.base.legs) && F.base.legs.length > 1;
+  var flexTitle = isMulti && typeof mezLegsRoute === "function"
+    ? mezLegsRoute(F.base.legs)
+    : (F.base.origin + ' → ' + F.base.destination);
   var h = '<div class="card" id="mezFlexCard"><div style="font-weight:600; font-size:13px;">Flexible dates — '
-    + esc(F.base.origin) + ' → ' + esc(F.base.destination)
-    + (F.stay ? ' · ' + F.stay + ' din ka safar' : '') + '</div>'
+    + esc(flexTitle)
+    + (F.stay ? ' · ' + F.stay + ' din ka safar' : (isMulti ? ' · poori trip shift hoti he' : '')) + '</div>'
     + '<div class="mez-flex-wrap">'
     + '<button type="button" class="mez-flex-nav" data-mez-flex-more="-1" aria-label="Pichhli tareekhein">‹</button>'
     + '<div class="mez-flex" id="mezFlexStrip">';
@@ -267,10 +292,14 @@ function mezRenderFlex(){
     else if(d.state === "ok") price = "fare nahi";
     else if(d.state === "err") price = "fail";
     else price = "…";
+    var tip = [];
+    if(d.legs) tip.push(d.legs.map(function(l){ return l.origin + '→' + l.destination + ' ' + dmy(l.date); }).join(' · '));
+    if(d.error) tip.push(d.error);
     h += '<button type="button" class="mez-flex-day' + (best !== null && d.cheapest === best ? ' best' : '')
       + (d.date === F.sel ? ' sel' : '') + '" data-mez-flex="' + esc(d.date) + '"'
-      + (d.error ? ' title="' + esc(d.error) + '"' : '') + '>' + esc(mezFlexLabel(d.date))
-      + (d.ret ? '<small>– ' + esc(mezFlexLabel(d.ret)) + '</small>' : '')
+      + (tip.length ? ' title="' + esc(tip.join(' — ')) + '"' : '') + '>' + esc(mezFlexLabel(d.date))
+      + (d.ret ? '<small>– ' + esc(mezFlexLabel(d.ret)) + '</small>'
+        : (d.legs && d.legs.length > 1 ? '<small>' + d.legs.length + ' legs</small>' : ''))
       + '<b>' + price + '</b></button>';
   });
   var failed = F.days.filter(function(d){ return d.state === "err"; });
@@ -287,6 +316,7 @@ function mezRenderFlex(){
   h += '<div class="hint" style="margin-top:6px;">'
     + (F.busy ? 'Baqi tareekhein search ho rahi hain… ' : '')
     + 'Hari tareekh sab se sasti he. Kisi tareekh par tap karein to us din ki poori fare list khul jayegi.'
+    + (isMulti ? ' Multi-city mein saari legs ki dates ek sath (utne hi din) shift hoti hein.' : '')
     + ' Patti ko side se (ya ‹ › se) scroll karein — us taraf ki aur tareekhein khud load ho jati hein'
     + ' (har nayi tareekh ek Meezab search he)'
     + (atEnd ? '. Aage ki hadd ±' + MEZ_FLEX_MAX + ' din tak he' : '') + '.</div></div>';
@@ -304,6 +334,12 @@ function mezRenderFlex(){
       };
       set("faDate", day.date);
       if(day.ret) set("faRet", day.ret);
+      if(day.legs && day.legs.length > 1){
+        var legIds = ["faDate", "faDate2", "faDate3", "faDate4", "faDate5"];
+        for(var li = 0; li < day.legs.length; li++){
+          if(legIds[li]) set(legIds[li], day.legs[li].date);
+        }
+      }
       meezabLookup();
     };
   }

@@ -229,10 +229,12 @@ function mezTripUI(keepRet){
   }
   var leg2 = document.getElementById("faLeg2Wrap");
   if(leg2) leg2.style.display = (trip === "multi") ? "block" : "none";
+  /* Flexible dates one-way, round trip aur multi-city — teeno mein (multi mein
+     poori trip ki dates ek sath shift hoti hein). */
   var flexible = document.getElementById("faFlex");
   if(flexible){
-    flexible.disabled = trip === "multi";
-    flexible.parentNode.style.display = flexible.disabled ? "none" : "";
+    flexible.disabled = false;
+    if(flexible.parentNode) flexible.parentNode.style.display = "";
   }
   refreshDateDisplays(document.getElementById("app"));
 }
