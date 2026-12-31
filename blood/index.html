@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AB Travels — Hisab (Blood)</title>
-  <link rel="stylesheet" href="./app.css?v=0.17.0">
+  <link rel="stylesheet" href="./app.css?v=0.18.0">
 </head>
 <body>
   <div class="shell">
@@ -12,7 +12,7 @@
       <div class="brand">
         <span class="mark" aria-hidden="true">AB</span>
         <div class="brand-text">
-          <h1>AB Travels <span class="version" id="verBadge">v0.17.0</span></h1>
+          <h1>AB Travels <span class="version" id="verBadge">v0.18.0</span></h1>
           <p>Sales, invoice, fares, quotes, dashboard · <span class="blood-tag">Blood (experimental)</span></p>
         </div>
       </div>
@@ -310,7 +310,14 @@
       <section class="card scr-hide" data-screen="sales" aria-labelledby="listTitle">
         <div class="card-head">
           <h2 id="listTitle">Sales</h2>
-          <span class="hint" id="listCount"></span>
+          <div class="dash-tools">
+            <label class="month-pick">
+              <span>Month</span>
+              <select id="saleMonth" aria-label="Sales month"></select>
+            </label>
+            <button type="button" class="btn small" id="saleCsvBtn">Download CSV</button>
+            <span class="hint" id="listCount"></span>
+          </div>
         </div>
         <div class="sales-filters">
           <label class="field sales-search-field">
@@ -547,7 +554,13 @@
       <section class="card scr-hide" data-screen="expenses" aria-labelledby="expTitle">
         <div class="card-head">
           <h2 id="expTitle">Monthly expenses</h2>
-          <button class="btn small" type="button" id="applyFixed">Add / fix fixed expenses</button>
+          <div class="dash-tools">
+            <label class="month-pick">
+              <span>Month</span>
+              <select id="expMonth" aria-label="Expenses month"></select>
+            </label>
+            <button class="btn small" type="button" id="applyFixed">Add / fix fixed expenses</button>
+          </div>
         </div>
         <form id="expenseForm" autocomplete="off">
           <div class="form-grid form-grid-3">
@@ -673,10 +686,13 @@
       <section class="card scr-hide" id="stmtCard" data-screen="clients" aria-labelledby="stmtTitle">
         <div class="card-head">
           <h2 id="stmtTitle">Client statement</h2>
-          <label class="month-pick">
-            <span>Client</span>
-            <select id="stmtClient"></select>
-          </label>
+          <div class="dash-tools">
+            <label class="month-pick">
+              <span>Client</span>
+              <select id="stmtClient"></select>
+            </label>
+            <button type="button" class="btn small" id="stmtPrintBtn" disabled>Print / PDF</button>
+          </div>
         </div>
         <div id="stmtBody"></div>
       </section>
@@ -762,7 +778,20 @@
       </div>
     </div>
   </div>
+  <div class="modal" id="stmtDocModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="stmtDocTitle">
+      <div class="modal-head">
+        <h3 id="stmtDocTitle">Statement preview</h3>
+        <button type="button" class="btn small ghost" id="stmtDocClose">Close</button>
+      </div>
+      <div id="stmtDocBody" class="invoice-preview"></div>
+      <div class="form-foot quote-doc-actions">
+        <button type="button" class="btn primary small" id="stmtDocPrintBtn">Print / Save as PDF (A4)</button>
+        <button type="button" class="btn small" id="stmtDocPdfBtn">Download PDF</button>
+      </div>
+    </div>
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=0.17.0"></script>
+  <script src="./app.js?v=0.18.0"></script>
 </body>
 </html>

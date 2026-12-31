@@ -39,6 +39,9 @@ const els = {
   saleTypeFilter: document.getElementById("saleTypeFilter"),
   salePayFilter: document.getElementById("salePayFilter"),
   saleClearFilters: document.getElementById("saleClearFilters"),
+  saleMonth: document.getElementById("saleMonth"),
+  saleCsvBtn: document.getElementById("saleCsvBtn"),
+  expMonth: document.getElementById("expMonth"),
   expenseForm: document.getElementById("expenseForm"),
   expDate: document.getElementById("expDate"),
   expDesc: document.getElementById("expDesc"),
@@ -81,6 +84,13 @@ const els = {
   clientsCount: document.getElementById("clientsCount"),
   stmtCard: document.getElementById("stmtCard"),
   stmtClient: document.getElementById("stmtClient"),
+  stmtPrintBtn: document.getElementById("stmtPrintBtn"),
+  stmtDocModal: document.getElementById("stmtDocModal"),
+  stmtDocTitle: document.getElementById("stmtDocTitle"),
+  stmtDocBody: document.getElementById("stmtDocBody"),
+  stmtDocClose: document.getElementById("stmtDocClose"),
+  stmtDocPrintBtn: document.getElementById("stmtDocPrintBtn"),
+  stmtDocPdfBtn: document.getElementById("stmtDocPdfBtn"),
   stmtBody: document.getElementById("stmtBody"),
   invClearBtn: document.getElementById("invClearBtn"),
   invoiceForm: document.getElementById("invoiceForm"),
@@ -224,6 +234,8 @@ let savedInvPdfBusy = false;
 let siDocId = "";
 let dashReportPdfBusy = false;
 let dashReportYear = "";
+let stmtDocName = "";
+let stmtPdfBusy = false;
 let activeScreen = "dashboard";
 let fareFares = [];
 let fareInfo = null;
@@ -536,14 +548,23 @@ function monthLabel(ym) {
 }
 
 function renderMonths(months) {
-  if (!els.month) return;
   const opts = [{ value: "all", label: "All months" }];
   (months || []).forEach((m) => {
     if (m && /^\d{4}-\d{2}$/.test(m.month)) opts.push({ value: m.month, label: monthLabel(m.month) });
   });
   if (!opts.some((o) => o.value === month)) opts.push({ value: month, label: monthLabel(month) });
-  els.month.innerHTML = opts.map((o) => `<option value="${o.value}">${o.label}</option>`).join("");
-  els.month.value = month;
+  const html = opts.map((o) => `<option value="${escapeAttr(o.value)}">${escapeHtml(o.label)}</option>`).join("");
+  [els.month, els.saleMonth, els.expMonth].forEach((el) => {
+    if (!el) return;
+    el.innerHTML = html;
+    el.value = month;
+  });
+}
+
+function setMonth(value) {
+  month = String(value || "all") || "all";
+  syncDatesToMonth();
+  render(callCore(makeAction("list"), month));
 }
 
 function paidForSale(saleId) {
@@ -567,15 +588,57 @@ function saleMatches(s, q, type, pay) {
   return true;
 }
 
+function saleFilterState() {
+  const q = saleQuery.trim().toLowerCase();
+  return { q, active: q !== "" || saleTypeFilter !== "all" || salePayFilter !== "all" };
+}
+
+function filteredSaleRows() {
+  const f = saleFilterState();
+  return saleRows
+    .filter((s) => saleMatches(s, f.q, saleTypeFilter, salePayFilter))
+    .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(a.id || "").localeCompare(String(b.id || "")));
+}
+
+function csvCell(v) {
+  return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+}
+
+function downloadSalesCsv() {
+  const rows = filteredSaleRows();
+  if (!rows.length) return toast("Is list mein koi sale nahi — CSV nahi bani.");
+  const lines = [["Date", "Client", "Type", "Detail / PNR", "Cost", "Sale", "Profit", "Received", "Baqi"]];
+  rows.forEach((s) => {
+    const sale = Number(s.sale) || 0;
+    const cost = Number(s.cost) || 0;
+    const paid = paidForSale(s.id);
+    lines.push([s.date || "", s.client || "", s.kind || "Ticket", s.detail || "", cost, sale, sale - cost, paid, Math.max(0, sale - paid)]);
+  });
+  const csv = lines.map((r) => r.map(csvCell).join(",")).join("\r\n");
+  try {
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `blood-sales-${month === "all" ? "all" : month}-${today()}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+      if (a.parentNode) a.parentNode.removeChild(a);
+    }, 2000);
+    toast(`CSV download ho gayi — ${rows.length} sale${rows.length === 1 ? "" : "s"}.`);
+  } catch (e) {
+    toast("CSV nahi ban saki.");
+  }
+}
+
 function renderList() {
   if (!els.list) return;
   const total = saleRows.length;
-  const q = saleQuery.trim().toLowerCase();
-  const hasFilter = q !== "" || saleTypeFilter !== "all" || salePayFilter !== "all";
+  const hasFilter = saleFilterState().active;
   if (els.saleClearFilters) els.saleClearFilters.disabled = !hasFilter;
-  const rows = saleRows
-    .filter((s) => saleMatches(s, q, saleTypeFilter, salePayFilter))
-    .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(a.id || "").localeCompare(String(b.id || "")));
+  const rows = filteredSaleRows();
   if (els.count) {
     els.count.textContent = total
       ? hasFilter
@@ -822,21 +885,10 @@ function renderClients() {
     .join("");
 }
 
-function renderStatement() {
-  if (!els.stmtBody || !els.stmtClient) return;
-  const names = allClientNames();
-  if (statementClient && !names.includes(statementClient)) statementClient = "";
-  els.stmtClient.innerHTML =
-    `<option value="">Select client</option>` +
-    names.map((n) => `<option value="${escapeAttr(n)}"${n === statementClient ? " selected" : ""}>${escapeHtml(n)}</option>`).join("");
-  els.stmtClient.value = statementClient;
-  if (!statementClient) {
-    els.stmtBody.innerHTML = `<div class="empty">Client select karein — statement aur receipts yahan dikhenge.</div>`;
-    return;
-  }
-  const cRecord = (state.clients || []).find((c) => c.name === statementClient);
+function statementData(name) {
+  const cRecord = (state.clients || []).find((c) => c.name === name) || null;
   const sales = (state.sales || [])
-    .filter((s) => s.client === statementClient)
+    .filter((s) => s.client === name)
     .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")) || String(a.id || "").localeCompare(String(b.id || "")));
   const saleById = {};
   sales.forEach((s) => {
@@ -856,9 +908,6 @@ function renderStatement() {
   payments.forEach((p) => {
     totalReceived += Number(p.amount) || 0;
   });
-  const info = cRecord
-    ? `<div class="stmt-client"><strong>${escapeHtml(cRecord.name)}</strong><br>Phone: ${escapeHtml(cRecord.phone || "—")} · NIC: ${escapeHtml(cRecord.nic || "—")} · Passport: ${escapeHtml(cRecord.passport || "—")}</div>`
-    : `<div class="stmt-client"><strong>${escapeHtml(statementClient)}</strong><br>Client record nahi mila — ye naam sale se aaya he.</div>`;
   const entries = [];
   let seq = 0;
   sales.forEach((s) => {
@@ -884,17 +933,47 @@ function renderStatement() {
   });
   entries.sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")) || a.order - b.order || a.seq - b.seq);
   let bal = 0;
-  const ledgerRows = entries
-    .map((e) => {
-      bal += e.debit - e.credit;
-      return `<tr>
+  const rows = entries.map((e) => {
+    bal += e.debit - e.credit;
+    return { ...e, balance: bal };
+  });
+  return { name: String(name || ""), client: cRecord, sales, payments, saleById, totalSale, totalReceived, pending, rows, balance: bal };
+}
+
+function renderStatement() {
+  if (!els.stmtBody || !els.stmtClient) return;
+  const names = allClientNames();
+  if (statementClient && !names.includes(statementClient)) statementClient = "";
+  els.stmtClient.innerHTML =
+    `<option value="">Select client</option>` +
+    names.map((n) => `<option value="${escapeAttr(n)}"${n === statementClient ? " selected" : ""}>${escapeHtml(n)}</option>`).join("");
+  els.stmtClient.value = statementClient;
+  if (!statementClient) {
+    if (els.stmtPrintBtn) els.stmtPrintBtn.disabled = true;
+    els.stmtBody.innerHTML = `<div class="empty">Client select karein — statement aur receipts yahan dikhenge.</div>`;
+    return;
+  }
+  const st = statementData(statementClient);
+  const cRecord = st.client;
+  const saleById = st.saleById;
+  const payments = st.payments;
+  const totalSale = st.totalSale;
+  const pending = st.pending;
+  const totalReceived = st.totalReceived;
+  if (els.stmtPrintBtn) els.stmtPrintBtn.disabled = !st.rows.length;
+  const info = cRecord
+    ? `<div class="stmt-client"><strong>${escapeHtml(cRecord.name)}</strong><br>Phone: ${escapeHtml(cRecord.phone || "—")} · NIC: ${escapeHtml(cRecord.nic || "—")} · Passport: ${escapeHtml(cRecord.passport || "—")}</div>`
+    : `<div class="stmt-client"><strong>${escapeHtml(statementClient)}</strong><br>Client record nahi mila — ye naam sale se aaya he.</div>`;
+  const ledgerRows = st.rows
+    .map(
+      (e) => `<tr>
         <td>${escapeHtml(dmy(e.date))}</td>
         <td>${escapeHtml(e.desc)}</td>
         <td class="num">${e.debit ? escapeHtml(money(e.debit)) : ""}</td>
         <td class="num">${e.credit ? escapeHtml(money(e.credit)) : ""}</td>
-        <td class="num"><b>${escapeHtml(money(bal))}</b></td>
-      </tr>`;
-    })
+        <td class="num"><b>${escapeHtml(money(e.balance))}</b></td>
+      </tr>`
+    )
     .join("");
   const receipts = payments
     .slice()
@@ -934,10 +1013,10 @@ function renderStatement() {
     </div>
     <div class="card-head sub-head">
       <h3>Ledger</h3>
-      <span class="hint">${entries.length} entr${entries.length === 1 ? "y" : "ies"}</span>
+      <span class="hint">${st.rows.length} entr${st.rows.length === 1 ? "y" : "ies"}</span>
     </div>
     ${
-      entries.length
+      st.rows.length
         ? `<div class="table-wrap"><table><tr><th>Date</th><th>Detail</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr>${ledgerRows}</table></div>`
         : `<div class="empty">Is client ki koi sale ya receipt nahi.</div>`
     }
@@ -1418,9 +1497,12 @@ function loadScriptOnce(src) {
     const old = document.querySelector(`script[data-src="${src}"]`);
     if (old) {
       if (old.getAttribute("data-done") === "1") return resolve();
-      old.addEventListener("load", () => resolve());
-      old.addEventListener("error", () => reject(new Error("Could not load " + src)));
-      return;
+      if (old.getAttribute("data-failed") !== "1") {
+        old.addEventListener("load", () => resolve());
+        old.addEventListener("error", () => reject(new Error("Could not load " + src)));
+        return;
+      }
+      if (old.parentNode) old.parentNode.removeChild(old);
     }
     const s = document.createElement("script");
     s.src = src;
@@ -1430,7 +1512,10 @@ function loadScriptOnce(src) {
       s.setAttribute("data-done", "1");
       resolve();
     };
-    s.onerror = () => reject(new Error("Could not load " + src));
+    s.onerror = () => {
+      s.setAttribute("data-failed", "1");
+      reject(new Error("Could not load " + src));
+    };
     document.head.appendChild(s);
   });
 }
@@ -2324,7 +2409,8 @@ function saveFareQuoteByIndex(idx) {
   if (!f) return;
   if (!core) return toast("Blood core load nahi hua — page reload karein.");
   const typed = window.prompt("Quote ka note (optional):", "");
-  const note = typed == null ? "" : String(typed);
+  if (typed == null) return;
+  const note = String(typed);
   const fields = buildQuoteFields(f, fareInfo || {}, note);
   const res = callCore(makeAction("add_quote", fields), month);
   if (!res.ok) return toast(res.error || "Quote save nahi hua.");
@@ -2704,6 +2790,158 @@ function closeReceiptDoc() {
   receiptDocId = "";
   if (els.receiptDocModal) els.receiptDocModal.hidden = true;
   if (els.receiptDocBody) els.receiptDocBody.innerHTML = "";
+}
+
+function statementFileName(name) {
+  const nm =
+    String(name || "client")
+      .toUpperCase()
+      .replace(/[\\/:*?"<>|]+/g, "")
+      .trim()
+      .replace(/\s+/g, "-") || "CLIENT";
+  return "STATEMENT-" + nm;
+}
+
+function statementDocumentHtml(name) {
+  const st = statementData(name);
+  const ink = "#0f172a";
+  const muted = "#64748b";
+  const line = "#dbe2ea";
+  const soft = "#f8fafc";
+  const accent = "#1d4ed8";
+  const c = st.client || {};
+  const clientName = String(c.name || st.name || "Client").trim().toUpperCase();
+  const infoRow = (label, value) =>
+    value
+      ? `<tr><td style="padding:5px 0;font-size:12px;color:${muted};">${escapeHtml(label)}</td><td style="padding:5px 0;text-align:right;font-size:12.5px;font-weight:700;color:${ink};word-break:break-word;">${escapeHtml(value)}</td></tr>`
+      : "";
+  const td = (value, align, strong) =>
+    `<td style="padding:6px;border-bottom:1px solid #eef2f7;text-align:${align};font-size:11.5px;color:${ink};${strong ? "font-weight:800;" : ""}${align === "right" ? "white-space:nowrap;" : "word-break:break-word;"}">${escapeHtml(value)}</td>`;
+  const ledgerRows = st.rows.length
+    ? st.rows
+        .map(
+          (e) =>
+            `<tr>${td(dmy(e.date) || "—", "left")}${td(e.desc, "left")}${td(e.debit ? money(e.debit) : "", "right")}${td(e.credit ? money(e.credit) : "", "right")}${td(money(e.balance), "right", true)}</tr>`
+        )
+        .join("")
+    : `<tr><td colspan="5" style="padding:12px;text-align:center;font-size:11.5px;color:${muted};">No sales or receipts for this client yet.</td></tr>`;
+  const summaryRow = (label, value, strong) => `<tr>
+      <td style="padding:6px 0;border-bottom:1px solid #eef2f7;font-size:12px;color:${strong ? ink : muted};${strong ? "font-weight:800;" : ""}">${escapeHtml(label)}</td>
+      <td style="padding:6px 0;border-bottom:1px solid #eef2f7;text-align:right;font-size:12.5px;color:${ink};${strong ? "font-weight:800;" : "font-weight:700;"}white-space:nowrap;">${escapeHtml(money(value))}</td>
+    </tr>`;
+  return `<div id="invoicePrint" style="width:100%;max-width:720px;margin:0 auto;background:#ffffff;color:${ink};border:1px solid ${line};border-radius:14px;overflow:hidden;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;box-sizing:border-box;">
+    <div style="display:flex;align-items:center;gap:11px;padding:14px 18px;border-bottom:1px solid ${line};">
+      <div style="width:44px;height:44px;border-radius:50%;background:${ink};color:#ffffff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;letter-spacing:.5px;flex:0 0 auto;">AB</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:19px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;line-height:1.1;">AB Travels</div>
+        <div style="font-size:11px;color:${muted};margin-top:2px;">Travel Office</div>
+      </div>
+      <div style="text-align:right;flex:0 0 auto;">
+        <div style="font-size:14px;font-weight:800;letter-spacing:1.2px;color:${accent};">ACCOUNT STATEMENT</div>
+        <div style="font-size:11.5px;color:${muted};margin-top:2px;">${escapeHtml(dmy(today()))}</div>
+      </div>
+    </div>
+    <div style="padding:14px 18px 18px;">
+      <div style="text-align:center;">
+        <span style="display:inline-block;background:#eff6ff;border:1.5px dashed ${accent};border-radius:9px;padding:5px 16px;font-weight:800;font-size:18px;letter-spacing:1.6px;color:${accent};word-break:break-word;">${escapeHtml(clientName)}</span>
+        <div style="font-size:9.5px;font-weight:800;letter-spacing:1.4px;color:${muted};margin-top:4px;">CLIENT</div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+        <div style="flex:1 1 220px;border:1px solid ${line};border-radius:10px;padding:10px 12px;">
+          <div style="font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:${muted};text-transform:uppercase;margin-bottom:4px;">Client details</div>
+          <table style="width:100%;border-collapse:collapse;">
+            ${infoRow("Name", clientName)}
+            ${infoRow("Phone", c.phone || "")}
+            ${infoRow("NIC", c.nic || "")}
+            ${infoRow("Passport", c.passport || "")}
+          </table>
+        </div>
+        <div style="flex:1 1 220px;border:1px solid ${line};border-radius:10px;padding:10px 12px;">
+          <div style="font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:${muted};text-transform:uppercase;margin-bottom:4px;">Account summary</div>
+          <table style="width:100%;border-collapse:collapse;">
+            ${summaryRow("Total sale", st.totalSale, false)}
+            ${summaryRow("Received", st.totalReceived, false)}
+            ${summaryRow("Pending", st.pending, true)}
+          </table>
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <div style="font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:${muted};text-transform:uppercase;margin-bottom:4px;">Ledger</div>
+        <div style="border:1px solid ${line};border-radius:10px;padding:6px 10px;overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;">
+            <thead><tr>
+              <th style="text-align:left;padding:5px 6px;font-size:9.5px;font-weight:800;letter-spacing:.6px;color:${muted};text-transform:uppercase;">Date</th>
+              <th style="text-align:left;padding:5px 6px;font-size:9.5px;font-weight:800;letter-spacing:.6px;color:${muted};text-transform:uppercase;">Detail</th>
+              <th style="text-align:right;padding:5px 6px;font-size:9.5px;font-weight:800;letter-spacing:.6px;color:${muted};text-transform:uppercase;">Debit</th>
+              <th style="text-align:right;padding:5px 6px;font-size:9.5px;font-weight:800;letter-spacing:.6px;color:${muted};text-transform:uppercase;">Credit</th>
+              <th style="text-align:right;padding:5px 6px;font-size:9.5px;font-weight:800;letter-spacing:.6px;color:${muted};text-transform:uppercase;">Balance</th>
+            </tr></thead>
+            <tbody>${ledgerRows}</tbody>
+          </table>
+        </div>
+      </div>
+      <div style="margin-top:12px;border:1px solid ${line};border-radius:10px;padding:10px 12px;background:${soft};display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:10.5px;font-weight:800;letter-spacing:1.4px;color:${muted};text-transform:uppercase;">${st.pending > 0 ? "Balance due" : "Account balanced"}</div>
+          <div style="font-size:11px;color:${muted};margin-top:2px;">Debit = sale · Credit = receipt · Balance = remaining</div>
+        </div>
+        <div style="font-size:20px;font-weight:800;color:${ink};white-space:nowrap;">${escapeHtml(money(st.pending))}</div>
+      </div>
+      <div style="margin-top:12px;padding-top:8px;border-top:1px solid ${line};font-size:10.5px;color:${muted};text-align:center;">AB Travels — account statement.</div>
+    </div>
+  </div>`;
+}
+
+function printStatement(name) {
+  if (!name) return;
+  printDocument(statementDocumentHtml(name), statementFileName(name));
+}
+
+function openStmtDoc(name) {
+  if (!name || !els.stmtDocModal || !els.stmtDocBody) return;
+  const st = statementData(name);
+  if (!st.rows.length) return toast("Is client ka koi sale ya receipt nahi — statement khali he.");
+  stmtDocName = name;
+  if (els.stmtDocTitle) els.stmtDocTitle.textContent = `Statement preview — ${name}`;
+  els.stmtDocBody.innerHTML = statementDocumentHtml(name);
+  els.stmtDocModal.hidden = false;
+  if (els.stmtDocClose) els.stmtDocClose.focus();
+}
+
+function closeStmtDoc() {
+  stmtDocName = "";
+  if (els.stmtDocModal) els.stmtDocModal.hidden = true;
+  if (els.stmtDocBody) els.stmtDocBody.innerHTML = "";
+}
+
+function downloadStatementPdf(name) {
+  if (!name || stmtPdfBusy) return;
+  stmtPdfBusy = true;
+  const btn = els.stmtDocPdfBtn;
+  const label = btn ? btn.textContent : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "PDF…";
+  }
+  const finish = () => {
+    stmtPdfBusy = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = label || "Download PDF";
+    }
+  };
+  const fileName = statementFileName(name) + ".pdf";
+  documentPdfBlob(statementDocumentHtml(name)).then(
+    (blob) => {
+      savePdfBlob(blob, fileName);
+      finish();
+      toast("Statement PDF download ho gayi — " + fileName);
+    },
+    () => {
+      finish();
+      toast("PDF nahi ban saki — internet check karein ya Print / Save as PDF dabayein.");
+    }
+  );
 }
 
 function invoiceSummary(d) {
@@ -4048,11 +4286,11 @@ async function boot() {
     resetForm();
     render(callCore(makeAction("list"), month));
   });
-  els.month.addEventListener("change", () => {
-    month = els.month.value;
-    syncDatesToMonth();
-    render(callCore(makeAction("list"), month));
+  [els.month, els.saleMonth, els.expMonth].forEach((sel) => {
+    if (!sel) return;
+    sel.addEventListener("change", () => setMonth(sel.value));
   });
+  if (els.saleCsvBtn) els.saleCsvBtn.addEventListener("click", downloadSalesCsv);
   els.list.addEventListener("click", (ev) => {
     const del = ev.target.closest("[data-delete]");
     const edit = ev.target.closest("[data-edit]");
@@ -4231,6 +4469,11 @@ async function boot() {
     els.stmtClient.addEventListener("change", () => {
       statementClient = els.stmtClient.value;
       renderStatement();
+    });
+  }
+  if (els.stmtPrintBtn) {
+    els.stmtPrintBtn.addEventListener("click", () => {
+      if (statementClient) openStmtDoc(statementClient);
     });
   }
   if (els.stmtBody) {
@@ -4505,6 +4748,22 @@ async function boot() {
       if (siDocId) downloadSavedInvoicePdf(siDocId);
     });
   }
+  if (els.stmtDocModal) {
+    els.stmtDocModal.addEventListener("click", (ev) => {
+      if (ev.target === els.stmtDocModal) closeStmtDoc();
+    });
+  }
+  if (els.stmtDocClose) els.stmtDocClose.addEventListener("click", closeStmtDoc);
+  if (els.stmtDocPrintBtn) {
+    els.stmtDocPrintBtn.addEventListener("click", () => {
+      if (stmtDocName) printStatement(stmtDocName);
+    });
+  }
+  if (els.stmtDocPdfBtn) {
+    els.stmtDocPdfBtn.addEventListener("click", () => {
+      if (stmtDocName) downloadStatementPdf(stmtDocName);
+    });
+  }
   if (els.dashReportModal) {
     els.dashReportModal.addEventListener("click", (ev) => {
       if (ev.target === els.dashReportModal) closeDashReport();
@@ -4527,6 +4786,7 @@ async function boot() {
     if (els.quoteDocModal && !els.quoteDocModal.hidden) closeQuoteDoc();
     else if (els.receiptDocModal && !els.receiptDocModal.hidden) closeReceiptDoc();
     else if (els.siDocModal && !els.siDocModal.hidden) closeSiDoc();
+    else if (els.stmtDocModal && !els.stmtDocModal.hidden) closeStmtDoc();
     else if (els.dashReportModal && !els.dashReportModal.hidden) closeDashReport();
     else if (els.fareModal && !els.fareModal.hidden) closeFareModal();
   });
