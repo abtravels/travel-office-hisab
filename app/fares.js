@@ -16,18 +16,18 @@ function viewFares(){
         + 'Prices <b>indicative</b> hain; Ignav ki pehli 1,000 requests one-time free, uske baad $2/1,000.'
         + '</div></details>';
   html += '<div class="row" style="margin-top:8px; align-items:flex-start;">'
-        + '<div><label for="faFrom">From</label><input id="faFrom" value="'+esc(last.from || "")+'" placeholder="KHI / Karachi" autocomplete="off" style="text-transform:uppercase; font-size:18px; font-weight:700; letter-spacing:.12em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
+        + '<div><label for="faFrom">From</label><input id="faFrom" value="'+esc(last.from || "")+'" placeholder="KHI / Karachi" autocomplete="off" style="text-transform:uppercase; font-size:18px; font-weight:600; letter-spacing:.12em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '<div class="fa-arrow" style="flex:0 0 26px; min-width:0; align-self:stretch; display:flex; align-items:center; justify-content:center; font-size:20px;">→</div>'
-        + '<div><label for="faTo">To</label><input id="faTo" value="'+esc(last.to || "")+'" placeholder="DXB / Dubai" autocomplete="off" style="text-transform:uppercase; font-size:18px; font-weight:700; letter-spacing:.12em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
+        + '<div><label for="faTo">To</label><input id="faTo" value="'+esc(last.to || "")+'" placeholder="DXB / Dubai" autocomplete="off" style="text-transform:uppercase; font-size:18px; font-weight:600; letter-spacing:.12em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '</div>';
   html += '<div style="display:flex; justify-content:flex-end; margin-top:4px;"><button type="button" class="btn small" id="faSwap" title="From aur To badal dein" style="margin:0; padding:4px 10px; font-size:12px;">⇄ Swap</button></div>';
   html += '<div id="faLeg2Wrap" style="display:none; border:1px dashed var(--line); border-radius:12px; padding:10px; margin-top:8px;">'
-        + '<div style="font-weight:700; font-size:13px; margin-bottom:2px;">Second leg — multi-city</div>'
+        + '<div style="font-weight:600; font-size:13px; margin-bottom:2px;">Second leg — multi-city</div>'
         + '<div class="hint" style="margin-top:0;">Add up to 5 flights. Each departure can be a different airport.</div>'
         + '<div class="row" style="margin-top:8px; align-items:flex-start;">'
-        + '<div><label for="faFrom2">From (leg 2)</label><input id="faFrom2" placeholder="DXB / Dubai" autocomplete="off" style="text-transform:uppercase; font-weight:700;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
+        + '<div><label for="faFrom2">From (leg 2)</label><input id="faFrom2" placeholder="DXB / Dubai" autocomplete="off" style="text-transform:uppercase; font-weight:600;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '<div class="fa-arrow" style="flex:0 0 26px; min-width:0; align-self:stretch; display:flex; align-items:center; justify-content:center; font-size:20px;">→</div>'
-        + '<div><label for="faTo2">To (leg 2)</label><input id="faTo2" placeholder="LHR / London" autocomplete="off" style="text-transform:uppercase; font-weight:700;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
+        + '<div><label for="faTo2">To (leg 2)</label><input id="faTo2" placeholder="LHR / London" autocomplete="off" style="text-transform:uppercase; font-weight:600;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '</div>'
         + '<div class="row" style="margin-top:8px;"><div><label for="faDate2">Leg 2 departure date</label><input id="faDate2" type="date" value="'+today()+'"></div></div>'
         + '<div id="extraLegs"></div><button type="button" class="btn small" id="addLeg">+ Add flight</button>'
@@ -197,7 +197,7 @@ function faOfferCard(o, curr){
     var via = segs.slice(0, -1).map(function(s){ return s.arrival_airport; }).filter(Boolean).join(", ");
     var dur = faDurMins(x.d.duration_minutes);
     return '<div style="margin-top:7px; padding-top:6px; border-top:1px solid var(--line-soft);">'
-      + (rawLegs.length > 1 ? '<div style="font-size:9.5px; font-weight:700; letter-spacing:1.3px; color:var(--muted); margin-bottom:2px;">'+esc(x.label)+'</div>' : '')
+      + (rawLegs.length > 1 ? '<div style="font-size:9.5px; font-weight:600; letter-spacing:1.3px; color:var(--muted); margin-bottom:2px;">'+esc(x.label)+'</div>' : '')
       + '<div style="font-size:13px; font-weight:600;">'+esc(a.departure_airport)+' '+esc(faTimeOnly(a.departure_time_local))+' → '+esc(z.arrival_airport)+' '+esc(faTimeOnly(z.arrival_time_local))+'</div>'
       + '<div style="font-size:11.5px; color:var(--muted); margin-top:2px;">'
       +   esc(a.departure_airport)+' → '+esc(z.arrival_airport)
@@ -236,7 +236,7 @@ function faOfferCard(o, curr){
     +   '<div style="flex:1; min-width:0;">'
     +     '<div style="display:flex; justify-content:space-between; gap:8px; align-items:baseline; flex-wrap:wrap;">'
     +       '<div><b>'+esc(code)+(first.flight_number ? ' '+esc(first.flight_number) : '')+'</b> <span style="color:var(--muted); font-size:12px;">'+esc(airlineName)+(rawLegs.length > 2 ? ' · '+rawLegs.length+' legs' : '')+'</span></div>'
-    +       '<div style="font-size:19px; font-weight:700; color:var(--blue); white-space:nowrap;">'+esc(priceOut)+'</div>'
+    +       '<div style="font-size:19px; font-weight:600; color:var(--blue); white-space:nowrap;">'+esc(priceOut)+'</div>'
     +     '</div>'
     +     legsHtml
     +     '<div style="font-size:11.5px; color:var(--muted); margin-top:3px;">'
@@ -352,7 +352,7 @@ function faRenderSasta(){
     + '<span class="pill" style="background:var(--gold-bg); color:var(--gold);">External / indicative</span>'
     + '<button class="del" id="faSastaClear" title="Clear Sasta result" style="background:var(--red-bg); color:var(--red); padding:4px 9px;">✕</button>'
     + '</div>'
-    + '<div style="font-size:22px; font-weight:700; color:var(--blue); margin-top:8px;">'+esc(amount)+'</div>'
+    + '<div style="font-size:22px; font-weight:600; color:var(--blue); margin-top:8px;">'+esc(amount)+'</div>'
     + '<div class="hint" style="margin-top:2px;">'+esc(d.origin || "")+' → '+esc(d.destination || "")
     + (age ? ' · updated '+esc(age) : '')+' · route-level price, not date-specific</div>'
     + (src ? '<a href="'+esc(src)+'" target="_blank" rel="noopener noreferrer" class="btn small" style="margin-top:8px; display:inline-block; background:var(--gold-bg); color:var(--gold); text-decoration:none;">Open Sasta Ticket ↗</a>' : '')
@@ -433,7 +433,7 @@ function faLoadBookingLinks(ignavId, btn){
         var priceTxt = (l.price && l.price.amount) ? faMoney(l.price.amount, l.price.currency) : "";
         rows.push('<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" style="display:flex; justify-content:space-between; gap:8px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; text-decoration:none; color:inherit; margin-bottom:6px;">'
           + '<span><b>'+esc(l.provider_name || "Seller")+'</b>'+(l.provider_type ? ' <span style="color:var(--muted); font-size:11px;">'+esc(l.provider_type)+'</span>' : '')+(l.fare_name ? '<div style="font-size:11.5px; color:var(--muted);">'+esc(l.fare_name)+'</div>' : '')+'</span>'
-          + '<span style="font-weight:700; white-space:nowrap;">'+esc(priceTxt)+' ↗</span></a>');
+          + '<span style="font-weight:600; white-space:nowrap;">'+esc(priceTxt)+' ↗</span></a>');
       });
     });
     if(box) box.innerHTML = rows.length ? rows.join("") : '<div class="hint" style="margin:0;">Is fare ke liye abhi koi booking link nahi mila — seller site par khud dekh lein.</div>';

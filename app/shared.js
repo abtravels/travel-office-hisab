@@ -157,11 +157,11 @@ function _appDialogRender(o, done){
   var head = document.createElement("div");
   head.style.cssText = "display:flex; align-items:flex-start; gap:12px;";
   var icon = document.createElement("div");
-  icon.style.cssText = "flex:0 0 auto; width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:" + colors.bg + "; color:" + colors.fg + "; font-size:20px; font-weight:700; line-height:1;";
+  icon.style.cssText = "flex:0 0 auto; width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:" + colors.bg + "; color:" + colors.fg + "; font-size:20px; font-weight:600; line-height:1;";
   icon.textContent = colors.icon;
   var title = document.createElement("div");
   title.id = "appDialogTitle";
-  title.style.cssText = "flex:1; min-width:0; font-size:17px; font-weight:700; line-height:1.35; padding-top:6px;";
+  title.style.cssText = "flex:1; min-width:0; font-size:17px; font-weight:600; line-height:1.35; padding-top:6px;";
   title.textContent = o.title || (kind === "confirm" ? "Please confirm" : "Notice");
   head.appendChild(icon); head.appendChild(title);
   var msg = document.createElement("div");

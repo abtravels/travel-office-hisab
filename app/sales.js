@@ -162,7 +162,7 @@ function viewTickets(){
         + '</div>';
   /* Change sale — purani ticket ka refund credit client ki price se minus (v3.12) */
   html += '<div id="tkChangeBox" style="display:none; margin-top:8px; padding:10px; border:1px dashed var(--line); border-radius:12px;">'
-        + '<div style="font-size:12.5px; font-weight:700; margin-bottom:6px;">⇄ Ticket change — purani ticket ka adj</div>'
+        + '<div style="font-size:12.5px; font-weight:600; margin-bottom:6px;">⇄ Ticket change — purani ticket ka adj</div>'
         + '<div class="row" style="margin-top:0;">'
         + '<div><label for="tkPrev">Previous ticket (PNR / sale)</label><select id="tkPrev"><option value="">— purani sale chunein —</option></select>'
         + '<div class="hint" style="margin-top:2px;">Purani sale chunein to us ka baqi amount neeche total mein jud jayega.</div></div>'

@@ -1,5 +1,14 @@
 # Travel Office Hisab - AB Travels
 
+## UI audit fixes (v4.33)
+- **Placeholder contrast:** placeholder text now uses `--muted` at full opacity, so it reaches 4.5:1 on every dark theme (was #64748b at 3.8:1).
+- **Active states:** sidebar active item and selected country row use a full 1px gold ring and tint instead of a 3px inset side stripe. The slate theme FAB glow is a neutral shadow now.
+- **Loading bar:** the infinite `mezLoadSlide` marquee is gone; the bar is a static gold fill.
+- **Type and inputs:** forced uppercase on text inputs removed (PNR/airport fields keep their own inline uppercase); the 8.5px uppercase `.mez-vo` badge is 11px sentence case; 700 weights in app CSS and inline styles reduced to 600.
+- **One accent:** selection, focus rings, links, active chips/tabs and hover borders use the gold accent; blue stays only for info chips/badges and the skip link; green and red stay semantic (paid/positive, errors). Soft green action buttons stay as designed (checked by tests/stop_search_checks.mjs).
+- **Counts:** the Sales register count and its icon are quiet muted text instead of a green pill.
+- Tests: all 41 Node checks, Python unittest and embed_worker --check pass. Version bump: APP_VER/#verBadge v4.33.
+
 ## Notification reliability, upload retry, quote → Ticket Files (v4.11)
 - **Notifications:** Discord webhook URL ab Settings → Team notifications mein bhi daal sakte hain (Worker `DISCORD_WEBHOOK` secret ke baghair bhi, Worker redeploy ke baad). Worker ab app ke explicit Chat IDs ko KV allowlist se drop nahi karta; Telegram token na ho to sirf Telegram skip hota hai aur Discord phir bhi jata he. Result summary Settings mein dikhta hai: `Telegram: 1 sent, 1 failed (…) · Discord: ✗ HTTP 401`; `no_chats / no_token / origin` errors saaf Roman Urdu mein. Worker status page par `Discord webhook: set/missing` bhi dikhta hai.
 - **File upload:** GitHub par transient fail (network/5xx/409) hone par upload khud 2 dafa retry karta he (fresh path ke sath) — pehli koshish ka fail hona ab upload rokta nahi.

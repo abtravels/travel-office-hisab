@@ -475,7 +475,7 @@ function bkExpCard(){
             + '</div>'
             + '<div style="text-align:right; flex:0 0 auto;">'
             + '<div class="tk-exp-when">' + esc(tkExpLabel(e.expAt)) + '</div>'
-            + '<div style="font-size:11.5px; color:' + (urgent ? 'var(--red); font-weight:700' : 'var(--muted)') + ';">' + esc(tkExpLeft(e.expAt)) + '</div>'
+            + '<div style="font-size:11.5px; color:' + (urgent ? 'var(--red); font-weight:600' : 'var(--muted)') + ';">' + esc(tkExpLeft(e.expAt)) + '</div>'
             + '</div>'
             + '<div style="display:flex; gap:6px; flex:0 0 auto;">'
             + '<button class="btn small bk-exp-edit" data-id="' + esc(e.id) + '" title="Edit" style="margin-top:0;">Edit</button>'

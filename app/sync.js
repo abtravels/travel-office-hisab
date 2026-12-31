@@ -677,11 +677,11 @@ function ghShowPasswordDialog(cfg){
   ov.id = "ghSetupOverlay";
   ov.style.cssText = "position:fixed; inset:0; z-index:100000; background:var(--scrim); display:flex; align-items:center; justify-content:center; padding:18px; box-sizing:border-box;";
   ov.innerHTML = '<div role="dialog" aria-modal="true" style="background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:16px; width:100%; max-width:460px; padding:18px; box-shadow:var(--modal-shadow-2); font-family:inherit;">'
-    + '<div style="font-weight:700; font-size:17px; line-height:1.3;">' + esc(cfg.title || "Setup Password") + '</div>'
+    + '<div style="font-weight:600; font-size:17px; line-height:1.3;">' + esc(cfg.title || "Setup Password") + '</div>'
     + '<div style="font-size:13px; color:var(--muted); margin-top:5px; line-height:1.45;">' + esc(cfg.hint || "Enter the password for this setup link.") + '</div>'
-    + '<label for="ghSetupPass" style="display:block; margin-top:14px; margin-bottom:4px; font-size:13px; font-weight:700; color:var(--muted);">Password</label>'
+    + '<label for="ghSetupPass" style="display:block; margin-top:14px; margin-bottom:4px; font-size:13px; font-weight:600; color:var(--muted);">Password</label>'
     + '<input id="ghSetupPass" type="password" autocomplete="new-password" style="width:100%; box-sizing:border-box;">'
-    + (cfg.confirm ? '<label for="ghSetupPass2" style="display:block; margin-top:10px; margin-bottom:4px; font-size:13px; font-weight:700; color:var(--muted);">Confirm password</label><input id="ghSetupPass2" type="password" autocomplete="new-password" style="width:100%; box-sizing:border-box;">' : '')
+    + (cfg.confirm ? '<label for="ghSetupPass2" style="display:block; margin-top:10px; margin-bottom:4px; font-size:13px; font-weight:600; color:var(--muted);">Confirm password</label><input id="ghSetupPass2" type="password" autocomplete="new-password" style="width:100%; box-sizing:border-box;">' : '')
     + '<div id="ghSetupErr" style="color:var(--red); font-size:12.5px; min-height:17px; margin-top:8px; line-height:1.35;"></div>'
     + '<div style="display:flex; gap:8px; justify-content:flex-end; margin-top:10px;">'
     +   '<button type="button" class="btn small" id="ghSetupCancel" style="margin-top:0;">Cancel</button>'

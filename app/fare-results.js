@@ -175,7 +175,7 @@ function mezRender(){
     + (info.stale ? ' · <b style="color:var(--red);" title="' + esc(info.staleReason || "") + '">purana data — live search fail hui</b>' : '')
     + (MEZ.budget && MEZ.budget.left != null ? ' · <span title="Meezab ka rozana search budget">budget ' + esc(String(MEZ.budget.left)) + '/' + esc(String(MEZ.budget.cap || 0)) + ' bache</span>' : '')
     + (info.auto ? ' · <b style="color:var(--green);">auto-refreshed</b>' : '')
-    + (MEZ.autoErr ? ' · <span style="color:var(--red);font-weight:700;">refresh fail: ' + esc(MEZ.autoErr) + '</span>' : '')
+    + (MEZ.autoErr ? ' · <span style="color:var(--red);font-weight:600;">refresh fail: ' + esc(MEZ.autoErr) + '</span>' : '')
     /* App version wahin jahan user he (Price Lookup results) — support mein
        "purana version chal raha he" ka pata foran chal jaye (v3.92). Version
        var na mil jaye to line chup rehti he (results kabhi khaali na hon). */
