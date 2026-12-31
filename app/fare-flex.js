@@ -14,6 +14,7 @@ var MEZ_FLEX_SPAN = 3;    /* one-way: shuru mein ±3 din */
 var MEZ_FLEX_SPAN_MULTI = 2; /* round / multi: ±2 din (warna search budget jaldi khatam) */
 var MEZ_FLEX_STEP = 3;    /* ek scroll / ‹ › par ±3 din aur */
 var MEZ_FLEX_MAX = 14;    /* hadd — us se aage load nahi (har din ek search he) */
+var MEZ_FLEX_AUTO_RETRY = 2; /* fail hui date kitni dafa khud dobara try ho (v4.36) */
 function mezFlexStay(p){
   if(p.trip_type !== "round" || !p.return_date) return 0;
   return Math.round((Date.parse(p.return_date) - Date.parse(p.departure_date)) / 86400000) || 0;
@@ -118,7 +119,7 @@ function mezFlexSpan(F){
   return F.base.trip_type === "oneway" ? MEZ_FLEX_SPAN : MEZ_FLEX_SPAN_MULTI;
 }
 function mezFlexNewDay(F, strip, date){
-  return { date:date, state:"pending", cheapest:null, error:"" };
+  return { date:date, state:"pending", cheapest:null, error:"", autoTries:0 };
 }
 function mezFlexBuildDays(F, si, span){
   var strip = F.strips[si], s = (span == null) ? mezFlexSpan(F) : span, out = [];
@@ -253,8 +254,20 @@ function mezFlexPump(F){
               mezRenderFlex();
               continue;
             }
+            /* v4.36: fail hui date khud dobara try ho — network/worker ki
+               aarzi fail par 2s, phir 4s ruk kar (max 2 auto retries).
+               Budget khatam, stop, ya validation wali ghalti retry nahi hoti. */
+            var msg = (e && e.message) || "search fail";
+            var permanent = /valid future date|tarteeb|alag hone|chahiye|invalid|budget|limit/i.test(msg);
+            if(!permanent && !F.stop && (day.autoTries || 0) < MEZ_FLEX_AUTO_RETRY){
+              day.autoTries = (day.autoTries || 0) + 1;
+              day.state = "pending"; day.cheapest = null; day.error = "";
+              mezRenderFlex();
+              await new Promise(function(res){ setTimeout(res, 2000 * day.autoTries); });
+              continue;
+            }
             day.state = "err";
-            day.error = (e && e.message) || "search fail";
+            day.error = msg;
             /* Aaj ki limit khatam — baqi tareekhein na chalayein. */
             if(e && e.code === "budget"){ F.stop = true; F.budgetStop = true; }
           }
@@ -275,7 +288,7 @@ function mezFlexRetry(si, date){
   if(!F || !date || !F.strips[si]) return;
   var day = mezFlexDay(F, si, date);
   if(!day || day.state !== "err") return;
-  day.state = "pending"; day.cheapest = null; day.error = "";
+  day.state = "pending"; day.cheapest = null; day.error = ""; day.autoTries = 0;
   if(F.lanes){ mezRenderFlex(); return; }
   F.stop = false; F.budgetStop = false;
   mezRenderFlex();

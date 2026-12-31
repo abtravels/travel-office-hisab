@@ -195,6 +195,10 @@ assert.ok(!html.includes('flexible.disabled = trip === "multi";'),
 assert.ok(html.includes("if(strip.kind === \"ret\") set(\"faRet\", day.date);")
   && html.includes("if(legIds[strip.index]) set(legIds[strip.index], day.date);"),
   "tapping a date must update the matching date field for round / multi-city");
+assert.ok(html.includes("var MEZ_FLEX_AUTO_RETRY = 2;") && html.includes("day.autoTries = (day.autoTries || 0) + 1;")
+  && html.includes("permanent = /valid future date|tarteeb|alag hone|chahiye|invalid|budget|limit/i.test(msg);"),
+  "failed flexible dates must auto-retry (limited, not budget/validation errors)");
+assert.ok(html.includes("d.state === \"pending\"") && html.includes("Baqi tareekhein search ho rahi hain"), "auto-retry pending state wiring");
 assert.ok(html.includes('data-mez-inv="'), "fare card has the invoice button");
 assert.ok(html.indexOf('id="faTrip"') < html.indexOf('id="faDate"'), "trip box sits above the dates");
 
