@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 import WebKit
 
-private let abTravelURL = URL(string: "https://abtravels.github.io/travel-office-hisab/")!
+private let abTravelURL = URL(string: "https://abtravels.github.io/travel-office-hisab/blood/")!
 private let abTravelHost = "abtravels.github.io"
 
 // Injected into the live web app so the wrapper has a real native iOS shell:

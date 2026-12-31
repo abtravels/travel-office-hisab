@@ -2,7 +2,7 @@
 
 Native **SwiftUI + WKWebView** wrapper for Travel Office Hisab. App name: **AB Travel**.
 
-- Loads the live GitHub Pages app: `https://abtravels.github.io/travel-office-hisab/`
+- Loads the live Blood app (Classic app copy): `https://abtravels.github.io/travel-office-hisab/blood/`
   (updates to the web app go live immediately; the origin stays `https://abtravels.github.io`, so Worker notifications and GitHub sync work normally).
 - Opens external links (WhatsApp, airline sites, etc.) in Safari.
 - Handles JavaScript alert / confirm / prompt dialogs.
@@ -16,7 +16,8 @@ Native **SwiftUI + WKWebView** wrapper for Travel Office Hisab. App name: **AB T
 3. The workflow uses [`ShintoKosei/apple-cross-action`](https://github.com/ShintoKosei/apple-cross-action) (`setup@v2` + `build-xcodeproj@v2`) on `ubuntu-24.04` to compile Swift and package an **unsigned `.ipa`**.
 4. Download artifact **`AB-Travel-unsigned-ipa`** (`AB-Travel-unsigned.ipa`).
 
-Tags `ios-v*` also trigger the build.
+Tags `ios-v*` also trigger the build. `ios/**` ya workflow file ki push par bhi build khud chalta he, aur tayyar IPA release `ios-ipa-latest` se bhi download hoti he:
+`https://github.com/abtravels/travel-office-hisab/releases/download/ios-ipa-latest/AB-Travel-unsigned.ipa`
 
 ## Sideload with your Apple ID (Windows)
 

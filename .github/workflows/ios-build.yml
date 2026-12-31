@@ -3,11 +3,15 @@ name: Build iOS IPA (AB Travel)
 on:
   workflow_dispatch:
   push:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-build.yml"
     tags:
       - "ios-v*"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-ipa:
@@ -34,8 +38,8 @@ jobs:
           platform: ios
           configuration: Release
           bundle-id: com.abtravels.abtravel
-          version: "1"
-          short-version: "1.0.0"
+          version: "2"
+          short-version: "1.0.1"
           deployment-target: "16.0"
           codesign-identity: adhoc
           output-dir: dist-ios
@@ -48,3 +52,11 @@ jobs:
           name: AB-Travel-unsigned-ipa
           path: dist-ios/*.ipa
           if-no-files-found: error
+
+      - name: Publish latest IPA release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view ios-ipa-latest >/dev/null 2>&1 || \
+            gh release create ios-ipa-latest --title "AB Travel unsigned IPA (latest)" --notes "Latest unsigned build of the AB Travel iOS wrapper." --latest
+          gh release upload ios-ipa-latest dist-ios/AB-Travel-unsigned.ipa --clobber
