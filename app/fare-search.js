@@ -122,6 +122,10 @@ async function meezabLookup(){
     mezRenderFlex();
   }
   var run = ++MEZ_RUN_SEQ;
+  /* Nayi search se pehle purani flexible lanes band karein — warna purani
+     multi-city / round searches worker par jama ho kar nayi search ko bhi
+     "Failed to fetch" kar deti thin (v4.35). */
+  if(MEZ.flex && MEZ.flex.busy){ MEZ.flex.stop = true; MEZ.flex.busy = false; }
   mezAbortAll();
   mezAbortNew();
   MEZ.busy = true;

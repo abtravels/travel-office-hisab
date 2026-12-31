@@ -186,7 +186,12 @@ function mezFlexPending(F){
 function mezFlexFetchDay(F, si, day){
   var strip = F.strips[si];
   var p = mezFlexApply(F.base, strip, day.date);
-  if(F.base.max_stops !== 0) p.pages = 2;
+  /* v4.35: flex ki har date halki search — sirf pehla page (40 sab se saste
+     fares, price ke hisab se sorted). Multi-city / round trip ki 2-page ya
+     poori search worker ka memory/bojh tor deti thi aur "Failed to fetch"
+     aata tha. Non-stop filter ko poora result chahiye, is liye wahan purani
+     (bhari) search hi rehti he. */
+  if(F.base.max_stops !== 0){ p.pages = 1; p.light = true; }
   return mezFetchSearch(p);
 }
 function mezFlexSettle(F){
@@ -293,6 +298,12 @@ function mezFlexStart(payload, j){
     var strip = old.strips[changed];
     strip.sel = cur[changed].sel;
     if(!mezFlexDay(old, changed, strip.sel)) mezFlexBuildDays(old, changed);
+    /* Pichhli search ke abort se "rok di gayi" wali days dobara pending. */
+    strip.days.forEach(function(d){
+      if(d.state === "searching" || (d.state === "err" && d.error === "search rok di gayi")){
+        d.state = "pending"; d.cheapest = null; d.error = ""; d.retried = 0;
+      }
+    });
     /* Baqi strips ki prices purane combo ki hain — unhein dobara search karein.
        Chuni hui strip valid rehti he (baqi dates wahi hain). */
     old.strips.forEach(function(s, si){

@@ -51,7 +51,13 @@ async function mezFetchSearch(payload, opts){
     body = Object.assign({}, body, { pages:1, light:true });
     try{ r = await mezPostSearch(body); }
     catch(e2){
-      throw new Error("Meezab/Worker se connection nahi bana (Failed to fetch) — internet ya worker ka masla he. Dubara try karein.");
+      /* Worker kabhi bojh/memory se connection band kar deta he — 3 second
+         baad ek aur halki koshish (v4.35), phir saaf message. */
+      await new Promise(function(res){ setTimeout(res, 3000); });
+      try{ r = await mezPostSearch(Object.assign({}, body, { pages:1, light:true })); }
+      catch(e3){
+        throw new Error("Meezab/Worker se connection nahi bana (Failed to fetch) — internet ya worker ka masla he. Dubara try karein.");
+      }
     }
   }
   /* Worker ka resource limit (502/503/504 aur jawab HTML) — round trip aur

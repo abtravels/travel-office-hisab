@@ -162,12 +162,12 @@ assert.deepEqual(JSON.parse(await run(`(async function(){
   var got = null; var old = mezFetchSearch;
   mezFetchSearch = async function(p){ got = p; return { fares: [] }; };
   await mezFlexFetchDay(MEZ.flex, 1, { date:'2027-01-08' });
-  var p2 = { departure_date:got.departure_date, ret:got.return_date, legs:got.legs };
+  var p2 = { departure_date:got.departure_date, ret:got.return_date, legs:got.legs, pages:got.pages, light:got.light };
   await mezFlexFetchDay(MEZ.flex, 0, { date:'2026-12-28' });
   mezFetchSearch = old;
   return JSON.stringify({ first:p2, second:{ departure_date:got.departure_date, legs:got.legs } });
 })()`)), {
-  first: { departure_date: "2026-12-27", ret: "", legs: [
+  first: { departure_date: "2026-12-27", ret: "", pages: 1, light: true, legs: [
     { origin: "KHI", destination: "MED", date: "2026-12-27" },
     { origin: "JED", destination: "KHI", date: "2027-01-08" }
   ] },
@@ -175,7 +175,7 @@ assert.deepEqual(JSON.parse(await run(`(async function(){
     { origin: "KHI", destination: "MED", date: "2026-12-28" },
     { origin: "JED", destination: "KHI", date: "2027-01-06" }
   ] }
-}, "each multi-city strip changes only its own leg date");
+}, "each multi-city strip changes only its own leg date, and flex day searches are light (1 page)");
 
 /* wiring: scroll + ‹ › arrows */
 assert.ok(html.includes('data-mez-flex-strip="') && html.includes('data-mez-flex-more="-1"') && html.includes('mez-flex-sec'),
