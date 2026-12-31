@@ -433,7 +433,7 @@ function mezRenderFlex(){
       if(!mezFlexDayValid(F, si, d.date)) return;
       var price;
       if(d.cheapest != null) price = esc(faMoney(mezComm() > 0 ? mezSellAmount(d.cheapest, F.pax) : d.cheapest, "PKR"));
-      else if(d.state === "ok") price = "no fare";
+      else if(d.state === "ok") price = F.base.max_stops === 0 ? "no non-stop" : "no fares";
       else if(d.state === "err") price = "failed";
       else price = "…";
       h += '<button type="button" class="mez-flex-day' + (best !== null && d.cheapest === best ? ' best' : '')

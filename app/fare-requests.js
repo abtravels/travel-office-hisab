@@ -127,6 +127,7 @@ function mezApply(j, payload, keep){
     total:j.total, complete:!!j.complete, observed_at:j.observed_at, cached:!!j.cached,
     stale:!!j.stale, staleReason:j.stale_reason || "", capped:!!j.capped,
     trip:tripType, cabin:cabin, ret:payload.return_date || "", airline:payload.airline || "",
+    nonstop:payload.max_stops === 0,
     legs:trip.legs || payload.legs || null,
     pax:j.pax || mezPaxFromPayload(payload), age:keep ? Date.now() : 0 };
   if(country) MEZ.info.country = country;
@@ -143,7 +144,9 @@ function mezShowResults(){
     if(!liveHost.innerHTML && MEZ.info){
       var zi = MEZ.info || {};
       liveHost.innerHTML = '<div class="card">'
-        + '<div class="empty">' + (zi.total ? 'Meezab reported ' + esc(String(zi.total)) + ' option(s) but no fares came back.' : 'No fares found in this search.') + '</div>'
+        + '<div class="empty">' + (zi.nonstop && zi.total
+            ? 'No non-stop fares on this date — uncheck “Non-stop only” to see connecting flights.'
+            : (zi.total ? 'Meezab reported ' + esc(String(zi.total)) + ' option(s) but no fares came back.' : 'No fares found in this search.')) + '</div>'
         + '<div class="hint" style="text-align:center;">' + (zi.complete === false
             ? 'Suppliers were still loading — try again with ↻.'
             : 'Try another date or route.') + '</div>'
