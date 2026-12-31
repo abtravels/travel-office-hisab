@@ -443,7 +443,7 @@ test "ticket files links and notes add, validate and delete" {
     assert link.state.files[0].text == ""
     assert link.state.files[0].saved_at == "2026-12-31T10:00:00.000Z"
 
-    let statef = "{\"id\":\"tf1\",\"kind\":\"link\",\"title\":\"Dubai ticket\",\"url\":\"https://drive.google.com/x\",\"text\":\"\",\"saved_at\":\"2026-12-31T10:00:00.000Z\"}"
+    let statef = "{\"id\":\"tf1\",\"kind\":\"link\",\"title\":\"Dubai ticket\",\"url\":\"https://drive.google.com/x\",\"text\":\"\",\"client\":\"\",\"pnr\":\"\",\"file\":\"\",\"file_name\":\"\",\"size\":0,\"saved_at\":\"2026-12-31T10:00:00.000Z\"}"
     let note = call("{\"state\":${stf(statef)},\"action\":{\"op\":\"add_file\",\"id\":\"\",\"date\":\"\",\"client\":\"\",\"kind\":\"note\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"Line one\\nLine two\",\"label\":\"Hotel voucher\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"\",\"origin\":\"\",\"destination\":\"\",\"trip\":\"\",\"ret\":\"\",\"airline\":\"\",\"airline_code\":\"\",\"flights\":\"\",\"price\":0,\"saved_at\":\"2026-12-31T11:00:00.000Z\",\"fare_json\":\"\",\"mode\":\"\",\"summary\":\"\",\"total\":0,\"balance\":0,\"data_json\":\"\"},\"month\":\"2026-12\"}")?
     assert note.ok
     assert note.state.files.len() == 2
@@ -454,7 +454,7 @@ test "ticket files links and notes add, validate and delete" {
     assert note.state.files[1].text == "Line one\nLine two"
     assert note.state.files[1].saved_at == "2026-12-31T11:00:00.000Z"
 
-    let badkind = call("{\"state\":${stf("")},\"action\":{\"op\":\"add_file\",\"id\":\"\",\"date\":\"\",\"client\":\"\",\"kind\":\"file\",\"detail\":\"https://x.com\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"X\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"\",\"origin\":\"\",\"destination\":\"\",\"trip\":\"\",\"ret\":\"\",\"airline\":\"\",\"airline_code\":\"\",\"flights\":\"\",\"price\":0,\"saved_at\":\"2026-12-31T10:00:00.000Z\",\"fare_json\":\"\",\"mode\":\"\",\"summary\":\"\",\"total\":0,\"balance\":0,\"data_json\":\"\"},\"month\":\"2026-12\"}")?
+    let badkind = call("{\"state\":${stf("")},\"action\":{\"op\":\"add_file\",\"id\":\"\",\"date\":\"\",\"client\":\"\",\"kind\":\"doc\",\"detail\":\"https://x.com\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"X\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"\",\"origin\":\"\",\"destination\":\"\",\"trip\":\"\",\"ret\":\"\",\"airline\":\"\",\"airline_code\":\"\",\"flights\":\"\",\"price\":0,\"saved_at\":\"2026-12-31T10:00:00.000Z\",\"fare_json\":\"\",\"mode\":\"\",\"summary\":\"\",\"total\":0,\"balance\":0,\"data_json\":\"\"},\"month\":\"2026-12\"}")?
     assert !badkind.ok
     assert badkind.state.files.len() == 0
 
@@ -479,4 +479,31 @@ test "ticket files links and notes add, validate and delete" {
     assert kept_expense.ok
     assert kept_expense.state.files.len() == 1
     assert kept_expense.state.files[0].id == "tf1"
+}
+
+test "ticket file upload metadata is validated and stored" {
+    let uploaded = call("{\"state\":${stf("")},\"action\":{\"op\":\"add_file\",\"id\":\"\",\"date\":\"\",\"client\":\"Ali Khan\",\"kind\":\"file\",\"detail\":\"tickets/20261231-abc-passport.pdf\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":1048576,\"partner\":\"\",\"note\":\"passport.pdf\",\"label\":\"Passport scan\",\"active\":false,\"ref\":\"AB123\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"\",\"origin\":\"\",\"destination\":\"\",\"trip\":\"\",\"ret\":\"\",\"airline\":\"\",\"airline_code\":\"\",\"flights\":\"\",\"price\":0,\"saved_at\":\"2026-12-31T10:00:00.000Z\",\"fare_json\":\"\",\"mode\":\"\",\"summary\":\"\",\"total\":0,\"balance\":0,\"data_json\":\"\"},\"month\":\"2026-12\"}")?
+    assert uploaded.ok
+    assert uploaded.state.files.len() == 1
+    assert uploaded.state.files[0].id == "tf1"
+    assert uploaded.state.files[0].kind == "file"
+    assert uploaded.state.files[0].title == "Passport scan"
+    assert uploaded.state.files[0].client == "Ali Khan"
+    assert uploaded.state.files[0].pnr == "AB123"
+    assert uploaded.state.files[0].file == "tickets/20261231-abc-passport.pdf"
+    assert uploaded.state.files[0].file_name == "passport.pdf"
+    assert uploaded.state.files[0].size == 1048576
+    assert uploaded.state.files[0].url == ""
+    assert uploaded.state.files[0].text == ""
+
+    let stateu = "{\"id\":\"tf1\",\"kind\":\"file\",\"title\":\"Passport scan\",\"url\":\"\",\"text\":\"\",\"client\":\"Ali Khan\",\"pnr\":\"AB123\",\"file\":\"tickets/20261231-abc-passport.pdf\",\"file_name\":\"passport.pdf\",\"size\":1048576,\"saved_at\":\"2026-12-31T10:00:00.000Z\"}"
+    let toolarge = call("{\"state\":${stf(stateu)},\"action\":{\"op\":\"add_file\",\"id\":\"\",\"date\":\"\",\"client\":\"\",\"kind\":\"file\",\"detail\":\"tickets/big.pdf\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":20971521,\"partner\":\"\",\"note\":\"big.pdf\",\"label\":\"Big\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"\",\"origin\":\"\",\"destination\":\"\",\"trip\":\"\",\"ret\":\"\",\"airline\":\"\",\"airline_code\":\"\",\"flights\":\"\",\"price\":0,\"saved_at\":\"2026-12-31T11:00:00.000Z\",\"fare_json\":\"\",\"mode\":\"\",\"summary\":\"\",\"total\":0,\"balance\":0,\"data_json\":\"\"},\"month\":\"2026-12\"}")?
+    assert !toolarge.ok
+    assert toolarge.state.files.len() == 1
+
+    let nofile = call("{\"state\":${stf("")},\"action\":{\"op\":\"add_file\",\"id\":\"\",\"date\":\"\",\"client\":\"\",\"kind\":\"file\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":100,\"partner\":\"\",\"note\":\"a.pdf\",\"label\":\"X\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"\",\"origin\":\"\",\"destination\":\"\",\"trip\":\"\",\"ret\":\"\",\"airline\":\"\",\"airline_code\":\"\",\"flights\":\"\",\"price\":0,\"saved_at\":\"2026-12-31T10:00:00.000Z\",\"fare_json\":\"\",\"mode\":\"\",\"summary\":\"\",\"total\":0,\"balance\":0,\"data_json\":\"\"},\"month\":\"2026-12\"}")?
+    assert !nofile.ok
+
+    let noname = call("{\"state\":${stf("")},\"action\":{\"op\":\"add_file\",\"id\":\"\",\"date\":\"\",\"client\":\"\",\"kind\":\"file\",\"detail\":\"tickets/a.pdf\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":100,\"partner\":\"\",\"note\":\"\",\"label\":\"X\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"\",\"origin\":\"\",\"destination\":\"\",\"trip\":\"\",\"ret\":\"\",\"airline\":\"\",\"airline_code\":\"\",\"flights\":\"\",\"price\":0,\"saved_at\":\"2026-12-31T10:00:00.000Z\",\"fare_json\":\"\",\"mode\":\"\",\"summary\":\"\",\"total\":0,\"balance\":0,\"data_json\":\"\"},\"month\":\"2026-12\"}")?
+    assert !noname.ok
 }

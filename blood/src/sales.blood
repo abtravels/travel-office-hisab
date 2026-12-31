@@ -100,6 +100,11 @@ pub struct TicketFile {
     pub title: str,
     pub url: str,
     pub text: str,
+    pub client: str,
+    pub pnr: str,
+    pub file: str,
+    pub file_name: str,
+    pub size: i64,
     pub saved_at: str,
 }
 
@@ -307,14 +312,18 @@ priv fn valid_invoice(a: Action) -> bool {
 }
 
 priv fn valid_ticket_file(a: Action) -> bool {
-    if a.kind != "link" && a.kind != "note" { return false }
+    if a.kind != "link" && a.kind != "note" && a.kind != "file" { return false }
     if a.label.trim().is_empty() { return false }
     if a.saved_at.trim().is_empty() { return false }
     if a.kind == "link" {
         if a.detail.trim().is_empty() { return false }
-    } else {
+    } else if a.kind == "note" {
         if a.note.trim().is_empty() { return false }
         if a.note.len() > 4000 { return false }
+    } else {
+        if a.detail.trim().is_empty() { return false }
+        if a.note.trim().is_empty() { return false }
+        if a.amount <= 0 || a.amount > 20_971_520 { return false }
     }
     true
 }
@@ -1451,15 +1460,39 @@ pub fn apply(text: str) -> str {
                 title: action.label,
                 url: action.detail,
                 text: "",
+                client: "",
+                pnr: "",
+                file: "",
+                file_name: "",
+                size: 0,
                 saved_at: action.saved_at,
             })
-        } else {
+        } else if action.kind == "note" {
             files.push(TicketFile {
                 id: id.clone(),
                 kind: "note",
                 title: action.label,
                 url: "",
                 text: action.note,
+                client: "",
+                pnr: "",
+                file: "",
+                file_name: "",
+                size: 0,
+                saved_at: action.saved_at,
+            })
+        } else {
+            files.push(TicketFile {
+                id: id.clone(),
+                kind: "file",
+                title: action.label,
+                url: "",
+                text: "",
+                client: action.client,
+                pnr: action.ref,
+                file: action.detail,
+                file_name: action.note,
+                size: action.amount,
                 saved_at: action.saved_at,
             })
         }
@@ -1480,6 +1513,11 @@ pub fn apply(text: str) -> str {
                     title: files[i].title.clone(),
                     url: files[i].url.clone(),
                     text: files[i].text.clone(),
+                    client: files[i].client.clone(),
+                    pnr: files[i].pnr.clone(),
+                    file: files[i].file.clone(),
+                    file_name: files[i].file_name.clone(),
+                    size: files[i].size,
                     saved_at: files[i].saved_at.clone(),
                 })
             }

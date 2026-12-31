@@ -9,6 +9,8 @@ const DEFAULT_FIXES = [
 ];
 const GH_SYNC_KEY = "ab_blood_ghsync_v1";
 const GH_SYNC_DEFAULTS = { branch: "main", path: "blood-data.json" };
+const TICKET_FILE_MAX = 20 * 1024 * 1024;
+const TICKET_FILE_CACHE = "ab_blood_ticket_files_v1";
 const LOOKUP_PORTALS_KEY = "ab_blood_portals_v1";
 const LOOKUP_RECENT_KEY = "ab_blood_lookups_v1";
 const LOOKUP_AIRLINES = [
@@ -300,6 +302,16 @@ const els = {
   filesSearchWrap: document.getElementById("filesSearchWrap"),
   fileSearch: document.getElementById("fileSearch"),
   filesList: document.getElementById("filesList"),
+  fileUploadNoSync: document.getElementById("fileUploadNoSync"),
+  fileUploadForm: document.getElementById("fileUploadForm"),
+  fileUploadTitleInput: document.getElementById("fileUploadTitleInput"),
+  fileUploadClient: document.getElementById("fileUploadClient"),
+  fileUploadPnr: document.getElementById("fileUploadPnr"),
+  fileUploadInput: document.getElementById("fileUploadInput"),
+  fileUploadPick: document.getElementById("fileUploadPick"),
+  fileUploadBtn: document.getElementById("fileUploadBtn"),
+  fileUploadPicked: document.getElementById("fileUploadPicked"),
+  fileUploadStatus: document.getElementById("fileUploadStatus"),
   toast: document.getElementById("toast"),
 };
 
@@ -347,6 +359,9 @@ let toastTimer = null;
 let ghSyncBusy = false;
 let fileKind = "link";
 let fileQuery = "";
+let ticketFilePicked = null;
+let fileUploading = false;
+const ticketFileMem = {};
 
 const trk = {
   list: [],
@@ -483,7 +498,7 @@ function normalizeSavedInvoice(v, i) {
 
 function normalizeTicketFile(v, i) {
   if (!v || typeof v !== "object") return null;
-  const kind = v.kind === "note" ? "note" : v.kind === "link" ? "link" : "";
+  const kind = v.kind === "note" ? "note" : v.kind === "file" ? "file" : v.kind === "link" ? "link" : "";
   if (!kind) return null;
   return {
     id: String(v.id || "tf" + (i + 1)),
@@ -491,6 +506,11 @@ function normalizeTicketFile(v, i) {
     title: String(v.title || ""),
     url: kind === "link" ? String(v.url || "") : "",
     text: kind === "note" ? String(v.text || "") : "",
+    client: kind === "file" ? String(v.client || "") : "",
+    pnr: kind === "file" ? String(v.pnr || "") : "",
+    file: kind === "file" ? String(v.file || "") : "",
+    file_name: kind === "file" ? String(v.file_name || "") : "",
+    size: kind === "file" ? Math.max(0, Math.round(Number(v.size) || 0)) : 0,
     saved_at: String(v.saved_at || ""),
   };
 }
@@ -4800,7 +4820,458 @@ function submitTicketFile(ev) {
   toast(wasKind === "link" ? "Link add ho gaya." : "Note add ho gaya.");
 }
 
+function ticketFileTypeInfo(file) {
+  const name = String((file && file.name) || "").toLowerCase();
+  const mime = String((file && file.type) || "").toLowerCase();
+  if (mime === "application/pdf" || /\.pdf$/.test(name)) return { mime: "application/pdf", label: "PDF" };
+  if (mime === "image/jpeg" || mime === "image/jpg" || /\.jpe?g$/.test(name)) return { mime: "image/jpeg", label: "JPG" };
+  if (mime === "image/png" || /\.png$/.test(name)) return { mime: "image/png", label: "PNG" };
+  return null;
+}
+
+function ticketFileMime(f) {
+  const info = ticketFileTypeInfo({ name: (f && (f.file_name || f.file)) || "", type: "" });
+  return info ? info.mime : "application/octet-stream";
+}
+
+function ticketFileExtLabel(f) {
+  const info = ticketFileTypeInfo({ name: (f && (f.file_name || f.file)) || "", type: "" });
+  return info ? info.label : "FILE";
+}
+
+function ticketFileSizeText(n) {
+  const v = Math.max(0, Number(n) || 0);
+  if (v >= 1024 * 1024) return (v / (1024 * 1024)).toFixed(v >= 10 * 1024 * 1024 ? 0 : 1) + " MB";
+  if (v >= 1024) return Math.round(v / 1024) + " KB";
+  return Math.round(v) + " B";
+}
+
+function ticketFileSafeName(name) {
+  const s = String(name || "ticket");
+  const m = s.match(/\.([A-Za-z0-9]{1,8})$/);
+  const ext = m ? "." + m[1].toLowerCase() : "";
+  let base = ext ? s.slice(0, -ext.length) : s;
+  base = base
+    .replace(/[^A-Za-z0-9._-]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^[-.]+|[-.]+$/g, "")
+    .slice(0, 60);
+  if (!base) base = "ticket";
+  return base + ext;
+}
+
+function ticketFilePath(name) {
+  const d = new Date();
+  const stamp = `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}`;
+  return "tickets/" + stamp + "-" + Math.random().toString(36).slice(2, 8) + "-" + ticketFileSafeName(name);
+}
+
+function ghFilesConfigured() {
+  const s = loadGhSyncSettings();
+  return !!s.repo && !!s.token;
+}
+
+function ghFilesConfig() {
+  const s = loadGhSyncSettings();
+  if (!s.repo) throw new Error("Repo nahi — Backup tab mein GitHub sync repo (owner/name) save karein.");
+  if (!/^[^/\s]+\/[^/\s]+$/.test(s.repo)) throw new Error("Repo owner/name format mein likhein (Backup tab).");
+  if (!s.token) throw new Error("Token nahi — Backup tab mein personal access token save karein.");
+  return { repo: s.repo, branch: s.branch || GH_SYNC_DEFAULTS.branch, token: s.token };
+}
+
+function updateFileUploadConfig() {
+  if (!els.fileUploadForm && !els.fileUploadNoSync) return;
+  const s = loadGhSyncSettings();
+  const ok = !!s.repo && !!s.token;
+  if (els.fileUploadNoSync) els.fileUploadNoSync.hidden = ok;
+  if (els.fileUploadForm) els.fileUploadForm.hidden = !ok;
+}
+
+function setFileUploadStatus(text, tone) {
+  if (!els.fileUploadStatus) return;
+  els.fileUploadStatus.textContent = text;
+  els.fileUploadStatus.classList.toggle("bad", tone === "bad");
+  els.fileUploadStatus.classList.toggle("good", tone === "good");
+}
+
+function clearTicketUploadFields() {
+  ticketFilePicked = null;
+  if (els.fileUploadInput) els.fileUploadInput.value = "";
+  if (els.fileUploadTitleInput) els.fileUploadTitleInput.value = "";
+  if (els.fileUploadClient) els.fileUploadClient.value = "";
+  if (els.fileUploadPnr) els.fileUploadPnr.value = "";
+  if (els.fileUploadPicked) els.fileUploadPicked.textContent = "Koi file nahi chuni.";
+  if (els.fileUploadBtn) {
+    els.fileUploadBtn.textContent = "Upload file";
+    els.fileUploadBtn.disabled = true;
+  }
+}
+
+function onTicketFilePick() {
+  const f = els.fileUploadInput && els.fileUploadInput.files && els.fileUploadInput.files[0];
+  ticketFilePicked = f || null;
+  setFileUploadStatus("", "");
+  if (els.fileUploadPicked) {
+    els.fileUploadPicked.textContent = f ? `${f.name} (${ticketFileSizeText(f.size)})` : "Koi file nahi chuni.";
+  }
+  if (els.fileUploadBtn) {
+    els.fileUploadBtn.disabled = !f || fileUploading;
+    els.fileUploadBtn.textContent = "Upload file";
+  }
+}
+
+function ticketFileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => {
+      const s = String(r.result || "");
+      const i = s.indexOf(",");
+      resolve(i >= 0 ? s.slice(i + 1) : s);
+    };
+    r.onerror = () => reject(new Error("File padhi nahi ja saki."));
+    r.readAsDataURL(file);
+  });
+}
+
+async function uploadTicketFileToGitHub(file, cfg) {
+  const b64 = await ticketFileToBase64(file);
+  const path = ticketFilePath(file.name);
+  const res = await ghFetchJson(ghContentsUrl({ repo: cfg.repo, path }), {
+    method: "PUT",
+    headers: ghHeaders(cfg.token, "application/vnd.github+json", true),
+    body: JSON.stringify({
+      message: "Ticket file: " + file.name,
+      content: b64,
+      branch: cfg.branch,
+    }),
+  });
+  if (!res || typeof res !== "object" || !res.content) throw new Error("GitHub upload confirm nahi hua — dobara Retry upload dabayein.");
+  return String((res.content && res.content.path) || path);
+}
+
+async function submitTicketFileUpload(ev) {
+  if (ev && ev.preventDefault) ev.preventDefault();
+  if (fileUploading) return;
+  const file = ticketFilePicked || (els.fileUploadInput && els.fileUploadInput.files && els.fileUploadInput.files[0]);
+  if (!file) {
+    setFileUploadStatus("Pehle PDF ya image choose karein.", "bad");
+    return toast("Pehle PDF ya image choose karein.");
+  }
+  if (!ticketFileTypeInfo(file)) {
+    setFileUploadStatus("Sirf PDF / JPG / PNG file chalegi.", "bad");
+    return toast("Sirf PDF / JPG / PNG file chalegi.");
+  }
+  if (!file.size) {
+    setFileUploadStatus("File khali he.", "bad");
+    return toast("File khali he.");
+  }
+  if (file.size > TICKET_FILE_MAX) {
+    const msg = `File 20 MB se bari he (${ticketFileSizeText(file.size)}).`;
+    setFileUploadStatus(msg, "bad");
+    return toast(msg);
+  }
+  if (!core) {
+    setFileUploadStatus("Blood core load nahi hua — page reload karein.", "bad");
+    return toast("Blood core load nahi hua — page reload karein.");
+  }
+  let cfg;
+  try {
+    cfg = ghFilesConfig();
+  } catch (e) {
+    const msg = (e && e.message) || "GitHub sync settings adhoori hain.";
+    setFileUploadStatus(msg, "bad");
+    return toast(msg);
+  }
+  const title = els.fileUploadTitleInput ? els.fileUploadTitleInput.value.trim() : "";
+  const client = els.fileUploadClient ? els.fileUploadClient.value.trim() : "";
+  const pnr = lookupClean(els.fileUploadPnr ? els.fileUploadPnr.value : "");
+  fileUploading = true;
+  if (els.fileUploadPick) els.fileUploadPick.disabled = true;
+  if (els.fileUploadInput) els.fileUploadInput.disabled = true;
+  if (els.fileUploadBtn) {
+    els.fileUploadBtn.disabled = true;
+    els.fileUploadBtn.textContent = "Uploading…";
+  }
+  setFileUploadStatus("File GitHub par upload ho rahi he…", "");
+  try {
+    const path = await uploadTicketFileToGitHub(file, cfg);
+    const res = callCore(
+      makeAction("add_file", {
+        kind: "file",
+        label: title || file.name,
+        client,
+        ref: pnr,
+        detail: path,
+        note: file.name,
+        amount: file.size,
+        saved_at: new Date().toISOString(),
+      }),
+      month
+    );
+    if (!res.ok) throw new Error(res.error || "Metadata save nahi hua.");
+    render(res);
+    save();
+    const savedTitle = title || file.name;
+    clearTicketUploadFields();
+    setFileUploadStatus(`Upload ho gaya — ${savedTitle}`, "good");
+    toast("File upload ho gayi.");
+  } catch (e) {
+    const msg = (e && e.message) || String(e);
+    setFileUploadStatus("Upload fail — " + msg + " Dobara Retry upload dabayein.", "bad");
+    if (els.fileUploadBtn) els.fileUploadBtn.textContent = "Retry upload";
+    toast("Upload fail hua.");
+  } finally {
+    fileUploading = false;
+    if (els.fileUploadPick) els.fileUploadPick.disabled = false;
+    if (els.fileUploadInput) els.fileUploadInput.disabled = false;
+    if (els.fileUploadBtn) els.fileUploadBtn.disabled = !ticketFilePicked;
+  }
+}
+
+function ticketFileCacheKey(f) {
+  return location.origin + "/__blood_ticket_file__/" + encodeURIComponent(f.id) + "/" + encodeURIComponent(f.file || "");
+}
+
+function ticketFileCacheRemove(f) {
+  if (ticketFileMem[f.id]) delete ticketFileMem[f.id];
+  if (window.caches && typeof window.caches.open === "function") {
+    try {
+      window.caches
+        .open(TICKET_FILE_CACHE)
+        .then((cache) => cache.delete(ticketFileCacheKey(f)))
+        .catch(() => {});
+    } catch (e) {}
+  }
+}
+
+async function ticketFileGetBlob(f) {
+  if (ticketFileMem[f.id]) return ticketFileMem[f.id];
+  const key = ticketFileCacheKey(f);
+  if (window.caches && typeof window.caches.open === "function") {
+    try {
+      const cache = await window.caches.open(TICKET_FILE_CACHE);
+      const hit = await cache.match(key);
+      if (hit) {
+        const b = await hit.blob();
+        ticketFileMem[f.id] = b;
+        return b;
+      }
+    } catch (e) {}
+  }
+  const cfg = ghFilesConfig();
+  const path = String(f.file || "").trim();
+  if (!path) throw new Error("File ka path nahi mila.");
+  let r;
+  try {
+    r = await fetch(ghContentsUrl({ repo: cfg.repo, path }) + "?ref=" + encodeURIComponent(cfg.branch), {
+      method: "GET",
+      headers: ghHeaders(cfg.token, "application/vnd.github.raw+json", false),
+      cache: "no-store",
+    });
+  } catch (e) {
+    throw new Error("Network error — GitHub se rabta nahi hua (" + ((e && e.message) || e) + ")");
+  }
+  if (!r.ok) {
+    let msg = "";
+    try {
+      const j = JSON.parse(await r.text());
+      if (j && j.message) msg = String(j.message);
+    } catch (e) {}
+    throw new Error(ghErrorText(r.status, msg));
+  }
+  const buf = await r.arrayBuffer();
+  const blob = new Blob([buf], { type: ticketFileMime(f) });
+  ticketFileMem[f.id] = blob;
+  if (window.caches && typeof window.caches.open === "function") {
+    try {
+      const cache = await window.caches.open(TICKET_FILE_CACHE);
+      await cache.put(key, new Response(blob, { headers: { "Content-Type": blob.type || "application/octet-stream" } }));
+    } catch (e) {}
+  }
+  return blob;
+}
+
+function openTicketFileEntry(f) {
+  if (!f || f.kind !== "file") return;
+  const cached = ticketFileMem[f.id];
+  if (cached) {
+    const url = URL.createObjectURL(cached);
+    openExternalUrl(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return;
+  }
+  let win = null;
+  try {
+    win = window.open("", "_blank");
+  } catch (e) {
+    win = null;
+  }
+  toast("File load ho rahi he…");
+  ticketFileGetBlob(f).then(
+    (blob) => {
+      const url = URL.createObjectURL(blob);
+      if (win && !win.closed) {
+        try {
+          win.opener = null;
+        } catch (e) {}
+        win.location.href = url;
+      } else {
+        location.href = url;
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      toast("File khul gayi.");
+    },
+    (e) => {
+      if (win && !win.closed) {
+        try {
+          win.close();
+        } catch (x) {}
+      }
+      toast("File nahi khuli — " + ((e && e.message) || e));
+    }
+  );
+}
+
+function downloadTicketBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name || "ticket.pdf";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+    if (a.parentNode) a.parentNode.removeChild(a);
+  }, 2000);
+}
+
+function ticketFileShareText(f) {
+  const parts = [f.title || f.file_name || "Ticket file"];
+  if (f.client) parts.push(f.client);
+  if (f.pnr) parts.push("PNR " + f.pnr);
+  if (f.file_name) parts.push(f.file_name);
+  return parts.join(" · ");
+}
+
+async function shareTicketFileEntry(f) {
+  if (!f || f.kind !== "file") return;
+  toast("File tayyar ho rahi he…");
+  let blob;
+  try {
+    blob = await ticketFileGetBlob(f);
+  } catch (e) {
+    return toast("File share nahi hui — " + ((e && e.message) || e));
+  }
+  const name = f.file_name || "ticket.pdf";
+  let file = null;
+  try {
+    file = new File([blob], name, { type: ticketFileMime(f) });
+  } catch (e) {
+    file = null;
+  }
+  let canShareFile = false;
+  try {
+    canShareFile = !!(navigator.share && file && navigator.canShare && navigator.canShare({ files: [file] }));
+  } catch (e) {
+    canShareFile = false;
+  }
+  if (canShareFile) {
+    try {
+      await navigator.share({ files: [file] });
+      toast("Share ho gaya.");
+      return;
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+    }
+  }
+  downloadTicketBlob(blob, name);
+  const text = ticketFileShareText(f);
+  copyTicketText(text);
+  openExternalUrl("https://wa.me/?text=" + encodeURIComponent(text));
+  toast("File download ho gayi — WhatsApp mein attach kar dein.");
+}
+
+async function deleteGitHubTicketFile(f, cfg) {
+  const url = ghContentsUrl({ repo: cfg.repo, path: f.file });
+  let sha = "";
+  try {
+    const meta = await ghFetchJson(url + "?ref=" + encodeURIComponent(cfg.branch), {
+      method: "GET",
+      headers: ghHeaders(cfg.token, "application/vnd.github+json", false),
+      cache: "no-store",
+    });
+    sha = meta && meta.sha ? String(meta.sha) : "";
+  } catch (e) {
+    if (e.status === 404) return;
+    throw e;
+  }
+  if (!sha) throw new Error("GitHub file ka sha nahi mila.");
+  await ghFetchJson(url, {
+    method: "DELETE",
+    headers: ghHeaders(cfg.token, "application/vnd.github+json", true),
+    body: JSON.stringify({
+      message: "Delete ticket file: " + (f.file_name || f.title || f.file),
+      sha,
+      branch: cfg.branch,
+    }),
+  });
+}
+
+async function deleteTicketFileEntry(f) {
+  if (!f) return;
+  if (f.kind === "file") {
+    const title = f.title || f.file_name || "File";
+    const canRemote = ghFilesConfigured();
+    const note = canRemote ? "GitHub repo se bhi hata di jayegi." : "GitHub sync settings nahi hain — file repo mein reh jayegi.";
+    if (!window.confirm(`Delete this file?\n\n${title}\n\n${note}`)) return;
+    if (canRemote) {
+      try {
+        await deleteGitHubTicketFile(f, ghFilesConfig());
+      } catch (e) {
+        return toast("Delete fail — " + ((e && e.message) || e));
+      }
+    }
+    const res = callCore(makeAction("delete_file", { id: f.id }), month);
+    if (!res.ok) return toast(res.error || "Delete nahi hua.");
+    render(res);
+    save();
+    ticketFileCacheRemove(f);
+    toast("File delete ho gayi.");
+    return;
+  }
+  const what = f.kind === "link" ? "link" : "note";
+  if (!window.confirm(`Delete this ${what}?\n\n${f.title}`)) return;
+  const res = callCore(makeAction("delete_file", { id: f.id }), month);
+  if (!res.ok) return toast(res.error || "Delete nahi hua.");
+  render(res);
+  save();
+  toast(f.kind === "link" ? "Link delete ho gaya." : "Note delete ho gaya.");
+}
+
 function ticketFileCardHtml(f) {
+  if (f.kind === "file") {
+    const title = f.title || f.file_name || "File";
+    const metaBits = [];
+    if (f.client) metaBits.push(f.client);
+    if (f.pnr) metaBits.push("PNR " + f.pnr);
+    const metaLine = metaBits.join(" · ");
+    return `<article class="file-card">
+      <div class="file-main">
+        <div class="file-title-row">
+          <strong>${escapeHtml(title)}</strong>
+          <span class="pill paid">${escapeHtml(ticketFileExtLabel(f))}</span>
+        </div>
+        ${metaLine ? `<p class="file-preview">${escapeHtml(metaLine)}</p>` : ""}
+        <p class="file-preview file-url">${escapeHtml(f.file_name || "file")} · ${escapeHtml(ticketFileSizeText(f.size))}</p>
+        <div class="file-saved">Saved ${escapeHtml(quoteSavedText(f.saved_at))}</div>
+      </div>
+      <div class="file-actions">
+        <button type="button" class="btn small" data-file-open="${escapeAttr(f.id)}">Open</button>
+        <button type="button" class="btn small" data-file-wa="${escapeAttr(f.id)}">WhatsApp</button>
+        <button type="button" class="btn small danger" data-file-del="${escapeAttr(f.id)}">Delete</button>
+      </div>
+    </article>`;
+  }
   const isLink = f.kind === "link";
   const title = f.title || (isLink ? f.url : "Note");
   const preview = ticketFilePreview(f);
@@ -4825,6 +5296,7 @@ function ticketFileCardHtml(f) {
 
 function renderFiles() {
   if (!els.filesList) return;
+  updateFileUploadConfig();
   const all = (Array.isArray(state.files) ? state.files.slice() : []).sort(
     (a, b) =>
       String(b.saved_at || "").localeCompare(String(a.saved_at || "")) ||
@@ -4832,7 +5304,7 @@ function renderFiles() {
   );
   const q = String(fileQuery || "").trim().toLowerCase();
   const shown = q
-    ? all.filter((f) => `${f.title || ""} ${f.text || ""} ${f.url || ""}`.toLowerCase().includes(q))
+    ? all.filter((f) => [f.title, f.text, f.url, f.client, f.pnr, f.file_name].join(" ").toLowerCase().includes(q))
     : all;
   if (els.filesCount) {
     if (!all.length) els.filesCount.textContent = "";
@@ -4842,7 +5314,7 @@ function renderFiles() {
   if (els.filesSearchWrap) els.filesSearchWrap.hidden = !all.length;
   if (!all.length) {
     els.filesList.innerHTML =
-      '<div class="empty"><strong>Abhi koi Ticket File nahi.</strong><br>Upar form se link ya note add karein.<br><a class="quote-empty-link" href="#filesAddCard">Add link / note</a></div>';
+      '<div class="empty"><strong>Abhi koi Ticket File nahi.</strong><br>Upar se PDF/image upload karein ya link/note add karein.<br><a class="quote-empty-link" href="#fileUploadCard">Upload PDF / image</a> · <a class="quote-empty-link" href="#filesAddCard">Add link / note</a></div>';
     return;
   }
   if (!shown.length) {
@@ -4856,7 +5328,12 @@ function onFilesListClick(ev) {
   const open = ev.target.closest("[data-file-open]");
   if (open) {
     const f = findTicketFile(open.getAttribute("data-file-open"));
-    if (!f || f.kind !== "link") return;
+    if (!f) return;
+    if (f.kind === "file") {
+      openTicketFileEntry(f);
+      return;
+    }
+    if (f.kind !== "link") return;
     const url = ticketFileUrl(f.url);
     if (!url) return toast("Link sahi nahi he.");
     openExternalUrl(url);
@@ -4875,6 +5352,10 @@ function onFilesListClick(ev) {
   if (wa) {
     const f = findTicketFile(wa.getAttribute("data-file-wa"));
     if (!f) return;
+    if (f.kind === "file") {
+      shareTicketFileEntry(f);
+      return;
+    }
     const body = f.kind === "link" ? f.url : f.text;
     const title = f.title || (f.kind === "link" ? "Link" : "Note");
     const text = `${title}\n\n${body}`;
@@ -4884,16 +5365,9 @@ function onFilesListClick(ev) {
   }
   const del = ev.target.closest("[data-file-del]");
   if (del) {
-    const id = del.getAttribute("data-file-del");
-    const f = findTicketFile(id);
+    const f = findTicketFile(del.getAttribute("data-file-del"));
     if (!f) return;
-    const what = f.kind === "link" ? "link" : "note";
-    if (!window.confirm(`Delete this ${what}?\n\n${f.title}`)) return;
-    const res = callCore(makeAction("delete_file", { id }), month);
-    if (!res.ok) return toast(res.error || "Delete nahi hua.");
-    render(res);
-    save();
-    toast(f.kind === "link" ? "Link delete ho gaya." : "Note delete ho gaya.");
+    deleteTicketFileEntry(f);
   }
 }
 
@@ -5704,6 +6178,7 @@ function setScreen(name) {
   }
   if (next === "tracker") loadTrackers(false);
   if (next === "lookup") renderLookup();
+  if (next === "files") renderFiles();
   if (window.scrollTo) window.scrollTo(0, 0);
 }
 
@@ -5738,6 +6213,9 @@ async function boot() {
   resetInvoiceForm();
   resetTrackerForm();
   resetFileForm(false);
+  clearTicketUploadFields();
+  setFileUploadStatus("", "");
+  updateFileUploadConfig();
 
   els.form.addEventListener("submit", submit);
   if (els.saleSale) {
@@ -6445,6 +6923,19 @@ async function boot() {
     });
   }
   if (els.filesList) els.filesList.addEventListener("click", onFilesListClick);
+  if (els.fileUploadPick)
+    els.fileUploadPick.addEventListener("click", () => {
+      if (!els.fileUploadInput) return;
+      els.fileUploadInput.value = "";
+      els.fileUploadInput.click();
+    });
+  if (els.fileUploadInput) els.fileUploadInput.addEventListener("change", onTicketFilePick);
+  if (els.fileUploadForm) els.fileUploadForm.addEventListener("submit", submitTicketFileUpload);
+  if (els.fileUploadPnr) {
+    els.fileUploadPnr.addEventListener("input", () => {
+      els.fileUploadPnr.value = els.fileUploadPnr.value.toUpperCase();
+    });
+  }
 
   try {
     const res = await fetch("./ab_travels_blood.wasm?v=" + encodeURIComponent(els.badge ? els.badge.textContent : "1"), { cache: "no-store" });

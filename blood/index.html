@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AB Travels — Hisab (Blood)</title>
-  <link rel="stylesheet" href="./app.css?v=0.22.0">
+  <link rel="stylesheet" href="./app.css?v=0.23.0">
 </head>
 <body>
   <div class="shell">
@@ -12,7 +12,7 @@
       <div class="brand">
         <span class="mark" aria-hidden="true">AB</span>
         <div class="brand-text">
-          <h1>AB Travels <span class="version" id="verBadge">v0.22.0</span></h1>
+          <h1>AB Travels <span class="version" id="verBadge">v0.23.0</span></h1>
           <p>Sales, invoice, fares, tracker, lookup, files, dashboard · <span class="blood-tag">Blood (experimental)</span></p>
         </div>
       </div>
@@ -842,6 +842,38 @@
         <div id="stmtBody"></div>
       </section>
 
+      <section class="card scr-hide" id="fileUploadCard" data-screen="files" aria-labelledby="fileUploadTitle">
+        <div class="card-head">
+          <h2 id="fileUploadTitle">Upload PDF / image</h2>
+          <span class="hint">GitHub repo → tickets/</span>
+        </div>
+        <p class="calc-note file-note">PDF / JPG / PNG (max 20 MB) GitHub repo ke <span class="mono">tickets/</span> folder mein upload hoti he. Metadata Blood data mein save hota he — file card par Open (device par cache ho kar khule), WhatsApp share aur Delete milta he.</p>
+        <p class="empty file-upload-msg" id="fileUploadNoSync" hidden>GitHub sync settings adhoori hain — Backup tab mein repo aur personal access token save karein, phir yahan se file upload karein.</p>
+        <form id="fileUploadForm" autocomplete="off" hidden>
+          <div class="form-grid form-grid-3">
+            <label class="field">
+              <span>Title (khali ho to file name)</span>
+              <input type="text" id="fileUploadTitleInput" maxlength="160" placeholder="e.g. Dubai ticket — PDF">
+            </label>
+            <label class="field">
+              <span>Client (optional)</span>
+              <input type="text" id="fileUploadClient" list="clientNames" maxlength="80" placeholder="Client / passenger name">
+            </label>
+            <label class="field">
+              <span>PNR (optional)</span>
+              <input type="text" id="fileUploadPnr" class="upper" maxlength="8" placeholder="ABC123" autocapitalize="characters">
+            </label>
+          </div>
+          <div class="form-foot">
+            <input type="file" id="fileUploadInput" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" hidden>
+            <button type="button" class="btn" id="fileUploadPick">Choose PDF / image</button>
+            <button type="submit" class="btn primary" id="fileUploadBtn" disabled>Upload file</button>
+            <span class="hint file-upload-picked" id="fileUploadPicked">Koi file nahi chuni.</span>
+          </div>
+          <p class="gh-sync-status" id="fileUploadStatus" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
       <section class="card scr-hide" id="filesAddCard" data-screen="files" aria-labelledby="filesAddTitle">
         <div class="card-head">
           <h2 id="filesAddTitle">Add to Ticket Files</h2>
@@ -1014,6 +1046,6 @@
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=0.22.0"></script>
+  <script src="./app.js?v=0.23.0"></script>
 </body>
 </html>

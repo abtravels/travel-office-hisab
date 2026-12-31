@@ -915,6 +915,8 @@ button:focus-visible {
 .gh-sync-status.good { color: var(--good); }
 
 .file-note { margin: 0 0 10px; }
+.file-upload-msg { margin: 0; }
+.file-upload-picked { word-break: break-word; }
 .files-search-field { margin-bottom: 10px; }
 .files-list { display: flex; flex-direction: column; gap: 10px; }
 .file-card {

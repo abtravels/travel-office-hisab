@@ -386,7 +386,36 @@ fdel = call(fdel.state, { ...blank, op: "delete_file", id: "nope" }, "2026-12");
 assert.equal(fdel.ok, false);
 assert.equal(fdel.state.files.length, 2);
 
+// Uploaded ticket file metadata: client/PNR, repo path, file name, 20 MB limit
+let uf = call(exact.state, { ...blank, op: "add_file", kind: "file", label: "Passport scan", client: "Ali Khan", ref: "AB123", detail: "tickets/20261231-abc-passport.pdf", note: "passport.pdf", amount: 1048576, saved_at: "2026-12-31T13:00:00.000Z" }, "2026-12");
+assert.equal(uf.ok, true);
+assert.equal(uf.state.files.length, 4);
+const storedFile = uf.state.files[3];
+assert.equal(storedFile.id, "tf4");
+assert.equal(storedFile.kind, "file");
+assert.equal(storedFile.title, "Passport scan");
+assert.equal(storedFile.client, "Ali Khan");
+assert.equal(storedFile.pnr, "AB123");
+assert.equal(storedFile.file, "tickets/20261231-abc-passport.pdf");
+assert.equal(storedFile.file_name, "passport.pdf");
+assert.equal(storedFile.size, 1048576);
+assert.equal(storedFile.url, "");
+assert.equal(storedFile.text, "");
+assert.equal(storedFile.saved_at, "2026-12-31T13:00:00.000Z");
+
+let overLimit = call(uf.state, { ...blank, op: "add_file", kind: "file", label: "Big", detail: "tickets/big.pdf", note: "big.pdf", amount: 20971521, saved_at: "2026-12-31T13:10:00.000Z" }, "2026-12");
+assert.equal(overLimit.ok, false);
+assert.equal(overLimit.state.files.length, 4);
+let exactLimit = call(uf.state, { ...blank, op: "add_file", kind: "file", label: "Exact max", detail: "tickets/max.pdf", note: "max.pdf", amount: 20971520, saved_at: "2026-12-31T13:11:00.000Z" }, "2026-12");
+assert.equal(exactLimit.ok, true);
+assert.equal(exactLimit.state.files.length, 5);
+assert.equal(exactLimit.state.files[4].size, 20971520);
+let badFile = call(uf.state, { ...blank, op: "add_file", kind: "file", label: "No file", detail: "", note: "a.pdf", amount: 100, saved_at: "2026-12-31T13:12:00.000Z" }, "2026-12");
+assert.equal(badFile.ok, false);
+badFile = call(uf.state, { ...blank, op: "add_file", kind: "file", label: "Zero size", detail: "tickets/a.pdf", note: "a.pdf", amount: 0, saved_at: "2026-12-31T13:12:00.000Z" }, "2026-12");
+assert.equal(badFile.ok, false);
+
 const listOk = call(state0, { ...blank }, "2026-12");
 assert.equal(listOk.ok, true);
 assert.equal(listOk.pending.length, 0);
-console.log("Blood wasm smoke test passed (sales, expenses, fixed, nikaasi, clients, payments, quotes, invoices, files, pending)");
+console.log("Blood wasm smoke test passed (sales, expenses, fixed, nikaasi, clients, payments, quotes, invoices, ticket files, pending)");
