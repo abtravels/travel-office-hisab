@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AB Travels — Hisab (Blood)</title>
-  <link rel="stylesheet" href="./app.css?v=0.18.0">
+  <link rel="stylesheet" href="./app.css?v=0.19.0">
 </head>
 <body>
   <div class="shell">
@@ -12,8 +12,8 @@
       <div class="brand">
         <span class="mark" aria-hidden="true">AB</span>
         <div class="brand-text">
-          <h1>AB Travels <span class="version" id="verBadge">v0.18.0</span></h1>
-          <p>Sales, invoice, fares, quotes, dashboard · <span class="blood-tag">Blood (experimental)</span></p>
+          <h1>AB Travels <span class="version" id="verBadge">v0.19.0</span></h1>
+          <p>Sales, invoice, fares, tracker, dashboard · <span class="blood-tag">Blood (experimental)</span></p>
         </div>
       </div>
       <a class="classic-link" href="../">Classic app</a>
@@ -25,6 +25,7 @@
       <button type="button" class="tab-btn" data-screen-btn="invoices">Invoices</button>
       <button type="button" class="tab-btn" data-screen-btn="expenses">Expenses</button>
       <button type="button" class="tab-btn" data-screen-btn="fares">Fares</button>
+      <button type="button" class="tab-btn" data-screen-btn="tracker">Tracker</button>
       <button type="button" class="tab-btn" data-screen-btn="calendar">Calendar</button>
       <button type="button" class="tab-btn" data-screen-btn="clients">Clients</button>
       <button type="button" class="tab-btn" data-screen-btn="backup">Backup</button>
@@ -222,6 +223,98 @@
           <span class="hint" id="quotesCount"></span>
         </div>
         <div id="quotesList" class="quotes"></div>
+      </section>
+
+      <section class="card scr-hide" id="trackerCard" data-screen="tracker" aria-labelledby="trackerTitle">
+        <div class="card-head">
+          <h2 id="trackerTitle">Price Tracker</h2>
+          <button type="button" class="btn small" id="trkRefreshBtn">↻ Refresh</button>
+        </div>
+        <p class="calc-note">Route aur date save karein — price Meezab se worker par check hota rehta he (app band ho tab bhi) aur price girne ya target poore hone par Telegram alert jata he. Trackers worker ke tracker store mein rehte hain.</p>
+        <p class="hint trk-budget" id="trkBudget"></p>
+        <form id="trkForm" autocomplete="off">
+          <div class="card-head sub-head">
+            <h3 id="trkFormTitle">New tracker</h3>
+            <button type="button" class="btn ghost small" id="trkCancelEdit" hidden>Cancel edit</button>
+          </div>
+          <div class="form-grid form-grid-3">
+            <label class="field">
+              <span>From (IATA)</span>
+              <input type="text" id="trkFrom" class="upper" maxlength="3" placeholder="KHI" autocapitalize="characters">
+            </label>
+            <label class="field">
+              <span>To (IATA)</span>
+              <input type="text" id="trkTo" class="upper" maxlength="3" placeholder="DXB" autocapitalize="characters">
+            </label>
+            <label class="field">
+              <span>Departure date</span>
+              <input type="date" id="trkDate">
+            </label>
+            <label class="field">
+              <span>Trip type</span>
+              <select id="trkTrip">
+                <option value="oneway">One-way</option>
+                <option value="round">Round trip</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Return date</span>
+              <input type="date" id="trkRet" disabled>
+            </label>
+            <label class="field">
+              <span>Flight (optional)</span>
+              <input type="text" id="trkFlight" class="upper" maxlength="12" placeholder="e.g. PK 308">
+            </label>
+            <label class="field">
+              <span>Target price (Rs)</span>
+              <input type="number" id="trkTarget" min="0" step="1" inputmode="numeric" placeholder="0">
+            </label>
+            <label class="field">
+              <span>Check every</span>
+              <select id="trkEvery">
+                <option value="5">5 min</option>
+                <option value="10">10 min</option>
+                <option value="15">15 min</option>
+                <option value="30">30 min</option>
+                <option value="60">1 ghanta</option>
+                <option value="120">2 ghante</option>
+                <option value="180">3 ghante</option>
+                <option value="300">5 ghante</option>
+                <option value="1440">24 ghante</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Kab tak</span>
+              <select id="trkUntil">
+                <option value="">Jab tak main band na karun</option>
+                <option value="1">1 din ke liye</option>
+                <option value="date">Custom (date aur time)…</option>
+              </select>
+            </label>
+          </div>
+          <div class="form-grid form-grid-3" id="trkUntilDateWrap" hidden>
+            <label class="field">
+              <span>Date aur time</span>
+              <input type="datetime-local" id="trkUntilDate">
+            </label>
+          </div>
+          <p class="hint trk-plan" id="trkPlanHint"></p>
+          <p class="fare-status" id="trkFormStatus" role="status" aria-live="polite"></p>
+          <div class="form-foot">
+            <button type="submit" class="btn primary" id="trkSaveBtn">Start tracking</button>
+            <span class="hint">Khali flight = poore route ka sab se sasta fare.</span>
+          </div>
+        </form>
+      </section>
+
+      <section class="card scr-hide" id="trackerListCard" data-screen="tracker" aria-labelledby="trkListTitle">
+        <div class="card-head">
+          <h2 id="trkListTitle">Tracked routes</h2>
+          <span class="hint" id="trkCount"></span>
+        </div>
+        <p class="hint trk-note">Alerts Telegram par aate hain — price girne ya target poore hone par. Flight number khali chhorein to poore route ka sab se sasta fare track hota he.</p>
+        <div id="trkStatus" class="fare-status" role="status" aria-live="polite"></div>
+        <div id="trkList" class="tracker-list"></div>
       </section>
 
       <section class="card scr-hide" id="savedInvoicesCard" data-screen="invoices" aria-labelledby="savedInvoicesTitle">
@@ -792,6 +885,6 @@
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=0.18.0"></script>
+  <script src="./app.js?v=0.19.0"></script>
 </body>
 </html>

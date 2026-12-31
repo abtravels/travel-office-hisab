@@ -153,6 +153,28 @@ const els = {
   fareModalBody: document.getElementById("fareModalBody"),
   quotesCount: document.getElementById("quotesCount"),
   quotesList: document.getElementById("quotesList"),
+  trkRefreshBtn: document.getElementById("trkRefreshBtn"),
+  trkBudget: document.getElementById("trkBudget"),
+  trkForm: document.getElementById("trkForm"),
+  trkFormTitle: document.getElementById("trkFormTitle"),
+  trkCancelEdit: document.getElementById("trkCancelEdit"),
+  trkFrom: document.getElementById("trkFrom"),
+  trkTo: document.getElementById("trkTo"),
+  trkDate: document.getElementById("trkDate"),
+  trkTrip: document.getElementById("trkTrip"),
+  trkRet: document.getElementById("trkRet"),
+  trkFlight: document.getElementById("trkFlight"),
+  trkTarget: document.getElementById("trkTarget"),
+  trkEvery: document.getElementById("trkEvery"),
+  trkUntil: document.getElementById("trkUntil"),
+  trkUntilDateWrap: document.getElementById("trkUntilDateWrap"),
+  trkUntilDate: document.getElementById("trkUntilDate"),
+  trkPlanHint: document.getElementById("trkPlanHint"),
+  trkFormStatus: document.getElementById("trkFormStatus"),
+  trkSaveBtn: document.getElementById("trkSaveBtn"),
+  trkCount: document.getElementById("trkCount"),
+  trkStatus: document.getElementById("trkStatus"),
+  trkList: document.getElementById("trkList"),
   calMonthLabel: document.getElementById("calMonthLabel"),
   calPrev: document.getElementById("calPrev"),
   calNext: document.getElementById("calNext"),
@@ -255,6 +277,23 @@ let saleQuery = "";
 let saleTypeFilter = "all";
 let salePayFilter = "all";
 let toastTimer = null;
+
+const trk = {
+  list: [],
+  ready: false,
+  busy: false,
+  err: "",
+  at: 0,
+  budget: null,
+  def: 5,
+  min: 5,
+  max: 12,
+  saving: false,
+  editId: "",
+  checkId: "",
+  formErr: "",
+  prefill: null,
+};
 
 function defaultFixes() {
   return DEFAULT_FIXES.map((f) => ({ ...f }));
@@ -1905,6 +1944,7 @@ function fareCardHtml(f, idx) {
     <div class="fare-card-act">
       <button type="button" class="btn small" data-fare-details="${idx}">Fare details</button>
       <button type="button" class="btn small primary" data-fare-save="${idx}">Save quote</button>
+      <button type="button" class="btn small" data-fare-track="${idx}">Track price</button>
     </div>
   </article>`;
 }
@@ -2084,7 +2124,7 @@ function showFareDetails(f, info, canSave) {
       ${Number(f.seats) > 0 ? `<div class="fare-detail-row"><span>Seats left</span><b>${escapeHtml(String(f.seats))}</b></div>` : ""}
       <div class="fare-detail-row"><span>Cabin</span><b>${escapeHtml(fareCabinLabel(f.cabin || info.cabin || "Economy"))}</b></div>
     </div>
-    ${canSave ? `<div class="form-foot"><button type="button" class="btn primary small" data-fare-detail-save>Save quote</button></div>` : ""}
+    ${canSave ? `<div class="form-foot"><button type="button" class="btn primary small" data-fare-detail-save>Save quote</button><button type="button" class="btn small" data-fare-detail-track>Track price</button></div>` : ""}
     <div class="fare-detail-note">Prices Meezab Air (B2B) se live aaye hain, PKR mein — 10 minute tak cache rehti hain. Booking se pehle Meezab portal par fare confirm karein.</div>
   </div>`;
   els.fareModal.hidden = false;
@@ -2658,6 +2698,598 @@ function closeQuoteDoc() {
   quoteDocId = "";
   if (els.quoteDocModal) els.quoteDocModal.hidden = true;
   if (els.quoteDocBody) els.quoteDocBody.innerHTML = "";
+}
+
+/* ================= PRICE TRACKER =================
+   Tracker records worker ke /track API par save hote hain (wahi tracker store
+   jo Classic app use karti he). Worker ka cron price check karta he aur
+   Telegram alert bhejta he — Blood sirf form, list aur actions dikhata he. */
+async function trkApi(body, timeoutMs) {
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timeoutId = controller
+    ? setTimeout(() => {
+        try {
+          controller.abort();
+        } catch (e) {}
+      }, timeoutMs || 180000)
+    : null;
+  try {
+    const r = await fetch(MEZAB_WORKER + "/track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: controller ? controller.signal : undefined,
+    });
+    let j = null;
+    try {
+      j = await r.json();
+    } catch (e) {
+      j = null;
+    }
+    if (!r.ok || (j && j.error)) {
+      const err = new Error(j && typeof j.error === "string" ? j.error : "Tracker request fail (HTTP " + r.status + ")");
+      if (r.status === 409 && j && j.id) err.dupeId = j.id;
+      throw err;
+    }
+    return j || {};
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
+}
+
+function trkEveryLabel(mins) {
+  const m = Math.max(1, Math.floor(Number(mins) || trk.def));
+  if (m % 60 === 0) return m / 60 + (m === 60 ? " ghanta" : " ghante");
+  return m + " min";
+}
+
+function trkAgoText(ms) {
+  if (!ms) return "kabhi nahi";
+  const m = Math.floor((Date.now() - Number(ms)) / 60000);
+  if (m < 1) return "abhi";
+  if (m < 60) return m + " min pehle";
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + " ghante pehle";
+  return Math.floor(h / 24) + " din pehle";
+}
+
+function trkNextText(t) {
+  if (t && t.paused) return "paused";
+  const every = Math.max(trk.min, Number(t && t.every) || trk.def);
+  const last = Number(t && t.lastCheckAt) || 0;
+  if (!last) return "abhi";
+  const left = Math.round((last + every * 60000 - Date.now()) / 60000);
+  if (left <= 0) return "abhi";
+  if (left === 1) return "1 min baad";
+  if (left < 60) return left + " min baad";
+  const hrs = Math.round(left / 60);
+  return hrs + (hrs === 1 ? " ghanta baad" : " ghante baad");
+}
+
+function trkLocalInput(ms) {
+  const d = new Date(Number(ms));
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+function trkUntilText(ms) {
+  const d = new Date(Number(ms));
+  if (!Number.isFinite(d.getTime())) return "";
+  const t0 = new Date();
+  t0.setHours(0, 0, 0, 0);
+  const u0 = new Date(d);
+  u0.setHours(0, 0, 0, 0);
+  const diff = Math.round((u0.getTime() - t0.getTime()) / 86400000);
+  const tm = d.getHours();
+  const ap = tm >= 12 ? "pm" : "am";
+  let h12 = tm % 12;
+  if (h12 === 0) h12 = 12;
+  const tstr = h12 + ":" + String(d.getMinutes()).padStart(2, "0") + " " + ap;
+  if (diff === 0) return "aaj " + tstr;
+  if (diff === 1) return "kal " + tstr;
+  return dmy(`${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`) + " " + tstr;
+}
+
+function trkSparkSvg(t) {
+  const hist = (Array.isArray(t.history) ? t.history : []).filter((x) => x && Number(x.amount) > 0);
+  if (hist.length < 2) return "";
+  const vals = hist.slice(-30).map((x) => Number(x.amount));
+  const lo = Math.min.apply(null, vals);
+  const hi = Math.max.apply(null, vals);
+  const span = hi - lo || 1;
+  const w = 120;
+  const ht = 30;
+  const pts = vals
+    .map((v, i) => ((i / (vals.length - 1)) * w).toFixed(1) + "," + (ht - ((v - lo) / span) * (ht - 4) - 2).toFixed(1))
+    .join(" ");
+  const falling = vals[vals.length - 1] <= vals[0];
+  const col = falling ? "var(--good)" : "var(--danger)";
+  return `<svg class="trk-spark" viewBox="0 0 ${w} ${ht}" width="${w}" height="${ht}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"></polyline></svg>`;
+}
+
+function trkCardHtml(t) {
+  const id = escapeAttr(t.id || "");
+  const last = t.last || null;
+  const amt = last ? Number(last.amount) || 0 : 0;
+  const hist = (Array.isArray(t.history) ? t.history : []).filter((x) => x && Number(x.amount) > 0);
+  const first = hist.length ? Number(hist[0].amount) || 0 : 0;
+  const delta = first && amt ? amt - first : 0;
+  const pct = first && delta ? Math.abs((delta / first) * 100).toFixed(1) + "%" : "";
+  const low = hist.length ? Math.min.apply(null, hist.map((x) => Number(x.amount) || 0)) : 0;
+  const target = Number(t.target) || 0;
+  const hit = target > 0 && amt > 0 && amt <= target;
+  const untilMs = Number(t.until) || 0;
+  const endingSoon = untilMs > Date.now() && untilMs - Date.now() < 6 * 3600000;
+  const chips = [];
+  if (t.flight) chips.push(`<span class="fare-chip">${escapeHtml(String(t.flight).toUpperCase())}</span>`);
+  else if (last && last.flight) chips.push(`<span class="fare-chip">${escapeHtml(String(last.flight).toUpperCase())}</span>`);
+  chips.push(`<span class="fare-chip">har ${escapeHtml(trkEveryLabel(Math.max(trk.min, Number(t.every) || trk.def)))}</span>`);
+  if (target > 0) chips.push(`<span class="fare-chip${hit ? " ok" : ""}">Target ${escapeHtml(money(target))}${hit ? " ✓" : ""}</span>`);
+  if (untilMs > Date.now()) chips.push(`<span class="fare-chip${endingSoon ? " warn" : ""}">${escapeHtml(trkUntilText(untilMs))} tak</span>`);
+  if (low > 0 && low < amt) chips.push(`<span class="fare-chip">low ${escapeHtml(money(low))}</span>`);
+  if (t.paused) chips.push('<span class="fare-chip warn">paused</span>');
+  const dates = dmy(t.departure) + (t.trip_type === "round" && t.return_date ? " ↔ " + dmy(t.return_date) : "");
+  const checkBusy = trk.checkId === t.id;
+  return `<article class="trk-card${t.paused ? " paused" : ""}${endingSoon ? " expiring" : ""}">
+    <div class="trk-head">
+      <div class="trk-main">
+        <div class="trk-route"><strong>${escapeHtml(t.origin || "—")}</strong> → <strong>${escapeHtml(t.destination || "—")}</strong></div>
+        <div class="trk-date">${escapeHtml(t.trip_type === "round" ? "Round trip" : "One-way")} · ${escapeHtml(dates)}</div>
+        <div class="trk-chips">${chips.join("")}</div>
+      </div>
+      <div class="trk-price">
+        <b>${amt > 0 ? escapeHtml(money(amt)) : "—"}</b>
+        ${delta ? `<span class="trk-delta ${delta < 0 ? "down" : "up"}">${delta < 0 ? "▼" : "▲"} ${escapeHtml(pct)}</span>` : ""}
+      </div>
+    </div>
+    ${t.lastError ? `<div class="trk-err">⚠ ${escapeHtml(String(t.lastError).slice(0, 140))}</div>` : ""}
+    <div class="trk-foot">
+      <span>Check: <span data-trk-ago="${id}">${escapeHtml(trkAgoText(t.lastCheckDoneAt || t.lastCheckAt))}</span> · agla check: <span data-trk-next="${id}">${escapeHtml(trkNextText(t))}</span></span>
+      ${trkSparkSvg(t)}
+    </div>
+    <div class="trk-actions">
+      <button type="button" class="btn small" data-trk-check="${id}"${checkBusy ? " disabled" : ""}>${checkBusy ? "Checking…" : "↻ Check now"}</button>
+      <button type="button" class="btn small" data-trk-edit="${id}">Edit</button>
+      <button type="button" class="btn small" data-trk-pause="${id}">${t.paused ? "Resume" : "Pause"}</button>
+      <button type="button" class="btn small danger" data-trk-del="${id}">Stop</button>
+    </div>
+  </article>`;
+}
+
+function renderTrackerFormStatus() {
+  if (!els.trkFormStatus) return;
+  let text = "";
+  let bad = false;
+  let busy = false;
+  if (trk.formErr) {
+    text = trk.formErr;
+    bad = true;
+  } else if (trk.saving) {
+    text = "Meezab se pehla price check ho raha he… (30–60 second lag sakte hain)";
+    busy = true;
+  }
+  els.trkFormStatus.textContent = text;
+  els.trkFormStatus.classList.toggle("bad", bad);
+  els.trkFormStatus.classList.toggle("busy", busy);
+}
+
+function renderTrackerStatus() {
+  if (!els.trkStatus) return;
+  let text = "";
+  let bad = false;
+  let busy = false;
+  if (trk.err) {
+    text = "⚠ " + trk.err;
+    bad = true;
+  } else if (trk.checkId) {
+    text = "Price check chal raha he… (30–60 second lag sakte hain)";
+    busy = true;
+  } else if (trk.busy && !trk.list.length) {
+    text = "Tracked routes load ho rahe hain…";
+    busy = true;
+  }
+  els.trkStatus.textContent = text;
+  els.trkStatus.classList.toggle("bad", bad);
+  els.trkStatus.classList.toggle("busy", busy);
+}
+
+function renderTrackerList() {
+  if (!els.trkList) return;
+  if (els.trkCount) els.trkCount.textContent = trk.list.length ? `${trk.list.length}${trk.max ? " / " + trk.max : ""}` : "";
+  if (!trk.list.length) {
+    els.trkList.innerHTML = trk.busy
+      ? `<div class="empty">Tracked routes load ho rahe hain…</div>`
+      : `<div class="empty"><strong>Abhi koi route track nahi ho raha.</strong><br>Upar form se route add karein — ya Fares tab mein kisi fare par <b>Track price</b> dabayein.</div>`;
+    return;
+  }
+  els.trkList.innerHTML = trk.list.map(trkCardHtml).join("");
+}
+
+function renderTrackerForm() {
+  if (els.trkFormTitle) els.trkFormTitle.textContent = trk.editId ? "Tracker edit" : "New tracker";
+  if (els.trkSaveBtn) {
+    els.trkSaveBtn.textContent = trk.saving ? "Save ho raha he…" : trk.editId ? "Save changes" : "Start tracking";
+    els.trkSaveBtn.disabled = trk.saving;
+  }
+  if (els.trkCancelEdit) els.trkCancelEdit.hidden = !trk.editId || trk.saving;
+  updateTrackerUntilWrap();
+  updateTrackerPlan();
+  renderTrackerFormStatus();
+}
+
+function renderTracker() {
+  if (els.trkBudget) {
+    els.trkBudget.textContent =
+      trk.budget && trk.budget.left != null
+        ? `Aaj ki Meezab searches: ${trk.budget.used} / ${trk.budget.cap} — bache ${trk.budget.left}.`
+        : "";
+  }
+  renderTrackerForm();
+  renderTrackerList();
+  renderTrackerStatus();
+}
+
+function updateTrackerUntilWrap() {
+  if (els.trkUntilDateWrap) els.trkUntilDateWrap.hidden = !els.trkUntil || els.trkUntil.value !== "date";
+}
+
+function updateTrackerPlan() {
+  if (!els.trkPlanHint) return;
+  const every = Math.max(trk.min || 5, Number(els.trkEvery && els.trkEvery.value) || trk.def || 5);
+  const perDay = Math.round(1440 / every);
+  let s = `Har ${trkEveryLabel(every)} = din mein ~${perDay} checks`;
+  const untilSel = els.trkUntil ? els.trkUntil.value : "";
+  let end = 0;
+  if (untilSel === "1") end = Date.now() + 86400000;
+  else if (untilSel === "date") {
+    const raw = (els.trkUntilDate && els.trkUntilDate.value) || "";
+    const ms = raw ? Date.parse(raw) : NaN;
+    if (Number.isFinite(ms)) end = ms;
+  }
+  if (end > Date.now()) {
+    const total = Math.max(1, Math.round((end - Date.now()) / (every * 60000)));
+    s += ` · ${trkUntilText(end)} tak (~${total} checks)`;
+  } else {
+    s += " · jab tak aap band na karein";
+  }
+  els.trkPlanHint.textContent = s + ".";
+}
+
+function syncTrackerTrip() {
+  const round = !!(els.trkTrip && els.trkTrip.value === "round");
+  if (!els.trkRet) return;
+  els.trkRet.disabled = !round;
+  if (!round) els.trkRet.value = "";
+  if (round && els.trkDate && els.trkDate.value) els.trkRet.min = els.trkDate.value;
+}
+
+function resetTrackerForm() {
+  if (!els.trkForm) return;
+  trk.editId = "";
+  trk.prefill = null;
+  trk.formErr = "";
+  els.trkForm.reset();
+  if (els.trkDate) {
+    els.trkDate.value = today();
+    els.trkDate.min = today();
+  }
+  if (els.trkRet) {
+    els.trkRet.disabled = true;
+    els.trkRet.min = today();
+  }
+  if (els.trkEvery) els.trkEvery.value = String(trk.def || 5);
+  syncTrackerTrip();
+  updateTrackerUntilWrap();
+  renderTrackerForm();
+}
+
+function fillTrackerForm(t) {
+  if (!t || !els.trkForm) return;
+  trk.editId = t.id || "";
+  trk.formErr = "";
+  trk.prefill = { flight: String(t.flight || "").toUpperCase(), dep: String(t.flight_departure || ""), arr: String(t.flight_arrival || "") };
+  if (els.trkFrom) els.trkFrom.value = t.origin || "";
+  if (els.trkTo) els.trkTo.value = t.destination || "";
+  if (els.trkDate) {
+    els.trkDate.value = t.departure || today();
+    els.trkDate.min = today();
+  }
+  if (els.trkTrip) els.trkTrip.value = t.trip_type === "round" ? "round" : "oneway";
+  syncTrackerTrip();
+  if (els.trkRet && t.trip_type === "round") els.trkRet.value = t.return_date || "";
+  if (els.trkFlight) els.trkFlight.value = String(t.flight || "").toUpperCase();
+  if (els.trkTarget) els.trkTarget.value = Number(t.target) > 0 ? String(t.target) : "";
+  if (els.trkEvery) {
+    const every = Math.max(trk.min || 5, Number(t.every) || trk.def || 5);
+    els.trkEvery.value = String(every);
+    if (els.trkEvery.value !== String(every)) els.trkEvery.value = String(trk.def || 5);
+  }
+  if (els.trkUntil) {
+    const untilMs = Number(t.until) || 0;
+    if (untilMs > Date.now()) {
+      els.trkUntil.value = "date";
+      if (els.trkUntilDate) els.trkUntilDate.value = trkLocalInput(untilMs);
+    } else {
+      els.trkUntil.value = "";
+      if (els.trkUntilDate) els.trkUntilDate.value = "";
+    }
+  }
+  updateTrackerUntilWrap();
+  renderTrackerForm();
+  const card = document.getElementById("trackerCard");
+  if (card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function trackerFormRead() {
+  const origin = String((els.trkFrom && els.trkFrom.value) || "").trim().toUpperCase();
+  const destination = String((els.trkTo && els.trkTo.value) || "").trim().toUpperCase();
+  const departure = (els.trkDate && els.trkDate.value) || "";
+  const trip = els.trkTrip && els.trkTrip.value === "round" ? "round" : "oneway";
+  const return_date = trip === "round" ? (els.trkRet && els.trkRet.value) || "" : "";
+  const flight = String((els.trkFlight && els.trkFlight.value) || "").toUpperCase().replace(/\s+/g, "");
+  const target = Math.max(0, Math.round(Number(els.trkTarget && els.trkTarget.value) || 0));
+  const every = Math.max(trk.min || 5, Number(els.trkEvery && els.trkEvery.value) || trk.def || 5);
+  const untilSel = (els.trkUntil && els.trkUntil.value) || "";
+  let until = 0;
+  if (untilSel === "1") until = Date.now() + 86400000;
+  else if (untilSel === "date") {
+    const raw = (els.trkUntilDate && els.trkUntilDate.value) || "";
+    const ms = raw ? Date.parse(raw) : NaN;
+    if (Number.isFinite(ms)) until = ms;
+  }
+  const pf = trk.prefill && trk.prefill.flight && trk.prefill.flight === flight ? trk.prefill : null;
+  return {
+    id: trk.editId || "",
+    origin,
+    destination,
+    departure,
+    trip_type: trip,
+    return_date,
+    flight,
+    flight_departure: pf ? pf.dep : "",
+    flight_arrival: pf ? pf.arr : "",
+    target,
+    every,
+    until,
+    adults: 1,
+    children: 0,
+    infants_on_lap: 0,
+    infants_in_seat: 0,
+    cabin_class: "economy",
+    tax_per_person: 0,
+  };
+}
+
+function trackerFormError(body) {
+  if (!/^[A-Z]{3}$/.test(body.origin) || !/^[A-Z]{3}$/.test(body.destination)) {
+    return "From aur To ke 3-letter IATA codes likhein (misal KHI aur DXB).";
+  }
+  if (body.origin === body.destination) return "From aur To alag hone chahiye.";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(body.departure)) return "Departure date chunein.";
+  if (body.departure < today()) return "Departure date aaj ya us ke baad ki chunein.";
+  if (body.trip_type === "round") {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(body.return_date)) return "Round trip ke liye return date chunein.";
+    if (body.return_date < body.departure) return "Return date departure se pehle nahi ho sakti.";
+  }
+  if (body.until && body.until <= Date.now()) return "Tracking ka waqt guzar chuka he — naya waqt chunein.";
+  return "";
+}
+
+function loadTrackers(force) {
+  if (trk.busy) return;
+  if (!force && trk.ready && Date.now() - trk.at < 15000) return;
+  trk.busy = true;
+  trk.err = "";
+  renderTrackerList();
+  renderTrackerStatus();
+  trkApi({ action: "list" }, 25000)
+    .then((j) => {
+      trk.busy = false;
+      if (Array.isArray(j.trackers)) trk.list = j.trackers.slice();
+      if (j.budget) trk.budget = j.budget;
+      if (j.every_default) trk.def = Number(j.every_default) || 5;
+      if (j.every_min) trk.min = Number(j.every_min) || 5;
+      if (j.max) trk.max = Number(j.max) || 12;
+      trk.ready = true;
+      trk.at = Date.now();
+      if (trk.editId && !trk.list.some((t) => t && t.id === trk.editId)) {
+        trk.editId = "";
+        trk.prefill = null;
+        renderTrackerForm();
+      }
+      renderTracker();
+    })
+    .catch((e) => {
+      trk.busy = false;
+      trk.ready = true;
+      trk.at = Date.now();
+      trk.err = e && e.name === "AbortError" ? "Tracker load hone mein waqt zyada laga — dobara try karein." : String((e && e.message) || e);
+      renderTrackerList();
+      renderTrackerStatus();
+    });
+}
+
+function submitTracker(ev) {
+  if (ev && ev.preventDefault) ev.preventDefault();
+  if (trk.saving) return;
+  trk.formErr = "";
+  const body = trackerFormRead();
+  if (els.trkUntil && els.trkUntil.value === "date" && !body.until) {
+    trk.formErr = "Kab tak ke liye date aur time chunein.";
+    renderTrackerFormStatus();
+    return;
+  }
+  const err = trackerFormError(body);
+  if (err) {
+    trk.formErr = err;
+    renderTrackerFormStatus();
+    return;
+  }
+  trk.saving = true;
+  trk.err = "";
+  renderTrackerForm();
+  trkApi({ action: "save", tracker: body, check: true }, 200000)
+    .then((j) => {
+      trk.saving = false;
+      const t = j && j.tracker;
+      if (t && t.id) {
+        const idx = trk.list.findIndex((x) => x && x.id === t.id);
+        if (idx >= 0) trk.list[idx] = t;
+        else trk.list.push(t);
+      }
+      trk.ready = true;
+      resetTrackerForm();
+      renderTracker();
+      toast(t && j.checked ? "Tracker start ho gaya — pehla price aa gaya." : "Tracker save ho gaya.");
+      loadTrackers(true);
+    })
+    .catch((e) => {
+      trk.saving = false;
+      const msg =
+        e && e.name === "AbortError"
+          ? "Meezab ne waqt par jawab nahi diya — Tracker tab se Refresh dabayein."
+          : String((e && e.message) || e);
+      trk.formErr = msg;
+      renderTrackerForm();
+      toast("Tracker save nahi hua — " + msg);
+      if (e && e.dupeId) loadTrackers(true);
+    });
+}
+
+function trackerCheck(id) {
+  if (trk.checkId) return;
+  trk.checkId = id;
+  trk.err = "";
+  trk.formErr = "";
+  renderTrackerFormStatus();
+  renderTrackerList();
+  renderTrackerStatus();
+  trkApi({ action: "check", id, tax_per_person: 0 }, 200000)
+    .then((j) => {
+      trk.checkId = "";
+      const t = j && j.tracker;
+      if (t && t.id) {
+        const idx = trk.list.findIndex((x) => x && x.id === t.id);
+        if (idx >= 0) trk.list[idx] = t;
+      }
+      trk.at = Date.now();
+      renderTracker();
+      const n = j && j.notify;
+      let msg = "Price check ho gaya.";
+      if (n && Number(n.failed) > 0) msg += ` Telegram: ${Number(n.sent) || 0} chat ko gaya, ${n.failed} tak nahi pohncha.`;
+      else if (n && Number(n.sent) > 0) msg += " Price Telegram par bhi bhej diya.";
+      toast(msg);
+    })
+    .catch((e) => {
+      trk.checkId = "";
+      const msg =
+        e && e.name === "AbortError"
+          ? "Meezab ne waqt par jawab nahi diya — dobara try karein."
+          : String((e && e.message) || e);
+      renderTrackerList();
+      renderTrackerStatus();
+      toast("Check fail: " + msg);
+      trk.at = 0;
+      loadTrackers(true);
+    });
+}
+
+function trackerTogglePause(id) {
+  const t = trk.list.find((x) => x && x.id === id);
+  if (!t) return;
+  const next = !t.paused;
+  trkApi({ action: "pause", id, paused: next }, 25000)
+    .then((j) => {
+      const nt = j && j.tracker;
+      if (nt && nt.id) {
+        const idx = trk.list.findIndex((x) => x && x.id === nt.id);
+        if (idx >= 0) trk.list[idx] = nt;
+      } else {
+        t.paused = next;
+      }
+      renderTracker();
+      toast(next ? "Tracker pause ho gaya." : "Tracker resume ho gaya.");
+    })
+    .catch((e) => toast("Pause apply nahi hua: " + String((e && e.message) || e)));
+}
+
+function trackerRemove(id) {
+  const t = trk.list.find((x) => x && x.id === id);
+  if (!t) return;
+  if (
+    !window.confirm(
+      `Stop tracking?\n\n${t.origin} → ${t.destination} — ${dmy(t.departure)}${t.trip_type === "round" && t.return_date ? " ↔ " + dmy(t.return_date) : ""}`
+    )
+  ) {
+    return;
+  }
+  trkApi({ action: "remove", id }, 25000)
+    .then(() => {
+      trk.list = trk.list.filter((x) => !(x && x.id === id));
+      if (trk.editId === id) resetTrackerForm();
+      renderTracker();
+      toast("Tracker band ho gaya.");
+    })
+    .catch((e) => toast("Tracker band nahi hua: " + String((e && e.message) || e)));
+}
+
+function onTrackerListClick(ev) {
+  const check = ev.target.closest("[data-trk-check]");
+  if (check) return trackerCheck(check.getAttribute("data-trk-check"));
+  const edit = ev.target.closest("[data-trk-edit]");
+  if (edit) {
+    const t = trk.list.find((x) => x && x.id === edit.getAttribute("data-trk-edit"));
+    if (t) fillTrackerForm(t);
+    return;
+  }
+  const pause = ev.target.closest("[data-trk-pause]");
+  if (pause) return trackerTogglePause(pause.getAttribute("data-trk-pause"));
+  const del = ev.target.closest("[data-trk-del]");
+  if (del) return trackerRemove(del.getAttribute("data-trk-del"));
+}
+
+function trackerLiveTick() {
+  if (activeScreen !== "tracker") return;
+  trk.list.forEach((t) => {
+    if (!t || !t.id) return;
+    const a = document.querySelector(`[data-trk-ago="${t.id}"]`);
+    if (a) a.textContent = trkAgoText(t.lastCheckDoneAt || t.lastCheckAt);
+    const n = document.querySelector(`[data-trk-next="${t.id}"]`);
+    if (n) n.textContent = trkNextText(t);
+  });
+  loadTrackers(false);
+}
+
+function startTrackFromFare(idx) {
+  const list = fareView();
+  const f = list[Number(idx)];
+  if (!f) return;
+  const info = fareInfo || {};
+  const segs = fareAllSegments(f);
+  const first = segs[0] || {};
+  const lastSeg = segs[segs.length - 1] || {};
+  const origin = String(info.origin || f.from || first.from || "").toUpperCase();
+  const destination = String(info.destination || f.to || lastSeg.to || "").toUpperCase();
+  const trip = f.trip_type === "round" || info.trip === "round" ? "round" : "oneway";
+  resetTrackerForm();
+  if (els.trkFrom) els.trkFrom.value = origin;
+  if (els.trkTo) els.trkTo.value = destination;
+  if (els.trkDate) {
+    const dep = /^\d{4}-\d{2}-\d{2}$/.test(String(info.date || "")) ? info.date : today();
+    els.trkDate.value = dep < today() ? today() : dep;
+    els.trkDate.min = today();
+  }
+  if (els.trkTrip) els.trkTrip.value = trip;
+  syncTrackerTrip();
+  if (els.trkRet && trip === "round" && info.ret) els.trkRet.value = info.ret;
+  if (els.trkFlight) els.trkFlight.value = String(first.flight || "").toUpperCase();
+  if (els.trkTarget) els.trkTarget.value = "";
+  trk.prefill = { flight: String(first.flight || "").toUpperCase(), dep: String(first.departure || ""), arr: String(lastSeg.arrival || "") };
+  setScreen("tracker");
+  renderTrackerForm();
+  renderTrackerStatus();
+  const card = document.getElementById("trackerCard");
+  if (card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "start" });
+  toast("Fare tracker form mein bhar diya — Start tracking dabayein.");
 }
 
 function receiptById(id) {
@@ -4230,7 +4862,7 @@ function applyFixedToMonth() {
 }
 
 function setScreen(name) {
-  const screens = ["dashboard", "sales", "invoices", "expenses", "fares", "calendar", "clients", "backup"];
+  const screens = ["dashboard", "sales", "invoices", "expenses", "fares", "tracker", "calendar", "clients", "backup"];
   const next = screens.includes(name) ? name : "dashboard";
   activeScreen = next;
   const buttons = document.querySelectorAll("[data-screen-btn]");
@@ -4244,6 +4876,7 @@ function setScreen(name) {
   for (let i = 0; i < sections.length; i++) {
     sections[i].classList.toggle("scr-hide", sections[i].getAttribute("data-screen") !== next);
   }
+  if (next === "tracker") loadTrackers(false);
   if (window.scrollTo) window.scrollTo(0, 0);
 }
 
@@ -4272,6 +4905,7 @@ async function boot() {
   resetFixedForm();
   resetClientForm();
   resetInvoiceForm();
+  resetTrackerForm();
 
   els.form.addEventListener("submit", submit);
   if (els.saleSale) {
@@ -4638,6 +5272,11 @@ async function boot() {
         openFareDetails(Number(det.getAttribute("data-fare-details")));
         return;
       }
+      const trkBtn = ev.target.closest("[data-fare-track]");
+      if (trkBtn) {
+        startTrackFromFare(Number(trkBtn.getAttribute("data-fare-track")));
+        return;
+      }
       const more = ev.target.closest("[data-fare-more]");
       if (more) {
         fareShowLimit += FARE_PAGE_STEP;
@@ -4660,9 +5299,61 @@ async function boot() {
         saveFareQuoteByIndex(fareDetailIdx);
         return;
       }
+      const trkBtn = ev.target.closest("[data-fare-detail-track]");
+      if (trkBtn) {
+        const idx = fareDetailIdx;
+        closeFareModal();
+        startTrackFromFare(idx);
+        return;
+      }
       if (ev.target === els.fareModal) closeFareModal();
     });
   }
+  if (els.trkForm) els.trkForm.addEventListener("submit", submitTracker);
+  if (els.trkTrip) {
+    els.trkTrip.addEventListener("change", () => {
+      syncTrackerTrip();
+      updateTrackerPlan();
+    });
+  }
+  if (els.trkDate) {
+    els.trkDate.addEventListener("change", () => {
+      if (els.trkRet && els.trkDate.value) els.trkRet.min = els.trkDate.value;
+      updateTrackerPlan();
+    });
+  }
+  if (els.trkRet) els.trkRet.addEventListener("change", updateTrackerPlan);
+  if (els.trkEvery) els.trkEvery.addEventListener("change", updateTrackerPlan);
+  if (els.trkUntil) {
+    els.trkUntil.addEventListener("change", () => {
+      updateTrackerUntilWrap();
+      updateTrackerPlan();
+      trk.formErr = "";
+      renderTrackerFormStatus();
+    });
+  }
+  if (els.trkUntilDate) els.trkUntilDate.addEventListener("change", updateTrackerPlan);
+  [els.trkFrom, els.trkTo, els.trkFlight].forEach((inp) => {
+    if (!inp) return;
+    inp.addEventListener("input", () => {
+      inp.value = inp.value.toUpperCase();
+      if (trk.formErr) {
+        trk.formErr = "";
+        renderTrackerFormStatus();
+      }
+    });
+  });
+  if (els.trkCancelEdit) {
+    els.trkCancelEdit.addEventListener("click", () => {
+      resetTrackerForm();
+      renderTrackerStatus();
+    });
+  }
+  if (els.trkRefreshBtn) {
+    els.trkRefreshBtn.addEventListener("click", () => loadTrackers(true));
+  }
+  if (els.trkList) els.trkList.addEventListener("click", onTrackerListClick);
+  setInterval(trackerLiveTick, 30000);
   if (els.quotesList) {
     els.quotesList.addEventListener("click", (ev) => {
       const det = ev.target.closest("[data-quote-details]");
