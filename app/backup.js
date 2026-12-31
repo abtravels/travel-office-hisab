@@ -21,7 +21,7 @@ function ghRepo(){
 function ghApi(path, method, body, opts){
   if(OFFICE_TEST) return Promise.reject(new Error('Offline test mode'));
   var pat = String(S.settings.githubPat||"").trim();
-  if(!pat) return Promise.reject(new Error("Token missing — pehle Settings mein GitHub token save karein."));
+  if(!pat) return Promise.reject(new Error("Token missing — save a GitHub token in Settings first."));
   var init = { method: method||"GET",
     headers: { "Authorization":"token "+pat, "Accept":"application/vnd.github+json", "User-Agent":"AB-Travels" } };
   if(body !== undefined && body !== null){ init.headers["Content-Type"]="application/json"; init.body = JSON.stringify(body); }
@@ -45,7 +45,7 @@ function ghApi(path, method, body, opts){
     });
   }, function(e){
     var aborted = e && (e.name === "AbortError" || /abort/i.test(String(e.message || "")));
-    throw new Error(aborted ? "GitHub timeout — internet check karein" : ("Network error — GitHub se rabta nahi hua (" + ((e && e.message) || e) + ")"));
+    throw new Error(aborted ? "GitHub timeout — check your internet connection" : ("Network error — could not reach GitHub (" + ((e && e.message) || e) + ")"));
   }).then(function(j){ clearTm(); return j; }, function(e){ clearTm(); throw e; });
 }
 /* App ke backup se data wapas load — Google/file/GitHub restore teeno isi se */
@@ -78,13 +78,13 @@ function ghBakPush(){
   var stamp = d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+"-"+p2(d.getHours())+p2(d.getMinutes())+p2(d.getSeconds());
   var clean = ghStripSecretsForSave(S);
   var content = btoa(unescape(encodeURIComponent(JSON.stringify(clean, null, 2))));
-  setGhStatus("GitHub par bhej rahe hain…");
+  setGhStatus("Sending to GitHub…");
   return ghApi("/contents/backups/hisab-backup-"+stamp+".json", "PUT", { message:"Backup "+stamp, content:content })
-    .then(function(j){ setGhStatus("✓ Backup save ho gaya: "+((j.content && j.content.path) || stamp)); })
-    .catch(function(e){ setGhStatus("✗ Backup fail — "+e.message, true); });
+    .then(function(j){ setGhStatus("✓ Backup saved: "+((j.content && j.content.path) || stamp)); })
+    .catch(function(e){ setGhStatus("✗ Backup failed — "+e.message, true); });
 }
 function ghBakList(){
-  setGhStatus("Backups dhoonde ja rahe hain…");
+  setGhStatus("Looking for backups…");
   return ghApi("/contents/backups").then(function(list){
     var files = (list||[]).filter(function(x){ return /\.json$/i.test(x.name||""); })
       .sort(function(a,b){ return String(b.name).localeCompare(String(a.name)); }).slice(0,10);
@@ -99,34 +99,34 @@ function ghBakList(){
       sel.style.display = files.length ? "block" : "none";
     }
     if(rb) rb.style.display = files.length ? "block" : "none";
-    setGhStatus(files.length ? ("✓ "+files.length+" backup(s) mile — neeche se chunein.") : "Koi backup nahi mila — pehle ek save karein.");
+    setGhStatus(files.length ? ("✓ Found "+files.length+" backup(s) — choose one below.") : "No backups found — save one first.");
   }).catch(function(e){
     // Khali repo par GitHub "Not Found" deta hai — user ko error nahi, sirf "abhi koi backup nahi" dikhayein
     if(/Not Found/i.test(String((e && e.message) || e))){
       var sel = document.getElementById("ghBakList"), rb = document.getElementById("ghBakRestore");
       if(sel) sel.style.display = "none";
       if(rb) rb.style.display = "none";
-      setGhStatus("Abhi koi backup nahi — pehle 'Save backup on GitHub now' dabayein.");
+      setGhStatus("No backups yet — press 'Save backup on GitHub now' first.");
       return;
     }
-    setGhStatus("✗ List fail — "+e.message, true);
+    setGhStatus("✗ Could not list backups — "+e.message, true);
   });
 }
 function ghBakRestore(){
   var sel = document.getElementById("ghBakList");
-  if(!sel || !sel.value){ setGhStatus("Pehle 'Show backups' dabayein.", true); return Promise.resolve(); }
+  if(!sel || !sel.value){ setGhStatus("Press 'Show backups' first.", true); return Promise.resolve(); }
   var path = sel.value;
-  setGhStatus("Backup load ho raha hai…");
+  setGhStatus("Loading backup…");
   return ghApi("/contents/"+path).then(function(j){
     var bin = atob(String(j.content||"").replace(/\n/g,""));
     var bytes = new Uint8Array(bin.length);
     for(var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
     var text = new TextDecoder("utf-8").decode(bytes);
     var data = JSON.parse(text);
-    if(!data || !data.settings) throw new Error("Yeh valid backup file nahi hai");
-    if(!confirm("Is backup ko restore karein?\n\n"+path+"\n\nIs waqt ka data is backup se replace ho jayega (pehle auto-backup liya jayega).")) { setGhStatus("Cancelled."); return; }
-    if(!takeAutoBackup("GitHub backup restore")) { alert("Auto-backup nahi ban saka — restore rok diya gaya."); setGhStatus("Auto-backup fail — restore cancel.", true); return; }
+    if(!data || !data.settings) throw new Error("This is not a valid backup file");
+    if(!confirm("Restore this backup?\n\n"+path+"\n\nCurrent data will be replaced by this backup (an auto-backup is taken first).")) { setGhStatus("Cancelled."); return; }
+    if(!takeAutoBackup("GitHub backup restore")) { alert("Auto-backup failed — restore stopped."); setGhStatus("Auto-backup failed — restore cancelled.", true); return; }
     applyBackupData(data);
-    setGhStatus("✓ Backup restore ho gaya.");
-  }).catch(function(e){ setGhStatus("✗ Restore fail — "+e.message, true); });
+    setGhStatus("✓ Backup restored.");
+  }).catch(function(e){ setGhStatus("✗ Restore failed — "+e.message, true); });
 }

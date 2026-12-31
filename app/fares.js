@@ -7,27 +7,24 @@ function viewFares(){
   /* Lambi hidayat chhup gayi — tab compact rahe, zaroorat par tap kar ke kholein */
   html += '<details class="fa-help"><summary>' + "Setup / help" + '</summary>'
         + '<div class="hint" style="margin-top:6px;">'
-        + '<b>Meezab</b> = live PKR fares (Worker ka <code>/meezab/search</code>, wahi Worker jo Telegram bot chalata he) — '
-        + 'one-way, round trip aur multi-city (2–5 legs), cabin Economy/Premium/Business/First. '
-        + '<b>Ignav</b> ke liye Settings → “Flight prices — Ignav” mein Worker URL save karein. '
-        + 'Country search: “To” mein IATA code ki jagah country likhein (UAE, Saudi Arabia) — one-way, round trip aur multi-city teeno mein chalta he; har airport par alag search hoti he. '
-        + '<b>Meezab rozana budget:</b> 4000 search/din (country search har airport par ek leta he) — practically koi rukawat nahi. '
-        + 'Jo airline API mein nahi (kuch LCCs) wo result mein nahi aati — har fare ke sath Sasta / Google Flights / Skyscanner / Kayak links bhi milte hain. '
-        + 'Prices <b>indicative</b> hain; Ignav ki pehli 1,000 requests one-time free, uske baad $2/1,000.'
+        + '<b>Meezab</b> = live PKR fares via the Worker (<code>/meezab/search</code>), one-way, round trip and multi-city. '
+        + 'For <b>Ignav</b>, save the Worker URL in Settings → “Flight prices — Ignav”. '
+        + 'Country names work in “To” (e.g. UAE, Saudi Arabia). '
+        + 'Prices are <b>indicative</b>.'
         + '</div></details>';
   html += '<div class="row" style="margin-top:8px; align-items:flex-start;">'
-        + '<div><label for="faFrom">From</label><input id="faFrom" value="'+esc(last.from || "")+'" placeholder="KHI / Karachi" autocomplete="off" style="text-transform:uppercase; font-size:18px; font-weight:600; letter-spacing:.12em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
+        + '<div><label for="faFrom">From</label><input id="faFrom" value="'+esc(last.from || "")+'" autocomplete="off" style="text-transform:uppercase; font-size:18px; font-weight:600; letter-spacing:.12em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '<div class="fa-arrow" style="flex:0 0 26px; min-width:0; align-self:stretch; display:flex; align-items:center; justify-content:center; font-size:20px;">→</div>'
-        + '<div><label for="faTo">To</label><input id="faTo" value="'+esc(last.to || "")+'" placeholder="DXB / Dubai" autocomplete="off" style="text-transform:uppercase; font-size:18px; font-weight:600; letter-spacing:.12em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
+        + '<div><label for="faTo">To</label><input id="faTo" value="'+esc(last.to || "")+'" autocomplete="off" style="text-transform:uppercase; font-size:18px; font-weight:600; letter-spacing:.12em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '</div>';
-  html += '<div style="display:flex; justify-content:flex-end; margin-top:4px;"><button type="button" class="btn small" id="faSwap" title="From aur To badal dein" style="margin:0; padding:4px 10px; font-size:12px;">⇄ Swap</button></div>';
+  html += '<div style="display:flex; justify-content:flex-end; margin-top:4px;"><button type="button" class="btn small" id="faSwap" title="Swap From and To" style="margin:0; padding:4px 10px; font-size:12px;">⇄ Swap</button></div>';
   html += '<div id="faLeg2Wrap" style="display:none; border:1px dashed var(--line); border-radius:12px; padding:10px; margin-top:8px;">'
         + '<div style="font-weight:600; font-size:13px; margin-bottom:2px;">Second leg — multi-city</div>'
         + '<div class="hint" style="margin-top:0;">Add up to 5 flights. Each departure can be a different airport.</div>'
         + '<div class="row" style="margin-top:8px; align-items:flex-start;">'
-        + '<div><label for="faFrom2">From (leg 2)</label><input id="faFrom2" placeholder="DXB / Dubai" autocomplete="off" style="text-transform:uppercase; font-weight:600;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
+        + '<div><label for="faFrom2">From (leg 2)</label><input id="faFrom2" autocomplete="off" style="text-transform:uppercase; font-weight:600;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '<div class="fa-arrow" style="flex:0 0 26px; min-width:0; align-self:stretch; display:flex; align-items:center; justify-content:center; font-size:20px;">→</div>'
-        + '<div><label for="faTo2">To (leg 2)</label><input id="faTo2" placeholder="LHR / London" autocomplete="off" style="text-transform:uppercase; font-weight:600;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
+        + '<div><label for="faTo2">To (leg 2)</label><input id="faTo2" autocomplete="off" style="text-transform:uppercase; font-weight:600;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '</div>'
         + '<div class="row" style="margin-top:8px;"><div><label for="faDate2">Leg 2 departure date</label><input id="faDate2" type="date" value="'+today()+'"></div></div>'
         + '<div id="extraLegs"></div><button type="button" class="btn small" id="addLeg">+ Add flight</button>'
@@ -48,11 +45,11 @@ function viewFares(){
         + '<div><label for="faDate">Departure date</label><input id="faDate" type="date" value="'+lastDate+'"></div>'
         + '<div><label for="faRet">Return date</label><input id="faRet" type="date" value="'+today()+'" disabled></div>'
         + '</div>';
-  html += '<div class="row" style="margin-top:8px;"><div><label for="faAirline">Airline</label><select id="faAirline" class="fa-sm"><option value="">Sab airlines</option>'
+  html += '<div class="row" style="margin-top:8px;"><div><label for="faAirline">Airline</label><select id="faAirline" class="fa-sm"><option value="">All airlines</option>'
         + MEZ_AIRLINE_OPTIONS.map(function(a){ return '<option value="'+a[0]+'">'+esc(a[1])+' ('+a[0]+')</option>'; }).join('')
         + '</select></div></div>';
   html += '<label class="fa-nonstop"><input type="checkbox" id="faNonStop" style="width:auto;"> Non-stop only</label>';
-  html += '<label class="fa-nonstop" title="Aage peeche ki dates bhi search karein — patti ko side se scroll karein."><input type="checkbox" id="faFlex" style="width:auto;"> Flexible dates ±3 days</label>';
+  html += '<label class="fa-nonstop" title="Search dates before and after — scroll the date strip sideways."><input type="checkbox" id="faFlex" style="width:auto;"> Flexible dates ±3 days</label>';
   /* Tax (pehle "commission") — price mein hi shamil, aur arrow se minimise (v3.05) */
   var taxNow = mezComm();
   html += '<details class="fa-more" id="faTax"><summary><span id="faTaxText">Tax / person (Rs)</span>'
@@ -65,7 +62,7 @@ function viewFares(){
   var faBusyNow = (typeof MEZ !== "undefined" && (MEZ.busy || (MEZ.flex && MEZ.flex.busy) || (MEZ.country && MEZ.country.busy)));
   var mezBusyNow = (typeof MEZ !== "undefined" && !!MEZ.busy);
   html += '<div class="fa-actions">'
-        + '<button class="btn primary" id="faMeezab"'+(mezBusyNow ? ' disabled aria-busy="true"' : '')+'>'+(mezBusyNow ? 'Meezab ? search chal rahi he?' : 'Meezab Air ? live PKR fares')+'</button>'
+        + '<button class="btn primary" id="faMeezab"'+(mezBusyNow ? ' disabled aria-busy="true"' : '')+'>'+(mezBusyNow ? 'Meezab — searching…' : 'Meezab Air — live PKR fares')+'</button>'
         + '<button type="button" class="btn small mez-stop" id="faMeezabStop"'+(faBusyNow ? '' : ' hidden')+'>Stop search</button>'
         + (configured ? '<button class="btn" id="faSearch">Ignav search</button>' : '')
         + '</div>';
@@ -111,13 +108,13 @@ function faShareBlob(blob, name, btn){
   if(navigator.share && file && navigator.canShare && navigator.canShare({ files:[file] })){
     return navigator.share({ files:[file] }).catch(function(e){
       if(e && e.name === "AbortError") return;
-      if(e && e.name === "NotAllowedError"){ toast("SS tayyar hai — dobara button dabayen."); return; }
+      if(e && e.name === "NotAllowedError"){ toast("SS is ready — press the button again."); return; }
       faDownloadBlob(blob, name);
-      toast("SS download ho gayi — WhatsApp mein attach kar ke bhejein.");
+      toast("SS downloaded — attach it in WhatsApp.");
     });
   }
   faDownloadBlob(blob, name);
-  toast("SS download ho gayi — WhatsApp/Web mein attach kar ke bhejein.");
+  toast("SS downloaded — attach it in WhatsApp/Web.");
 }
 function faShareCard(card, btn){
   if(!card) return;
@@ -129,10 +126,10 @@ function faShareCard(card, btn){
   }
   var label = btn ? btn.textContent : "";
   function done(){ if(btn){ btn.disabled = false; btn.textContent = label; } }
-  function fail(msg){ done(); try{ appToast(msg || "SS nahi ban saka."); }catch(e){} }
+  function fail(msg){ done(); try{ appToast(msg || "Could not create SS."); }catch(e){} }
   if(btn){ btn.disabled = true; btn.textContent = "SS…"; }
   ensureShotLib().then(function(){
-    if(!window.html2canvas) throw new Error("screenshot library load nahi hui");
+    if(!window.html2canvas) throw new Error("screenshot library did not load");
     var node = card.cloneNode(true);
     var strip = node.querySelectorAll(".fa-act,.fa-links,.mez-card-act,.mez-pax-toggle");
     for(var i = 0; i < strip.length; i++){ if(strip[i].parentNode) strip[i].parentNode.removeChild(strip[i]); }
@@ -147,7 +144,7 @@ function faShareCard(card, btn){
       .then(function(canvas){
         if(holder.parentNode) holder.parentNode.removeChild(holder);
         return new Promise(function(res, rej){
-          try{ canvas.toBlob(function(b){ if(b) res(b); else rej(new Error("PNG nahi bani")); }, "image/png"); }
+          try{ canvas.toBlob(function(b){ if(b) res(b); else rej(new Error("PNG not created")); }, "image/png"); }
           catch(e){ rej(e); }
         });
       }, function(err){
@@ -162,7 +159,7 @@ function faShareCard(card, btn){
     done();
     return faShareBlob(blob, name, btn);
   }).catch(function(e){
-    fail("SS nahi ban saka" + (e && e.message ? " — " + e.message : ""));
+    fail("Could not create SS" + (e && e.message ? " — " + e.message : ""));
   });
 }
 function faOfferCard(o, curr){
@@ -355,7 +352,7 @@ function faRenderSasta(){
     + '<div class="hint" style="margin-top:2px;">'+esc(d.origin || "")+' → '+esc(d.destination || "")
     + (age ? ' · updated '+esc(age) : '')+' · route-level price, not date-specific</div>'
     + (src ? '<a href="'+esc(src)+'" target="_blank" rel="noopener noreferrer" class="btn small" style="margin-top:8px; display:inline-block; background:var(--gold-bg); color:var(--gold); text-decoration:none;">Open Sasta Ticket ↗</a>' : '')
-    + '<div class="hint">Sasta public route page se cached price hai. Booking se pehle Sasta par date/availability confirm karein. Manual Sasta link har fare par bhi mojood hai.</div>'
+    + '<div class="hint">Cached route price from Sasta — confirm date and availability before booking.</div>'
     + '</div>';
   var xb = document.getElementById("faSastaClear");
   if(xb) xb.onclick = faSastaClear;
@@ -392,13 +389,13 @@ function faRenderOffers(j, req){
   var max = Number((req && req.__max) || 50);
   list = list.slice(0, max);
   if(!list.length){
-    host.innerHTML = '<div class="card"><div style="display:flex; align-items:center; gap:8px;"><h2 style="margin:0; flex:1;">No flights found</h2><button class="del" id="faClearResults" title="Clear results" style="background:var(--red-bg); color:var(--red); padding:4px 9px;">✕</button></div><div class="empty">Koi flight nahi mili — date/route change karke dobara try karein. Sasta ticket/Google Flights links neeche hain.</div></div>';
+    host.innerHTML = '<div class="card"><div style="display:flex; align-items:center; gap:8px;"><h2 style="margin:0; flex:1;">No flights found</h2><button class="del" id="faClearResults" title="Clear results" style="background:var(--red-bg); color:var(--red); padding:4px 9px;">✕</button></div><div class="empty">No flights found — change the date/route and try again. Sasta/Google Flights links are below.</div></div>';
     var xe = host.querySelector("#faClearResults"); if(xe) xe.onclick = faClearResults;
     return;
   }
   var curr = (list[0].price && list[0].price.currency) || "";
   var html = '<div class="card"><div style="display:flex; align-items:center; gap:8px;"><h2 style="margin:0; flex:1;">Results — '+list.length+' fare(s)</h2><button class="del" id="faClearResults" title="Clear results" style="background:var(--red-bg); color:var(--red); padding:4px 9px;">✕</button></div>';
-  if(req && req.__party) html += '<div class="hint" style="margin-top:0;">Party: <b>'+esc(req.__party)+'</b> · har fare poore party ka <b>total</b> hai (per-person breakdown API nahi deta). Sasta/Google/Skyscanner/Kayak links par passengers khud set karein.</div>';
+  if(req && req.__party) html += '<div class="hint" style="margin-top:0;">Party: <b>'+esc(req.__party)+'</b> · each fare is the <b>total</b> for the whole party. Set passengers on Sasta/Google/Skyscanner/Kayak links yourself.</div>';
   if(j && j.observed_at) html += '<div class="hint" style="margin-top:0;">Prices fetched: '+esc(String(j.observed_at).replace("T"," ").replace("Z"," UTC"))+'</div>';
   list.forEach(function(o){ html += faOfferCard(o, curr); });
   html += '</div>';
@@ -419,9 +416,9 @@ function faRenderOffers(j, req){
 }
 function faLoadBookingLinks(ignavId, btn){
   var box = document.getElementById("faLinks_" + ignavId);
-  if(!ignavId){ if(box) box.innerHTML = '<div class="hint" style="color:var(--red);">Booking links nahi mil sakte (ID missing).</div>'; return; }
+  if(!ignavId){ if(box) box.innerHTML = '<div class="hint" style="color:var(--red);">Booking links unavailable (ID missing).</div>'; return; }
   if(btn) btn.disabled = true;
-  if(box) box.innerHTML = '<div class="hint" role="status">Booking links dhoonde ja rahe hain…</div>'+abSkeleton(2);
+  if(box) box.innerHTML = '<div class="hint" role="status">Searching booking links…</div>'+abSkeleton(2);
   ignavBookingLinks(ignavId).then(function(j){
     var opts = (j && j.booking_options) || [];
     var rows = [];
@@ -435,8 +432,8 @@ function faLoadBookingLinks(ignavId, btn){
           + '<span style="font-weight:600; white-space:nowrap;">'+esc(priceTxt)+' ↗</span></a>');
       });
     });
-    if(box) box.innerHTML = rows.length ? rows.join("") : '<div class="hint" style="margin:0;">Is fare ke liye abhi koi booking link nahi mila — seller site par khud dekh lein.</div>';
+    if(box) box.innerHTML = rows.length ? rows.join("") : '<div class="hint" style="margin:0;">No booking links found for this fare yet — check the seller site directly.</div>';
   }).catch(function(e){
-    if(box) box.innerHTML = '<div class="hint" style="margin:0; color:var(--red);">Booking links nahi mile: '+esc((e && e.message) || e)+'</div>';
+    if(box) box.innerHTML = '<div class="hint" style="margin:0; color:var(--red);">Booking links not found: '+esc((e && e.message) || e)+'</div>';
   }).then(function(){ if(btn) btn.disabled = false; });
 }

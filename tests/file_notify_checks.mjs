@@ -45,7 +45,7 @@ assert.ok(chkHandler.includes("S.settings.tgNotifyOn = !!this.checked;"), "unche
 assert.ok(chkHandler.includes("save();"), "toggle change is not persisted immediately");
 
 /* ---- skipped notification is recorded in Settings instead of vanishing ---- */
-assert.ok(files.includes('S.settings.tgLastMsg = "Notifications OFF hain'), "skipped notifications are not recorded");
+assert.ok(files.includes('S.settings.tgLastMsg = "Notifications are OFF'), "skipped notifications are not recorded");
 const offSkip = block(files, "function tgSend(title, message, opts){", "/* ---------- Kharche aur nikasi");
 assert.ok(offSkip.includes('S.settings.tgLastOk = false;'), "skip status not marked failed");
 assert.ok(offSkip.includes('var offBox = document.getElementById("tgStatus");'), "Settings status is not refreshed on skip");

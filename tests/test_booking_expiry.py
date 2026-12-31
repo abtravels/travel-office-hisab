@@ -45,8 +45,8 @@ class BookingExpiryChecks(unittest.TestCase):
     def test_lead_options(self):
         # v3.28: dropdown ki jagah multi-select chips — 5/10/15 min bhi.
         self.assertIn('id="bkExpLead" value="60,30"', self.html)
-        self.assertIn('var BK_LEADS = [[1440,"1 din"],[180,"3 ghante"],[120,"2 ghante"],[60,"1 ghanta"],[30,"30 min"],', self.html)
-        self.assertIn('[15,"15 min"],[10,"10 min"],[5,"5 min"],[0,"Expire ke waqt"]];', self.html)
+        self.assertIn('var BK_LEADS = [[1440,"1 day"],[180,"3 hours"],[120,"2 hours"],[60,"1 hour"],[30,"30 min"],', self.html)
+        self.assertIn('[15,"15 min"],[10,"10 min"],[5,"5 min"],[0,"At expiry"]];', self.html)
         self.assertIn('class="btn small bk-lead', self.html)
 
     def test_worker_relay_add_and_cancel(self):
@@ -59,7 +59,7 @@ class BookingExpiryChecks(unittest.TestCase):
         self.assertIn('src:"bookexp"', self.html)
 
     def test_past_time_is_blocked(self):
-        self.assertIn("Ye waqt guzar chuka he — aage ka waqt chunein.", self.html)
+        self.assertIn("This time has already passed — choose a future time.", self.html)
         self.assertIn("function tkExpPast(expAt){", self.html)
 
     def test_list_actions(self):

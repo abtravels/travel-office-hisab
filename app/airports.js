@@ -245,12 +245,12 @@ function bindAirportField(inputId){
       countries.forEach(function(c){
         var row = document.createElement("div");
         row.style.cssText = "padding:8px 10px; cursor:pointer; border-bottom:1px solid var(--line-soft); font-size:13px; background:var(--suggest-bg);";
-        row.innerHTML = "<b>"+esc(c.name)+"</b> <span style='color:var(--muted);'>— poore mulk ke fares ("
+        row.innerHTML = "<b>"+esc(c.name)+"</b> <span style='color:var(--muted);'>— fares for all airports in this country ("
           + airportCountInCountry(list, c.name) + " airports)</span>";
         row.onmousedown = function(){
           inp.value = c.name;
           var info = inp.parentNode.querySelector(".airport-info");
-          if(info) info.textContent = c.name + " — sab se saste fares us mulk ke airports se";
+          if(info) info.textContent = c.name + " — cheapest fares from airports in this country";
           closeDrop();
           inp.dispatchEvent(new Event("change", { bubbles:true }));
         };

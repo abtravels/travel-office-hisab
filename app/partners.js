@@ -243,14 +243,11 @@ function viewQarza(){
     mine.forEach(function(x){
       html += '<tr><td>'+esc(dmy(x.date))+'</td><td>'+esc(x.note||"—")+(x.auto?' <span class="pill done">auto</span>':'')+'</td><td class="pos">'+money(x.amount)+'</td><td>'
             + (x.auto
-                ? '<span class="hint" style="margin:0; font-size:11px;" title="Yeh entry mahine ki taqseem se khud bani hai — ise alag se delete na karein">🔒</span>'
+                ? '<span class="hint" style="margin:0; font-size:11px;" title="Created automatically by the monthly split — do not delete separately">🔒</span>'
                 : '<button class="del" data-type="qz" data-id="'+esc(x.id)+'">✕</button>')
             + '</td></tr>';
     });
     html += '</table>';
-    if(mine.some(function(x){ return x.auto; })){
-      html += '<div class="hint"><b>auto</b> entries mahine ki taqseem (split) ke saath khud banti hain. Inhein hatane ke liye Monthly Accounts mein us mahine ki <b>Re-apply split</b> karein ya mahina delete karein — warna loan balance ghalat ho jayega.</div>';
-    }
     html += '</div>';
   } else {
     html += '<div class="card"><div class="empty">'+esc(T("emptynik"))+'</div></div>';

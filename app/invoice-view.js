@@ -15,83 +15,83 @@ function viewInvoice(){
     saleOpts += '<option value="'+esc(t.id)+'"'+(t.id===invLinkId?' selected':'')+'>'+esc(dmy(t.date))+' — '+esc(t.client||"")+' — '+money(ticketNet(t))+(ticketAdj(t)?' (adj −'+esc(money(ticketAdj(t)))+')':'')+(t.kind?' ('+esc(t.kind)+')':'')+'</option>';
   });
   html += '<div class="row" style="margin-top:8px;"><div><label for="invLinkSale">Link this invoice to a sale (optional)</label><select id="invLinkSale">'+saleOpts+'</select>'
-        + '<div class="hint" id="invLinkStatus">'+(invLinkId?'This invoice will be saved with the selected sale.':'Not every client needs an invoice — leave this empty if not needed.')+'</div></div></div>';
-  html += '<label style="display:flex; gap:8px; align-items:center; margin-top:8px;"><input type="checkbox" id="invSaveIt" style="width:auto" checked> Save this invoice (default) — uncheck karein to sirf generate hogi, save nahi hogi</label>';
+        + '<div class="hint" id="invLinkStatus">'+(invLinkId?'This invoice will be saved with the selected sale.':'')+'</div></div></div>';
+  html += '<label style="display:flex; gap:8px; align-items:center; margin-top:8px;"><input type="checkbox" id="invSaveIt" style="width:auto" checked> Save this invoice (default) — uncheck to generate without saving</label>';
   html += '<div id="invUmrahWrap" style="display:none; border:1px dashed var(--line); border-radius:12px; padding:10px; margin-top:10px;">'
         + '<div style="font-weight:600; font-size:13px; margin-bottom:6px;">Umrah package details</div>'
         + '<div class="row"><div><label for="invBed">Bed type</label><select id="invBed"><option>Single</option><option>Double</option><option>Triple</option><option>Quad</option><option>Sharing</option></select></div>'
         + '<div><label for="invBeds">Beds (quantity)</label><input type="number" id="invBeds" min="0" value="1" inputmode="numeric"></div>'
         + '<div><label for="invFlightType">Flight</label><select id="invFlightType"><option>Direct</option><option>Connecting</option></select></div></div>'
-        + '<div class="row" style="margin-top:8px;"><div><label for="invHotel">Hotel (optional)</label><input id="invHotel" placeholder="Hotel name, Makkah/Madinah" autocomplete="off"></div>'
-        + '<div><label for="invNights">Nights (optional)</label><input type="number" id="invNights" min="0" inputmode="numeric" placeholder="e.g. 14"></div></div>'
-        + '<div class="row" style="margin-top:8px;"><div><label for="invMakkahDist">Makkah hotel distance (meters)</label><input type="number" id="invMakkahDist" min="0" inputmode="numeric" placeholder="e.g. 300"></div>'
-        + '<div><label for="invMadinahDist">Madinah hotel distance (meters)</label><input type="number" id="invMadinahDist" min="0" inputmode="numeric" placeholder="e.g. 500"></div></div>'
+        + '<div class="row" style="margin-top:8px;"><div><label for="invHotel">Hotel (optional)</label><input id="invHotel" autocomplete="off"></div>'
+        + '<div><label for="invNights">Nights (optional)</label><input type="number" id="invNights" min="0" inputmode="numeric"></div></div>'
+        + '<div class="row" style="margin-top:8px;"><div><label for="invMakkahDist">Makkah hotel distance (meters)</label><input type="number" id="invMakkahDist" min="0" inputmode="numeric"></div>'
+        + '<div><label for="invMadinahDist">Madinah hotel distance (meters)</label><input type="number" id="invMadinahDist" min="0" inputmode="numeric"></div></div>'
         + '<div class="row" style="margin-top:8px; align-items:center;">'
         + '<label style="display:flex; gap:8px; align-items:center; margin:0;"><input type="checkbox" id="invShuttle" style="width:auto"> Shuttle service (hide hotel distance)</label>'
         + '<label style="display:flex; gap:8px; align-items:center; margin:0;"><input type="checkbox" id="invZiyarat" style="width:auto"> Makkah &amp; Madinah Ziyarat included</label>'
         + '</div>'
-        + '<label style="margin-top:8px; display:flex; gap:8px; align-items:center;"><input type="checkbox" id="invChild" style="width:auto"> Child without bed (alag price ke saath)</label>'
-        + '<div class="row" id="invChildPriceRow" style="margin-top:8px; display:none;"><div><label for="invChildPrice">Child without bed — price (Rs)</label><input type="number" id="invChildPrice" min="0" inputmode="decimal" placeholder="e.g. 75000"></div></div>'
-        + '<div class="row" style="margin-top:8px;"><div><label for="invPkg">Price per person (Rs)</label><input type="number" id="invPkg" min="0" inputmode="decimal" placeholder="e.g. 250000"></div>'
-        + '<div><label for="invPaid">Advance paid (Rs)</label><input type="number" id="invPaid" min="0" inputmode="decimal" placeholder="e.g. 100000"></div></div>'
-        + '<div class="hint">Total and remaining are calculated from the number of passengers.</div>'
+        + '<label style="margin-top:8px; display:flex; gap:8px; align-items:center;"><input type="checkbox" id="invChild" style="width:auto"> Child without bed (separate price)</label>'
+        + '<div class="row" id="invChildPriceRow" style="margin-top:8px; display:none;"><div><label for="invChildPrice">Child without bed — price (Rs)</label><input type="number" id="invChildPrice" min="0" inputmode="decimal"></div></div>'
+        + '<div class="row" style="margin-top:8px;"><div><label for="invPkg">Price per person (Rs)</label><input type="number" id="invPkg" min="0" inputmode="decimal"></div>'
+        + '<div><label for="invPaid">Advance paid (Rs)</label><input type="number" id="invPaid" min="0" inputmode="decimal"></div></div>'
+        + '<div class="hint"></div>'
         + '</div>';
   html += '<div class="sec-head">Passengers</div>';
-  html += '<div class="row" style="margin-top:8px;"><div class="umrah-hide"><label for="invPnr">PNR / Booking ref</label><input id="invPnr" maxlength="8" placeholder="ABC123" autocomplete="off" style="text-transform:uppercase; letter-spacing:2px; font-weight:600;"></div>'
+  html += '<div class="row" style="margin-top:8px;"><div class="umrah-hide"><label for="invPnr">PNR / Booking ref</label><input id="invPnr" maxlength="8" autocomplete="off" style="text-transform:uppercase; letter-spacing:2px; font-weight:600;"></div>'
         + '<div><label for="invPax">Number of passengers</label><input type="number" id="invPax" min="1" value="'+invPaxCount+'" inputmode="numeric"></div></div>';
-  html += '<div class="row" style="margin-top:8px;'+(invPaxCount>1?' display:none;':'')+'" id="invTkRow"><div><label for="invClient" id="invClientLabel">Client name</label><input id="invClient" placeholder="Passenger name" autocomplete="off" style="text-transform:uppercase;"></div>'
-        + '<div class="umrah-hide"><label for="invTk">Ticket number</label><input id="invTk" placeholder="Ticket number" autocomplete="off" style="text-transform:uppercase;"></div></div>';
-  html += '<div class="row" style="margin-top:8px;'+(invPaxCount>1?' display:none;':'')+'" id="invNicRow"><div><label for="invNic1">NIC / Passport</label><input id="invNic1" placeholder="NIC or Passport number" autocomplete="off" style="text-transform:uppercase;"></div>'
-        + '<div class="umrah-hide"><label for="invSeat1">Outbound seat (optional)</label><input id="invSeat1" placeholder="e.g. 12A" autocomplete="off" style="text-transform:uppercase;"></div></div>';
+  html += '<div class="row" style="margin-top:8px;'+(invPaxCount>1?' display:none;':'')+'" id="invTkRow"><div><label for="invClient" id="invClientLabel">Client name</label><input id="invClient" autocomplete="off" style="text-transform:uppercase;"></div>'
+        + '<div class="umrah-hide"><label for="invTk">Ticket number</label><input id="invTk" autocomplete="off" style="text-transform:uppercase;"></div></div>';
+  html += '<div class="row" style="margin-top:8px;'+(invPaxCount>1?' display:none;':'')+'" id="invNicRow"><div><label for="invNic1">NIC / Passport</label><input id="invNic1" autocomplete="off" style="text-transform:uppercase;"></div>'
+        + '<div class="umrah-hide"><label for="invSeat1">Outbound seat (optional)</label><input id="invSeat1" autocomplete="off" style="text-transform:uppercase;"></div></div>';
   if(invPaxCount <= 1){
-    html += '<div class="row retseat" style="margin-top:8px; display:none;"><div><label for="invRetSeat1">Return seat (optional)</label><input id="invRetSeat1" placeholder="e.g. 14C" autocomplete="off" style="text-transform:uppercase;"></div></div>';
+    html += '<div class="row retseat" style="margin-top:8px; display:none;"><div><label for="invRetSeat1">Return seat (optional)</label><input id="invRetSeat1" autocomplete="off" style="text-transform:uppercase;"></div></div>';
   }
   html += '<div class="grid2" id="invPaxListRow" style="margin-top:8px;'+(invPaxCount>1?'':' display:none;')+'">'
-        + '<div><label for="invPaxNames">Passengers (one name per line — press Enter)</label><textarea id="invPaxNames" rows="'+Math.max(3, invPaxCount)+'" placeholder="Ali Khan&#10;Sana Khan&#10;Bilal Ahmed" style="text-transform:uppercase;"></textarea></div>'
-        + '<div><label for="invNicMulti">NIC / Passport (same order — one per line)</label><textarea id="invNicMulti" rows="'+Math.max(3, invPaxCount)+'" placeholder="42101-1234567-1&#10;AB1234567&#10;42201-7654321-9" style="text-transform:uppercase;"></textarea></div>'
-        + '<div class="umrah-hide" style="grid-column:1/-1;"><label for="invSeats">Outbound seats (optional — same order, one per line)</label><textarea id="invSeats" rows="'+Math.max(2, invPaxCount)+'" placeholder="12A&#10;12B&#10;14C" style="text-transform:uppercase;"></textarea></div>'
-        + '<div class="retseat" style="grid-column:1/-1; display:none;"><label for="invRetSeats">Return seats (optional — same order, one per line)</label><textarea id="invRetSeats" rows="'+Math.max(2, invPaxCount)+'" placeholder="14C&#10;14D&#10;16A" style="text-transform:uppercase;"></textarea></div>'
-        + '<div style="grid-column:1/-1;"><div class="hint">Names, NIC/Passport and seats match line by line (first line = first passenger). Press Enter for a new line. Any seat left empty is hidden on the invoice.</div></div></div>';
+        + '<div><label for="invPaxNames">Passengers (one name per line — press Enter)</label><textarea id="invPaxNames" rows="'+Math.max(3, invPaxCount)+'" style="text-transform:uppercase;"></textarea></div>'
+        + '<div><label for="invNicMulti">NIC / Passport (same order — one per line)</label><textarea id="invNicMulti" rows="'+Math.max(3, invPaxCount)+'" style="text-transform:uppercase;"></textarea></div>'
+        + '<div class="umrah-hide" style="grid-column:1/-1;"><label for="invSeats">Outbound seats (optional — same order, one per line)</label><textarea id="invSeats" rows="'+Math.max(2, invPaxCount)+'" style="text-transform:uppercase;"></textarea></div>'
+        + '<div class="retseat" style="grid-column:1/-1; display:none;"><label for="invRetSeats">Return seats (optional — same order, one per line)</label><textarea id="invRetSeats" rows="'+Math.max(2, invPaxCount)+'" style="text-transform:uppercase;"></textarea></div>'
+        + '<div style="grid-column:1/-1;"><div class="hint"></div></div></div>';
   html += '<div class="sec-head umrah-hide">Flight details</div>';
   html += '<div id="invFlightWrap">';
-  html += '<div class="row" style="margin-top:8px; align-items:flex-start;"><div><label for="invFrom">From (airport)</label><input id="invFrom" placeholder="Country / city / code (KHI ya Karachi)" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
+  html += '<div class="row" style="margin-top:8px; align-items:flex-start;"><div><label for="invFrom">From (airport)</label><input id="invFrom" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '<div class="inv-arrow" style="flex:0 0 auto; text-align:center; color:var(--muted);">→</div>'
-        + '<div><label for="invTo">To (airport)</label><input id="invTo" placeholder="Country / city / code (DXB ya Dubai)" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div></div>';
-  html += '<div class="row" style="margin-top:8px;"><div><label for="invFlightNo">Flight number (optional)</label><input id="invFlightNo" placeholder="e.g. PA 110" style="text-transform:uppercase;" autocomplete="off"><div class="hint">Leave empty to hide on invoice.</div></div></div>';
+        + '<div><label for="invTo">To (airport)</label><input id="invTo" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div></div>';
+  html += '<div class="row" style="margin-top:8px;"><div><label for="invFlightNo">Flight number (optional)</label><input id="invFlightNo" style="text-transform:uppercase;" autocomplete="off"><div class="hint"></div></div></div>';
   html += '<div class="row dt-row" style="margin-top:8px; align-items:flex-start;"><div><label for="invDate">Departure date</label><input type="date" id="invDate" value="'+today()+'"><div class="hint"></div></div>'
         + '<div><label for="invTime">Departure time</label><input type="time" id="invTime"><div class="hint"></div></div>'
-        + '<div><label for="invArr">Arrival time (optional)</label><input type="time" id="invArr"><div class="hint">Local time at destination — leave empty to hide.</div></div></div>';
+        + '<div><label for="invArr">Arrival time (optional)</label><input type="time" id="invArr"><div class="hint"></div></div></div>';
   html += '<div style="margin-top:8px;"><button type="button" class="btn small" id="invCxToggle">＋ Add connection / layover (optional)</button>'
         + '<div id="invCxWrap" class="inv-sub" style="display:none; border:1px dashed var(--line); border-radius:10px; padding:9px; margin-top:6px;">'
-        + '<div class="row" style="margin-top:0; align-items:flex-end;"><div><label for="invCxFrom">Connecting from (airport)</label><input id="invCxFrom" placeholder="e.g. DXB — where you change planes" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div></div>'
-        + '<div class="row dt-row" style="margin-top:8px; align-items:flex-start;"><div><label for="invCxDate">Connection date</label><input type="date" id="invCxDate"><div class="hint">Follows the departure date — change only if next day.</div></div>'
-        + '<div><label for="invCxArr1">First flight arrival (at connection)</label><input type="time" id="invCxArr1"><div class="hint">Layover is calculated from this.</div></div>'
+        + '<div class="row" style="margin-top:0; align-items:flex-end;"><div><label for="invCxFrom">Connecting from (airport)</label><input id="invCxFrom" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div></div>'
+        + '<div class="row dt-row" style="margin-top:8px; align-items:flex-start;"><div><label for="invCxDate">Connection date</label><input type="date" id="invCxDate"><div class="hint"></div></div>'
+        + '<div><label for="invCxArr1">First flight arrival (at connection)</label><input type="time" id="invCxArr1"><div class="hint"></div></div>'
         + '<div><label for="invCxTime">Connection departure time</label><input type="time" id="invCxTime"><div class="hint"></div></div></div>'
-        + '<div class="row" style="margin-top:8px;"><div><label for="invCxFlightNo">Connecting flight number (optional)</label><input id="invCxFlightNo" placeholder="e.g. EK 601" style="text-transform:uppercase;" autocomplete="off"><div class="hint">Second flight (connection to destination). Leave empty to hide.</div></div></div>'
-        + '<div class="hint">Second leg flies from the connection airport to the main destination — its arrival time is the main arrival. Both legs and the layover print like a real airline itinerary.</div>'
+        + '<div class="row" style="margin-top:8px;"><div><label for="invCxFlightNo">Connecting flight number (optional)</label><input id="invCxFlightNo" style="text-transform:uppercase;" autocomplete="off"><div class="hint"></div></div></div>'
+        + '<div class="hint"></div>'
         + '</div></div>';
   html += '</div>';
   html += '<div id="invRetWrap" class="inv-sub" style="display:none; border:1px dashed var(--line); border-radius:12px; padding:10px; margin-top:10px;">'
         + '<div style="font-weight:600; font-size:13px; margin-bottom:6px;">Return flight</div>'
-        + '<div class="row"><div><label for="invRetFrom">From (airport)</label><input id="invRetFrom" placeholder="Country / city / code" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
+        + '<div class="row"><div><label for="invRetFrom">From (airport)</label><input id="invRetFrom" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '<div class="inv-arrow" style="flex:0 0 auto; text-align:center; color:var(--muted);">→</div>'
-        + '<div><label for="invRetTo">To (airport)</label><input id="invRetTo" placeholder="Country / city / code" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div></div>'
-        + '<div class="row" style="margin-top:8px;"><div><label for="invRetFlightNo">Return flight number (optional)</label><input id="invRetFlightNo" placeholder="e.g. PA 111" style="text-transform:uppercase;" autocomplete="off"><div class="hint">Leave empty to hide on invoice.</div></div></div>'
+        + '<div><label for="invRetTo">To (airport)</label><input id="invRetTo" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div></div>'
+        + '<div class="row" style="margin-top:8px;"><div><label for="invRetFlightNo">Return flight number (optional)</label><input id="invRetFlightNo" style="text-transform:uppercase;" autocomplete="off"><div class="hint"></div></div></div>'
         + '<div class="row dt-row" style="margin-top:8px; align-items:flex-start;"><div><label for="invRetDate">Return date</label><input type="date" id="invRetDate"><div class="hint"></div></div>'
         + '<div><label for="invRetTime">Return time</label><input type="time" id="invRetTime"><div class="hint"></div></div>'
-        + '<div><label for="invRetArr">Arrival time (optional)</label><input type="time" id="invRetArr"><div class="hint">Local time at destination — leave empty to hide.</div></div></div>'
+        + '<div><label for="invRetArr">Arrival time (optional)</label><input type="time" id="invRetArr"><div class="hint"></div></div></div>'
         + '<div style="margin-top:8px;"><button type="button" class="btn small" id="invRetCxToggle">＋ Add return connection / layover (optional)</button>'
         + '<div id="invRetCxWrap" class="inv-sub" style="display:none; border:1px dashed var(--line); border-radius:10px; padding:9px; margin-top:6px;">'
-        + '<div class="row" style="margin-top:0; align-items:flex-end;"><div><label for="invRetCxFrom">Connecting from (airport)</label><input id="invRetCxFrom" placeholder="e.g. DXB — where you change planes" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div></div>'
-        + '<div class="row dt-row" style="margin-top:8px; align-items:flex-start;"><div><label for="invRetCxDate">Connection date</label><input type="date" id="invRetCxDate"><div class="hint">Follows the return date — change only if next day.</div></div>'
-        + '<div><label for="invRetCxArr1">First flight arrival (at connection)</label><input type="time" id="invRetCxArr1"><div class="hint">Layover is calculated from this.</div></div>'
+        + '<div class="row" style="margin-top:0; align-items:flex-end;"><div><label for="invRetCxFrom">Connecting from (airport)</label><input id="invRetCxFrom" style="text-transform:uppercase;" autocomplete="off"><div class="hint airport-info" style="margin-top:2px;"></div></div></div>'
+        + '<div class="row dt-row" style="margin-top:8px; align-items:flex-start;"><div><label for="invRetCxDate">Connection date</label><input type="date" id="invRetCxDate"><div class="hint"></div></div>'
+        + '<div><label for="invRetCxArr1">First flight arrival (at connection)</label><input type="time" id="invRetCxArr1"><div class="hint"></div></div>'
         + '<div><label for="invRetCxTime">Connection departure time</label><input type="time" id="invRetCxTime"><div class="hint"></div></div></div>'
-        + '<div class="row" style="margin-top:8px;"><div><label for="invRetCxFlightNo">Connecting flight number (optional)</label><input id="invRetCxFlightNo" placeholder="e.g. EK 602" style="text-transform:uppercase;" autocomplete="off"><div class="hint">Second return flight (connection to destination). Leave empty to hide.</div></div></div>'
-        + '<div class="hint">Second leg flies from the connection airport to the main destination — its arrival time is the return arrival. Both legs and the layover print like a real airline itinerary.</div>'
+        + '<div class="row" style="margin-top:8px;"><div><label for="invRetCxFlightNo">Connecting flight number (optional)</label><input id="invRetCxFlightNo" style="text-transform:uppercase;" autocomplete="off"><div class="hint"></div></div></div>'
+        + '<div class="hint"></div>'
         + '</div></div></div>';
   html += '<div class="sec-head umrah-hide">Baggage &amp; options</div>';
   html += '<div class="row umrah-hide" style="margin-top:8px;"><div><label for="invHand">Hand carry (kg)</label><input type="number" id="invHand" min="0" value="7" inputmode="decimal"></div>'
-        + '<div><label for="invBag">Checked-in bag - going (kg)</label><input type="number" id="invBag" min="0" value="0" inputmode="decimal"><div class="hint">0 = NIL (no checked bag)</div></div><div class="retbag umrah-hide" style="display:none;"><label for="invBagRet">Checked-in bag - return (kg)</label><input type="number" id="invBagRet" min="0" inputmode="decimal"><div class="hint">Empty = same as going / 0 = NIL. Different weights print under each flight.</div></div></div>';
+        + '<div><label for="invBag">Checked-in bag - going (kg)</label><input type="number" id="invBag" min="0" value="0" inputmode="decimal"><div class="hint"></div></div><div class="retbag umrah-hide" style="display:none;"><label for="invBagRet">Checked-in bag - return (kg)</label><input type="number" id="invBagRet" min="0" inputmode="decimal"><div class="hint"></div></div></div>';
   html += '<div class="row umrah-hide" style="margin-top:8px; align-items:center;">'
         + '<label style="display:flex; gap:8px; align-items:center; margin:0;"><input type="checkbox" id="invNR" style="width:auto"'+(st.invNR?' checked':'')+'> Non-refundable (adds the NON-REFUNDABLE stamp)</label>'
         + '<label style="display:flex; gap:8px; align-items:center; margin:0;"><input type="checkbox" id="invMeal" style="width:auto"> Meal included (show on invoice)</label>'
@@ -99,8 +99,8 @@ function viewInvoice(){
         + '</div>';
   html += '<div class="hint umrah-hide" id="nrHint" style="margin-top:2px;"></div>';
   html += '<button class="btn primary" id="genInv">Generate Invoice</button>';
-  html += '<div class="hint" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">Jo likhte hain wo is device par khud mehfooz rehta he — WhatsApp dekh kar wapas aayein to form wahin se milega.'
-        + '<button type="button" class="btn small" id="invDraftReset" style="margin-top:0;">Form khali karein</button></div>';
+  html += '<div class="hint" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">'
+        + '<button type="button" class="btn small" id="invDraftReset" style="margin-top:0;">Clear form</button></div>';
   html += '<button class="btn" id="invPrintBtn" style="display:none; background:var(--blue); color:var(--on-accent);">Print / Save as PDF (A4)</button>';
   html += '<div id="invShareRow" style="display:none; gap:6px; margin-top:8px; flex-wrap:nowrap;">'
         + '<button class="btn small" id="invShareWa" data-label="WhatsApp" style="flex:1 1 0; min-width:0; margin-top:0; background:var(--wa-bg); color:var(--wa-ink); padding:8px 3px; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">WhatsApp</button>'
@@ -108,16 +108,14 @@ function viewInvoice(){
         + '<button class="btn small" id="invShareFile" data-label="Files" title="Save this invoice to the shared Ticket Files" style="flex:1 1 0; min-width:0; margin-top:0; background:var(--file-bg); color:var(--wa-ink); padding:8px 3px; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Files</button>'
         + '<button class="btn small" id="invShareBlip" data-label="Blip" style="flex:1 1 0; min-width:0; margin-top:0; background:var(--blip-bg); color:var(--on-accent); padding:8px 3px; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Blip</button>'
         + '</div>';
-  html += '<button class="btn" id="invCloseBtn" style="display:none; background:var(--red); color:var(--on-accent);">✕ Close invoice — naya banayein</button>';
+  html += '<button class="btn" id="invCloseBtn" style="display:none; background:var(--red); color:var(--on-accent);">✕ Close invoice — start a new one</button>';
   html += '<div class="hint" id="invShareStatus" style="color:var(--green);"></div>';
-  html += '<div class="hint" id="invShareHint" style="display:none;">Phone par PDF share sheet khulti hai — WhatsApp / Email / Blip choose karein. Computer par PDF download hoti hai. <b>Files</b> button invoice ko shared Ticket Files mein save karta hai — phir mobile, Sarmad ya staff kisi bhi device se WhatsApp/Share kar sakta hai (LocalSend ki zaroorat nahi). <b>Email</b> button Gmail compose kholta hai (PDF manually attach karni hoti hai — browser auto-attach allow nahi karta). Blip ko browser direct nahi khol sakta; PDF download karke app mein file select karein.</div>';
-  html += '<div class="hint">To send it to the client: press Generate, then use the share buttons or Print / Save as PDF. The non-refundable stamp is manual — tick it only when needed.</div>';
+  html += '<div class="hint" id="invShareHint" style="display:none;"></div>';
   html += '</div>';
   html += '<div id="invOut"></div>';
   var invs = (S.invoices||[]).slice().sort(function(a,b){ return (b.savedAt||0)-(a.savedAt||0); });
   if(invs.length){
     html += '<div class="card" data-collapse="invlist"><h2>Saved invoices ('+invs.length+')</h2>';
-    html += '<div class="hint" style="margin-top:0;">Sale se link ki gayi invoices us sale ke sath save hoti hain (Tickets tab ka Invoice button). Ye list un invoices ki hai jo kisi sale se link nahi thin.</div>';
     invs.slice(0, 80).forEach(function(x){
       var ix = x.d || {};
       html += '<div style="display:flex; gap:8px; align-items:center; border-bottom:1px solid var(--line); padding:7px 0;">'
@@ -155,7 +153,7 @@ function airNameOpts(){
 function viewAirIds(){
   if(!S.settings.airPw){
     return '<div class="card" style="max-width:560px; margin:0 auto;"><h2>Airline IDs — set a password</h2>'
-      + '<div class="hint">Save your airline login IDs and passwords here. Set a password now — it will be asked every time this section is opened. The data is saved with your backup and Google Sheet like the rest of the app.</div>'
+      + '<div class="hint"></div>'
       + '<label for="airPw1">New password</label><input type="password" id="airPw1" autocomplete="new-password">'
       + '<label for="airPw2" style="margin-top:8px;">Confirm password</label><input type="password" id="airPw2" autocomplete="new-password">'
       + '<button class="btn primary" id="airPwSave" style="margin-top:10px">Save password</button>'
@@ -168,17 +166,17 @@ function viewAirIds(){
       + '<button class="btn primary" id="airPwGo" style="margin-top:10px">Unlock</button>'
       + '<div class="hint" id="airPwMsg" style="color:var(--red);"></div>'
       + '<button class="btn small" id="airPwForgot" style="margin-top:12px; background:var(--red); color:var(--on-accent);">Forgot password</button>'
-      + '<div class="hint">Forgot password resets the lock and clears the saved airline IDs (they can be added again).</div>'
+      + '<div class="hint"></div>'
       + '</div>';
   }
   var list = S.airlineIds || [];
   var html = '<div class="card"><h2>Airline IDs &amp; passwords</h2>';
-  html += '<div class="hint">Office use only. This section locks again as soon as you switch to another tab.</div>';
+  html += '<div class="hint"></div>';
   html += '<div class="row" style="margin-top:8px;"><div><label for="airName">Airline</label><select id="airName">'+airNameOpts()+'</select></div>'
-        + '<div><label for="airLogin">Login / ID</label><input id="airLogin" data-preserve-case autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Agent ID / email" autocomplete="off"></div></div>';
-  html += '<div class="row" style="margin-top:8px;"><div><label for="airPass">Password</label><input id="airPass" type="password" data-preserve-case autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Password" autocomplete="off"></div>'
-        + '<div><label for="airNote">Note (optional)</label><input id="airNote" placeholder="e.g. agent account" autocomplete="off"></div></div>';
-  html += '<div class="row" style="margin-top:8px;"><div><label for="airLink">Login page link (optional — you add it yourself)</label><input id="airLink" type="url" data-preserve-case autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://www.airline.com/login" autocomplete="off"></div></div>';
+        + '<div><label for="airLogin">Login / ID</label><input id="airLogin" data-preserve-case autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></div></div>';
+  html += '<div class="row" style="margin-top:8px;"><div><label for="airPass">Password</label><input id="airPass" type="password" data-preserve-case autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></div>'
+        + '<div><label for="airNote">Note (optional)</label><input id="airNote" autocomplete="off"></div></div>';
+  html += '<div class="row" style="margin-top:8px;"><div><label for="airLink">Login page link (optional — you add it yourself)</label><input id="airLink" type="url" data-preserve-case autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></div></div>';
   html += '<button class="btn green" id="airAdd">Add airline ID</button>';
   html += '</div>';
   if(list.length){
@@ -209,7 +207,7 @@ function applyInvDocType(){
   if(rw) rw.style.display = round ? "block" : "none";
   if(um){ var h = document.getElementById("nrHint"); if(h) h.textContent = ""; }
   var cl = document.getElementById("invClientLabel");
-  if(cl) cl.textContent = um ? "Passenger name (first passenger — isi naam se invoice save hogi)" : "Client name";
+  if(cl) cl.textContent = um ? "Passenger name (first passenger — invoice is saved under this name)" : "Client name";
   invCxAuto();
 }
 /* Connecting flight (2nd leg) — show/hide the extra fields */
@@ -458,7 +456,7 @@ function invPdfBlob(d){
       /* Saved invoice list se direct share: preview khole baghair PDF banao. */
       holder.innerHTML = invHtml(d);
       node = holder.firstElementChild;
-      if(!node) throw new Error("Invoice render nahi hua.");
+      if(!node) throw new Error("Invoice could not be rendered.");
       node.style.margin = "0"; node.style.width = "640px"; node.style.borderRadius = "0";
     } else {
       var src = document.getElementById("invPrint");
@@ -541,9 +539,9 @@ function shareInvoice(target){
   var done = function(res){
     finish();
     if(res && res.downloaded){
-      if(target === "email") notify("PDF download ho gayi — Gmail mein attach kar dein.");
-      else if(target === "local" || target === "blip") notify("PDF download ho gayi — " + invShareLabel(target) + " mein file select karein (browser app direct nahi khol sakta).");
-      else notify("PDF download ho gayi — WhatsApp Web mein attach kar dein.");
+      if(target === "email") notify("PDF downloaded — attach it in Gmail.");
+      else if(target === "local" || target === "blip") notify("PDF downloaded — select the file in " + invShareLabel(target) + " (the browser cannot open the app directly).");
+      else notify("PDF downloaded — attach it in WhatsApp Web.");
     } else {
       notify("");
     }
@@ -553,21 +551,21 @@ function shareInvoice(target){
     return Promise.resolve(invDoShare(invPdfCache.blob, d, target)).then(done, function(err){
       finish();
       if(err && err.name === "AbortError") return;
-      if(err && err.name === "NotAllowedError"){ notify("PDF tayyar hai — dobara button dabayen."); return; }
-      notify("Share nahi ho saka — PDF download kar ke bhej dein.");
+      if(err && err.name === "NotAllowedError"){ notify("PDF is ready — tap the button again."); return; }
+      notify("Could not share — download the PDF and send it manually.");
     });
   }
   if(btn){ btn.disabled = true; btn.textContent = "PDF…"; }
-  notify("PDF ban rahi hai…");
+  notify("Creating PDF…");
   prepareInvPdf().then(function(blob){
     return invDoShare(blob, d, target);
   }).then(done, function(err){
     finish();
     if(err && err.name === "AbortError") return;
-    if(err && err.name === "NotAllowedError"){ notify("PDF tayyar hai — dobara button dabayen."); return; }
+    if(err && err.name === "NotAllowedError"){ notify("PDF is ready — tap the button again."); return; }
     console.error(err);
     notify("");
-    alert("PDF nahi ban saki (internet check karein).\nAap Print / Save as PDF se bhi invoice bhej sakte hain.");
+    alert("Could not create the PDF (check your internet connection).\nYou can also send the invoice using Print / Save as PDF.");
   });
 }
 
@@ -578,7 +576,7 @@ function shareInvoice(target){
    ho jata tha, is liye Share dabane par kuch hota hi nazar nahi aata tha. */
 function shareSavedInvoice(id, btn){
   var rec = (S.invoices||[]).filter(function(x){ return x.id === id; })[0];
-  if(!rec || !rec.d){ alert("Invoice nahi mili — page refresh karein."); return; }
+  if(!rec || !rec.d){ alert("Invoice not found — please refresh the page."); return; }
   var d = rec.d;
   var key = invPdfKey(d);
   var label = btn ? (btn.getAttribute("data-label") || btn.textContent) : "Share";
@@ -586,13 +584,13 @@ function shareSavedInvoice(id, btn){
   var send = function(blob){
     return invDoShare(blob, d, "wa").then(function(res){
       finish();
-      if(res && res.downloaded) appToast("PDF download ho gayi — WhatsApp mein attach kar dein.");
+      if(res && res.downloaded) appToast("PDF downloaded — attach it in WhatsApp.");
     }, function(err){
       finish();
       if(err && err.name === "AbortError") return;
-      if(err && err.name === "NotAllowedError"){ appToast("PDF tayyar hai — Share dobara dabayen."); return; }
+      if(err && err.name === "NotAllowedError"){ appToast("PDF is ready — tap Share again."); return; }
       console.error(err);
-      appToast("Share nahi ho saka — internet check karein ya invoice khol kar try karein.", true);
+      appToast("Could not share — check your internet connection or open the invoice and try again.", true);
     });
   };
   if(invPdfCache && invPdfCache.key === key) return send(invPdfCache.blob);
@@ -604,7 +602,7 @@ function shareSavedInvoice(id, btn){
     finish();
     if(err && err.name === "AbortError") return;
     console.error(err);
-    appToast("PDF nahi bani — internet check karein.", true);
+    appToast("Could not create the PDF — check your internet connection.", true);
   });
 }
 
@@ -614,14 +612,14 @@ function invSaveToFiles(){
   var d = lastInv || {};
   var btn = document.getElementById("invShareFile");
   var notify = function(msg){ var h = document.getElementById("invShareStatus"); if(h) h.textContent = msg; };
-  if(!githubSyncConfigured()){ notify("GitHub sync off hai — Settings → GitHub Sync mein token save karein."); return; }
+  if(!githubSyncConfigured()){ notify("GitHub sync is off — save a token in Settings → GitHub Sync."); return; }
   if(btn){ btn.disabled = true; btn.textContent = "Saving…"; }
-  notify("Invoice Ticket Files mein save ho rahi hai…");
+  notify("Saving invoice to Ticket Files…");
   prepareInvPdf().then(function(blob){
     var name = invPdfName(d);
     var file = null;
     try{ file = new File([blob], name, { type:"application/pdf" }); }catch(e){ file = null; }
-    if(!file) throw new Error("PDF file ban nahi saki");
+    if(!file) throw new Error("Could not create the PDF file");
     return fileUploadOne(file, {
       client: d.name || (d.paxNames || [])[0] || "",
       pnr: d.pnr || "",
@@ -635,10 +633,10 @@ function invSaveToFiles(){
           .filter(Boolean).join(" · "));
     }catch(e){}
     if(btn){ btn.disabled = false; btn.textContent = "Files"; }
-    notify("✓ Ticket Files mein save ho gayi — ab mobile/staff se WhatsApp bhej dein.");
-    fileSetFlash("✓ Invoice Ticket Files mein save ho gayi.");
+    notify("✓ Saved to Ticket Files — now send it via WhatsApp from mobile or staff.");
+    fileSetFlash("✓ Invoice saved to Ticket Files.");
   }).catch(function(e){
     if(btn){ btn.disabled = false; btn.textContent = "Files"; }
-    notify("Save nahi hua — " + ((e && e.message) || e));
+    notify("Could not save — " + ((e && e.message) || e));
   });
 }

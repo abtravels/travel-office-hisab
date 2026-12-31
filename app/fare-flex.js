@@ -203,7 +203,7 @@ function mezFlexSettle(F){
       if(!mezFlexDayValid(F, si, d.date)){ d.state = "off"; return; }
       if(d.state === "searching"){
         d.state = "err";
-        d.error = F.budgetStop ? "aaj ki Meezab limit khatam" : "search rok di gayi";
+        d.error = F.budgetStop ? "today's Meezab limit reached" : "search stopped";
       }
     });
   });
@@ -213,7 +213,7 @@ function mezFlexSettle(F){
     strip.days.forEach(function(d){
       if(d.state === "pending"){
         d.state = "err";
-        d.error = F.budgetStop ? "aaj ki Meezab limit khatam" : "search rok di gayi";
+        d.error = F.budgetStop ? "today's Meezab limit reached" : "search stopped";
       }
     });
   });
@@ -245,10 +245,10 @@ function mezFlexPump(F){
             day.state = "ok"; day.error = "";
           }catch(e){
             if(MEZ.flex !== F) return;
-            if(F.stop){ day.state = "err"; day.error = "search rok di gayi"; return; }
+            if(F.stop){ day.state = "err"; day.error = "search stopped"; return; }
             /* Nayi search (kisi tareekh par tap) ne is request ko abort kar di —
                tareekh bewajah "fail" na dikhe, ek dafa dobara (v4.07). */
-            if(!day.retried && /abort|5 minute mein jawab nahi/i.test(String((e && e.message) || ""))){
+            if(!day.retried && /abort|5 minute mein jawab nahi|did not respond within 5 minutes/i.test(String((e && e.message) || ""))){
               day.retried = 1;
               day.state = "pending";
               mezRenderFlex();
@@ -257,7 +257,7 @@ function mezFlexPump(F){
             /* v4.36: fail hui date khud dobara try ho — network/worker ki
                aarzi fail par 2s, phir 4s ruk kar (max 2 auto retries).
                Budget khatam, stop, ya validation wali ghalti retry nahi hoti. */
-            var msg = (e && e.message) || "search fail";
+            var msg = (e && e.message) || "search failed";
             var permanent = /valid future date|tarteeb|alag hone|chahiye|invalid|budget|limit/i.test(msg);
             if(!permanent && !F.stop && (day.autoTries || 0) < MEZ_FLEX_AUTO_RETRY){
               day.autoTries = (day.autoTries || 0) + 1;
@@ -313,7 +313,7 @@ function mezFlexStart(payload, j){
     if(!mezFlexDay(old, changed, strip.sel)) mezFlexBuildDays(old, changed);
     /* Pichhli search ke abort se "rok di gayi" wali days dobara pending. */
     strip.days.forEach(function(d){
-      if(d.state === "searching" || (d.state === "err" && d.error === "search rok di gayi")){
+      if(d.state === "searching" || (d.state === "err" && d.error === "search stopped")){
         d.state = "pending"; d.cheapest = null; d.error = ""; d.retried = 0;
       }
     });
@@ -417,7 +417,7 @@ function mezRenderFlex(){
     }
   }
   var h = '<div class="card" id="mezFlexCard"><div style="font-weight:600; font-size:13px;">Flexible dates — '
-    + esc(mezFlexTitle(F)) + ' · dates alag alag choose karein</div>';
+    + esc(mezFlexTitle(F)) + ' · pick dates independently</div>';
   F.strips.forEach(function(strip, si){
     var best = null;
     strip.days.forEach(function(d){
@@ -427,14 +427,14 @@ function mezRenderFlex(){
     h += '<div class="mez-flex-sec">'
       + '<div class="mez-flex-h">' + esc(strip.label) + '</div>'
       + '<div class="mez-flex-wrap">'
-      + '<button type="button" class="mez-flex-nav" data-mez-flex-more="-1" data-mez-strip="' + si + '" aria-label="Pichhli tareekhein">‹</button>'
+      + '<button type="button" class="mez-flex-nav" data-mez-flex-more="-1" data-mez-strip="' + si + '" aria-label="Previous dates">‹</button>'
       + '<div class="mez-flex" id="mezFlexStrip-' + si + '" data-mez-flex-strip="' + si + '">';
     strip.days.forEach(function(d){
       if(!mezFlexDayValid(F, si, d.date)) return;
       var price;
       if(d.cheapest != null) price = esc(faMoney(mezComm() > 0 ? mezSellAmount(d.cheapest, F.pax) : d.cheapest, "PKR"));
-      else if(d.state === "ok") price = "fare nahi";
-      else if(d.state === "err") price = "fail";
+      else if(d.state === "ok") price = "no fare";
+      else if(d.state === "err") price = "failed";
       else price = "…";
       h += '<button type="button" class="mez-flex-day' + (best !== null && d.cheapest === best ? ' best' : '')
         + (d.date === strip.sel ? ' sel' : '') + '" data-mez-flex="' + esc(d.date) + '" data-mez-strip="' + si + '"'
@@ -442,25 +442,22 @@ function mezRenderFlex(){
         + '<b>' + price + '</b></button>';
     });
     h += '</div>'
-      + '<button type="button" class="mez-flex-nav" data-mez-flex-more="1" data-mez-strip="' + si + '" aria-label="Aage ki tareekhein">›</button>'
+      + '<button type="button" class="mez-flex-nav" data-mez-flex-more="1" data-mez-strip="' + si + '" aria-label="Next dates">›</button>'
       + '</div>';
     var failed = strip.days.filter(function(d){ return mezFlexDayValid(F, si, d.date) && d.state === "err"; });
     if(failed.length && !F.busy) h += '<div class="hint" style="margin-top:4px; color:var(--red); font-weight:600;">'
-      + failed.length + ' tareekh ki search nahi ho saki: ' + esc(failed[0].error) + '</div>'
+      + failed.length + ' date searches failed: ' + esc(failed[0].error) + '</div>'
       + '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">'
-      + failed.map(function(d){ return '<button type="button" class="btn small" data-mez-flex-retry="' + esc(d.date) + '" data-mez-strip="' + si + '" style="margin-top:0;">↻ ' + esc(mezFlexLabel(d.date)) + ' dobara</button>'; }).join("")
+      + failed.map(function(d){ return '<button type="button" class="btn small" data-mez-flex-retry="' + esc(d.date) + '" data-mez-strip="' + si + '" style="margin-top:0;">↻ Retry ' + esc(mezFlexLabel(d.date)) + '</button>'; }).join("")
       + '</div>';
     h += '</div>';
   });
   if(F.busy) h += '<div style="margin-top:8px;"><button type="button" class="btn small mez-stop" id="mezFlexStop" aria-label="Stop flexible dates search">Stop flexible dates</button></div>';
   var anyAtEnd = F.strips.every(function(s){ return s.spanL >= MEZ_FLEX_MAX && s.spanR >= MEZ_FLEX_MAX; });
   h += '<div class="hint" style="margin-top:6px;">'
-    + (F.busy ? 'Baqi tareekhein search ho rahi hain… ' : '')
-    + 'Har patti apni date alag badalti he — baqi dates wahi rehti hain aur poori trip ka naya fare aata he.'
-    + ' Hari = us patti ki sab se sasti date. Kisi date par tap karein to wohi date form mein lag kar search ho jayegi.'
-    + ' Patti ko side se (ya ‹ › se) scroll karein — us taraf ki aur tareekhein khud load hoti hein'
-    + ' (har nayi tareekh ek Meezab search he)'
-    + (anyAtEnd ? '. Aage ki hadd ±' + MEZ_FLEX_MAX + ' din tak he' : '') + '.</div></div>';
+    + (F.busy ? 'Searching remaining dates… ' : '')
+    + 'Each strip changes only its own date. Green = cheapest date on that strip; tap a date to search it.'
+    + (anyAtEnd ? ' Limit ±' + MEZ_FLEX_MAX + ' days.' : '') + '</div></div>';
   host.innerHTML = h;
   var btns = host.querySelectorAll("[data-mez-flex]");
   for(var i = 0; i < btns.length; i++){

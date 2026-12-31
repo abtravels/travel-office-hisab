@@ -166,12 +166,12 @@ function tgDiscordUrl(){
 }
 function tgWhyText(s){
   var map = {
-    origin: "Worker ne origin reject kiya — Relay URL check karein",
-    no_token: "Worker par Telegram token ya Discord webhook set nahi",
-    no_chats: "Worker par koi allowed chat nahi — bot par /start karein ya Chat IDs dalein",
-    empty: "Message khali tha",
-    rate: "Bohat zyada notifications — thori der baad try karein",
-    "POST only": "Relay URL galat hai"
+    origin: "Worker rejected the origin — check the Relay URL",
+    no_token: "Telegram token or Discord webhook is not set on the Worker",
+    no_chats: "No allowed chat on the Worker — send /start to the bot or add Chat IDs",
+    empty: "Message was empty",
+    rate: "Too many notifications — try again shortly",
+    "POST only": "Relay URL is invalid"
   };
   return map[s] || s;
 }
@@ -201,8 +201,8 @@ function tgLastHTML(){
   if(!at) return "";
   var when = new Date(at).toLocaleString();
   var line = st.tgLastOk
-    ? '<span style="color:var(--green);">✓ Aakhri notification chali gayi</span>'
-    : '<span style="color:var(--red);">✗ Aakhri notification nahi gayi — ' + esc(st.tgLastMsg || "relay error") + '</span>';
+    ? '<span style="color:var(--green);">✓ Last notification sent</span>'
+    : '<span style="color:var(--red);">✗ Last notification failed — ' + esc(st.tgLastMsg || "relay error") + '</span>';
   /* v4.10: kaunse relay aur kitne chat IDs par koshish hui — "nahi ja rahi" ka
      sabab wahin dikhe (message app ke andar nahi aata). */
   var where = 'relay: ' + esc(String(st.tgRelay || "default")) + ' · chat IDs: ' + tgChatIds().length
@@ -225,7 +225,7 @@ function tgMark(ok, msg, info){
   if(box) box.innerHTML = tgLastHTML();
   if(!ok && Date.now() - _tgToastAt > 8000){
     _tgToastAt = Date.now();
-    try{ appToast("⚠ Notification nahi gayi — " + (msg || "relay error"), true); }catch(e){}
+    try{ appToast("⚠ Notification failed — " + (msg || "relay error"), true); }catch(e){}
   }
 }
 var _tgLastResp = null;
@@ -243,7 +243,7 @@ function tgRelayWhy(r, txt){
   var bits = [];
   if(j && Array.isArray(j.errors) && j.errors.length) bits.push.apply(bits, j.errors);
   if(j && j.discord && j.discord.ok === false && j.discord.error) bits.push("Discord: " + j.discord.error);
-  if(!bits.length && j && Array.isArray(j.failed) && j.failed.length) bits.push("Telegram " + j.failed.length + " chat tak nahi pohanchi");
+  if(!bits.length && j && Array.isArray(j.failed) && j.failed.length) bits.push("Telegram failed for " + j.failed.length + " chat(s)");
   if(bits.length) return bits.join("; ").slice(0, 180);
   return "relay " + ((r && r.status) || 0);
 }
@@ -328,28 +328,28 @@ function tkExpLeft(expAt){
   var ms = Date.parse(String(expAt || "") + ":00");
   if(!isFinite(ms)) return "";
   var diff = ms - Date.now();
-  if(diff <= 0) return "waqt guzar gaya";
+  if(diff <= 0) return "expired";
   var mins = Math.round(diff / 60000);
-  if(mins < 60) return mins + " min baqi";
+  if(mins < 60) return mins + " min left";
   var h = Math.floor(mins / 60), m2 = mins % 60;
-  if(h < 24) return h + " ghanta" + (m2 ? " " + m2 + " min" : "") + " baqi";
+  if(h < 24) return h + " hour" + (h === 1 ? "" : "s") + (m2 ? " " + m2 + " min" : "") + " left";
   var d = Math.floor(h / 24), h2 = h % 24;
-  return d + " din" + (h2 ? " " + h2 + " ghanta" : "") + " baqi";
+  return d + " day" + (d === 1 ? "" : "s") + (h2 ? " " + h2 + " hour" + (h2 === 1 ? "" : "s") : "") + " left";
 }
-var BK_LEADS = [[1440,"1 din"],[180,"3 ghante"],[120,"2 ghante"],[60,"1 ghanta"],[30,"30 min"],
-  [15,"15 min"],[10,"10 min"],[5,"5 min"],[0,"Expire ke waqt"]];
+var BK_LEADS = [[1440,"1 day"],[180,"3 hours"],[120,"2 hours"],[60,"1 hour"],[30,"30 min"],
+  [15,"15 min"],[10,"10 min"],[5,"5 min"],[0,"At expiry"]];
 function tkExpLeadLabel(csv){
   return String(csv || "60,30").split(",").map(function(x){
     var n = Number(x);
-    if(!n) return "waqt par";
-    if(n % 1440 === 0) return (n / 1440) + " din";
-    if(n % 60 === 0) return (n / 60) + (n === 60 ? " ghanta" : " ghante");
+    if(!n) return "on expiry";
+    if(n % 1440 === 0) return (n / 1440) + " day" + (n === 1440 ? "" : "s");
+    if(n % 60 === 0) return (n / 60) + (n === 60 ? " hour" : " hours");
     return n + " min";
   }).join(" · ");
 }
 /* Reminder message — jo Telegram par jata he */
 function tkExpRemindText(e){
-  var bits = ["Booking expire", e.client || ""];
+  var bits = ["Booking expires", e.client || ""];
   if(e.ref) bits.push(e.ref);
   if(e.note) bits.push(e.note);
   bits.push("expiry " + tkExpLabel(e.expAt));
@@ -369,7 +369,7 @@ function tkExpSchedule(e){
       return (j.reminder && j.reminder.id) || "";
     });
   }).catch(function(err){
-    try{ appToast("⚠ Booking reminder set nahi hua — " + String((err && err.message) || err), true); }catch(e2){}
+    try{ appToast("⚠ Could not set booking reminder — " + String((err && err.message) || err), true); }catch(e2){}
     return null;
   });
 }
@@ -420,7 +420,7 @@ function bkExpCard(){
   var soon = list.filter(function(e){ return Date.parse(e.expAt + ":00") > now; });
   var past = list.length - soon.length;
   var html = '<div class="card" id="bkExpCardEl"><h2>Booking expiry reminders <span class="trk-count">' + soon.length + '</span></h2>';
-  html += '<div class="hint" style="margin-top:0;">Booking banate waqt PNR ka <b>expire waqt</b> likh dein — due waqt se pehle <b>Telegram</b> par reminder aayega. App band ho tab bhi reminder aata he (Cloudflare Worker ka cron bhejta he).</div>';
+  html += '<div class="hint" style="margin-top:0;">Sends a <b>Telegram</b> reminder before the PNR expires, even when the app is closed.</div>';
 
   var names = {};
   (S.clients || []).forEach(function(c){ if(c && c.name) names[c.name] = 1; });
@@ -429,44 +429,43 @@ function bkExpCard(){
 
   html += '<div class="trk-form">';
   html += '<div class="row" style="align-items:flex-start;">'
-        + '<div><label for="bkExpClient">Client *</label><input id="bkExpClient" list="bkExpClients" placeholder="Usama" autocomplete="off"></div>'
-        + '<div><label for="bkExpRef">PNR / route</label><input id="bkExpRef" placeholder="KHI-DXB EK601 · PNR AB12CD" autocomplete="off"></div>'
-        + '</div>'
-        + '<div class="hint" style="margin-top:2px;">Reminder message mein naam aur PNR/route dono aate hain.</div>';
+        + '<div><label for="bkExpClient">Client *</label><input id="bkExpClient" list="bkExpClients" autocomplete="off"></div>'
+        + '<div><label for="bkExpRef">PNR / route</label><input id="bkExpRef" autocomplete="off"></div>'
+        + '</div>';
   html += '<div class="tk-exp-quick">'
         + '<button type="button" class="btn small tk-exp-q" data-exp-min="30">+30 min</button>'
-        + '<button type="button" class="btn small tk-exp-q" data-exp-min="60">+1 ghanta</button>'
-        + '<button type="button" class="btn small tk-exp-q" data-exp-min="120">+2 ghante</button>'
-        + '<button type="button" class="btn small tk-exp-q" data-exp-min="180">+3 ghante</button>'
-        + '<button type="button" class="btn small tk-exp-q" data-exp-min="360">+6 ghante</button>'
-        + '<button type="button" class="btn small tk-exp-q" data-exp-min="1440">+1 din</button>'
+        + '<button type="button" class="btn small tk-exp-q" data-exp-min="60">+1 hour</button>'
+        + '<button type="button" class="btn small tk-exp-q" data-exp-min="120">+2 hours</button>'
+        + '<button type="button" class="btn small tk-exp-q" data-exp-min="180">+3 hours</button>'
+        + '<button type="button" class="btn small tk-exp-q" data-exp-min="360">+6 hours</button>'
+        + '<button type="button" class="btn small tk-exp-q" data-exp-min="1440">+1 day</button>'
         + '</div>';
   html += '<div class="row" style="margin-top:8px; align-items:flex-start;">'
-        + '<div><label for="bkExpAt">Expire kab *</label><input type="datetime-local" id="bkExpAt"></div>'
+        + '<div><label for="bkExpAt">Expires at *</label><input type="datetime-local" id="bkExpAt"></div>'
         + '</div>';
   /* Kitna pehle — jitne chahein chunein (v3.28: 5/10/15 min bhi). Hidden input
      baqi code ke liye wohi "60,30" jaisi CSV rakhta he. */
-  html += '<label for="bkExpLead" style="margin-top:8px;">Kitna pehle remind <span style="font-weight:600; color:var(--muted);">(jitne chahein chunein)</span></label>'
+  html += '<label for="bkExpLead" style="margin-top:8px;">Remind before</label>'
         + '<input type="hidden" id="bkExpLead" value="60,30">'
         + '<div class="tk-exp-quick" id="bkExpLeads">'
         + BK_LEADS.map(function(o){
             return '<button type="button" class="btn small bk-lead' + ((o[0] === 60 || o[0] === 30) ? ' on' : '') + '" data-lead="' + o[0] + '" aria-pressed="' + ((o[0] === 60 || o[0] === 30) ? 'true' : 'false') + '">' + o[1] + '</button>';
           }).join("")
         + '</div>';
-  html += '<div class="hint" id="bkExpHint" style="margin-top:6px;">Waqt likhein — kitna baqi he yahan nazar aayega.</div>';
-  html += '<div class="trk-actions" style="margin-top:10px;"><button class="btn green" id="bkExpAdd" style="flex:2;">Reminder lagayen</button>'
+  html += '<div class="hint" id="bkExpHint" style="margin-top:6px;"></div>';
+  html += '<div class="trk-actions" style="margin-top:10px;"><button class="btn green" id="bkExpAdd" style="flex:2;">Set reminder</button>'
         + '<button class="btn" id="bkExpCancel" style="display:none;">Cancel</button></div>';
   html += '</div>';
 
   if(!soon.length){
-    html += '<div class="empty">Abhi koi booking expire hone wali nahi. Upar se ek reminder lagayen — maslan “Usama KHI-DXB, aaj 3 baje expire”.</div>';
+    html += '<div class="empty">No upcoming booking expiries. Set a reminder above.</div>';
   } else {
     soon.forEach(function(e){
       var left = Date.parse(e.expAt + ":00") - now;
       var urgent = left < 3 * 3600000;
       var sync = e.remId
-        ? '<span class="trk-chip ok" title="Worker par alarm laga hua he">✓ ' + esc(tkExpLeadLabel(e.lead)) + ' pehle</span>'
-        : '<button class="btn small bk-exp-retry" data-id="' + esc(e.id) + '" title="Worker par alarm nahi laga — dobara try karein" style="margin-top:0; padding:2px 8px; font-size:11px; background:var(--gold-bg); color:var(--gold);">⚠ Alarm nahi laga — dobara</button>';
+        ? '<span class="trk-chip ok" title="Alarm scheduled on the Worker">✓ ' + esc(tkExpLeadLabel(e.lead)) + ' before</span>'
+        : '<button class="btn small bk-exp-retry" data-id="' + esc(e.id) + '" title="Alarm not set on the Worker — try again" style="margin-top:0; padding:2px 8px; font-size:11px; background:var(--gold-bg); color:var(--gold);">⚠ Alarm not set — retry</button>';
       html += '<div class="tk-exp-row' + (urgent ? ' urgent' : '') + '">'
             + '<div style="min-width:0;">'
             + '<b>' + esc(e.client || "") + '</b>'
@@ -486,8 +485,8 @@ function bkExpCard(){
   }
   if(past){
     html += '<div class="hint" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">'
-          + past + ' purane (guzar chuke) reminder save hain.'
-          + '<button class="btn small" id="bkExpClear" style="margin-top:0; padding:3px 9px; font-size:11.5px;">Saaf karein</button></div>';
+          + past + ' past reminders saved.'
+          + '<button class="btn small" id="bkExpClear" style="margin-top:0; padding:3px 9px; font-size:11.5px;">Clear</button></div>';
   }
   html += '</div>';
   return html;
@@ -503,12 +502,12 @@ function bkExpBind(){
     if(!hintEl) return;
     var v = tkExpRead();
     if(!v){
-      hintEl.innerHTML = "Waqt likhein — kitna baqi he yahan nazar aayega.";
+      hintEl.innerHTML = "";
       hintEl.className = "hint";
       return;
     }
     if(tkExpPast(v)){
-      hintEl.innerHTML = "⚠ Ye waqt guzar chuka he — aage ka waqt chunein.";
+      hintEl.innerHTML = "⚠ This time has already passed — choose a future time.";
       hintEl.className = "hint tk-exp-note";
       return;
     }
@@ -518,8 +517,8 @@ function bkExpBind(){
     var ok = leads.filter(function(n){ return n < leftMin; });
     var skip = leads.filter(function(n){ return n >= leftMin; });
     hintEl.innerHTML = "<b>" + esc(tkExpLabel(v)) + "</b> (" + esc(tkExpLeft(v)) + ") — remind: "
-      + (ok.length ? esc(tkExpLeadLabel(ok.join(","))) + " pehle" : "expire ke waqt")
-      + (skip.length ? ' <span style="color:var(--muted); font-weight:600;">(' + esc(tkExpLeadLabel(skip.join(","))) + ' ka waqt nikal chuka)</span>' : "") + ".";
+      + (ok.length ? esc(tkExpLeadLabel(ok.join(","))) + " before" : "at expiry")
+      + (skip.length ? ' <span style="color:var(--muted); font-weight:600;">(' + esc(tkExpLeadLabel(skip.join(","))) + ' already passed)</span>' : "") + ".";
     hintEl.className = "hint tk-exp-note";
   }
   if(atEl) atEl.oninput = hint;
@@ -543,7 +542,7 @@ function bkExpBind(){
   root.querySelectorAll(".bk-lead").forEach(function(b){
     b.onclick = function(){
       var on = !b.classList.contains("on");
-      if(!on && root.querySelectorAll(".bk-lead.on").length <= 1){ appToast("Kam az kam ek waqt chunein.", true); return; }
+      if(!on && root.querySelectorAll(".bk-lead.on").length <= 1){ appToast("Choose at least one time.", true); return; }
       b.classList.toggle("on", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
       leadsSync();
@@ -567,7 +566,7 @@ function bkExpBind(){
     leadsSet(bkExpDraft.bkExpLead || "60,30");
   }
   if(bkEditId){
-    var editBtn = document.getElementById("bkExpAdd"); if(editBtn) editBtn.textContent = "Reminder update karein";
+    var editBtn = document.getElementById("bkExpAdd"); if(editBtn) editBtn.textContent = "Update reminder";
     var cancelBtn = document.getElementById("bkExpCancel"); if(cancelBtn) cancelBtn.style.display = "";
   }
   hint();
@@ -575,16 +574,16 @@ function bkExpBind(){
   var addBtn = document.getElementById("bkExpAdd");
   if(addBtn) addBtn.onclick = function(){
     var client = String(((document.getElementById("bkExpClient") || {}).value) || "").trim();
-    if(!client){ appToast("Client / booking ka naam likhein.", true); try{ document.getElementById("bkExpClient").focus(); }catch(e){} return; }
+    if(!client){ appToast("Enter a client or booking name.", true); try{ document.getElementById("bkExpClient").focus(); }catch(e){} return; }
     var expAt = tkExpRead();
-    if(!expAt){ appToast("Expire hone ka waqt chunein.", true); try{ document.getElementById("bkExpAt").focus(); }catch(e){} return; }
-    if(tkExpPast(expAt)){ appToast("Ye waqt guzar chuka he — aage ka waqt chunein.", true); return; }
+    if(!expAt){ appToast("Choose an expiry time.", true); try{ document.getElementById("bkExpAt").focus(); }catch(e){} return; }
+    if(tkExpPast(expAt)){ appToast("This time has already passed — choose a future time.", true); return; }
     var ref = String(((document.getElementById("bkExpRef") || {}).value) || "").trim();
     var lead = (leadEl && leadEl.value) || "60,30";
     if(!Array.isArray(S.bookExps)) S.bookExps = [];
     var e = bkEditId ? S.bookExps.filter(function(x){ return x.id === bkEditId; })[0] : null;
     var dupe = S.bookExps.filter(function(x){ return x !== e && x.client === client && x.expAt === expAt; })[0];
-    if(dupe){ appToast("Ye reminder pehle se laga hua he.", true); return; }
+    if(dupe){ appToast("This reminder already exists.", true); return; }
     if(e){
       tkExpCancel(e);   // purana alarm hata kar naya lagta he
       e.client = client; e.ref = ref; e.expAt = expAt; e.lead = lead; e.remId = "";
@@ -595,12 +594,12 @@ function bkExpBind(){
     bkEditId = null;
     bkExpDraftClear();
     save();
-    addBtn.disabled = true; addBtn.textContent = "Lag raha he…";
+    addBtn.disabled = true; addBtn.textContent = "Setting…";
     tkExpSchedule(e).then(function(rid){
       if(rid){ e.remId = rid; save(); }
       if(currentTab === "tracker") render();
       appToast(rid ? ("⏰ Reminder set — " + tkExpLabel(expAt) + " (" + tkExpLeft(expAt) + ")")
-                   : "Reminder save hua magar Worker par alarm nahi laga — list mein ⚠ dabakar dobara try karein.", !rid);
+                   : "Reminder saved but the Worker alarm was not set — press ⚠ in the list to retry.", !rid);
     });
   };
 
@@ -608,11 +607,11 @@ function bkExpBind(){
     b.onclick = function(){
       var e = (S.bookExps || []).filter(function(x){ return x.id === b.getAttribute("data-id"); })[0];
       if(!e) return;
-      b.disabled = true; b.textContent = "try ho raha…";
+      b.disabled = true; b.textContent = "Retrying…";
       tkExpSchedule(e).then(function(rid){
         if(rid){ e.remId = rid; save(); }
         render();
-        appToast(rid ? "✓ Alarm lag gaya." : "⚠ Ab bhi nahi laga — internet / Worker check karein.", !rid);
+        appToast(rid ? "✓ Alarm set." : "⚠ Still failed — check your internet / Worker.", !rid);
       });
     };
   });
@@ -622,7 +621,7 @@ function bkExpBind(){
     var n0 = (S.bookExps || []).length;
     S.bookExps = (S.bookExps || []).filter(function(x){ return !tkExpPast(x.expAt); });
     save(); render();
-    appToast("🧹 " + (n0 - S.bookExps.length) + " purane reminder hata diye.");
+    appToast("🧹 Removed " + (n0 - S.bookExps.length) + " past reminder(s).");
   };
 
   /* Edit — prompt() ki jagah wohi form bhar jata he (mobile par behtar). */
@@ -635,7 +634,7 @@ function bkExpBind(){
       var r = document.getElementById("bkExpRef"); if(r) r.value = e.ref || "";
       if(atEl) atEl.value = e.expAt || "";
       leadsSet(e.lead || "60,30");
-      if(addBtn) addBtn.textContent = "Reminder update karein";
+      if(addBtn) addBtn.textContent = "Update reminder";
       var cx = document.getElementById("bkExpCancel"); if(cx) cx.style.display = "";
       hint();
       try{ c.scrollIntoView({ behavior:"smooth", block:"center" }); c.focus(); }catch(err){}
@@ -648,13 +647,13 @@ function bkExpBind(){
     b.onclick = function(){
       var e = (S.bookExps || []).filter(function(x){ return x.id === b.getAttribute("data-id"); })[0];
       if(!e) return;
-      appConfirm("“" + (e.client || "") + "” ka booking expiry reminder hata dein?\n\nSirf reminder hatega — hisaab par koi asar nahi.",
-        "Remove reminder?", { okText:"Haan, hatao", cancelText:"Nahi", type:"warning" }).then(function(ok){
+      appConfirm("Remove the booking expiry reminder for “" + (e.client || "") + "”?\n\nOnly the reminder is removed — accounts are not affected.",
+        "Remove reminder?", { okText:"Yes, remove", cancelText:"No", type:"warning" }).then(function(ok){
         if(!ok) return;
         tkExpCancel(e);
         S.bookExps = (S.bookExps || []).filter(function(x){ return x.id !== e.id; });
         save(); render();
-        appToast("⏰ Reminder hata diya.");
+        appToast("⏰ Reminder removed.");
       });
     };
   });
@@ -666,7 +665,7 @@ function tgSend(title, message, opts){
     try{
       if(S.settings){
         S.settings.tgLastOk = false;
-        S.settings.tgLastMsg = "Notifications OFF hain — Settings → Team notifications mein tick lagayein";
+        S.settings.tgLastMsg = "Notifications are OFF — tick the box in Settings → Team notifications";
         S.settings.tgLastAt = Date.now();
         S.settings.tgLastInfo = null;
       }
@@ -706,7 +705,7 @@ function drawPartnerName(p){
   return String((p === "B" ? st.partnerB : st.partnerA) || (p === "B" ? "Partner 2" : "Partner 1")).trim();
 }
 function drawNotifyText(partner, amount, date, note){
-  return [drawPartnerName(partner) + " ne " + money(amount) + " liye", date ? dmy(date) : "", String(note || "").trim()]
+  return [drawPartnerName(partner) + " withdrew " + money(amount), date ? dmy(date) : "", String(note || "").trim()]
     .filter(Boolean).join(" · ");
 }
 /* ---------- Nayi sale ki notification (v4.08) ----------
@@ -721,7 +720,7 @@ function saleNotifyText(t){
   var amt = sale > 0 ? money(sale) : (cost > 0 ? "cost " + money(cost) : "");
   var state = t.paid === true ? "Paid" : "Unpaid";
   var due = t.paid === true ? 0 : ticketRemaining(t);
-  if(due > 0) state += " — baqi " + money(due);
+  if(due > 0) state += " — due " + money(due);
   return [String(t.client || "").trim(),
     String(t.kind || "").trim(),
     String(t.detail || "").trim(),
@@ -796,7 +795,7 @@ function fileUploadOne(file, meta){
     return put(0, fileUploadPath(file.name));
   }).then(function(res){
     var j = res.j, path = res.path;
-    if(!j || typeof j !== "object" || !j.content) throw new Error("GitHub upload confirm nahi hua — dobara try karein");
+    if(!j || typeof j !== "object" || !j.content) throw new Error("GitHub upload was not confirmed — try again");
     var entry = {
       id: fileUid(),
       title: file.name,
@@ -830,9 +829,9 @@ var fileUploading = false;
 function fileUploadAll(){
   var input = document.getElementById("fileInput");
   var fs = input && input.files ? input.files : null;
-  if(!fs || !fs.length){ fileSetFlash("Pehle files choose karein.", true); render(); return; }
+  if(!fs || !fs.length){ fileSetFlash("Choose files first.", true); render(); return; }
   if(!githubSyncConfigured()){
-    fileSetFlash("GitHub sync off hai — Settings → GitHub Sync mein token save karein, phir upload karein.", true);
+    fileSetFlash("GitHub sync is off — save a token in Settings → GitHub Sync, then upload.", true);
     render(); return;
   }
   var meta = {
@@ -842,7 +841,7 @@ function fileUploadAll(){
   };
   var arr = [];
   for(var i = 0; i < fs.length; i++) arr.push(fs[i]);
-  if(fileUploading){ fileSetFlash("Pichli upload chal rahi he — thora intezar karein.", true); return; }
+  if(fileUploading){ fileSetFlash("Previous upload is still running — please wait.", true); return; }
   fileUploading = true;
   var idx = 0, failed = 0, lastErr = "";
   var btn = document.getElementById("filePick");
@@ -865,7 +864,7 @@ function fileUploadAll(){
               .filter(Boolean).join(" · "));
         }catch(e){}
       }
-      fileSetFlash((failed ? "⚠ " : "✓ ") + (arr.length - failed) + " file(s) uploaded" + (failed ? (" — " + failed + " failed" + (lastErr ? " (" + lastErr + ")" : "")) : "") + ". Baqi devices par sync hoti hai.", !!failed);
+      fileSetFlash((failed ? "⚠ " : "✓ ") + (arr.length - failed) + " file(s) uploaded" + (failed ? (" — " + failed + " failed" + (lastErr ? " (" + lastErr + ")" : "")) : "") + ". Synced to other devices.", !!failed);
       render();
       return;
     }
@@ -933,19 +932,18 @@ function viewFiles(){
   var cs = (S.clients || []).slice().sort(function(a, b){ return String(a.name || "").localeCompare(String(b.name || "")); });
   var html = "";
   if(!githubSyncConfigured()){
-    html += '<div class="card" style="border-color:var(--red);"><b style="color:var(--red);">GitHub sync off hai</b>'
-          + '<div class="hint">Files sab devices par share karne ke liye Settings → GitHub Sync mein token save karein.</div></div>';
+    html += '<div class="card" style="border-color:var(--red);"><b style="color:var(--red);">GitHub sync is off</b>'
+          + '<div class="hint">Save a token in Settings → GitHub Sync to share files across devices.</div></div>';
   }
   html += '<div class="card" id="fileDrop"><h2>Ticket files — all devices</h2>'
-        + '<div class="hint">Ticket ki PDF/tasveer yahan upload karein (ya PC se drag kar ke chhorein). File private GitHub repo mein save hoti hai aur aapke mobile, Sarmad aur staff — sab ko list mein khud nazar aati hai. Jis ka client ho wo WhatsApp se bhej de.</div>'
         + '<div class="row" style="margin-top:10px;">'
-        + '<div><label for="fileClient">Client / passenger</label><input id="fileClient" list="fileClientNames" placeholder="Client name" autocomplete="off"><datalist id="fileClientNames">'
+        + '<div><label for="fileClient">Client / passenger</label><input id="fileClient" list="fileClientNames" autocomplete="off"><datalist id="fileClientNames">'
         + cs.map(function(c){ return '<option value="' + esc(c.name) + '">'; }).join("")
         + '</datalist></div>'
-        + '<div><label for="filePnr">PNR (optional)</label><input id="filePnr" placeholder="ABC123" style="text-transform:uppercase;" autocomplete="off"></div>'
+        + '<div><label for="filePnr">PNR (optional)</label><input id="filePnr" style="text-transform:uppercase;" autocomplete="off"></div>'
         + '</div>'
         + '<div class="row" style="margin-top:8px;">'
-        + '<div><label for="fileNote">Note (optional)</label><input id="fileNote" placeholder="e.g. Umrah package invoice"></div>'
+        + '<div><label for="fileNote">Note (optional)</label><input id="fileNote"></div>'
         + '</div>'
         + '<div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; align-items:center;">'
         + '<button class="btn primary" id="filePick">Choose &amp; upload file(s)</button>'
@@ -955,43 +953,41 @@ function viewFiles(){
         + '<div class="hint" id="fileStatus" style="margin-top:8px; font-weight:600;'
         + (fileFlash ? ' color:' + (fileFlash.bad ? 'var(--red)' : 'var(--green)') + ';' : '') + '">'
         + (fileFlash ? esc(fileFlash.msg) : '') + '</div>'
-        + '<div class="hint">File chunte (ya drag karte) hi upload shuru ho jati he — Client / PNR / Note pehle likh dein (khali hon to file ke naam se khud bhar jate hain). PDF / JPG / PNG, max 20 MB per file. Phone par PDF share karne se WhatsApp mein file khud attach ho jati hai; PC par file download hoti hai aur WhatsApp Web khulta hai.</div>'
+        + '<div class="hint">Uploads start as soon as files are selected. PDF / JPG / PNG, max 20 MB each.</div>'
         + '</div>';
   html += '<div class="card" id="pasteCard"><h2>Paste link / document</h2>'
-        + '<div class="hint" style="margin-top:0;">Google Drive link, airline booking link, ya document ka text yahan paste karein. Ye entries Ticket Files mein sab ko dikhengi — lekin in par <b>koi notification nahi</b> jayegi.</div>'
         + '<div class="row" style="margin-top:10px;">'
         + '<div><label for="pasteKind">Type</label><select id="pasteKind"><option value="link">Link</option><option value="note">Note / document text</option></select></div>'
-        + '<div><label for="pasteTitle">Title</label><input id="pasteTitle" placeholder="e.g. Dubai ticket — Google Drive" autocomplete="off"></div>'
+        + '<div><label for="pasteTitle">Title</label><input id="pasteTitle" autocomplete="off"></div>'
         + '</div>'
         + '<div class="row" style="margin-top:8px;">'
-        + '<div><label for="pasteClient">Client (optional)</label><input id="pasteClient" list="fileClientNames" placeholder="Client name" autocomplete="off"></div>'
-        + '<div><label for="pastePnr">PNR (optional)</label><input id="pastePnr" placeholder="ABC123" style="text-transform:uppercase;" autocomplete="off"></div>'
+        + '<div><label for="pasteClient">Client (optional)</label><input id="pasteClient" list="fileClientNames" autocomplete="off"></div>'
+        + '<div><label for="pastePnr">PNR (optional)</label><input id="pastePnr" style="text-transform:uppercase;" autocomplete="off"></div>'
         + '</div>'
         + '<div id="pasteLinkWrap" style="margin-top:8px;"><label for="pasteUrl">Link (URL)</label><input id="pasteUrl" placeholder="https://drive.google.com/..." inputmode="url" autocomplete="off"></div>'
-        + '<div id="pasteTextWrap" style="display:none; margin-top:8px;"><label for="pasteText">Document text / note</label><textarea id="pasteText" rows="4" placeholder="Yahan document ka text paste karein (max 4000 characters)…" style="width:100%; min-height:90px;"></textarea></div>'
+        + '<div id="pasteTextWrap" style="display:none; margin-top:8px;"><label for="pasteText">Document text / note</label><textarea id="pasteText" rows="4" placeholder="Max 4000 characters" style="width:100%; min-height:90px;"></textarea></div>'
         + '<div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">'
         + '<button class="btn primary" id="pasteSave">＋ Add to Ticket Files</button>'
         + '<button class="btn" id="pasteClip">Paste from clipboard</button>'
         + '</div>'
         + '<div class="hint" id="pasteStatus" style="margin-top:8px; font-weight:600;"></div>'
-        + '<div class="hint">Clipboard se PDF/image paste karein to file upload hogi. Text/URL paste karein to form khud bhar jayega. Bara document ho to Google Drive link paste karein (GitHub storage bachta hai).</div>'
+        + '<div class="hint">Pasted PDFs/images are uploaded; text/URLs fill the form. These entries send no notification.</div>'
         + '</div>';
   html += '<div class="card"><h2>All ticket files (' + files.length + ')</h2><div id="fileWait"></div>';
   if(files.length){
-    html += '<input type="search" id="fileSearch" aria-label="File search" placeholder="Client / PNR / file name se dhoondein…" style="margin-bottom:8px;">'
+    html += '<input type="search" id="fileSearch" aria-label="File search" placeholder="Search client / PNR / file name…" style="margin-bottom:8px;">'
           + '<div id="fileSearchCount" class="hint" role="status"></div><div id="fileList">';
     files.forEach(function(f){ html += fileRow(f); });
     html += '</div>';
   } else {
-    html += abEmpty("folder", 'Abhi koi file upload nahi hui. Upar se PDF choose karein — chunte hi upload ho jati he.');
+    html += abEmpty("folder", 'No files uploaded yet. Choose a PDF above to upload.');
   }
   if(fileSyncInfo.at){
     html += '<div class="hint" style="margin-top:4px;">Last GitHub check: '
           + esc(new Date(fileSyncInfo.at).toLocaleTimeString())
           + ' — ' + esc(syncStatusMsg || (fileSyncInfo.ok ? "✓ updated" : "local list shown"))
-          + (fileSyncInfo.recovered ? ' · ' + fileSyncInfo.recovered + ' missing file(s) wapas mili' : '') + '</div>';
+          + (fileSyncInfo.recovered ? ' · ' + fileSyncInfo.recovered + ' missing file(s) recovered' : '') + '</div>';
   }
-  html += '<div class="hint">List GitHub sync se aati hai — app kholne ya tab par wapas aane par khud update hoti hai. File pehli dafa kholne par download hoti hai, phir device par cache rehti hai.</div>';
   html += '</div>';
   return html;
 }
@@ -1050,7 +1046,7 @@ function filePasteKindChanged(){
 function fileSilentUpload(file){
   if(!file) return Promise.resolve();
   if(!githubSyncConfigured()){
-    filePasteStatus("GitHub sync off hai — Settings → GitHub Sync mein token save karein.", true);
+    filePasteStatus("GitHub sync is off — save a token in Settings → GitHub Sync.", true);
     return Promise.resolve();
   }
   var meta = {
@@ -1155,14 +1151,14 @@ function fileOpenEntry(f){
   }
   var w = null;
   try{ w = window.open("", "_blank"); }catch(e){}
-  fileStatusLive("File load ho rahi hai…");
+  fileStatusLive("Loading file…");
   fileBlobFor(f).then(function(blob){
     /* Purani uploaded SVG files bhi browser window mein na khulein — blob URL
        par script chal sakti he. Sirf download (v3.75). */
     if(/svg/i.test(String(blob.type || "")) || /\.svg(?:$|[?#])/i.test(String(f.name || f.title || ""))){
       if(w && !w.closed){ try{ w.close(); }catch(x){} }
       fileDownloadBlob(blob, f.name || f.title || "file.svg");
-      fileStatusLive("SVG file download ho gayi — browser mein open nahi ki jaati.");
+      fileStatusLive("SVG downloaded — it is not opened in the browser.");
       return;
     }
     var url = URL.createObjectURL(blob);
@@ -1172,7 +1168,7 @@ function fileOpenEntry(f){
     fileStatusLive("");
   }).catch(function(e){
     if(w && !w.closed){ try{ w.close(); }catch(x){} }
-    fileStatusLive("File nahi khuli — " + ((e && e.message) || e), true);
+    fileStatusLive("Could not open file — " + ((e && e.message) || e), true);
   });
 }
 function fileShareEntry(f, target){
@@ -1184,7 +1180,7 @@ function fileShareEntry(f, target){
     var text = (line ? line + "\n\n" : "") + body;
     var phone = fileClientPhone(f.client);
     if(target === "wa" && !navigator.share && !phone){
-      var typed = window.prompt("Client ka WhatsApp number (e.g. 03001234567):", "");
+      var typed = window.prompt("Client's WhatsApp number (e.g. 03001234567):", "");
       if(typed === null) return;
       phone = String(typed || "").trim();
     }
@@ -1192,20 +1188,20 @@ function fileShareEntry(f, target){
       navigator.share({ title:f.title || "AB Travels", text:text }).then(function(){ fileStatusLive(""); }, function(e){
         if(e && e.name === "AbortError") return;
         fileCopyText(text);
-        fileStatusLive("Copy ho gaya — WhatsApp mein paste kar dein.", true);
+        fileStatusLive("Copied — paste it in WhatsApp.", true);
       });
       return;
     }
     fileCopyText(text);
     if(target === "wa"){
       try{ window.open("https://wa.me/" + fileWaDigits(phone) + "?text=" + encodeURIComponent(text), "_blank", "noopener"); }catch(e){}
-      fileStatusLive("Link/note copy ho gaya — WhatsApp mein paste kar dein.");
+      fileStatusLive("Link/note copied — paste it in WhatsApp.");
     } else {
-      fileStatusLive("✓ Copy ho gaya.");
+      fileStatusLive("✓ Copied.");
     }
     return;
   }
-  fileStatusLive("File tayyar ho rahi hai…");
+  fileStatusLive("Preparing file…");
   fileBlobFor(f).then(function(blob){
     var file = null;
     try{ file = new File([blob], f.name || "ticket.pdf", { type: f.type || blob.type || "application/pdf" }); }catch(e){ file = null; }
@@ -1219,13 +1215,13 @@ function fileShareEntry(f, target){
     // Desktop / old browser: PDF download + WhatsApp Web (phone number agar client record mein hai)
     var phone = fileClientPhone(f.client);
     if(target === "wa" && !phone){
-      var typed = window.prompt("Client ka WhatsApp number (e.g. 03001234567):", "");
+      var typed = window.prompt("Client's WhatsApp number (e.g. 03001234567):", "");
       if(typed === null){ fileStatusLive(""); return; }
       phone = String(typed || "").trim();
       if(phone && f.client){
         var c = (S.clients || []).filter(function(x){ return String(x.name || "").trim().toLowerCase() === String(f.client).trim().toLowerCase(); })[0];
         if(c && !c.phone){ c.phone = phone; save(); }
-        else if(!c && confirm("Is number ko client \"" + f.client + "\" ke sath save karein?")){
+        else if(!c && confirm("Save this number for client \"" + f.client + "\"?")){
           if(!Array.isArray(S.clients)) S.clients = [];
           S.clients.push({ id: uid(), name:f.client, phone:phone, nic:"", passExp:"", note:"" });
           save();
@@ -1236,9 +1232,9 @@ function fileShareEntry(f, target){
     if(target === "wa"){
       var url = "https://wa.me/" + fileWaDigits(phone);
       try{ window.open(url, "_blank", "noopener"); }catch(e){}
-      fileStatusLive("PDF download ho gayi — WhatsApp Web mein attach kar dein.");
+      fileStatusLive("PDF downloaded — attach it in WhatsApp Web.");
     } else {
-      fileStatusLive("PDF download ho gayi. LocalSend / Blip / Email mein file select karein.");
+      fileStatusLive("PDF downloaded. Select the file in LocalSend / Blip / Email.");
     }
   }).catch(function(e){
     if(e && e.name === "AbortError"){ fileStatusLive(""); return; }
@@ -1248,14 +1244,14 @@ function fileShareEntry(f, target){
         fileDownloadBlob(b, f.name);
         if(target === "wa"){
           try{ window.open("https://wa.me/" + fileWaDigits(fileClientPhone(f.client)), "_blank", "noopener"); }catch(x){}
-          fileStatusLive("PDF download ho gayi — WhatsApp Web mein attach kar dein.");
+          fileStatusLive("PDF downloaded — attach it in WhatsApp Web.");
         } else {
-          fileStatusLive("PDF download ho gayi.");
+          fileStatusLive("PDF downloaded.");
         }
       });
       return;
     }
-    fileStatusLive("Share nahi ho saka — " + ((e && e.message) || e), true);
+    fileStatusLive("Could not share — " + ((e && e.message) || e), true);
   });
 }
 function fileDeleteEntry(f){
@@ -1281,11 +1277,11 @@ function fileDeleteEntry(f){
     delete fileBlobMem[f.id];
     fileCacheDel(f.id);
     saveNow(function(){
-      fileSetFlash("✓ File delete ho gayi. Doosre devices par next sync par hat jayegi.");
+      fileSetFlash("✓ File deleted. It will be removed from other devices on next sync.");
       render();
     });
   }).catch(function(e){
-    fileSetFlash("Delete nahi hua — " + ((e && e.message) || e), true);
+    fileSetFlash("Delete failed — " + ((e && e.message) || e), true);
     render();
   });
 }
@@ -1309,14 +1305,14 @@ function bindFilesTab(app){
   }
   var rf = document.getElementById("fileRefresh");
   if(rf) rf.onclick = function(){
-    if(!githubSyncConfigured()){ fileSetFlash("GitHub sync off hai.", true); render(); return; }
+    if(!githubSyncConfigured()){ fileSetFlash("GitHub sync is off.", true); render(); return; }
     rf.disabled = true;
-    fileSetFlash("GitHub se latest list aa rahi hai…"); render();
+    fileSetFlash("Loading latest list from GitHub…"); render();
     filesSyncedAt = Date.now();
     fileRefreshList(function(ok, n){
       fileSetFlash(ok
-        ? ("✓ List update ho gayi." + (n ? " " + n + " missing file(s) GitHub se wapas mili." : ""))
-        : "GitHub se list nahi aayi — jo local list hai wo dikh rahi hai.", !ok);
+        ? ("✓ List updated." + (n ? " " + n + " missing file(s) recovered from GitHub." : ""))
+        : "Could not load the list from GitHub — showing the local list.", !ok);
       if(currentTab === "files") render();
     });
   };
@@ -1343,7 +1339,7 @@ function bindFilesTab(app){
     b.onclick = function(){
       var f = fileEntry(b.getAttribute("data-id"));
       if(!f) return;
-      fileBlobFor(f).then(function(blob){ fileDownloadBlob(blob, f.name); }, function(e){ alert("Download nahi hua — " + e.message); });
+      fileBlobFor(f).then(function(blob){ fileDownloadBlob(blob, f.name); }, function(e){ alert("Download failed — " + e.message); });
     };
   });
   app.querySelectorAll(".file-del").forEach(function(b){
@@ -1354,7 +1350,7 @@ function bindFilesTab(app){
       var f = fileEntry(b.getAttribute("data-id"));
       if(!f) return;
       fileCopyText((f.kind === "link") ? (f.url || "") : (f.text || ""));
-      fileStatusLive("✓ Copy ho gaya.");
+      fileStatusLive("✓ Copied.");
     };
   });
   // ===== Paste link / note / document =====

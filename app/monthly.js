@@ -24,7 +24,6 @@ function viewMonth(){
         + '</div></div>';
 
   html += '<div class="card"><h2>'+esc(T("kamai"))+'</h2>';
-  html += '<div class="hint" style="margin-top:0;">'+esc(T("incomehint"))+'</div>';
   html += '<div class="row"><input id="inDesc" aria-label="Income description" placeholder="'+esc(T("indesc"))+'"><input id="inAmt" type="number" min="0" inputmode="decimal" aria-label="Income amount (Rs)" placeholder="Amount"><button class="btn small green" id="addIncome" style="flex:0 0 auto; margin-top:0;">'+esc(T("jamak"))+'</button></div>';
   if((m.incomes||[]).length){
     html += '<table><tr><th>Description</th><th>Amount</th><th></th></tr>';
@@ -65,19 +64,14 @@ function viewMonth(){
   html += '<tr><td>'+esc(st.partnerA)+'&rsquo;s share (half of the remainder)</td><td class="pos">'+money(c.each)+'</td></tr>';
   html += '<tr><td>'+esc(st.partnerB)+'&rsquo;s share (half of the remainder)</td><td class="pos">'+money(c.each)+'</td></tr>';
   html += '</table>';
-  html += '<div class="hint" style="margin-top:6px;">Charity, loan and partner shares are calculated on <b>net profit</b> — after all expenses, Father withdrawal and commission. Adding an expense reduces them automatically.</div>';
   if(c.applied){
     var ai = c.appliedInfo||{};
     html += '<div class="ok-msg">✓ This month was applied on '+esc(dmy(ai.date||""))+'. Loan reduced by '+money(ai.loan||0)+', each partner received '+money(ai.each||0)+', charity '+money(ai.charity||0)+'.</div>';
-    html += '<div class="hint">Expense changes are re-applied automatically. If you correct this month&rsquo;s sales, press &ldquo;Re-apply split&rdquo; below to split again with the new figures.</div>';
-  } else {
-    html += '<div class="hint">When the month ends (as soon as a new month starts), profit is split automatically — charity, loan and partners&rsquo; shares.</div>';
   }
   html += '</div>';
 
   // Is mahine ke nisab (%) — per-month override
   html += '<div class="card"><h2>This month&rsquo;s rates (split %)</h2>';
-  html += '<div class="hint" style="margin-top:0;">Leave blank to use the rates from Settings (charity '+st.charityRate+'%, loan '+st.loanRate+'%). If some months use a different split (e.g. <b>50% loan, 25%-25% partners</b>), enter <b>Charity %</b> and <b>Loan %</b> here — whatever remains is split equally between the partners.</div>';
   html += '<div class="row"><div><label for="mCharity">Charity %</label><input id="mCharity" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="'+esc(st.charityRate)+'" value="'+(m.charityRate===undefined||m.charityRate===null?"":esc(m.charityRate))+'"></div>'
         + '<div><label for="mLoan">Loan %</label><input id="mLoan" type="number" min="0" max="100" step="1" inputmode="decimal" placeholder="'+esc(st.loanRate)+'" value="'+(m.loanRate===undefined||m.loanRate===null?"":esc(m.loanRate))+'"></div></div>';
   html += '<button class="btn small primary" id="saveMRates" style="margin-top:8px">Save this month&rsquo;s rates</button>';
@@ -93,7 +87,6 @@ function viewMonth(){
   // Kharche ka mahina — check aur shift
   var allMids = Object.keys(S.months).sort();
   html += '<div class="card"><h2>Expense month — check / move</h2>';
-  html += '<div class="hint" style="margin-top:0;">A new import always puts expenses into the month of the imported file (the sheet&rsquo;s date column is ignored). If expenses from an older import landed in the wrong month, move them here.</div>';
   html += '<table>';
   allMids.forEach(function(x){
     var ex = (S.months[x].expenses||[]);

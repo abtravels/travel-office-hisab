@@ -94,8 +94,8 @@ function refundOpen(t){ return refundSupDue(t) > 0 || refundCliDue(t) > 0; }
 function refundStatusText(t){
   if(!ticketRefund(t)) return "";
   var s = refundSupDue(t), c = refundCliDue(t), out = [];
-  if(s > 0) out.push("airline se " + money(s) + " aana he");
-  if(c > 0) out.push("client ko " + money(c) + " dena he");
+  if(s > 0) out.push("airline refund due " + money(s));
+  if(c > 0) out.push("client refund due " + money(c));
   return "↩ refund: " + (out.length ? out.join(" · ") : "settled");
 }
 /* Adj purani ticket se aata he aur sale + supplier cost dono se minus hota he,
@@ -160,7 +160,7 @@ function clientLedger(name){
     if(!key || clientKey(t.client) !== key) return;
     var r = ticketRefund(t);
     var label = (t.kind || "Ticket") + (t.detail ? " — " + t.detail : "");
-    add(t.date, label + (ticketAdj(t) ? " (purani ticket ke adj ke baad)" : ""), ticketBilled(t), 0, 0);
+    add(t.date, label + (ticketAdj(t) ? " (after previous ticket adj)" : ""), ticketBilled(t), 0, 0);
     var paySum = 0;
     (Array.isArray(t.payments) ? t.payments : []).forEach(function(p){
       var a = Number(p && p.amount) || 0;
@@ -174,7 +174,7 @@ function clientLedger(name){
       if(ticketRefCli(t) > 0) add(r.date || t.date, "Refund — " + label, 0, ticketRefCli(t), 2);
       (Array.isArray(r.cliGiven) ? r.cliGiven : []).forEach(function(p){
         var a = Number(p && p.amount) || 0;
-        if(a > 0) add(p.date || r.date || t.date, "Refund wapas diya", a, 0, 3);
+        if(a > 0) add(p.date || r.date || t.date, "Refund paid back", a, 0, 3);
       });
     }
     var rem = ticketRemaining(t), cd = refundCliDue(t);
@@ -202,9 +202,9 @@ function clientLedger(name){
   return { rows:rows, balance:bal, pending:pending, refundDue:refundDue, open:open };
 }
 function clientBalanceText(bal){
-  if(bal > 0) return "Total baqi: " + money(bal);
-  if(bal < 0) return "Aap ko wapas milna he: " + money(-bal);
-  return "Koi raqam baqi nahi.";
+  if(bal > 0) return "Total due: " + money(bal);
+  if(bal < 0) return "Refund due to you: " + money(-bal);
+  return "Nothing due.";
 }
 /* WhatsApp ke liye: sirf khuli entries + total (poora khata print wali statement mein he) */
 function clientStatementText(name, todayStr){
@@ -214,21 +214,21 @@ function clientStatementText(name, todayStr){
   var max = 20;
   lg.open.slice(0, max).forEach(function(x){
     L.push("• " + (x.date ? dmy(x.date) + " — " : "") + x.text + ": "
-      + (x.amount < 0 ? "refund " + money(-x.amount) + " (aap ko milna he)" : money(x.amount)));
+      + (x.amount < 0 ? "refund " + money(-x.amount) + " (due to you)" : money(x.amount)));
   });
-  if(lg.open.length > max) L.push("… aur " + (lg.open.length - max) + " entries");
-  L.push("", clientBalanceText(lg.balance), "", "Shukriya.");
+  if(lg.open.length > max) L.push("… and " + (lg.open.length - max) + " more entries");
+  L.push("", clientBalanceText(lg.balance), "", "Thank you.");
   return L.join("\n");
 }
 /* Payment milte hi client ko bhejne wali receipt */
 function receiptText(o){
   var co = String((S.settings && S.settings.invCompany) || "AB Travels").trim();
   var L = ["Assalam-o-Alaikum " + String(o.client || "").trim() + ",", "",
-           co + " ko aap ki payment mil gayi: " + money(o.amount) + (o.date ? " (" + dmy(o.date) + ")" : "") + "."];
-  if(o.detail) L.push("Kis ka: " + o.detail);
-  if(o.total > 0) L.push("Total: " + money(o.total) + " · ab tak mila: " + money(o.received));
-  L.push(o.remaining > 0 ? "Baqi: " + money(o.remaining) : "Baqi: kuch nahi — poori payment mil gayi.");
-  L.push("", "Shukriya.");
+           co + " has received your payment of " + money(o.amount) + (o.date ? " (" + dmy(o.date) + ")" : "") + "."];
+  if(o.detail) L.push("For: " + o.detail);
+  if(o.total > 0) L.push("Total: " + money(o.total) + " · received so far: " + money(o.received));
+  L.push(o.remaining > 0 ? "Remaining: " + money(o.remaining) : "Remaining: nothing — fully paid.");
+  L.push("", "Thank you.");
   return L.join("\n");
 }
 function clientStatementTable(lg){
@@ -253,12 +253,12 @@ function clientStatementHtml(name){
     + '<div style="font-size:13px; margin-bottom:8px;"><b>' + up(name) + '</b> &nbsp;·&nbsp; ' + esc(dmy(today())) + '</div>'
     + clientStatementTable(lg)
     + '<div style="margin-top:10px; font-size:14px; font-weight:600; text-align:right;">' + esc(clientBalanceText(lg.balance)) + '</div>'
-    + '<div style="margin-top:6px; font-size:10.5px;">Debit = client ke zimme · Credit = client se mila ya refund · Balance = baqi (minus ho to client ko wapas dena he).</div>';
+    + '<div style="margin-top:6px; font-size:10.5px;">Debit = charged to client · Credit = received from client or refund · Balance = due (if negative, refund due to client).</div>';
 }
 function pendingAgeTag(dateStr){
   var d = pendingAgeDays(dateStr, today());
   if(d === null || d <= 7) return "";
-  return ' <span class="pill" style="background:' + (d > 30 ? 'var(--red-bg); color:var(--red)' : 'var(--gold-bg); color:var(--gold)') + '; font-size:10.5px; padding:1px 7px;">' + d + ' din</span>';
+  return ' <span class="pill" style="background:' + (d > 30 ? 'var(--red-bg); color:var(--red)' : 'var(--gold-bg); color:var(--gold)') + '; font-size:10.5px; padding:1px 7px;">' + d + ' days</span>';
 }
 function viewBakaya(){
   var mf = monthFilterCard("BAK", "Pick a month to see that month&rsquo;s pending amount (unpaid tickets + clients). <b>All months</b> shows everything pending.");
@@ -281,16 +281,16 @@ function viewBakaya(){
            + '<div style="font-size:11.5px; color:var(--muted);">' + label + '</div>'
            + '<div style="font-weight:600; color:' + color + ';">' + money(amt) + '</div></div>';
     };
-    html += '<div class="card" style="padding-bottom:12px;"><h2>Pending kitna purana he</h2>'
+    html += '<div class="card" style="padding-bottom:12px;"><h2>Pending aging</h2>'
           + '<div style="display:flex; gap:8px; flex-wrap:wrap;">'
-          + agBox("0–7 din", ag.d7, "var(--ink)") + agBox("8–30 din", ag.d30, "var(--gold)") + agBox("30 din se zyada", ag.old, "var(--red)")
-          + '</div><div class="hint">Umar sale / entry ki tareekh se gini jati he. Jo 30 din se purana he pehle wohi wasool karein.</div></div>';
+          + agBox("0–7 days", ag.d7, "var(--ink)") + agBox("8–30 days", ag.d30, "var(--gold)") + agBox("Over 30 days", ag.old, "var(--red)")
+          + '</div></div>';
   }
   var htmlX = "";
   htmlX += '<div class="card"><h2>'+esc(T("newcl"))+'</h2>';
   htmlX += '<label for="rvClient">'+esc(T("cliname"))+'</label><input id="rvClient" placeholder="Name">';
-  htmlX += '<div class="row" style="margin-top:8px;"><label for="rvNote" style="width:100%;">'+esc(T("tafseel"))+'</label><input id="rvNote" placeholder="e.g. Umrah package booking"></div>';
-  htmlX += '<div class="row" style="margin-top:8px;"><label for="rvPhone" style="width:100%;">Contact number / name (for reminders)</label><input id="rvPhone" type="text" inputmode="text" autocomplete="off" placeholder="03xx-xxxxxxx ya naam"></div>';
+  htmlX += '<div class="row" style="margin-top:8px;"><label for="rvNote" style="width:100%;">'+esc(T("tafseel"))+'</label><input id="rvNote"></div>';
+  htmlX += '<div class="row" style="margin-top:8px;"><label for="rvPhone" style="width:100%;">Contact number / name (for reminders)</label><input id="rvPhone" type="text" inputmode="text" autocomplete="off"></div>';
   htmlX += '<div class="row" style="margin-top:8px;"><label for="rvTotal" style="width:100%;">'+esc(T("kulraqam"))+'</label><input id="rvTotal" type="number" min="0" inputmode="decimal" placeholder="Rs"><input id="rvDate" type="date" aria-label="Entry date" value="'+today()+'" style="max-width:160px;"></div>';
   htmlX += '<button class="btn small primary" id="addRv" >'+esc(T("addk"))+'</button>';
   htmlX += '</div>';
@@ -300,7 +300,7 @@ function viewBakaya(){
   var unpaidT = S.tickets.filter(function(x){ return x.paid === false && ticketRemaining(x) > 0; });
   if(mf.cur!=="all") unpaidT = unpaidT.filter(function(x){ return String(x.date||"").slice(0,7) === mf.cur; });
   html += '<div class="card" data-collapse="rvunpaid"><h2>'+esc(T("unpaidtkh"))+(mf.cur==="all"?"":' — '+esc(monthLabel(mf.cur)))+'</h2>';
-  html += '<div class="row" style="margin-top:0; margin-bottom:10px;"><button class="btn small" id="remindAllPending" style="flex:0 0 auto; margin-top:0;">Remind team: all pending</button><div class="hint" style="flex:1; margin:0 0 0 4px; align-self:center;">Team ko Telegram par poori pending list bhej dein.</div></div>';
+  html += '<div class="row" style="margin-top:0; margin-bottom:10px;"><button class="btn small" id="remindAllPending" style="flex:0 0 auto; margin-top:0;">Remind team: all pending</button></div>';
   if(!unpaidT.length){
     html += '<div class="empty">'+esc(T("emptyub"))+'</div>';
   } else {
@@ -388,23 +388,23 @@ function viewBakaya(){
     var supSum = 0, cliSum = 0;
     refs.forEach(function(x){ supSum += refundSupDue(x); cliSum += refundCliDue(x); });
     html += '<div class="card" data-collapse="rvrefund" data-open="1"><h2>↩ Refunds'+(mf.cur==="all"?"":' — '+esc(monthLabel(mf.cur)))+'</h2>';
-    html += '<div class="hint" style="margin-top:0;">Airline / supplier se aana he: <b>'+money(supSum)+'</b> · clients ko dena he: <b>'+money(cliSum)+'</b></div>';
+    html += '<div class="hint" style="margin-top:0;">Airline / supplier refund due: <b>'+money(supSum)+'</b> · client refunds due: <b>'+money(cliSum)+'</b></div>';
     refs.forEach(function(x){
       var sd = refundSupDue(x), cd = refundCliDue(x), rf = x.refund;
       html += '<div style="border:1px solid var(--line); border-radius:12px; padding:12px; margin-top:10px;">'
             + '<div><b>'+esc(x.client)+'</b>'+pendingAgeTag(rf.date)
             + '<div style="font-size:13px; color:var(--muted);">Refund '+esc(dmy(rf.date||""))+' • sale '+esc(dmy(x.date||""))+(x.detail ? ' • '+esc(x.detail) : '')+'</div></div>'
             + '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">'
-            + '<div style="flex:1 1 130px;"><div style="font-size:11.5px; color:var(--muted);">Airline se aana he</div><div style="font-weight:600;" class="'+(sd > 0 ? "gld" : "pos")+'">'+(sd > 0 ? money(sd) : "✓ mil gaya")+'</div>'
-            + '<div style="font-size:11.5px; color:var(--muted);">'+money(ticketRefSup(x))+' mein se '+money(payListSum(rf.supGot))+' mila</div></div>'
-            + '<div style="flex:1 1 130px;"><div style="font-size:11.5px; color:var(--muted);">Client ko dena he</div><div style="font-weight:600;" class="'+(cd > 0 ? "neg" : "pos")+'">'+(cd > 0 ? money(cd) : "✓ kuch nahi")+'</div>'
-            + '<div style="font-size:11.5px; color:var(--muted);">refund '+money(ticketRefCli(x))+' · diya '+money(payListSum(rf.cliGiven))+'</div></div>'
+            + '<div style="flex:1 1 130px;"><div style="font-size:11.5px; color:var(--muted);">Airline refund due</div><div style="font-weight:600;" class="'+(sd > 0 ? "gld" : "pos")+'">'+(sd > 0 ? money(sd) : "✓ received")+'</div>'
+            + '<div style="font-size:11.5px; color:var(--muted);">'+money(payListSum(rf.supGot))+' of '+money(ticketRefSup(x))+' received</div></div>'
+            + '<div style="flex:1 1 130px;"><div style="font-size:11.5px; color:var(--muted);">Client refund due</div><div style="font-weight:600;" class="'+(cd > 0 ? "neg" : "pos")+'">'+(cd > 0 ? money(cd) : "✓ nothing due")+'</div>'
+            + '<div style="font-size:11.5px; color:var(--muted);">refund '+money(ticketRefCli(x))+' · paid '+money(payListSum(rf.cliGiven))+'</div></div>'
             + '</div><div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">'
-            + (sd > 0 ? '<button class="btn small rf-sup" data-id="'+esc(x.id)+'" style="flex:0 0 auto; margin-top:0;">Airline se mila</button>' : '')
-            + (cd > 0 ? '<button class="btn small rf-cli" data-id="'+esc(x.id)+'" style="flex:0 0 auto; margin-top:0;">Client ko diya</button>' : '')
+            + (sd > 0 ? '<button class="btn small rf-sup" data-id="'+esc(x.id)+'" style="flex:0 0 auto; margin-top:0;">Received from airline</button>' : '')
+            + (cd > 0 ? '<button class="btn small rf-cli" data-id="'+esc(x.id)+'" style="flex:0 0 auto; margin-top:0;">Paid to client</button>' : '')
             + '</div></div>';
     });
-    html += '<div class="hint">Refund darj karna: Sales register → row par tap → ↩ Refund.</div></div>';
+    html += '</div>';
   }
   return html;
 }

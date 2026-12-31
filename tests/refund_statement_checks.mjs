@@ -108,10 +108,10 @@ assert.equal(ctx.clientLedger("").rows.length, 0, "an empty name matches nothing
 const stmt = ctx.clientStatementText("Ali Raza", "2026-11-24");
 assert.ok(stmt.includes("Umrah: " + money(6000)), stmt);
 assert.ok(stmt.includes("refund " + money(38000)), stmt);
-assert.ok(stmt.includes("Aap ko wapas milna he: " + money(32000)), stmt);
+assert.ok(stmt.includes("Refund due to you: " + money(32000)), stmt);
 assert.ok(!stmt.includes("Someone Else"));
-assert.equal(ctx.clientBalanceText(6000), "Total baqi: " + money(6000));
-assert.equal(ctx.clientBalanceText(0), "Koi raqam baqi nahi.");
+assert.equal(ctx.clientBalanceText(6000), "Total due: " + money(6000));
+assert.equal(ctx.clientBalanceText(0), "Nothing due.");
 
 S.tickets[0].client = "<b>Ali</b>";
 assert.ok(!ctx.clientStatementHtml("<b>Ali</b>").includes("<b>Ali</b>"), "client name is escaped in the printed statement");
@@ -119,8 +119,8 @@ assert.ok(!ctx.clientStatementHtml("<b>Ali</b>").includes("<b>Ali</b>"), "client
 /* ---------- payment receipt ---------- */
 const r1 = ctx.receiptText({ client: "Ali", amount: 20000, date: "2026-11-24", detail: "KHI-DXB", total: 50000, received: 20000, remaining: 30000 });
 assert.ok(r1.includes(money(20000) + " (24/11/26)"), r1);
-assert.ok(r1.includes("Baqi: " + money(30000)), r1);
-assert.ok(ctx.receiptText({ client: "Ali", amount: 30000, total: 50000, received: 50000, remaining: 0 }).includes("poori payment mil gayi"));
+assert.ok(r1.includes("Remaining: " + money(30000)), r1);
+assert.ok(ctx.receiptText({ client: "Ali", amount: 30000, total: 50000, received: 50000, remaining: 0 }).includes("fully paid"));
 
 /* ---------- print: light lines become dark ---------- */
 assert.equal(ctx.invPrintInk("#e5e7eb", true), "#111827", "box border");
@@ -169,6 +169,6 @@ assert.ok(html.includes('add("↩ Refund", "", function(){ refundStart(t); });')
 assert.ok(html.includes('class="btn small rf-sup"') && html.includes('class="btn small rf-cli"'), "refund card buttons");
 assert.ok(html.includes('class="btn small cl-stmt"') && html.includes('class="btn small cl-stmt-wa"'), "statement buttons");
 assert.equal((html.match(/receiptOffer\("/g) || []).length, 2, "receipt after a ticket payment and after a pending-entry payment");
-assert.ok(html.includes("agBox(\"0–7 din\", ag.d7"), "aging card on Pending Payments");
+assert.ok(html.includes("agBox(\"0–7 days\", ag.d7"), "aging card on Pending Payments");
 
 console.log("Refund + statement checks passed (profit 5,000 after refund, client due 38,000 / 8,000 / 0, ledger -32,000, aging 1,500 / 2,300 / 4,070, print lines dark)");

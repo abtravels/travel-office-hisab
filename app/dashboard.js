@@ -218,7 +218,7 @@ function profitTrendSVG(mids){
     g.push('<text x="'+X(i).toFixed(1)+'" y="'+(H-8)+'" text-anchor="'+anchor+'" font-size="10" fill="var(--muted)">'+esc(short)+'</text>');
   });
   var first = pts[0], end = pts[last];
-  var desc = "Net profit " + first.label + " " + money(first.v) + " se " + end.label + " " + money(end.v) + " tak.";
+  var desc = "Net profit " + first.label + " " + money(first.v) + " to " + end.label + " " + money(end.v) + ".";
   return '<div class="trend-wrap">'
     + '<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="auto" role="img" aria-label="'+esc(desc)+'" preserveAspectRatio="xMidYMid meet">'
     + '<title>Net profit per month</title><desc>'+esc(desc)+'</desc>'
@@ -259,7 +259,7 @@ function revenueInsights(mid){
 function revenueCard(mid){
   var r = revenueInsights(mid);
   if(!r.count) return "";
-  var html = '<div class="card"><h2>Kamai kahan se' + (mid === "all" ? "" : " — " + esc(monthLabel(mid))) + '</h2>';
+  var html = '<div class="card"><h2>Where the profit comes from' + (mid === "all" ? "" : " — " + esc(monthLabel(mid))) + '</h2>';
   html += '<div class="grid2">'
         + '<div class="stat"><div class="t">Sales</div><div class="v">' + r.count + '</div></div>'
         + '<div class="stat"><div class="t">Avg profit / sale</div><div class="v ' + (r.avg >= 0 ? "pos" : "neg") + '">' + money(r.avg) + '</div></div>'
@@ -273,13 +273,12 @@ function revenueCard(mid){
   });
   html += '</div>';
   var tips = [];
-  if(r.noProfit) tips.push('<b>' + r.noProfit + '</b> sale(s) ki cost ya sale price khali he — profit gina nahi gaya. Sales register mein bhar dein.');
-  if(r.lowMargin) tips.push('<b>' + r.lowMargin + '</b> sale(s) par margin 2% se kam — in par service charge / markup dekhein.');
-  if(r.unpaid > 0) tips.push('Pending Payments mein paisa ruka hua he — reminder bhej kar wasool karein.');
+  if(r.noProfit) tips.push('<b>' + r.noProfit + '</b> sale(s) have no cost or sale price — profit was not counted. Fill them in the Sales register.');
+  if(r.lowMargin) tips.push('<b>' + r.lowMargin + '</b> sale(s) have a margin below 2% — check the service charge / markup.');
+  if(r.unpaid > 0) tips.push('Money is stuck in Pending Payments — send a reminder to collect it.');
   var onlyTickets = r.kinds.length === 1 && /^(ticket|change)$/i.test(r.kinds[0].kind);
-  if(onlyTickets) tips.push('Saari kamai sirf tickets se he — Umrah aur Hajj packages par margin aam tor par zyada hota he.');
+  if(onlyTickets) tips.push('All income is from tickets only — Umrah and Hajj packages usually have a higher margin.');
   if(tips.length) html += '<div class="hint" style="margin-top:8px;">' + tips.map(function(x){ return '• ' + x; }).join('<br>') + '</div>';
-  html += '<div class="hint">Upar ke numbers: pehle 4 khulasa, phir har sale type ka profit, phir sab se zyada profit dene wale clients. Passcode ke peeche hain.</div>';
   html += '</div>';
   return html;
 }
@@ -330,7 +329,7 @@ function viewDash(){
     html += '<tr><td>Charity ('+esc(c.charityRate)+'%) &mdash; accrued</td><td class="gld">'+money(c.charity)+'</td></tr>';
     if(c.charity > 0 || chPaidM > 0 || chCarryM !== 0){
       html += '<tr><td>Charity paid</td><td class="neg">'+money(chPaidM)+'</td></tr>';
-      if(chCarryM !== 0) html += '<tr><td>Pichle mahine'+(chCarryM < 0 ? ' ka zyada diya gaya' : ' ka bacha hua')+' (carry)</td><td class="'+(chCarryM<0?"neg":"gld")+'">'+money(chCarryM)+'</td></tr>';
+      if(chCarryM !== 0) html += '<tr><td>Previous month'+(chCarryM < 0 ? ' overpaid' : ' surplus')+' (carry)</td><td class="'+(chCarryM<0?"neg":"gld")+'">'+money(chCarryM)+'</td></tr>';
       html += '<tr><td><b>Charity remaining</b></td><td class="'+(chBaqiM>0?"gld":"pos")+'"><b>'+money(chBaqiM)+'</b></td></tr>';
     }
     html += '<tr><td>Loan payment ('+esc(c.loanRate)+'%)</td><td class="blu">'+money(c.loanPay)+'</td></tr>';
@@ -363,7 +362,7 @@ function viewDash(){
     /* Trend pehle (ek nazar mein), tafseel neeche table mein */
     var trend = profitTrendSVG(showMids);
     if(trend){
-      html += '<div class="trend-note">Net profit per month — zero line se neeche = loss.</div>';
+      html += '<div class="trend-note">Net profit per month — below the zero line = loss.</div>';
       html += trend;
     }
     html += '<table><tr><th>'+esc(T("thm"))+'</th><th>'+esc(T("thk"))+'</th><th>'+esc(T("thkh"))+'</th><th>'+esc(T("ths"))+'</th></tr>';
@@ -390,14 +389,13 @@ function viewDash(){
     chAccrued = chC.charity; chPaidCard = charityPaidSum(mf.cur);
     var chCarryC = charityCarry(mf.cur);
     chRemain = chAccrued - chPaidCard + chCarryC;
-    chScope = monthLabel(mf.cur) + (chCarryC !== 0 ? (chCarryC < 0 ? " · pichle mahine ka zyada diya −" : " · pichle mahine ka bacha +") + money(Math.abs(chCarryC)) : "");
+    chScope = monthLabel(mf.cur) + (chCarryC !== 0 ? (chCarryC < 0 ? " · previous month overpaid −" : " · previous month surplus +") + money(Math.abs(chCarryC)) : "");
   }
   html += '<table style="margin-bottom:8px;">'
         + '<tr><td>Charity accrued <span style="opacity:.7;">('+esc(chScope)+')</span></td><td class="gld">'+money(chAccrued)+'</td></tr>'
         + '<tr><td>Charity paid</td><td class="pos">'+money(chPaidCard)+'</td></tr>'
         + '<tr><td><b>Charity remaining</b></td><td class="'+(chRemain>0?"gld":"pos")+'"><b>'+money(chRemain)+'</b></td></tr>'
         + '</table>';
-  html += '<div class="hint" style="margin-top:0; margin-bottom:8px;">Jab bhi sadqa diya jaye, neeche amount aur date likh kar Save dabayen. Remaining = accrued &minus; paid.</div>';
   html += '<div class="row"><input id="chAmt" type="number" min="0" inputmode="decimal" aria-label="Charity amount (Rs)" placeholder="'+esc(T("raqamph"))+'"><input id="chDate" type="date" aria-label="Charity date" value="'+today()+'" style="max-width:160px;"></div>';
   html += '<input id="chNote" aria-label="Charity note" placeholder="'+esc(T("thw"))+'" style="margin-top:8px;">';
   html += '<button class="btn small primary" id="addCh" >'+esc(T("savek"))+'</button>';

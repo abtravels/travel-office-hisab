@@ -35,15 +35,15 @@ class TicketChangeChecks(unittest.TestCase):
         # v3.25: cost ya sale 0 ho to profit gina hi nahi jata.
         self.assertIn("if(!ticketProfitReady(t)) return 0;", self.html)
         self.assertIn("return (Number(t.sale) || 0) - (Number(t.cost) || 0);", self.html)
-        self.assertIn("adj profit par asar nahi karta", self.html)
+        self.assertIn("(adj does not affect profit)", self.html)
 
     def test_adj_only_on_change_sales(self):
         # A leftover adj on a Ticket/Umrah/Hajj sale must not touch its numbers.
         self.assertIn("function isChangeSale(t){", self.html)
         self.assertIn('return k === "" || k === "change";', self.html)
         self.assertIn("Already linked to a change sale", self.html)
-        self.assertIn("Change sale ke liye Sale price zaroori he", self.html)
-        self.assertIn("pehle se ek change sale", self.html)
+        self.assertIn("Sale price is required for a change sale (adj is deducted from it).", self.html)
+        self.assertIn("already linked to a change sale on", self.html)
 
     def test_change_form_and_edit(self):
         self.assertIn('id="tkChangeBox"', self.html)
@@ -51,7 +51,7 @@ class TicketChangeChecks(unittest.TestCase):
         self.assertIn('id="tkPrev"', self.html)
         self.assertIn('Previous Ticket Adj (Rs)', self.html)
         self.assertIn("adj:adj, prevId:prevId, prevRef:prevRef", self.html)
-        self.assertIn("Previous Ticket Adj (Rs) — khali chhod dein to purana rahega:", self.html)
+        self.assertIn("Previous Ticket Adj (Rs) — leave blank to keep the old value:", self.html)
 
     def test_partial_ticket_payments_are_reachable(self):
         # `t.payments` was read in 6 places but there was no way to enter one —

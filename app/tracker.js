@@ -129,7 +129,7 @@ function trkMoney(n, cur){
 /* Interval insaan ki zubaan mein — 120 → "2 ghante". */
 function trkEveryLabel(mins){
   var m = Math.max(1, Math.floor(Number(mins) || TRK.def));
-  if(m % 60 === 0) return (m / 60) + (m === 60 ? " ghanta" : " ghante");
+  if(m % 60 === 0) return (m / 60) + (m === 60 ? " hour" : " hours");
   return m + " min";
 }
 /* Agla check kab — "4 min baad" style. */
@@ -137,22 +137,22 @@ function trkNextText(t){
   if(t.paused) return "paused";
   var every = Math.max(TRK.min, Number(t.every) || TRK.def);
   var last = Number(t.lastCheckAt) || 0;
-  if(!last) return "abhi";
+  if(!last) return "now";
   var left = Math.round((last + every * 60000 - Date.now()) / 60000);
-  if(left <= 0) return "abhi";
-  if(left === 1) return "1 min baad";
-  if(left < 60) return left + " min baad";
+  if(left <= 0) return "now";
+  if(left === 1) return "in 1 min";
+  if(left < 60) return "in " + left + " min";
   var hrs = Math.round(left / 60);
-  return hrs + (hrs === 1 ? " ghanta baad" : " ghante baad");
+  return "in " + hrs + (hrs === 1 ? " hour" : " hours");
 }
 function trkAgoText(ms){
-  if(!ms) return "kabhi nahi";
+  if(!ms) return "never";
   var m = Math.floor((Date.now() - Number(ms)) / 60000);
-  if(m < 1) return "abhi";
-  if(m < 60) return m + " min pehle";
+  if(m < 1) return "just now";
+  if(m < 60) return m + " min ago";
   var h = Math.floor(m / 60);
-  if(h < 24) return h + " ghante pehle";
-  return Math.floor(h / 24) + " din pehle";
+  if(h < 24) return h + " hours ago";
+  return Math.floor(h / 24) + " days ago";
 }
 /* "Kab tak" ko readable tareen — "aaj 11:00 pm", "kal 3:00 pm", warna 24/12/26 9:00 pm. */
 function trkUntilText(ms){
@@ -164,8 +164,8 @@ function trkUntilText(ms){
   var ap = tm >= 12 ? "pm" : "am";
   var h12 = tm % 12; if(h12 === 0) h12 = 12;
   var tstr = h12 + ":" + String(d.getMinutes()).padStart(2, "0") + " " + ap;
-  if(diff === 0) return "aaj " + tstr;
-  if(diff === 1) return "kal " + tstr;
+  if(diff === 0) return "today " + tstr;
+  if(diff === 1) return "tomorrow " + tstr;
   return dmy(trkLocalDateIso(d.getTime())) + " " + tstr;
 }
 /* Clicked flight ka waqt — "02:10 pm" (same number ki do flights mein farq). */
@@ -180,17 +180,17 @@ function trkFlightWhen(iso){
 function trkPlanText(every, until, departure){
   var ev = Math.max(TRK.min || 5, Number(every) || TRK.def || 5);
   var perDay = Math.round(1440 / ev);
-  var s = "Har " + trkEveryLabel(ev) + " = din mein ~" + perDay + " checks";
+  var s = "Every " + trkEveryLabel(ev) + " = ~" + perDay + " checks/day";
   var end = Number(until) || 0;
   var depMs = departure ? Date.parse(departure + "T23:59:59") : 0;
   if(end > Date.now()){
     var total = Math.max(1, Math.round((end - Date.now()) / (ev * 60000)));
-    s += " · " + trkUntilText(end) + " tak (~" + total + " checks)";
+    s += " · until " + trkUntilText(end) + " (~" + total + " checks)";
   } else {
-    s += " · jab tak aap band na karein";
+    s += " · until you turn it off";
   }
-  if(depMs && end && end > depMs) s += " · ⚠ flight ki date ke baad tracking ka faida nahi";
-  if(perDay > 150) s += " · zyada checks Meezab ka budget jaldi khatam karte hain";
+  if(depMs && end && end > depMs) s += " · ⚠ tracking after the flight date has no benefit";
+  if(perDay > 150) s += " · frequent checks use up the Meezab budget sooner";
   return s + ".";
 }
 function trkLocalDateIso(ms){
@@ -241,25 +241,25 @@ function trackerRow(t){
   html += '<div class="trk-meta">';
   if(t.flight) html += '<span class="trk-chip">' + esc(String(t.flight).toUpperCase()) + (t.flight_departure ? ' · ' + esc(trkFlightWhen(t.flight_departure)) : '') + '</span>';
   if(last && last.flight && !t.flight) html += '<span class="trk-chip">' + esc(String(last.flight).toUpperCase()) + '</span>';
-  html += '<span class="trk-chip">har ' + esc(trkEveryLabel(Math.max(TRK.min, Number(t.every) || TRK.def))) + '</span>';
+  html += '<span class="trk-chip">every ' + esc(trkEveryLabel(Math.max(TRK.min, Number(t.every) || TRK.def))) + '</span>';
   if(target > 0) html += '<span class="trk-chip' + (hit ? ' ok' : '') + '">' + esc(trkMoney(target, cur)) + (hit ? ' ✓' : '') + '</span>';
-  if(t.until && Number(t.until) > Date.now()) html += '<span class="trk-chip' + (endingSoon ? ' warn' : '') + '">' + esc(trkUntilText(t.until)) + ' tak</span>';
-  if(low > 0 && low < amt) html += '<span class="trk-chip" title="Ab tak ki sab se kam price">low ' + esc(trkMoney(low, cur)) + '</span>';
+  if(t.until && Number(t.until) > Date.now()) html += '<span class="trk-chip' + (endingSoon ? ' warn' : '') + '">until ' + esc(trkUntilText(t.until)) + '</span>';
+  if(low > 0 && low < amt) html += '<span class="trk-chip" title="Lowest price so far">low ' + esc(trkMoney(low, cur)) + '</span>';
   if(t.paused) html += '<span class="trk-chip warn">paused</span>';
   html += '</div>';
   html += '<div class="trk-foot">'
-        + '<span>Check: <span data-trk-ago="' + esc(t.id) + '">' + esc(trkAgoText(t.lastCheckDoneAt || t.lastCheckAt)) + '</span> · agla check: <span data-trk-next="' + esc(t.id) + '">' + esc(trkNextText(t)) + '</span></span>'
+        + '<span>Check: <span data-trk-ago="' + esc(t.id) + '">' + esc(trkAgoText(t.lastCheckDoneAt || t.lastCheckAt)) + '</span> · next check: <span data-trk-next="' + esc(t.id) + '">' + esc(trkNextText(t)) + '</span></span>'
         + trkSpark(t)
         + '</div>';
   if(t.lastError) html += '<div class="trk-err">⚠ ' + esc(String(t.lastError).slice(0, 140)) + '</div>';
   /* Aakhri alert ka nateeja — "alert kyun nahi aaya" ka jawab yahin mil jaye. */
   var ln = t.lastNotify;
   if(ln && ln.kind && ln.kind !== "manual"){
-    var lnWhat = ln.kind === "down" ? "Price gira" : ln.kind === "target" ? "Target" : ln.kind === "baseline" ? "Tracking on" : ln.kind;
+    var lnWhat = ln.kind === "down" ? "Price drop" : ln.kind === "target" ? "Target" : ln.kind === "baseline" ? "Tracking on" : ln.kind;
     var lnTxt = lnWhat + " alert " + trkAgoText(ln.at) + ": ";
     if(Number(ln.failed) > 0){
-      lnTxt += (Number(ln.sent) > 0 ? ln.sent + " chat ko gaya, " : "") + ln.failed + " chat tak nahi pohncha"
-        + (t.pendingAlert ? " — har minute dobara bhej rahe hain" : "");
+      lnTxt += (Number(ln.sent) > 0 ? "sent to " + ln.sent + " chat, " : "") + "failed to reach " + ln.failed + " chat"
+        + (t.pendingAlert ? " — retrying every minute" : "");
       html += '<div class="trk-err">' + esc(lnTxt) + '</div>';
     } else {
       lnTxt += "✓ Telegram " + (Number(ln.sent) || 0) + " chat" + (ln.discord ? " + Discord" : "");
@@ -280,23 +280,21 @@ function viewTracker(){
   var f = TRK.form || {};
   var list = TRK.list || [];
   var html = '<div class="trk-grid"><div><div class="card"><h2>Price Tracker</h2>'
-    + '<div class="hint" style="margin-top:0;">Route aur date save karein — aap ke chune hue waqfe par price '
-    + 'Meezab se check hota rahega aur price girne (ya target poora hone) par '
-    + 'Telegram par alert aayega. App band ho tab bhi tracking chalti rehti he.</div>';
+    + '<div class="hint" style="margin-top:0;">Price is checked with Meezab at your chosen interval; Telegram alerts on price drops or target hits, even when the app is closed.</div>';
 
   if(TRK.err){
     html += '<div class="trk-banner">⚠ ' + esc(TRK.err) + '</div>';
   } else if(!TRK.busy && TRK.budget && TRK.budget.left != null){
-    html += '<div class="hint" style="margin-top:6px;">Aaj ki Meezab searches: <b>' + esc(String(TRK.budget.used))
-      + '</b> / ' + esc(String(TRK.budget.cap)) + ' — bache <b>' + esc(String(TRK.budget.left)) + '</b>.</div>';
+    html += '<div class="hint" style="margin-top:6px;">Today\'s Meezab searches: <b>' + esc(String(TRK.budget.used))
+      + '</b> / ' + esc(String(TRK.budget.cap)) + ' — <b>' + esc(String(TRK.budget.left)) + '</b> left.</div>';
   }
 
   /* Form */
   html += '<div class="trk-form">';
-  html += '<div style="font-weight:600; font-size:13.5px; margin-bottom:6px;">' + (trkEditId ? "Tracker edit" : "＋ Naya tracker") + '</div>';
+  html += '<div style="font-weight:600; font-size:13.5px; margin-bottom:6px;">' + (trkEditId ? "Edit tracker" : "＋ New tracker") + '</div>';
   html += '<div class="row" style="align-items:flex-start;">'
-        + '<div><label for="trkFrom">From *</label><input id="trkFrom" value="' + esc(f.origin || "") + '" placeholder="KHI" autocomplete="off" style="text-transform:uppercase; font-weight:600; letter-spacing:.1em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
-        + '<div><label for="trkTo">To *</label><input id="trkTo" value="' + esc(f.destination || "") + '" placeholder="UET" autocomplete="off" style="text-transform:uppercase; font-weight:600; letter-spacing:.1em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
+        + '<div><label for="trkFrom">From *</label><input id="trkFrom" value="' + esc(f.origin || "") + '" autocomplete="off" style="text-transform:uppercase; font-weight:600; letter-spacing:.1em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
+        + '<div><label for="trkTo">To *</label><input id="trkTo" value="' + esc(f.destination || "") + '" autocomplete="off" style="text-transform:uppercase; font-weight:600; letter-spacing:.1em;"><div class="hint airport-info" style="margin-top:2px;"></div></div>'
         + '</div>';
   html += '<div class="row" style="margin-top:8px; align-items:flex-start;">'
         + '<div><label for="trkDate">Departure *</label><input type="date" id="trkDate" value="' + esc(f.departure || today()) + '"></div>'
@@ -304,10 +302,10 @@ function viewTracker(){
         + '<div><label for="trkRet">Return</label><input type="date" id="trkRet" value="' + esc(f.return_date || "") + '"></div>'
         + '</div>';
   html += '<div class="row" style="margin-top:8px; align-items:flex-start;">'
-        + '<div><label for="trkFlight">Flight (optional)</label><input id="trkFlight" value="' + esc(f.flight || "") + '" placeholder="e.g. PA401" autocomplete="off" style="text-transform:uppercase;"><div class="hint" style="margin-top:2px;" id="trkFlightHint">' + (f.flight_departure ? 'Ye wali flight: <b>' + esc(trkFlightWhen(f.flight_departure)) + '</b> — same number ki doosri flight track nahi hogi.' : 'Khali = poore route ka sab se sasta.') + '</div></div>'
+        + '<div><label for="trkFlight">Flight (optional)</label><input id="trkFlight" value="' + esc(f.flight || "") + '" autocomplete="off" style="text-transform:uppercase;"><div class="hint" style="margin-top:2px;" id="trkFlightHint">' + (f.flight_departure ? 'This flight: <b>' + esc(trkFlightWhen(f.flight_departure)) + '</b> — another flight with the same number will not be tracked.' : 'Blank = cheapest fare for the whole route.') + '</div></div>'
         + '<input type="hidden" id="trkFlightDep" value="' + esc(f.flight_departure || "") + '">'
         + '<input type="hidden" id="trkFlightArr" value="' + esc(f.flight_arrival || "") + '">'
-        + '<div><label for="trkTarget">Target price (Rs)</label><input id="trkTarget" type="number" min="0" inputmode="numeric" value="' + esc(f.target ? String(f.target) : "") + '" placeholder="0"><div class="hint" style="margin-top:2px;">Target poora hone par foran alert.</div></div>'
+        + '<div><label for="trkTarget">Target price (Rs)</label><input id="trkTarget" type="number" min="0" inputmode="numeric" value="' + esc(f.target ? String(f.target) : "") + '" placeholder="0"><div class="hint" style="margin-top:2px;">Alert immediately when the target is reached.</div></div>'
         + '</div>';
   html += '<div class="row" style="margin-top:8px; align-items:flex-start;">'
         + '<div><label for="trkAdults">Adults</label><input id="trkAdults" type="number" min="1" max="10" value="' + esc(String(f.adults || 1)) + '"></div>'
@@ -324,20 +322,20 @@ function viewTracker(){
         + '</div>';
   /* Interval + "kab tak" hamesha saamne — har tracker par ye do sawal poochhe jate hain. */
   var up = String(f.until_preset || "");
-  html += '<div class="trk-sec">Kitni dafa check karein aur kab tak?</div>';
+  html += '<div class="trk-sec">How often and until when?</div>';
   html += '<div id="trkPane1">';
   html += '<div class="row" style="margin-top:6px; align-items:flex-start;">'
         + '<div><label for="trkEvery">Check every</label><select id="trkEvery">'
-        + [[5,"5 min"],[10,"10 min"],[15,"15 min"],[30,"30 min"],[60,"1 ghanta"],[120,"2 ghante"],[180,"3 ghante"],[300,"5 ghante"],[1440,"24 ghante"]].map(function(o){
+        + [[5,"5 min"],[10,"10 min"],[15,"15 min"],[30,"30 min"],[60,"1 hour"],[120,"2 hours"],[180,"3 hours"],[300,"5 hours"],[1440,"24 hours"]].map(function(o){
             return '<option value="' + o[0] + '"' + (Number(f.every || TRK.def) === o[0] ? " selected" : "") + '>' + o[1] + '</option>';
           }).join("")
         + '</select></div>'
-        + '<div><label for="trkUntil">Kab tak track karein?</label><select id="trkUntil">'
-        + '<option value=""' + (up === "" ? " selected" : "") + '>Jab tak main band na karun</option>'
-        + '<option value="1"' + (up === "1" ? " selected" : "") + '>1 din ke liye</option>'
-        + '<option value="date"' + (up === "date" ? " selected" : "") + '>Custom (date aur time)…</option>'
-        + '</select><div class="hint" style="margin-top:2px;">Waqt guzarne ke baad tracking khud band ho jati he (60 din se zyada nahi ho sakta).</div></div>'
-        + '<div id="trkUntilDateWrap"' + (up === "date" ? '' : ' style="display:none;"') + '><label for="trkUntilDate">Date aur time</label><input type="datetime-local" id="trkUntilDate" value="' + esc(f.until_date || "") + '"><div class="hint" style="margin-top:2px;">Is waqt ke baad tracking band.</div></div>'
+        + '<div><label for="trkUntil">Track until?</label><select id="trkUntil">'
+        + '<option value=""' + (up === "" ? " selected" : "") + '>Until I turn it off</option>'
+        + '<option value="1"' + (up === "1" ? " selected" : "") + '>For 1 day</option>'
+        + '<option value="date"' + (up === "date" ? " selected" : "") + '>Custom (date and time)…</option>'
+        + '</select><div class="hint" style="margin-top:2px;">Tracking stops automatically after this time (max 60 days).</div></div>'
+        + '<div id="trkUntilDateWrap"' + (up === "date" ? '' : ' style="display:none;"') + '><label for="trkUntilDate">Date and time</label><input type="datetime-local" id="trkUntilDate" value="' + esc(f.until_date || "") + '"><div class="hint" style="margin-top:2px;">Tracking stops after this time.</div></div>'
 
         + '</div>';
   html += '<div class="hint" id="trkPlanHint"></div>';
@@ -351,15 +349,15 @@ function viewTracker(){
 
   /* List */
   html += '<div class="card"><div class="trk-list-head"><h2 style="margin:0;">Tracked routes</h2>'
-        + '<button class="btn small" id="trkTest" title="Telegram par test message bhejein" style="margin:0 0 0 auto; padding:5px 9px; font-size:11.5px;">Telegram test</button>'
+        + '<button class="btn small" id="trkTest" title="Send a test message on Telegram" style="margin:0 0 0 auto; padding:5px 9px; font-size:11.5px;">Telegram test</button>'
         + '<span class="trk-count">' + list.length + (TRK.max ? " / " + TRK.max : "") + '</span></div>';
   if(TRK.busy && !list.length){
     html += abSkeleton(3);
   } else if(!list.length){
-    html += abEmpty("chart", 'Abhi koi route track nahi ho raha. Form se ek route add karein — ya Price Lookup mein kisi fare par “Track this flight price” dabayein.');
+    html += abEmpty("chart", 'No routes tracked yet. Add a route from the form — or press “Track this flight price” on a fare in Price Lookup.');
   } else {
     list.forEach(function(t){ html += trackerRow(t); });
-    html += '<div class="hint">Alerts Telegram par aate hain (Settings → Telegram on hona chahiye). Price <b>Rs 100 bhi</b> gire (pichle check se kam) ya target poora ho to foran alert; price wahi rahe ya barhe to koi message nahi. Telegram fail ho to har minute dobara bheja jata he.</div>';
+    html += '<div class="hint">Alerts arrive on Telegram (enable in Settings → Telegram). An alert fires when the price drops by at least <b>Rs 100</b> from the last check or the target is hit; failed Telegram deliveries are retried every minute.</div>';
   }
   html += '</div>';
   html += '</div><div>';
@@ -464,7 +462,7 @@ function trkBind(){
     var dep = document.getElementById("trkFlightDep");
     if(dep) dep.value = "";   // flight badla to purana exact waqt hata dein
     var hint = document.getElementById("trkFlightHint");
-    if(hint) hint.innerHTML = "Khali = poore route ka sab se sasta.";
+    if(hint) hint.innerHTML = "Blank = cheapest fare for the whole route.";
   };
   var sv = document.getElementById("trkSave");
   if(sv) sv.onclick = function(){
@@ -472,16 +470,16 @@ function trkBind(){
     f.origin = String(f.origin || "").trim().toUpperCase();
     f.destination = String(f.destination || "").trim().toUpperCase();
     if(!/^[A-Z]{3}$/.test(f.origin) || !/^[A-Z]{3}$/.test(f.destination)){
-      appToast("From aur To mein 3 harf ka IATA code likhein (maslan KHI, UET).", true); return;
+      appToast("Enter a 3-letter IATA code for From and To (e.g. KHI, UET).", true); return;
     }
-    if(!f.departure){ appToast("Departure date chunein.", true); return; }
-    if(f.trip_type === "round" && !f.return_date){ appToast("Round trip ke liye return date chunein.", true); return; }
+    if(!f.departure){ appToast("Choose a departure date.", true); return; }
+    if(f.trip_type === "round" && !f.return_date){ appToast("Choose a return date for round trip.", true); return; }
     var untilMode = (document.getElementById("trkUntil") || {}).value || "";
-    if(untilMode === "date" && !f.until){ appToast("Date aur time chunein — ya 'Jab tak main band na karun' select karein.", true); return; }
-    if(f.until && f.until <= Date.now()){ appToast("Tracking ka waqt ab se aage ka hona chahiye — naya waqt chunein.", true); return; }
+    if(untilMode === "date" && !f.until){ appToast("Choose a date and time — or select 'Until I turn it off'.", true); return; }
+    if(f.until && f.until <= Date.now()){ appToast("Tracking end time must be in the future — choose a new time.", true); return; }
     TRK.busy = true;
     sv.disabled = true;
-    sv.textContent = "Price check ho raha he…";
+    sv.textContent = "Checking price…";
     trkFetch({ action:"save", tracker:f, check:true })
       .then(function(j){
         var t = j && j.tracker;
@@ -503,7 +501,7 @@ function trkBind(){
         TRK.busy = false;
         render();
         var ok = j && j.checked;
-        appToast(ok ? "✓ Tracker chalu — pehli price mil gayi." : "✓ Tracker chalu — pehli price agli check par aayegi.");
+        appToast(ok ? "✓ Tracker started — first price received." : "✓ Tracker started — first price will arrive on the next check.");
       })
       .catch(function(e){
         TRK.busy = false;
@@ -525,15 +523,15 @@ function trkBind(){
           var t = j && j.tracker;
           var n = (j && j.notify) || (t && t.lastNotify) || null;
           if(t && t.lastError){
-            appToast("⚠ Check hua magar: " + String(t.lastError).slice(0, 80), true);
+            appToast("⚠ Checked but: " + String(t.lastError).slice(0, 80), true);
           } else if(n && Number(n.sent) > 0){
-            appToast("✓ Check ho gaya — Telegram " + n.sent + " chat par bheja.");
+            appToast("✓ Check done — sent to Telegram " + n.sent + " chat.");
           } else if(n && Number(n.failed) > 0){
-            appToast("⚠ Telegram fail: " + String((n.errors && n.errors[0]) || "unknown").slice(0, 90), true);
+            appToast("⚠ Telegram failed: " + String((n.errors && n.errors[0]) || "unknown").slice(0, 90), true);
           } else if(n){
-            appToast("⚠ Telegram nahi gaya — koi allowed chat nahi mila (bot par /start karein).", true);
+            appToast("⚠ Telegram not sent — no allowed chat found (send /start to the bot).", true);
           } else {
-            appToast("✓ Price check ho gaya (Telegram message sirf tab jata he jab tracker ka koi alert bane).");
+            appToast("✓ Price checked (a Telegram message is sent only when the tracker triggers an alert).");
           }
         })
         .catch(function(e){ render(); appToast("⚠ " + String((e && e.message) || e), true); });
@@ -542,15 +540,15 @@ function trkBind(){
   /* Telegram test — ek tap par asli delivery check (v3.20). */
   var trkTestBtn = document.getElementById("trkTest");
   if(trkTestBtn) trkTestBtn.onclick = function(){
-    trkTestBtn.disabled = true; trkTestBtn.textContent = "bhej rahe…";
+    trkTestBtn.disabled = true; trkTestBtn.textContent = "sending…";
     trkFetch({ action:"test" })
       .then(function(j){
         trkTestBtn.disabled = false; trkTestBtn.textContent = "Telegram test";
         var d = j && j.discord;
-        if(j && Number(j.sent) > 0) appToast("✓ Telegram " + j.sent + " chat par test message pahunch gaya." + (d && d.ok ? " Discord bhi ✓" : ""));
-        else if(d && d.ok) appToast("✓ Discord par bhej diya (Telegram jawab nahi de raha).");
-        else if(j && Number(j.failed) > 0) appToast("⚠ Telegram fail: " + String((j.errors && j.errors[0]) || "unknown").slice(0, 80) + (d && d.error ? (" · Discord: " + String(d.error).slice(0, 60)) : ""), true);
-        else appToast("⚠ Koi allowed chat nahi mila (" + ((j && j.chats) || 0) + ") — bot par /start karein." + (d ? "" : " Discord webhook set nahi he (DISCORD_WEBHOOK)."), true);
+        if(j && Number(j.sent) > 0) appToast("✓ Telegram test message delivered to " + j.sent + " chat." + (d && d.ok ? " Discord ✓" : ""));
+        else if(d && d.ok) appToast("✓ Sent to Discord (Telegram not responding).");
+        else if(j && Number(j.failed) > 0) appToast("⚠ Telegram failed: " + String((j.errors && j.errors[0]) || "unknown").slice(0, 80) + (d && d.error ? (" · Discord: " + String(d.error).slice(0, 60)) : ""), true);
+        else appToast("⚠ No allowed chat found (" + ((j && j.chats) || 0) + ") — send /start to the bot." + (d ? "" : " Discord webhook not set (DISCORD_WEBHOOK)."), true);
       })
       .catch(function(e){
         trkTestBtn.disabled = false; trkTestBtn.textContent = "Telegram test";
@@ -565,7 +563,7 @@ function trkBind(){
         .then(function(j){
           trkApply({ trackers: (TRK.list||[]).map(function(x){ return x.id === (j.tracker||{}).id ? j.tracker : x; }) });
           render();
-          appToast(cur.paused ? "▶ Tracking dobara chalu." : "⏸ Tracking paused.");
+          appToast(cur.paused ? "▶ Tracking resumed." : "⏸ Tracking paused.");
         })
         .catch(function(e){ appToast("⚠ " + String((e && e.message) || e), true); });
     };
@@ -574,15 +572,15 @@ function trkBind(){
     b.onclick = function(){
       var id = b.getAttribute("data-trk-del");
       var t = (TRK.list||[]).filter(function(x){ return x.id === id; })[0] || {};
-      appConfirm((t.origin||"") + " → " + (t.destination||"") + " · " + dmy(t.departure||"") + "\n\nIs route ki tracking ruk jayegi.",
-        "Tracker band karein?", { okText:"Haan, band karo", cancelText:"Nahi", type:"warning" }).then(function(ok){
+      appConfirm((t.origin||"") + " → " + (t.destination||"") + " · " + dmy(t.departure||"") + "\n\nTracking for this route will stop.",
+        "Stop this tracker?", { okText:"Yes, stop", cancelText:"No", type:"warning" }).then(function(ok){
         if(!ok) return;
         trkFetch({ action:"remove", id:id })
           .then(function(){
             TRK.list = (TRK.list||[]).filter(function(x){ return x.id !== id; });
             if(trkEditId === id){ trkEditId = null; TRK.form = null; TRK.formSet = true; }
             render();
-            appToast("🗑 Tracker band.");
+            appToast("🗑 Tracker stopped.");
           })
           .catch(function(e){ appToast("⚠ " + String((e && e.message) || e), true); });
       });

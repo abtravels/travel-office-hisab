@@ -32,8 +32,8 @@ assert.ok(share.includes('btn.textContent = "PDF…"'), "Share button has no bus
    doosra tap usi PDF ko foran share karta he (pehle NotAllowedError chup ho jata tha). */
 assert.ok(share.includes("if(invPdfCache && invPdfCache.key === key) return send(invPdfCache.blob);"), "saved share does not reuse the cached PDF on the next tap");
 assert.ok(share.includes("invPdfCache = { key:key, blob:blob };"), "saved share does not cache the built PDF");
-assert.ok(share.includes('if(err && err.name === "NotAllowedError"){ appToast("PDF tayyar hai — Share dobara dabayen."); return; }'), "NotAllowedError is swallowed silently");
-assert.ok(html.includes("PDF tayyar hai — Share dobara dabayen."), "deployed bundle lacks the second-tap hint");
+assert.ok(share.includes('if(err && err.name === "NotAllowedError"){ appToast("PDF is ready — tap Share again."); return; }'), "NotAllowedError is swallowed silently");
+assert.ok(html.includes("PDF is ready — tap Share again."), "deployed bundle lacks the second-tap hint");
 
 /* events wiring */
 assert.ok(events.includes('app.querySelectorAll(".inv-share").forEach'), "Share button is not wired");

@@ -14,7 +14,7 @@ render();
   var d = invDraftRead();
   if(!d || Date.now() - Number(d.at) > 15 * 60000) return;
   switchTab("invoice");
-  try{ appToast("📝 Adhoori invoice wapas aa gayi — jahan chhori thi wahin se likhein."); }catch(e){}
+  try{ appToast("📝 Unfinished invoice restored — continue where you left off."); }catch(e){}
 }());
 cacheAirLogos();
 // Token setup link (?tkcfg=) khola gaya ho to pehle device connect karne ka prompt dikhayein

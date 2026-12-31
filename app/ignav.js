@@ -59,7 +59,7 @@ function ignavRead(r){
       var e = new Error((j && j.error && (j.error.message || j.error.code)) || ("Ignav error " + r.status));
       e.status = r.status;
       e.code = code;
-      if(r.status === 401 && !ignavProxy()) e.message += " — browser se direct call block hai; Cloudflare proxy URL set karein (Settings → Flight prices).";
+      if(r.status === 401 && !ignavProxy()) e.message += " — direct browser calls are blocked; set a Cloudflare proxy URL (Settings → Flight prices).";
       throw e;
     }
     return j || {};
@@ -81,15 +81,15 @@ function ignavBadgeHTML(st){
   if(px){
     return '<div class="hint" id="ignavConnInfo" style="margin:6px 0 0; font-weight:600; color:var(--green);">'
          + '✓ Proxy connected: <code>'+esc(px)+'</code> &nbsp;•&nbsp; Market: <code>'+esc(mkt)+'</code>'
-         + '<br><span style="color:var(--muted); font-weight:400;">Key Worker (server) par hai — app/backup mein nahi. Badge har reload ke baad dikhega.</span>'
+         + '<br><span style="color:var(--muted); font-weight:400;">Key stays on the Worker (server), not in the app or backup.</span>'
          + '</div>';
   }
   if(key){
     return '<div class="hint" id="ignavConnInfo" style="margin:6px 0 0; font-weight:600; color:var(--gold);">'
-         + '⚠ Key saved on this device (<code>'+esc(ignMaskKey(key))+'</code>) but <b>no proxy</b> — Ignav browser se direct calls block karta hai, search fail hoga. Worker URL set karein.'
+         + '⚠ Key saved on this device (<code>'+esc(ignMaskKey(key))+'</code>) but <b>no proxy</b> — Ignav blocks direct browser calls, so search will fail. Set a Worker URL.'
          + '</div>';
   }
-  return '<div class="hint" id="ignavConnInfo" style="margin:6px 0 0; font-weight:600; color:var(--red);">✗ Not connected — Worker URL (ya key) save karein, phir “Save &amp; test connection”.</div>';
+  return '<div class="hint" id="ignavConnInfo" style="margin:6px 0 0; font-weight:600; color:var(--red);">✗ Not connected — save a Worker URL (or key), then “Save &amp; test connection”.</div>';
 }
 function faSetStatus(msg, bad){
   var el = document.getElementById("faStatus"); if(!el) return;

@@ -198,7 +198,7 @@ assert.ok(html.includes("if(strip.kind === \"ret\") set(\"faRet\", day.date);")
 assert.ok(html.includes("var MEZ_FLEX_AUTO_RETRY = 2;") && html.includes("day.autoTries = (day.autoTries || 0) + 1;")
   && html.includes("permanent = /valid future date|tarteeb|alag hone|chahiye|invalid|budget|limit/i.test(msg);"),
   "failed flexible dates must auto-retry (limited, not budget/validation errors)");
-assert.ok(html.includes("d.state === \"pending\"") && html.includes("Baqi tareekhein search ho rahi hain"), "auto-retry pending state wiring");
+assert.ok(html.includes("d.state === \"pending\"") && html.includes("Searching remaining dates…"), "auto-retry pending state wiring");
 assert.ok(html.includes('data-mez-inv="'), "fare card has the invoice button");
 assert.ok(html.indexOf('id="faTrip"') < html.indexOf('id="faDate"'), "trip box sits above the dates");
 
@@ -232,7 +232,7 @@ assert.equal(bagRet({ trip: "round", bag: 0, bagRet: 0 }), "");
 assert.equal(bagRet({ trip: "one", bag: 20 }), "");
 /* v3.44: pages ki hadd se zyada options hon to jawab bata de */
 assert.ok(worker.includes("if (total > jobCount * PAGE) output.capped = true;"), "worker flags a capped result");
-assert.ok(html.includes("capped:!!j.capped") && html.includes("sirf sab se saste dekhe gaye"), "app shows the capped note");
+assert.ok(html.includes("capped:!!j.capped") && html.includes("showing cheapest only"), "app shows the capped note");
 
 /* v3.54: worker 1102 (memory limit) par app khud ek dafa halki search kare —
    flexible dates / round trip ki "aadhi fail" searches isi se bachti hain. */

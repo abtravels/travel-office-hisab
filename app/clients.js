@@ -5,8 +5,8 @@ var CL_IDLE_DAYS = 60;
 function clFollowUpText(name){
   var first = String(name || "").trim().split(/\s+/)[0] || "";
   return "Assalam o Alaikum" + (first ? " " + first : "") + ",\n"
-    + "AB Travels (Ahmed Brothers Hajj & Umra Services) ki taraf se.\n"
-    + "Umrah, ticket, visa ya hotel ki koi bhi zaroorat ho to bata dein — behtareen rate ki koshish hogi.\n"
+    + "From AB Travels (Ahmed Brothers Hajj & Umra Services).\n"
+    + "If you need Umrah, tickets, visa or a hotel, just let us know — we will try our best for the best rate.\n"
     + "0314-3176560";
 }
 function clDaysLeft(dstr){
@@ -19,7 +19,7 @@ function clPassBadge(c){
   var dl = clDaysLeft(c.passExp);
   if(dl === null) return "";
   if(dl < 0) return '<span class="pill" style="background:var(--red-bg); color:var(--red);">PASSPORT EXPIRED</span>';
-  if(dl <= 180){ var mo = Math.max(1, Math.round(dl/30)); return '<span class="pill pending">Passport: '+mo+' mahine baqi</span>'; }
+  if(dl <= 180){ var mo = Math.max(1, Math.round(dl/30)); return '<span class="pill pending">Passport: '+mo+(mo === 1 ? ' month' : ' months')+' left</span>'; }
   return "";
 }
 function clientStats(name){
@@ -60,8 +60,8 @@ function clientPhoneFor(name, fallback){
 /* WhatsApp pe payment reminder ka message */
 function pendingReminderText(client, amount, dateStr){
   var co = String((S.settings && S.settings.invCompany) || "AB Travels").trim();
-  return "Assalam-o-Alaikum " + (client || "") + ",\n\n" + co + " par aap ka payment pending hai: " + money(amount) +
-    (dateStr ? " (" + dateStr + ")" : "") + ".\n\nJab mumkin ho please pay kar dein. Shukriya.";
+  return "Assalam-o-Alaikum " + (client || "") + ",\n\n" + co + " shows a pending payment from you: " + money(amount) +
+    (dateStr ? " (" + dateStr + ")" : "") + ".\n\nPlease pay when convenient. Thank you.";
 }
 /* Client name likhte hi purane clients ki suggestions (Sales + Invoice) */
 function bindClientSuggest(inputId, fillNicId, fillPhoneId){
@@ -302,17 +302,17 @@ function clScanFile(file){
     stEl.textContent = t;
     if(!/^[✓⚠]/.test(t)) stEl.insertAdjacentHTML('beforeend',abSkeleton(2));
   }
-  msg("Tasveer load ho rahi he…");
+  msg("Loading image…");
   var url = URL.createObjectURL(file);
   var img = new Image();
   img.onload = function(){
     var base = clDownscale(img, 1400);
     URL.revokeObjectURL(url); // tasveer memory se bhi nikaal di — kahin save nahi hoti
-    msg("OCR engine load ho raha he… (pehli dafa thora waqt lagta he)");
+    msg("Loading OCR engine… (takes a little longer the first time)");
     loadTesseract()
       .then(function(T){ return T.createWorker("eng"); })
       .then(async function(w){
-        msg("Parha ja raha he… (10-40 second)");
+        msg("Reading… (10-40 seconds)");
         // 1) Poori tasveer parhein
         return w.recognize(base).then(async function(res){
           var fullText = (res && res.data && res.data.text) || "";
@@ -326,13 +326,13 @@ function clScanFile(file){
             // Warna photo saaf black & white bana kar offline Tesseract.
             var bw = clBinarize(base);
             if(String(S.settings.ocrApiKey||"").trim()){
-              msg("AI OCR (OCR.space) se parha ja raha he…");
+              msg("Reading with AI OCR (OCR.space)…");
               var aiText = await ocrSpaceRecognize(bw, "urdu");
               if(aiText){
                 w.terminate();
                 return { mrz:null, cnic:clCnicDetails(aiText + "\n" + fullText), rawText:(aiText + " " + fullText), looksPassport:false };
               }
-              msg("AI OCR se nahi hua — offline Tesseract se parha ja raha he…");
+              msg("AI OCR failed — reading with offline Tesseract…");
             }
             return w.recognize(bw).then(function(resB){
               w.terminate();
@@ -355,25 +355,25 @@ function clScanFile(file){
           if(r.mrz.name) document.getElementById("clName").value = r.mrz.name.toUpperCase();
           document.getElementById("clNic").value = r.mrz.passportNo;
           if(r.mrz.passExp){ document.getElementById("clPassExp").value = r.mrz.passExp; syncDateDisplay(document.getElementById("clPassExp")); }
-          msg("✓ Passport se parha: " + r.mrz.name + " · " + r.mrz.passportNo + " · expiry " + dmy(r.mrz.passExp) + ". Ghalat ho to theek kar dein, phone khud likhein.");
+          msg("✓ Read from passport: " + r.mrz.name + " · " + r.mrz.passportNo + " · expiry " + dmy(r.mrz.passExp) + ". Correct any mistakes and enter the phone manually.");
         } else if(r.cnic && r.cnic.nic){
           if(r.cnic.name) document.getElementById("clName").value = r.cnic.name.toUpperCase();
           document.getElementById("clNic").value = r.cnic.nic;
           if(r.cnic.passExp){ document.getElementById("clPassExp").value = r.cnic.passExp; syncDateDisplay(document.getElementById("clPassExp")); }
-          msg("✓ NIC se parha: " + (r.cnic.name || "naam nahi mila") + " · " + r.cnic.nic + (r.cnic.passExp ? " · expiry " + dmy(r.cnic.passExp) : "") + ". Ghalat ho to theek kar dein, phone khud likhein.");
+          msg("✓ Read from NIC: " + (r.cnic.name || "name not found") + " · " + r.cnic.nic + (r.cnic.passExp ? " · expiry " + dmy(r.cnic.passExp) : "") + ". Correct any mistakes and enter the phone manually.");
         } else if(r.looksPassport){
-          msg("⚠ Passport ki MRZ lines (neeche wali 2 lines) nahi parhi ja sakein. Aisi photo lein jin mein neeche wali 2 lines seedhi aur roshan hon. (Tasveer save nahi hui)");
+          msg("⚠ Could not read the passport MRZ lines (the 2 bottom lines). Take a photo where the bottom 2 lines are straight and well lit. (Image was not saved)");
         } else {
           var ex = String(r.rawText||"").replace(/\s+/g," ").trim();
           if(ex.length > 130) ex = ex.slice(0,130) + "…";
-          msg("⚠ NIC se details nahi parh sake — manually likh dein." + (ex ? " OCR ne ye parha: \"" + ex + "\" — agar ye ghalat he to mujhe ye text bhej dein." : "") + " (Tasveer save nahi hui)");
+          msg("⚠ Could not read details from the NIC — enter them manually." + (ex ? " OCR read: \"" + ex + "\" — if this is wrong, send me this text." : "") + " (Image was not saved)");
         }
       })
       .catch(function(){
-        msg("⚠ OCR load nahi ho saka (internet check karein). Tasveer save nahi hui — details khud likhein.");
+        msg("⚠ Could not load OCR (check your internet). Image was not saved — enter details manually.");
       });
   };
-  img.onerror = function(){ URL.revokeObjectURL(url); msg("⚠ Tasveer khuli nahi. Dobara koshish karein."); };
+  img.onerror = function(){ URL.revokeObjectURL(url); msg("⚠ Could not open the image. Try again."); };
   img.src = url;
 }
 function viewClients(){
@@ -381,13 +381,13 @@ function viewClients(){
   var html = "";
   // Add / Edit form
   html += '<div class="card"><h2>'+(clEditId ? "Edit client" : "＋ New client")+'</h2>'
-        + '<div class="row"><div><label for="clName">Name *</label><input id="clName" placeholder="Client / passenger name" autocomplete="off"></div>'
-        + '<div><label for="clPhone">Phone / WhatsApp</label><input id="clPhone" inputmode="tel" placeholder="0300-1234567"></div></div>';
-  html += '<div class="row" style="margin-top:8px;"><div><label for="clNic">NIC / Passport no</label><input id="clNic" style="text-transform:uppercase;" placeholder="42101-1234567-1 / AB1234567"></div>'
-        + '<div><label for="clPassExp">Passport / NIC expiry</label><input type="date" id="clPassExp"><div class="hint" style="margin-top:2px;">6 mahine se kam baqi ho to warning milegi.</div></div></div>';
-  html += '<div class="row" style="margin-top:8px;"><div><label for="clNote">Note</label><input id="clNote" placeholder="e.g. office client, sirf Umrah"></div></div>';
+        + '<div class="row"><div><label for="clName">Name *</label><input id="clName" placeholder="Passenger name" autocomplete="off"></div>'
+        + '<div><label for="clPhone">Phone / WhatsApp</label><input id="clPhone" inputmode="tel"></div></div>';
+  html += '<div class="row" style="margin-top:8px;"><div><label for="clNic">NIC / Passport no</label><input id="clNic" style="text-transform:uppercase;"></div>'
+        + '<div><label for="clPassExp">Passport / NIC expiry</label><input type="date" id="clPassExp"></div></div>';
+  html += '<div class="row" style="margin-top:8px;"><div><label for="clNote">Note</label><input id="clNote"></div></div>';
   html += '<div style="margin-top:10px; padding:8px 10px; border:1px dashed var(--line); border-radius:10px;">'
-        + '<div style="font-size:12.5px;"><b>NIC / Passport scan</b> — tasveer sirf parhne ke liye he, save nahi hoti. Passport ki MRZ lines (neeche wali 2 lines) se naam + passport number + expiry, aur NIC se naam + NIC number + expiry khud bhar jata he. Passport ke andar likha CNIC number use nahi hota — passport number hi aata he.</div>'
+        + '<div style="font-size:12.5px;"><b>NIC / Passport scan</b> — the image is only read, never saved.</div>'
         + '<div style="display:flex; gap:8px; margin-top:6px; align-items:center;">'
         + '<button class="btn small" id="clScanBtn">Scan NIC / Passport</button>'
         + '<input type="file" id="clScan" accept="image/*" style="display:none;">'
@@ -420,15 +420,15 @@ function viewClients(){
     }
     var bakList = (S.receivables||[]).filter(function(r){ return String(r.client||"").trim().toLowerCase() === key && r.payments; });
     if(bakList.length){
-      hist += '<div style="margin-top:6px;"><b style="font-size:12.5px;">Bakaya entries</b>';
+      hist += '<div style="margin-top:6px;"><b style="font-size:12.5px;">Pending entries</b>';
       bakList.forEach(function(r){
         var paid = (r.payments||[]).reduce(function(s,p){ return s + (Number(p.amount)||0); }, 0);
         var rem = Math.max(0, (Number(r.total)||0) - paid);
-        hist += '<div style="font-size:12.5px; color:var(--muted);">'+esc(dmy(r.date))+' — '+money(r.total)+' (baqi '+money(rem)+')</div>';
+        hist += '<div style="font-size:12.5px; color:var(--muted);">'+esc(dmy(r.date))+' — '+money(r.total)+' (due '+money(rem)+')</div>';
       });
       hist += '</div>';
     }
-    if(!hist) hist = '<div class="empty" style="padding:8px;">Is client ki koi sale abhi nahi.</div>';
+    if(!hist) hist = '<div class="empty" style="padding:8px;">No sales for this client yet.</div>';
     /* Khata / statement (v3.45) */
     var lg = clientLedger(c.name);
     if(lg.rows.length){
@@ -452,13 +452,13 @@ function viewClients(){
       + st.count+' sale(s) · '+money(st.sale)
       + (st.unpaid ? ' · <b style="color:var(--gold);">'+st.unpaid+' unpaid</b>' : '')
       + '</div>'
-      + (st.bak ? '<div style="font-size:12.5px; color:var(--red); font-weight:600;">Bakaya: '+money(st.bak)+'</div>' : '')
-      + (lg.refundDue ? '<div style="font-size:12.5px; color:var(--red); font-weight:600;">↩ Refund dena he: '+money(lg.refundDue)+'</div>' : '')
+      + (st.bak ? '<div style="font-size:12.5px; color:var(--red); font-weight:600;">Pending: '+money(st.bak)+'</div>' : '')
+      + (lg.refundDue ? '<div style="font-size:12.5px; color:var(--red); font-weight:600;">↩ Refund to give: '+money(lg.refundDue)+'</div>' : '')
       + (c.note ? '<div style="font-size:12px; color:var(--muted);">'+esc(c.note)+'</div>' : '')
-      + (idle ? '<div style="font-size:12px; color:var(--gold); font-weight:600;">'+idleDays+' din se koi sale nahi (aakhri '+esc(dmy(lastDate))+')</div>' : '')
+      + (idle ? '<div style="font-size:12px; color:var(--gold); font-weight:600;">No sale for '+idleDays+' days (last '+esc(dmy(lastDate))+')</div>' : '')
       + '</div>'
       + '<div style="display:flex; gap:6px; flex:0 0 auto; align-items:center; flex-wrap:wrap; justify-content:flex-end;">'
-      + (c.phone ? '<button class="btn small cl-wa" data-id="'+esc(c.id)+'" title="WhatsApp par message" style="background:var(--green-bg); color:var(--green);"><svg class="ib" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5H7l-4 3v-6.5A8.5 8.5 0 1 1 21 11.5z"/></svg></button>' : '')
+      + (c.phone ? '<button class="btn small cl-wa" data-id="'+esc(c.id)+'" title="Message on WhatsApp" style="background:var(--green-bg); color:var(--green);"><svg class="ib" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5H7l-4 3v-6.5A8.5 8.5 0 1 1 21 11.5z"/></svg></button>' : '')
       + '<button class="btn small cl-open" data-id="'+esc(c.id)+'">History</button>'
       + '<button class="btn small cl-edit" data-id="'+esc(c.id)+'"><svg class="ib" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>'
       + '<button class="del cl-del" data-id="'+esc(c.id)+'">✕</button>'
@@ -468,22 +468,21 @@ function viewClients(){
   });
   html += '<div class="card"><h2>All clients ('+cs.length+')</h2>';
   if(cs.length){
-    html += '<input type="search" id="clSearch" aria-label="Client search" placeholder="Naam / phone / NIC se dhoondein…" style="margin-bottom:8px;">'
+    html += '<input type="search" id="clSearch" aria-label="Client search" placeholder="Search name / phone / NIC…" style="margin-bottom:8px;">'
           + '<div id="clSearchCount" role="status" class="hint" style="display:none; margin:0 0 6px;"></div>';
     html += '<div style="display:flex; gap:8px; margin-bottom:10px; align-items:center;">'
           + '<div style="flex:1;"><b>'+money(totalBiz)+'</b><div style="font-size:11.5px; color:var(--muted);">total business (sales)</div></div>'
-          + '<div style="flex:1;"><b>'+money(totalBak)+'</b><div style="font-size:11.5px; color:var(--muted);">bakaya (pending)</div></div>'
+          + '<div style="flex:1;"><b>'+money(totalBak)+'</b><div style="font-size:11.5px; color:var(--muted);">pending</div></div>'
           + '<button class="btn small" id="clCsv">CSV</button></div>';
     if(idleCount){
       html += '<div class="sheet-note" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; border-radius:10px; margin-bottom:10px;">'
-            + '<span><b>'+idleCount+'</b> client(s) ne '+CL_IDLE_DAYS+'+ din se kuch nahi liya — WhatsApp button se ek message bhej kar wapas bulayein.</span>'
-            + '<button class="btn small" id="clIdleOnly" style="margin-top:0;">Sirf ye dikhayein</button></div>';
+            + '<span><b>'+idleCount+'</b> client(s) have had no sale for '+CL_IDLE_DAYS+'+ days — send them a WhatsApp message to follow up.</span>'
+            + '<button class="btn small" id="clIdleOnly" style="margin-top:0;">Show only these</button></div>';
     }
     html += '<div id="clList">'+rowsHtml+'</div>';
   } else {
-    html += abEmpty("users", 'Abhi koi client nahi. Sales ya Invoice mein naam likhte hi khud add ho jayega.');
+    html += abEmpty("users", 'No clients yet. Add a name in Sales or Invoice and it will be saved here automatically.');
   }
-  html += '<div class="hint">Client khud-ba-khud judta he: Sales ya Invoice mein naam likho to yahan save ho jata he. Yahan phone, NIC/Passport aur passport ki expiry bhi save kar sakte hain — 6 mahine se kam baqi ho to client par warning nazar aayegi.</div>';
   html += '</div>';
   return html;
 }

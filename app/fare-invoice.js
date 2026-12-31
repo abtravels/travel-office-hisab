@@ -21,8 +21,8 @@ function mezInvLegFields(g, pre, notes){
     o[pre + "CxDate"] = String(segs[1].departure || "").slice(0, 10);
     o[pre + "CxTime"] = mezHM(segs[1].departure);
   } else if(segs.length > 2){
-    notes.push((pre === "inv" ? "Jaane" : "Wapsi") + " ki flight mein " + (segs.length - 1)
-      + " stops hain — connection khud likhein");
+    notes.push((pre === "inv" ? "Outbound" : "Return") + " flight has " + (segs.length - 1)
+      + " stops — please enter the connection manually");
   }
   return o;
 }
@@ -36,7 +36,7 @@ function mezInvoiceFields(f, notes){
   Object.assign(pf, mezInvLegFields(legs[0], "inv", notes));
   if(round) Object.assign(pf, mezInvLegFields(legs[1], "invRet", notes));
   else ["From","To","FlightNo","CxFrom","CxFlightNo","CxDate","CxTime","CxArr1"].forEach(function(s){ pf["invRet" + s] = ""; });
-  if(f.trip_type === "multi" && legs.length > 1) notes.push("Multi-city: sirf pehli leg bhari he");
+  if(f.trip_type === "multi" && legs.length > 1) notes.push("Multi-city: only the first leg was filled");
   /* Checked bag: sirf kg mein ho to bharein — pieces / pounds khud likhne honge. */
   var toks = mezBagTokens(f.baggage), counts = legs.map(function(g){ return Math.max(1, (g.segments || []).length); });
   var idx = 0, per = counts.map(function(c){
@@ -48,12 +48,12 @@ function mezInvoiceFields(f, notes){
      outbound wala "30KG" return par NIL (0) chhap jata tha (v3.89). */
   var retToks = f.mixed ? mezBagTokens(f.baggage_ret) : null;
   if(retToks && retToks.length) per[1] = retToks[0] || null;
-  if(f.mixed) notes.push("Alag tickets: return ki airline/baggage khud check karein");
+  if(f.mixed) notes.push("Separate tickets: please check the return airline/baggage manually");
   var bagKnown = String(f.baggage || "").trim() !== "" || (f.mixed && String(f.baggage_ret || "").trim() !== "");
   if(bagKnown && per.every(function(t){ return !t || t.unit === "kg"; })){
     pf.invBag = per[0] ? per[0].n : 0;
     pf.invBagRet = round ? String(per[1] ? per[1].n : 0) : "";
-  } else if(bagKnown) notes.push("Baggage kg mein nahi — khud likhein");
+  } else if(bagKnown) notes.push("Baggage is not in kg — please enter it manually");
   var pax = f.pax || (MEZ.info && MEZ.info.pax) || {};
   pf.invPax = Math.max(1, (Number(pax.adults) || 1) + (Number(pax.children) || 0) + (Number(pax.infants) || 0));
   return pf;
@@ -84,6 +84,6 @@ function mezInvoiceFare(f){
   /* Draft mein jo sale chuni hui thi, link wohi rahe. */
   invLinkId = (dr && dr.link) || null;
   switchTab("invoice");
-  appToast("Invoice form mein flight bhar di — naam aur PNR likh kar Generate dabayein."
+  appToast("Flight details filled in the invoice form — enter the name and PNR, then press Generate."
     + (notes.length ? " (" + notes.join("; ") + ")" : ""));
 }

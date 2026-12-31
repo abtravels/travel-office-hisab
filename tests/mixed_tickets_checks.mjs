@@ -35,10 +35,10 @@ assert.ok(html.includes("function mezMixedRestore(") && html.includes("mezMixedR
   "a tab switch would lose the mixed combo");
 assert.ok(html.includes("function mezNote(") && html.includes("MEZ.mixNote) h += "),
   "the results header does not say what happened to the mixed combo");
-assert.ok(html.includes("mezNote(\"Alag flights: jaane aur wapsi ki one-way prices (2 tickets) dhoondi ja rahi hain — 20–40 second lagte hain…\")"),
+assert.ok(html.includes("mezNote(\"Separate flights: looking up one-way prices for outbound and return (2 tickets) — takes 20–40 seconds…\")"),
   "the mixed searches run silently");
 assert.ok(html.includes("Promise.all(["), "the two one-way searches must run in parallel");
-assert.ok(html.includes('if(why === "budget") why = "Meezab ki aaj ki searches kam hein (2 chahiye)";'),
+assert.ok(html.includes('if(why === "budget") why = "Meezab\'s searches for today are used up (2 needed)";'),
   "a short budget is not explained");
 assert.ok(html.includes("if(tripC === \"round\" && MEZ.payload) mezMixedRun(MEZ.payload, MEZ_RUN_SEQ);"),
   "picking a country row does not fetch the mixed combo");
@@ -57,15 +57,15 @@ assert.ok(html.includes('var mixB = el("mezMixBtn");'), "the manual mixed button
    jor mile to note batata he ke card kahan he (filter ki wajah se chhupa ho to bhi). */
 assert.ok(html.includes("function mezMixPayload("), "the button cannot rebuild a payload without MEZ.payload");
 assert.ok(html.includes("mezMixedRun(mezMixPayload(), MEZ_RUN_SEQ);"), "the button does not use the rebuilt payload");
-assert.ok(html.includes("✓ Alag flights — jaane "), "no success note saying where the card is");
-assert.ok(html.includes("sab se saste round trip se "), "the note does not compare with the cheapest round trip");
-assert.ok(html.includes("filter (airline / stops / baggage) ki wajah se list mein nazar nahi aa raha"));
+assert.ok(html.includes("✓ Separate flights — outbound "), "no success note saying where the card is");
+assert.ok(html.includes("cheaper than the cheapest round trip"), "the note does not compare with the cheapest round trip");
+assert.ok(html.includes("Hidden by the card filter (airline / stops / baggage)"));
 assert.ok(html.includes("!list.some(function(f){ return f.mixed; })"),
   "the button hides even when the combo is filtered out of the list");
 assert.ok(html.includes("keepMix"), "a refresh would drop the mixed combo");
-assert.ok(html.includes("2 tickets · alag flights"), "the mixed card has no 2-ticket chip");
-assert.ok(html.includes("Do alag tickets ka jor"), "the mixed card does not explain the two tickets");
-assert.ok(html.includes("2 separate tickets — outbound aur return alag flights/airlines ke."),
+assert.ok(html.includes("2 tickets · separate flights"), "the mixed card has no 2-ticket chip");
+assert.ok(html.includes("Two separate tickets"), "the mixed card does not explain the two tickets");
+assert.ok(html.includes("2 separate tickets — outbound and return are on different flights/airlines."),
   "the WhatsApp quote does not say two tickets");
 
 /* ---- 2. Funkshan: do one-way fares → ek round-trip card ---- */

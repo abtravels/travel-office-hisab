@@ -152,18 +152,18 @@ function mezMixedApply(fare, at, payload, run){
   var first = shown && view[0] && view[0].mixed;
   var money = function(n){ return faMoney(Number(n) || 0, "PKR").trim(); };
   var diff = (cheapest === null) ? null : (Number(fare.amount) - cheapest);
-  MEZ.mixNote = "✓ Alag flights — jaane " + money(fare.out_amount)
+  MEZ.mixNote = "✓ Separate flights — outbound " + money(fare.out_amount)
     + (fare.out_flight ? " (" + (fare.out_airline || "") + " " + fare.out_flight + ")" : "")
-    + " · wapsi " + money(fare.ret_amount)
+    + " · return " + money(fare.ret_amount)
     + (fare.ret_flight ? " (" + (fare.ret_airline || "") + " " + fare.ret_flight + ")" : "")
-    + " · jor " + money(fare.amount)
+    + " · total " + money(fare.amount)
     + (diff === null ? ""
-        : (diff < 0 ? " — sab se saste round trip se " + money(Math.abs(diff)) + " sasta."
-          : (diff > 0 ? " — sab se saste round trip se " + money(diff) + " mehnga."
-                      : " — sab se saste round trip ke barabar.")))
-    + (first ? " Sab se sasta, list ke oper pehla card (2 tickets · alag flights)."
-             : (shown ? " Card list mein he (is se saste jor bhi hain, is liye wo neeche he)."
-                      : " Card filter (airline / stops / baggage) ki wajah se list mein nazar nahi aa raha — filter hataayein."));
+        : (diff < 0 ? " — " + money(Math.abs(diff)) + " cheaper than the cheapest round trip."
+          : (diff > 0 ? " — " + money(diff) + " more expensive than the cheapest round trip."
+                      : " — same as the cheapest round trip.")))
+    + (first ? " Cheapest option, shown as the first card at the top (2 tickets · separate flights)."
+             : (shown ? " Shown in the card list (cheaper combinations exist, so it appears below)."
+                      : " Hidden by the card filter (airline / stops / baggage) — clear the filter to see it."));
   /* Fares store ho gaye — tab switch par bhi restore se wapas aayenge. */
   if(document.getElementById("faMeezabResults")) mezShowResults();
   mezScrollToResults();
@@ -172,7 +172,7 @@ function mezMixedApply(fare, at, payload, run){
    ho jati he, is liye jor results ke sath hi tayyar rehta he (v3.95). */
 async function mezMixedFetch(p, run){
   p = p || mezMixPayload();
-  if(!p || p.trip_type !== "round" || !p.return_date) return { err:"round trip (return date) nahi" };
+  if(!p || p.trip_type !== "round" || !p.return_date) return { err:"no round trip (return date)" };
   if(p.airline) return { err:"airline filter (" + p.airline + ")" };
   if(MEZ.budget && Number(MEZ.budget.left) < 2) return { err:"budget" };
   var base = { adults:p.adults || 1, children:p.children || 0,
@@ -196,7 +196,7 @@ async function mezMixedFetch(p, run){
   if(run !== MEZ_RUN_SEQ) return { err:"purani search" };
   var out = (a.fares || [])[0] || null;
   var ret = (b.fares || [])[0] || null;
-  if(!out || !ret) return { err:(out ? "wapsi" : (ret ? "jaane" : "dono")) + " taraf koi fare nahi aaya" };
+  if(!out || !ret) return { err:"no fare returned for " + (out ? "return" : (ret ? "outbound" : "both")) };
   return { out:out, ret:ret };
 }
 /* Jor ke nateeje ko list mein daalein, warna saaf wajah bata dein. */
@@ -204,11 +204,11 @@ function mezMixedFinish(res, payload, run){
   if(run !== MEZ_RUN_SEQ || !MEZ.info) return;
   if(MEZ.payload && mezMixedKey(payload) !== mezMixedKey(MEZ.payload)) return;
   if(!res || res.err){
-    var why = String((res && res.err) || "jawab nahi mila");
+    var why = String((res && res.err) || "no response");
     if(why === "purani search") return;
-    if(why === "budget") why = "Meezab ki aaj ki searches kam hein (2 chahiye)";
-    else if(/^airline filter/.test(why)) why = why + " laga hua he";
-    mezNote("Alag flights ka jor nahi mila — " + why + ".");
+    if(why === "budget") why = "Meezab's searches for today are used up (2 needed)";
+    else if(/^airline filter/.test(why)) why = why + " is active";
+    mezNote("Separate-flight combination not found — " + why + ".");
     return;
   }
   var fare = mezMixedFare(res.out, res.ret);
@@ -223,11 +223,11 @@ async function mezMixedRun(payload, run){
   payload = payload || mezMixPayload();
   if(payload && (payload.airline || payload.trip_type !== "round")) return;
   if(!payload || payload.trip_type !== "round" || !payload.return_date){
-    mezNote("Alag flights ka jor nahi ho saka — round trip (return date ke sath) dobara search karein.");
+    mezNote("Could not build separate-flight combination — search round trip again with a return date.");
     return;
   }
   if(!MEZ.info){
-    mezNote("Alag flights ka jor nahi ho saka — results maujood nahi hein, dobara search karein.");
+    mezNote("Could not build separate-flight combination — results are not available, search again.");
     return;
   }
   if(!mezDomestic(payload.origin, payload.destination)){ MEZ.mixNote = ""; return; }
@@ -238,7 +238,7 @@ async function mezMixedRun(payload, run){
     return;
   }
   MEZ.mixBusy = true;
-  mezNote("Alag flights: jaane aur wapsi ki one-way prices (2 tickets) dhoondi ja rahi hain — 20–40 second lagte hain…");
+  mezNote("Separate flights: looking up one-way prices for outbound and return (2 tickets) — takes 20–40 seconds…");
   var res = null;
   try{ res = await mezMixedFetch(payload, run); }
   finally{ if(run === MEZ_RUN_SEQ && payload === MEZ.payload) MEZ.mixBusy = false; }
