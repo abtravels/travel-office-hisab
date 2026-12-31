@@ -6,7 +6,7 @@
 <script>
 // Only the published app can connect to office services. Local QA is offline.
 const OFFICE_TEST = location.origin !== 'https://abtravels.github.io' ||
-  !/^\/travel-office-hisab\/(index\.html)?$/.test(location.pathname);
+  !/^\/travel-office-hisab\/(blood\/)?(index\.html)?$/.test(location.pathname);
 if(OFFICE_TEST){
   const policy=document.createElement('meta');
   policy.httpEquiv='Content-Security-Policy';
