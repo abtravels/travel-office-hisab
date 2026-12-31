@@ -48,11 +48,11 @@ function viewFares(){
         + '<div><label for="faDate">Departure date</label><input id="faDate" type="date" value="'+lastDate+'"></div>'
         + '<div><label for="faRet">Return date</label><input id="faRet" type="date" value="'+today()+'" disabled></div>'
         + '</div>';
-  html += '<div class="row" style="margin-top:8px;"><div><label for="faAirline">Airline (sirf is airline ki flights)</label><select id="faAirline" class="fa-sm"><option value="">Sab airlines</option>'
+  html += '<div class="row" style="margin-top:8px;"><div><label for="faAirline">Airline</label><select id="faAirline" class="fa-sm"><option value="">Sab airlines</option>'
         + MEZ_AIRLINE_OPTIONS.map(function(a){ return '<option value="'+a[0]+'">'+esc(a[1])+' ('+a[0]+')</option>'; }).join('')
         + '</select></div></div>';
   html += '<label class="fa-nonstop"><input type="checkbox" id="faNonStop" style="width:auto;"> Non-stop only</label>';
-  html += '<label class="fa-nonstop" title="One-way, round trip aur multi-city (ek airport) ki search par. Har tareekh ek alag Meezab search he. Multi-city mein saari legs ki dates ek sath shift hoti hein. Patti ko side se scroll karein to aage peeche ki aur tareekhein khud load hoti hein."><input type="checkbox" id="faFlex" style="width:auto;"> Meri dates flexible hain (±3 din — scroll par aur, sab se sasti hari)</label>';
+  html += '<label class="fa-nonstop" title="Aage peeche ki dates bhi search karein — patti ko side se scroll karein."><input type="checkbox" id="faFlex" style="width:auto;"> Flexible dates ±3 days</label>';
   /* Tax (pehle "commission") — price mein hi shamil, aur arrow se minimise (v3.05) */
   var taxNow = mezComm();
   html += '<details class="fa-more" id="faTax"><summary><span id="faTaxText">Tax / person (Rs)</span>'
@@ -69,7 +69,6 @@ function viewFares(){
         + '<button type="button" class="btn small mez-stop" id="faMeezabStop"'+(faBusyNow ? '' : ' hidden')+'>Stop search</button>'
         + (configured ? '<button class="btn" id="faSearch">Ignav search</button>' : '')
         + '</div>';
-  html += '<div class="hint" style="margin-top:6px;">Meezab: PKR mein <b>saari</b> flights, total poore party ka. Fares portal ke Economy-class ke hote hain.</div>';
   html += '<div id="mezMsg" role="alert" class="hint" style="margin-top:6px; font-weight:600;"></div>';
   html += '<div id="faStatus" role="status" class="hint" style="margin-top:6px; font-weight:600;"></div>';
   html += '</div>';
