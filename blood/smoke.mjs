@@ -29,7 +29,7 @@ function call(state, action, month) {
   }
 }
 
-const state0 = { sales: [], expenses: [], fixes: [], draws: [], clients: [], payments: [], quotes: [], invoices: [] };
+const state0 = { sales: [], expenses: [], fixes: [], draws: [], clients: [], payments: [], quotes: [], invoices: [], files: [] };
 const blank = {
   op: "list",
   id: "",
@@ -337,7 +337,56 @@ idel = call(idel.state, { ...blank, op: "delete_invoice", id: "nope" }, "2026-12
 assert.equal(idel.ok, false);
 assert.equal(idel.state.invoices.length, 1);
 
+// Ticket files: links, notes, 4000 char limit, delete and state preservation
+r = call(state0, { ...blank, op: "add_file", kind: "link", label: "Dubai ticket", detail: "https://drive.google.com/x", saved_at: "2026-12-31T10:00:00.000Z" }, "2026-12");
+assert.equal(r.ok, true);
+assert.equal(r.state.files.length, 1);
+assert.equal(r.state.files[0].id, "tf1");
+assert.equal(r.state.files[0].kind, "link");
+assert.equal(r.state.files[0].title, "Dubai ticket");
+assert.equal(r.state.files[0].url, "https://drive.google.com/x");
+assert.equal(r.state.files[0].text, "");
+assert.equal(r.state.files[0].saved_at, "2026-12-31T10:00:00.000Z");
+
+let nf = call(r.state, { ...blank, op: "add_file", kind: "note", label: "Hotel voucher", note: "Line one\nLine two", saved_at: "2026-12-31T11:00:00.000Z" }, "2026-12");
+assert.equal(nf.ok, true);
+assert.equal(nf.state.files.length, 2);
+assert.equal(nf.state.files[1].id, "tf2");
+assert.equal(nf.state.files[1].kind, "note");
+assert.equal(nf.state.files[1].title, "Hotel voucher");
+assert.equal(nf.state.files[1].url, "");
+assert.equal(nf.state.files[1].text, "Line one\nLine two");
+assert.equal(nf.state.files[1].saved_at, "2026-12-31T11:00:00.000Z");
+
+let fb = call(nf.state, { ...blank, op: "add_file", kind: "link", label: "Bad link", detail: "", saved_at: "2026-12-31T10:00:00.000Z" }, "2026-12");
+assert.equal(fb.ok, false);
+assert.equal(fb.state.files.length, 2);
+fb = call(nf.state, { ...blank, op: "add_file", kind: "note", label: "Too long", note: "x".repeat(4001), saved_at: "2026-12-31T10:00:00.000Z" }, "2026-12");
+assert.equal(fb.ok, false);
+assert.equal(fb.state.files.length, 2);
+fb = call(nf.state, { ...blank, op: "add_file", kind: "note", label: "", note: "Some text", saved_at: "2026-12-31T10:00:00.000Z" }, "2026-12");
+assert.equal(fb.ok, false);
+fb = call(nf.state, { ...blank, op: "add_file", kind: "file", label: "X", detail: "x", saved_at: "2026-12-31T10:00:00.000Z" }, "2026-12");
+assert.equal(fb.ok, false);
+
+let exact = call(nf.state, { ...blank, op: "add_file", kind: "note", label: "Exact", note: "y".repeat(4000), saved_at: "2026-12-31T12:00:00.000Z" }, "2026-12");
+assert.equal(exact.ok, true);
+assert.equal(exact.state.files.length, 3);
+assert.equal(exact.state.files[2].text.length, 4000);
+
+let afterSale = call(exact.state, { ...blank, op: "add", date: "2026-12-01", client: "Ali", kind: "Ticket", detail: "KHI-DXB", cost: 40000, sale: 45000 }, "2026-12");
+assert.equal(afterSale.ok, true);
+assert.equal(afterSale.state.files.length, 3);
+
+let fdel = call(exact.state, { ...blank, op: "delete_file", id: "tf1" }, "2026-12");
+assert.equal(fdel.ok, true);
+assert.equal(fdel.state.files.length, 2);
+assert.equal(fdel.state.files[0].id, "tf2");
+fdel = call(fdel.state, { ...blank, op: "delete_file", id: "nope" }, "2026-12");
+assert.equal(fdel.ok, false);
+assert.equal(fdel.state.files.length, 2);
+
 const listOk = call(state0, { ...blank }, "2026-12");
 assert.equal(listOk.ok, true);
 assert.equal(listOk.pending.length, 0);
-console.log("Blood wasm smoke test passed (sales, expenses, fixed, nikaasi, clients, payments, quotes, invoices, pending)");
+console.log("Blood wasm smoke test passed (sales, expenses, fixed, nikaasi, clients, payments, quotes, invoices, files, pending)");

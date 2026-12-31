@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AB Travels — Hisab (Blood)</title>
-  <link rel="stylesheet" href="./app.css?v=0.21.0">
+  <link rel="stylesheet" href="./app.css?v=0.22.0">
 </head>
 <body>
   <div class="shell">
@@ -12,8 +12,8 @@
       <div class="brand">
         <span class="mark" aria-hidden="true">AB</span>
         <div class="brand-text">
-          <h1>AB Travels <span class="version" id="verBadge">v0.21.0</span></h1>
-          <p>Sales, invoice, fares, tracker, lookup, dashboard · <span class="blood-tag">Blood (experimental)</span></p>
+          <h1>AB Travels <span class="version" id="verBadge">v0.22.0</span></h1>
+          <p>Sales, invoice, fares, tracker, lookup, files, dashboard · <span class="blood-tag">Blood (experimental)</span></p>
         </div>
       </div>
       <a class="classic-link" href="../">Classic app</a>
@@ -27,6 +27,7 @@
       <button type="button" class="tab-btn" data-screen-btn="fares">Fares</button>
       <button type="button" class="tab-btn" data-screen-btn="tracker">Tracker</button>
       <button type="button" class="tab-btn" data-screen-btn="lookup">Lookup</button>
+      <button type="button" class="tab-btn" data-screen-btn="files">Files</button>
       <button type="button" class="tab-btn" data-screen-btn="calendar">Calendar</button>
       <button type="button" class="tab-btn" data-screen-btn="clients">Clients</button>
       <button type="button" class="tab-btn" data-screen-btn="backup">Backup</button>
@@ -841,6 +842,51 @@
         <div id="stmtBody"></div>
       </section>
 
+      <section class="card scr-hide" id="filesAddCard" data-screen="files" aria-labelledby="filesAddTitle">
+        <div class="card-head">
+          <h2 id="filesAddTitle">Add to Ticket Files</h2>
+          <span class="hint">Links aur notes</span>
+        </div>
+        <p class="calc-note file-note">Google Drive link, airline booking link ya document ka text yahan save karein. Ye entries Blood data mein rehti hain aur JSON backup / restore mein bhi shamil hoti hain.</p>
+        <form id="fileForm" autocomplete="off">
+          <div class="inv-mode" role="group" aria-label="Entry type">
+            <button type="button" class="inv-mode-btn on" id="fileModeLink" aria-pressed="true">Link</button>
+            <button type="button" class="inv-mode-btn" id="fileModeNote" aria-pressed="false">Note / document</button>
+          </div>
+          <div class="form-grid">
+            <label class="field">
+              <span>Title</span>
+              <input type="text" id="fileTitle" maxlength="160" placeholder="e.g. Dubai ticket — Google Drive" required>
+            </label>
+            <label class="field" id="fileUrlField">
+              <span>Link (URL)</span>
+              <input type="text" id="fileUrl" maxlength="2000" placeholder="https://drive.google.com/..." inputmode="url" autocomplete="off" spellcheck="false">
+            </label>
+          </div>
+          <label class="field field-wide" id="fileTextField" hidden>
+            <span>Note / document text</span>
+            <textarea id="fileText" rows="5" maxlength="4000" placeholder="Yahan document ka text paste karein (max 4000 characters)…"></textarea>
+            <span class="hint file-count" id="fileTextCount">0 / 4000</span>
+          </label>
+          <div class="form-foot">
+            <button type="submit" class="btn primary" id="fileSaveBtn">Add link</button>
+            <span class="hint">Entries Blood data mein save hoti hain.</span>
+          </div>
+        </form>
+      </section>
+
+      <section class="card scr-hide" id="filesListCard" data-screen="files" aria-labelledby="filesListTitle">
+        <div class="card-head">
+          <h2 id="filesListTitle">Ticket Files</h2>
+          <span class="hint" id="filesCount"></span>
+        </div>
+        <label class="field files-search-field" id="filesSearchWrap" hidden>
+          <span>Search</span>
+          <input type="search" id="fileSearch" maxlength="100" placeholder="Title ya text se dhoondein…" autocomplete="off">
+        </label>
+        <div id="filesList" class="files-list"></div>
+      </section>
+
       <section class="card scr-hide" id="backupCard" data-screen="backup" aria-labelledby="backupTitle">
         <div class="card-head">
           <h2 id="backupTitle">Backup &amp; restore</h2>
@@ -968,6 +1014,6 @@
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=0.21.0"></script>
+  <script src="./app.js?v=0.22.0"></script>
 </body>
 </html>

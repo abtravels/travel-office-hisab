@@ -6,7 +6,7 @@ Path: `/travel-office-hisab/blood/` (Classic: `/travel-office-hisab/`)
 
 ## Features
 
-- **Tabbed screens:** top sticky tab bar se ek waqt par ek screen dikhti he — Dashboard, Sales, Invoices, Expenses, Fares, Tracker, Lookup, Calendar, Clients aur Backup. Default Dashboard khulta he; saved quote se invoice form mein bhejne ya saved invoice kholne par Invoices tab khud khul jata he.
+- **Tabbed screens:** top sticky tab bar se ek waqt par ek screen dikhti he — Dashboard, Sales, Invoices, Expenses, Fares, Tracker, Lookup, Files, Calendar, Clients aur Backup. Default Dashboard khulta he; saved quote se invoice form mein bhejne ya saved invoice kholne par Invoices tab khud khul jata he.
 - **Sales register:** sale add / list / edit / delete, list par client/detail/PNR/kind search, Type aur Paid/Baqi filters (selected month ke saath), selected month ke total sales, cost aur sale profit (Blood wasm se). Sales aur Expenses tabs par apna month selector bhi he (Dashboard ke month selector ke saath synced). **Download CSV** button filtered list (Date, Client, Type, Detail / PNR, Cost, Sale, Profit, Received, Baqi) ko CSV file mein download karta he.
 - **Monthly expenses:** description, amount aur date ke saath kharcha add / delete.
 - **Fixed monthly expenses:** Classic jaisi list (default: Office rent 70,000; Bijli ka bill; Tanker 2,000; Drinking water). Har entry ka name, monthly amount aur "Add" toggle; kisi month par "Add / fix fixed expenses" dabane se active positive entries us month ke kharche mein jure jaate hain (purani fixed entries replace hoti hain).
@@ -26,9 +26,10 @@ Path: `/travel-office-hisab/blood/` (Classic: `/travel-office-hisab/`)
 - **Dashboard:** year filter ke saath year-wise aur month-wise totals (sales, profit, expenses, net profit), monthly net profit ka SVG chart (zero line, month labels, point par tap/hover se amount), Cash vs Online received payments split aur top clients. Selected year ke yearly profit & loss ka Print / PDF action bhi he — AB Travels header, year, sales, cost, sale profit, expenses, net profit aur month-wise breakdown table ke saath A4 print / Save as PDF aur downloadable PDF export.
 - **Backup & restore:** poore Blood data ka JSON backup download aur file picker se restore (Blood experimental ka data Classic se alag — alag `ab_blood_sales_v1` store).
 - **GitHub sync:** Backup tab par GitHub sync settings — repo (owner/name), branch, file path aur device-local personal access token (sirf is device par save hota he, backup ya sync payload mein kabhi nahi jata). **Push now** poora Blood data repo ki JSON file par likhta he; **Pull now** repo se data la kar confirm ke baad is browser ka Blood state replace karta he. Status line par aakhri sync ka waqt aur nateeja dikhta he; token ya repo na ho to saaf error. Classic ka `travelOfficeHisab` store is sync se bilkul alag rehta he.
-- Sab data (sales, expenses, fixes, draws, clients, payments, quotes, invoices) ek hi browser store `localStorage` key `ab_blood_sales_v1` mein save hota he — Classic ke `travelOfficeHisab` se alag. Purana sales-only state load par khud naye shape mein migrate ho jata he.
+- **Ticket Files:** nayi Files tab mein links aur notes/document text save hote hain — **Add link** (title + URL) ya **Add note / document** (title + text, max 4,000 characters, live counter). Har entry card par title, Link/Note pill, chhota preview aur saved time dikhta he; actions: Open (link), Copy, WhatsApp aur Delete. Search box title/text se filter karta he; koi entry na ho to empty state agla qadam batata he. Ye entries Blood core state (`files`) mein save hoti hain aur JSON backup/restore mein shamil hoti hain.
+- Sab data (sales, expenses, fixes, draws, clients, payments, quotes, invoices, files) ek hi browser store `localStorage` key `ab_blood_sales_v1` mein save hota he — Classic ke `travelOfficeHisab` se alag. Purana sales-only state load par khud naye shape mein migrate ho jata he.
 
-Build: `src/sales.blood` + tests `src/sales_tests.blood`, `wasm32-unknown-unknown` cdylib (`ab_travels_blood.wasm`). Browser shell (`index.html`, `app.js`, `app.css`) koi framework nahi — wasm load karta he, UI dikhata he, aur state localStorage mein rakhta he. Version badge `v0.21.0` aur "Blood (experimental)" label.
+Build: `src/sales.blood` + tests `src/sales_tests.blood`, `wasm32-unknown-unknown` cdylib (`ab_travels_blood.wasm`). Browser shell (`index.html`, `app.js`, `app.css`) koi framework nahi — wasm load karta he, UI dikhata he, aur state localStorage mein rakhta he. Version badge `v0.22.0` aur "Blood (experimental)" label.
 
 Wasm ABI:
 
@@ -36,7 +37,7 @@ Wasm ABI:
 ab_sales(input_ptr, input_len, out_ptr, out_len) -> bytes written (u32; 0xFFFFFFFF = out too small)
 ```
 
-Request/response JSON (`src/sales.blood` ke `Request` / `Response` structs dekhein). State hamesha browser ke paas rehta he; Blood har action par naya state + totals + pending rows return karta he. Ops: `add`, `edit`, `delete`, `add_expense`, `delete_expense`, `add_fixed`, `edit_fixed`, `delete_fixed`, `apply_fixed`, `add_draw`, `delete_draw`, `add_client`, `edit_client`, `delete_client`, `add_payment`, `delete_payment`, `add_quote`, `delete_quote`, `add_invoice`, `delete_invoice`, `list`.
+Request/response JSON (`src/sales.blood` ke `Request` / `Response` structs dekhein). State hamesha browser ke paas rehta he; Blood har action par naya state + totals + pending rows return karta he. Ops: `add`, `edit`, `delete`, `add_expense`, `delete_expense`, `add_fixed`, `edit_fixed`, `delete_fixed`, `apply_fixed`, `add_draw`, `delete_draw`, `add_client`, `edit_client`, `delete_client`, `add_payment`, `delete_payment`, `add_quote`, `delete_quote`, `add_invoice`, `delete_invoice`, `add_file`, `delete_file`, `list`.
 
 ## Local build / test
 

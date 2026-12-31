@@ -914,6 +914,29 @@ button:focus-visible {
 .gh-sync-status.bad { color: var(--danger); }
 .gh-sync-status.good { color: var(--good); }
 
+.file-note { margin: 0 0 10px; }
+.files-search-field { margin-bottom: 10px; }
+.files-list { display: flex; flex-direction: column; gap: 10px; }
+.file-card {
+  background: var(--panel-2);
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.file-main { min-width: 0; }
+.file-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.file-title-row strong { font-size: 15px; color: var(--ink); word-break: break-word; }
+.file-preview { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; word-break: break-word; }
+.file-url { word-break: break-all; }
+.file-saved { font-size: 10.5px; color: var(--muted); margin-top: 4px; }
+.file-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.file-actions .btn { flex: 1 1 auto; }
+.file-count { display: block; text-align: right; }
+
 .foot { color: var(--muted); font-size: 12px; padding: 6px 2px; }
 .foot p { margin: 4px 0; }
 .tiny { font-size: 11px; }

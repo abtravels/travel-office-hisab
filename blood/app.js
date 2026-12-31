@@ -286,6 +286,20 @@ const els = {
   ghPushBtn: document.getElementById("ghPushBtn"),
   ghPullBtn: document.getElementById("ghPullBtn"),
   ghSyncStatus: document.getElementById("ghSyncStatus"),
+  fileForm: document.getElementById("fileForm"),
+  fileModeLink: document.getElementById("fileModeLink"),
+  fileModeNote: document.getElementById("fileModeNote"),
+  fileTitle: document.getElementById("fileTitle"),
+  fileUrlField: document.getElementById("fileUrlField"),
+  fileUrl: document.getElementById("fileUrl"),
+  fileTextField: document.getElementById("fileTextField"),
+  fileText: document.getElementById("fileText"),
+  fileTextCount: document.getElementById("fileTextCount"),
+  fileSaveBtn: document.getElementById("fileSaveBtn"),
+  filesCount: document.getElementById("filesCount"),
+  filesSearchWrap: document.getElementById("filesSearchWrap"),
+  fileSearch: document.getElementById("fileSearch"),
+  filesList: document.getElementById("filesList"),
   toast: document.getElementById("toast"),
 };
 
@@ -331,6 +345,8 @@ let saleTypeFilter = "all";
 let salePayFilter = "all";
 let toastTimer = null;
 let ghSyncBusy = false;
+let fileKind = "link";
+let fileQuery = "";
 
 const trk = {
   list: [],
@@ -354,7 +370,7 @@ function defaultFixes() {
 }
 
 function blankState() {
-  return { sales: [], expenses: [], fixes: defaultFixes(), draws: [], clients: [], payments: [], quotes: [], invoices: [] };
+  return { sales: [], expenses: [], fixes: defaultFixes(), draws: [], clients: [], payments: [], quotes: [], invoices: [], files: [] };
 }
 
 function normalizeFix(f, i) {
@@ -465,9 +481,23 @@ function normalizeSavedInvoice(v, i) {
   };
 }
 
+function normalizeTicketFile(v, i) {
+  if (!v || typeof v !== "object") return null;
+  const kind = v.kind === "note" ? "note" : v.kind === "link" ? "link" : "";
+  if (!kind) return null;
+  return {
+    id: String(v.id || "tf" + (i + 1)),
+    kind,
+    title: String(v.title || ""),
+    url: kind === "link" ? String(v.url || "") : "",
+    text: kind === "note" ? String(v.text || "") : "",
+    saved_at: String(v.saved_at || ""),
+  };
+}
+
 function normalizeState(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const keys = ["sales", "expenses", "fixes", "draws", "clients", "payments", "quotes", "invoices"];
+  const keys = ["sales", "expenses", "fixes", "draws", "clients", "payments", "quotes", "invoices", "files"];
   if (!keys.some((k) => Array.isArray(raw[k]))) return null;
   const list = (v) => (Array.isArray(v) ? v : []);
   return {
@@ -479,6 +509,7 @@ function normalizeState(raw) {
     payments: list(raw.payments).map(normalizePayment).filter(Boolean),
     quotes: list(raw.quotes).map(normalizeQuote).filter(Boolean),
     invoices: list(raw.invoices).map(normalizeSavedInvoice).filter(Boolean),
+    files: list(raw.files).map(normalizeTicketFile).filter(Boolean),
   };
 }
 
@@ -4660,6 +4691,212 @@ async function restoreBackupFile(file) {
   }
 }
 
+function ticketFileUrl(raw) {
+  let u = String(raw || "").trim();
+  if (!u) return "";
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(u)) u = "https://" + u;
+  try {
+    const x = new URL(u);
+    return /^https?:$/i.test(x.protocol) ? x.href : "";
+  } catch (e) {
+    return "";
+  }
+}
+
+function copyTicketText(text) {
+  const t = String(text || "");
+  const fallback = () => {
+    const ta = document.createElement("textarea");
+    ta.value = t;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (e) {
+      ok = false;
+    }
+    document.body.removeChild(ta);
+    return ok;
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(t).then(
+      () => true,
+      () => fallback()
+    );
+  }
+  return Promise.resolve(fallback());
+}
+
+function ticketFilePreview(f) {
+  if (!f) return "";
+  if (f.kind === "link") return String(f.url || "");
+  const flat = String(f.text || "").replace(/\s+/g, " ").trim();
+  return flat.length > 140 ? flat.slice(0, 140) + "…" : flat;
+}
+
+function findTicketFile(id) {
+  return (Array.isArray(state.files) ? state.files : []).find((x) => x && x.id === id) || null;
+}
+
+function setFileMode(kind) {
+  fileKind = kind === "note" ? "note" : "link";
+  const mark = (btn, on) => {
+    if (!btn) return;
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+  };
+  mark(els.fileModeLink, fileKind === "link");
+  mark(els.fileModeNote, fileKind === "note");
+  if (els.fileUrlField) els.fileUrlField.hidden = fileKind !== "link";
+  if (els.fileTextField) els.fileTextField.hidden = fileKind !== "note";
+  if (els.fileSaveBtn) els.fileSaveBtn.textContent = fileKind === "link" ? "Add link" : "Add note / document";
+}
+
+function updateFileTextCount() {
+  if (!els.fileTextCount) return;
+  els.fileTextCount.textContent = `${String(els.fileText ? els.fileText.value : "").length} / 4000`;
+}
+
+function resetFileForm(keepKind) {
+  if (els.fileTitle) els.fileTitle.value = "";
+  if (els.fileUrl) els.fileUrl.value = "";
+  if (els.fileText) els.fileText.value = "";
+  updateFileTextCount();
+  if (!keepKind) setFileMode("link");
+}
+
+function submitTicketFile(ev) {
+  if (ev && ev.preventDefault) ev.preventDefault();
+  if (!core) return toast("Blood core load nahi hua — page reload karein.");
+  const title = els.fileTitle ? els.fileTitle.value.trim() : "";
+  if (!title) return toast("Title zaroori he.");
+  let url = "";
+  let text = "";
+  if (fileKind === "link") {
+    url = ticketFileUrl(els.fileUrl ? els.fileUrl.value : "");
+    if (!url) return toast("Sahi link likhein (http ya https).");
+  } else {
+    text = els.fileText ? els.fileText.value.trim() : "";
+    if (!text) return toast("Note ka text zaroori he.");
+    if (text.length > 4000) return toast("Note 4000 characters se zyada he.");
+  }
+  const action = makeAction("add_file", {
+    kind: fileKind,
+    label: title,
+    detail: url,
+    note: text,
+    saved_at: new Date().toISOString(),
+  });
+  const res = callCore(action, month);
+  if (!res.ok) return toast(res.error || "Save nahi hua.");
+  render(res);
+  save();
+  const wasKind = fileKind;
+  resetFileForm(true);
+  toast(wasKind === "link" ? "Link add ho gaya." : "Note add ho gaya.");
+}
+
+function ticketFileCardHtml(f) {
+  const isLink = f.kind === "link";
+  const title = f.title || (isLink ? f.url : "Note");
+  const preview = ticketFilePreview(f);
+  const openBtn = isLink ? `<button type="button" class="btn small" data-file-open="${escapeAttr(f.id)}">Open</button>` : "";
+  return `<article class="file-card">
+    <div class="file-main">
+      <div class="file-title-row">
+        <strong>${escapeHtml(title)}</strong>
+        <span class="pill${isLink ? "" : " fixed"}">${isLink ? "Link" : "Note"}</span>
+      </div>
+      <p class="file-preview${isLink ? " file-url" : ""}">${escapeHtml(preview || "—")}</p>
+      <div class="file-saved">Saved ${escapeHtml(quoteSavedText(f.saved_at))}</div>
+    </div>
+    <div class="file-actions">
+      ${openBtn}
+      <button type="button" class="btn small" data-file-copy="${escapeAttr(f.id)}">Copy</button>
+      <button type="button" class="btn small" data-file-wa="${escapeAttr(f.id)}">WhatsApp</button>
+      <button type="button" class="btn small danger" data-file-del="${escapeAttr(f.id)}">Delete</button>
+    </div>
+  </article>`;
+}
+
+function renderFiles() {
+  if (!els.filesList) return;
+  const all = (Array.isArray(state.files) ? state.files.slice() : []).sort(
+    (a, b) =>
+      String(b.saved_at || "").localeCompare(String(a.saved_at || "")) ||
+      String(b.id || "").localeCompare(String(a.id || ""))
+  );
+  const q = String(fileQuery || "").trim().toLowerCase();
+  const shown = q
+    ? all.filter((f) => `${f.title || ""} ${f.text || ""} ${f.url || ""}`.toLowerCase().includes(q))
+    : all;
+  if (els.filesCount) {
+    if (!all.length) els.filesCount.textContent = "";
+    else if (q && shown.length !== all.length) els.filesCount.textContent = `${shown.length} of ${all.length}`;
+    else els.filesCount.textContent = `${all.length} entr${all.length === 1 ? "y" : "ies"}`;
+  }
+  if (els.filesSearchWrap) els.filesSearchWrap.hidden = !all.length;
+  if (!all.length) {
+    els.filesList.innerHTML =
+      '<div class="empty"><strong>Abhi koi Ticket File nahi.</strong><br>Upar form se link ya note add karein.<br><a class="quote-empty-link" href="#filesAddCard">Add link / note</a></div>';
+    return;
+  }
+  if (!shown.length) {
+    els.filesList.innerHTML = '<div class="empty">Search se koi Ticket File match nahi hui.</div>';
+    return;
+  }
+  els.filesList.innerHTML = shown.map(ticketFileCardHtml).join("");
+}
+
+function onFilesListClick(ev) {
+  const open = ev.target.closest("[data-file-open]");
+  if (open) {
+    const f = findTicketFile(open.getAttribute("data-file-open"));
+    if (!f || f.kind !== "link") return;
+    const url = ticketFileUrl(f.url);
+    if (!url) return toast("Link sahi nahi he.");
+    openExternalUrl(url);
+    return;
+  }
+  const copy = ev.target.closest("[data-file-copy]");
+  if (copy) {
+    const f = findTicketFile(copy.getAttribute("data-file-copy"));
+    if (!f) return;
+    copyTicketText(f.kind === "link" ? f.url : f.text).then((ok) => {
+      toast(ok ? "Copy ho gaya." : "Copy nahi hua — manually copy karein.");
+    });
+    return;
+  }
+  const wa = ev.target.closest("[data-file-wa]");
+  if (wa) {
+    const f = findTicketFile(wa.getAttribute("data-file-wa"));
+    if (!f) return;
+    const body = f.kind === "link" ? f.url : f.text;
+    const title = f.title || (f.kind === "link" ? "Link" : "Note");
+    const text = `${title}\n\n${body}`;
+    copyTicketText(text);
+    openExternalUrl("https://wa.me/?text=" + encodeURIComponent(text));
+    return;
+  }
+  const del = ev.target.closest("[data-file-del]");
+  if (del) {
+    const id = del.getAttribute("data-file-del");
+    const f = findTicketFile(id);
+    if (!f) return;
+    const what = f.kind === "link" ? "link" : "note";
+    if (!window.confirm(`Delete this ${what}?\n\n${f.title}`)) return;
+    const res = callCore(makeAction("delete_file", { id }), month);
+    if (!res.ok) return toast(res.error || "Delete nahi hua.");
+    render(res);
+    save();
+    toast(f.kind === "link" ? "Link delete ho gaya." : "Note delete ho gaya.");
+  }
+}
+
 function readGhSyncRaw() {
   try {
     const raw = JSON.parse(localStorage.getItem(GH_SYNC_KEY) || "null");
@@ -5216,6 +5453,7 @@ function render(res) {
   renderDashboard();
   renderQuotes();
   renderSavedInvoices();
+  renderFiles();
   renderCalendar();
   renderBackupInfo();
 }
@@ -5450,7 +5688,7 @@ function applyFixedToMonth() {
 }
 
 function setScreen(name) {
-  const screens = ["dashboard", "sales", "invoices", "expenses", "fares", "tracker", "lookup", "calendar", "clients", "backup"];
+  const screens = ["dashboard", "sales", "invoices", "expenses", "fares", "tracker", "lookup", "files", "calendar", "clients", "backup"];
   const next = screens.includes(name) ? name : "dashboard";
   activeScreen = next;
   const buttons = document.querySelectorAll("[data-screen-btn]");
@@ -5499,6 +5737,7 @@ async function boot() {
   resetClientForm();
   resetInvoiceForm();
   resetTrackerForm();
+  resetFileForm(false);
 
   els.form.addEventListener("submit", submit);
   if (els.saleSale) {
@@ -6195,6 +6434,17 @@ async function boot() {
   });
   if (els.ghPushBtn) els.ghPushBtn.addEventListener("click", ghSyncPush);
   if (els.ghPullBtn) els.ghPullBtn.addEventListener("click", ghSyncPull);
+  if (els.fileForm) els.fileForm.addEventListener("submit", submitTicketFile);
+  if (els.fileModeLink) els.fileModeLink.addEventListener("click", () => setFileMode("link"));
+  if (els.fileModeNote) els.fileModeNote.addEventListener("click", () => setFileMode("note"));
+  if (els.fileText) els.fileText.addEventListener("input", updateFileTextCount);
+  if (els.fileSearch) {
+    els.fileSearch.addEventListener("input", () => {
+      fileQuery = els.fileSearch.value;
+      renderFiles();
+    });
+  }
+  if (els.filesList) els.filesList.addEventListener("click", onFilesListClick);
 
   try {
     const res = await fetch("./ab_travels_blood.wasm?v=" + encodeURIComponent(els.badge ? els.badge.textContent : "1"), { cache: "no-store" });
@@ -6213,6 +6463,7 @@ async function boot() {
   resetDrawForm();
   resetFixedForm();
   resetClientForm();
+  resetFileForm(false);
 
   render(callCore(makeAction("list"), month));
 }

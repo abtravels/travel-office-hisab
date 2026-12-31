@@ -5,7 +5,11 @@ priv fn call(json: str) -> Response fails { std.json.Bad } {
 }
 
 priv fn st_full(sales: str, expenses: str, fixes: str, draws: str, clients: str, payments: str, quotes: str, invoices: str) -> str {
-    "{\"sales\":[${sales}],\"expenses\":[${expenses}],\"fixes\":[${fixes}],\"draws\":[${draws}],\"clients\":[${clients}],\"payments\":[${payments}],\"quotes\":[${quotes}],\"invoices\":[${invoices}]}"
+    "{\"sales\":[${sales}],\"expenses\":[${expenses}],\"fixes\":[${fixes}],\"draws\":[${draws}],\"clients\":[${clients}],\"payments\":[${payments}],\"quotes\":[${quotes}],\"invoices\":[${invoices}],\"files\":[]}"
+}
+
+priv fn stf(files: str) -> str {
+    "{\"sales\":[],\"expenses\":[],\"fixes\":[],\"draws\":[],\"clients\":[],\"payments\":[],\"quotes\":[],\"invoices\":[],\"files\":[${files}]}"
 }
 
 priv fn stq(sales: str, expenses: str, fixes: str, draws: str, clients: str, payments: str, quotes: str) -> str {
@@ -426,4 +430,53 @@ test "saved invoices add, reject bad input and delete" {
     assert kept_expense.ok
     assert kept_expense.state.invoices.len() == 1
     assert kept_expense.state.invoices[0].id == "i1"
+}
+
+test "ticket files links and notes add, validate and delete" {
+    let link = call("{\"state\":${stf("")},\"action\":{\"op\":\"add_file\",\"id\":\"\",\"date\":\"\",\"client\":\"\",\"kind\":\"link\",\"detail\":\"https://drive.google.com/x\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"Dubai ticket\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"\",\"origin\":\"\",\"destination\":\"\",\"trip\":\"\",\"ret\":\"\",\"airline\":\"\",\"airline_code\":\"\",\"flights\":\"\",\"price\":0,\"saved_at\":\"2026-12-31T10:00:00.000Z\",\"fare_json\":\"\",\"mode\":\"\",\"summary\":\"\",\"total\":0,\"balance\":0,\"data_json\":\"\"},\"month\":\"2026-12\"}")?
+    assert link.ok
+    assert link.state.files.len() == 1
+    assert link.state.files[0].id == "tf1"
+    assert link.state.files[0].kind == "link"
+    assert link.state.files[0].title == "Dubai ticket"
+    assert link.state.files[0].url == "https://drive.google.com/x"
+    assert link.state.files[0].text == ""
+    assert link.state.files[0].saved_at == "2026-12-31T10:00:00.000Z"
+
+    let statef = "{\"id\":\"tf1\",\"kind\":\"link\",\"title\":\"Dubai ticket\",\"url\":\"https://drive.google.com/x\",\"text\":\"\",\"saved_at\":\"2026-12-31T10:00:00.000Z\"}"
+    let note = call("{\"state\":${stf(statef)},\"action\":{\"op\":\"add_file\",\"id\":\"\",\"date\":\"\",\"client\":\"\",\"kind\":\"note\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"Line one\\nLine two\",\"label\":\"Hotel voucher\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"\",\"origin\":\"\",\"destination\":\"\",\"trip\":\"\",\"ret\":\"\",\"airline\":\"\",\"airline_code\":\"\",\"flights\":\"\",\"price\":0,\"saved_at\":\"2026-12-31T11:00:00.000Z\",\"fare_json\":\"\",\"mode\":\"\",\"summary\":\"\",\"total\":0,\"balance\":0,\"data_json\":\"\"},\"month\":\"2026-12\"}")?
+    assert note.ok
+    assert note.state.files.len() == 2
+    assert note.state.files[1].id == "tf2"
+    assert note.state.files[1].kind == "note"
+    assert note.state.files[1].title == "Hotel voucher"
+    assert note.state.files[1].url == ""
+    assert note.state.files[1].text == "Line one\nLine two"
+    assert note.state.files[1].saved_at == "2026-12-31T11:00:00.000Z"
+
+    let badkind = call("{\"state\":${stf("")},\"action\":{\"op\":\"add_file\",\"id\":\"\",\"date\":\"\",\"client\":\"\",\"kind\":\"file\",\"detail\":\"https://x.com\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"X\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"\",\"origin\":\"\",\"destination\":\"\",\"trip\":\"\",\"ret\":\"\",\"airline\":\"\",\"airline_code\":\"\",\"flights\":\"\",\"price\":0,\"saved_at\":\"2026-12-31T10:00:00.000Z\",\"fare_json\":\"\",\"mode\":\"\",\"summary\":\"\",\"total\":0,\"balance\":0,\"data_json\":\"\"},\"month\":\"2026-12\"}")?
+    assert !badkind.ok
+    assert badkind.state.files.len() == 0
+
+    let emptyurl = call("{\"state\":${stf("")},\"action\":{\"op\":\"add_file\",\"id\":\"\",\"date\":\"\",\"client\":\"\",\"kind\":\"link\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"X\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"\",\"origin\":\"\",\"destination\":\"\",\"trip\":\"\",\"ret\":\"\",\"airline\":\"\",\"airline_code\":\"\",\"flights\":\"\",\"price\":0,\"saved_at\":\"2026-12-31T10:00:00.000Z\",\"fare_json\":\"\",\"mode\":\"\",\"summary\":\"\",\"total\":0,\"balance\":0,\"data_json\":\"\"},\"month\":\"2026-12\"}")?
+    assert !emptyurl.ok
+
+    let emptynote = call("{\"state\":${stf("")},\"action\":{\"op\":\"add_file\",\"id\":\"\",\"date\":\"\",\"client\":\"\",\"kind\":\"note\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"X\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"\",\"origin\":\"\",\"destination\":\"\",\"trip\":\"\",\"ret\":\"\",\"airline\":\"\",\"airline_code\":\"\",\"flights\":\"\",\"price\":0,\"saved_at\":\"2026-12-31T10:00:00.000Z\",\"fare_json\":\"\",\"mode\":\"\",\"summary\":\"\",\"total\":0,\"balance\":0,\"data_json\":\"\"},\"month\":\"2026-12\"}")?
+    assert !emptynote.ok
+
+    let notitle = call("{\"state\":${stf("")},\"action\":{\"op\":\"add_file\",\"id\":\"\",\"date\":\"\",\"client\":\"\",\"kind\":\"note\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"Some text\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"\",\"origin\":\"\",\"destination\":\"\",\"trip\":\"\",\"ret\":\"\",\"airline\":\"\",\"airline_code\":\"\",\"flights\":\"\",\"price\":0,\"saved_at\":\"2026-12-31T10:00:00.000Z\",\"fare_json\":\"\",\"mode\":\"\",\"summary\":\"\",\"total\":0,\"balance\":0,\"data_json\":\"\"},\"month\":\"2026-12\"}")?
+    assert !notitle.ok
+
+    let del = call("{\"state\":${stf(statef)},\"action\":{\"op\":\"delete_file\",\"id\":\"tf1\",\"date\":\"\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"\",\"origin\":\"\",\"destination\":\"\",\"trip\":\"\",\"ret\":\"\",\"airline\":\"\",\"airline_code\":\"\",\"flights\":\"\",\"price\":0,\"saved_at\":\"\",\"fare_json\":\"\",\"mode\":\"\",\"summary\":\"\",\"total\":0,\"balance\":0,\"data_json\":\"\"},\"month\":\"2026-12\"}")?
+    assert del.ok
+    assert del.state.files.len() == 0
+
+    let miss = call("{\"state\":${stf(statef)},\"action\":{\"op\":\"delete_file\",\"id\":\"nope\",\"date\":\"\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"\",\"amount\":0,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"\",\"origin\":\"\",\"destination\":\"\",\"trip\":\"\",\"ret\":\"\",\"airline\":\"\",\"airline_code\":\"\",\"flights\":\"\",\"price\":0,\"saved_at\":\"\",\"fare_json\":\"\",\"mode\":\"\",\"summary\":\"\",\"total\":0,\"balance\":0,\"data_json\":\"\"},\"month\":\"2026-12\"}")?
+    assert !miss.ok
+    assert miss.state.files.len() == 1
+
+    let kept_expense = call("{\"state\":${stf(statef)},\"action\":{\"op\":\"add_expense\",\"id\":\"\",\"date\":\"2026-12-05\",\"client\":\"\",\"kind\":\"\",\"detail\":\"\",\"cost\":0,\"sale\":0,\"desc\":\"Chai\",\"amount\":100,\"partner\":\"\",\"note\":\"\",\"label\":\"\",\"active\":false,\"ref\":\"\",\"phone\":\"\",\"nic\":\"\",\"passport\":\"\",\"method\":\"\",\"origin\":\"\",\"destination\":\"\",\"trip\":\"\",\"ret\":\"\",\"airline\":\"\",\"airline_code\":\"\",\"flights\":\"\",\"price\":0,\"saved_at\":\"\",\"fare_json\":\"\",\"mode\":\"\",\"summary\":\"\",\"total\":0,\"balance\":0,\"data_json\":\"\"},\"month\":\"2026-12\"}")?
+    assert kept_expense.ok
+    assert kept_expense.state.files.len() == 1
+    assert kept_expense.state.files[0].id == "tf1"
 }
