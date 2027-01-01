@@ -144,6 +144,7 @@ function switchTab(k){
   currentTab = k;
   try{ localStorage.setItem("ab_last_tab", k); }catch(e){}
   if(k !== "airids") airUnlocked = false;
+  if(k !== "agent" && typeof agentOnHide === "function") agentOnHide();
   /* Sale / fare se khulne wali invoice (invPrefill) apna link khud set karti he —
      v2.63 se ye line us link ko bhi mita deti thi aur invoice sale se judti hi nahi thi. */
   if(k === "invoice" && !invPrefill) invLinkId = null;
@@ -434,6 +435,7 @@ function render(){
   else if(currentTab==="clients") app.innerHTML = viewClients();
   else if(currentTab==="fares") app.innerHTML = viewFares();
   else if(currentTab==="tracker") app.innerHTML = viewTracker();
+  else if(currentTab==="agent") app.innerHTML = viewAgent();
   else if(currentTab==="pdftoword") app.innerHTML = viewPdfToWord();
   else if(currentTab==="airids") app.innerHTML = viewAirIds();
   else if(currentTab === "lookup") app.innerHTML = "";
@@ -442,6 +444,7 @@ function render(){
   wrapTables(app);
   setupCollapsibleCards(app);
   bind();
+  if(currentTab === "agent" && typeof agentBind === "function") agentBind();
   // Sale se aayi invoice values form mein bhar dein
   if(currentTab === "invoice" && invPrefill){
     var pf = invPrefill; invPrefill = null;
