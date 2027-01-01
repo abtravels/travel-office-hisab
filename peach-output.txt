@@ -1,0 +1,48 @@
+## Peach run output
+### Version
+```
+peach v0.1.4549 · private beta
+runtime not installed — run `peach runtime install`
+
+  ↑ default runtime v0.1.4129 available; run `peach upgrade`
+
+  what's new: https://www.peachsim.com/changelog
+```
+### Sign in
+```
+== peach auth before ==
+  not signed in: run `peach login` (in CI, set PEACH_API_KEY instead)
+== peach login --code ==
+  This login code expired or was already used. Signing in another way.
+
+  Open this link and approve code FBKP-NGWB:
+
+    https://peachsim.com/device?code=FBKP-NGWB
+
+  Waiting up to 10 minutes (ctrl+c to cancel)...
+  login failed: the sign-in link expired. Run `peach login` again for a new one.
+== peach auth after ==
+  not signed in: run `peach login` (in CI, set PEACH_API_KEY instead)
+```
+### Setup
+```
+
+  ◤◢ peach
+  Run iOS and Android apps in a local simulator. No project setup required.
+
+  Sign-in needed. Save a Peach API key as a secret of this repository:
+
+    1. In this project, on a computer signed in to Peach and GitHub, run
+         peach auth key create | gh secret set PEACH_API_KEY
+       or create a key in Settings → Keys on peachsim.com and add the secret on GitHub.
+    2. Pass it to the job in the workflow file:
+         env:
+           PEACH_API_KEY: ${{ secrets.PEACH_API_KEY }}
+
+  Guide: https://peachsim.com/docs/peach/testing/ci#save-an-api-key
+
+```
+### Stream
+```
+  peach stream ios needs a Peach sign-in: run `peach login`, then run it again (in CI, set PEACH_API_KEY instead).
+```
