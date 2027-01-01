@@ -4,11 +4,11 @@
   "origin": "KHI",
   "destination": "JED",
   "currency": "PKR",
-  "amount": 82251,
+  "amount": 81035,
   "price_basis": "per_person",
   "taxes_included": null,
   "fare_breakdown": null,
   "source_url": "https://www.sastaticket.pk/flights/cheap-flights-from-karachi-to-jeddah",
-  "observed_at": "2027-01-01T09:52:22.737Z",
-  "headline": "Cheap Flights from Karachi (KHI) to Jeddah (JED) (PKR 82,251)"
+  "observed_at": "2027-01-01T18:16:46.485Z",
+  "headline": "Cheap Flights from Karachi (KHI) to Jeddah (JED) (PKR 81,035)"
 }
