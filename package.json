@@ -4,7 +4,9 @@
   "version": "1.0.0",
   "description": "Sasta route-price snapshot scraper for Travel Office Hisab",
   "scripts": {
-    "scrape": "node scrape.js"
+    "scrape": "node scrape.js",
+    "agent": "node agent/agent.mjs",
+    "agent:doctor": "node agent/agent.mjs doctor"
   },
   "dependencies": {
     "playwright": "^1.49.1"

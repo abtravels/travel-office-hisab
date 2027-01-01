@@ -55,7 +55,7 @@ const PERIODIC_MIN_EVERY = 30; // 30+ min watches: send a price update after eve
 /* Meezab price tracker (app se chalta he): route ko har N minute check karta he.
    Har check ek poori Meezab search he (25-60s), is liye ek cron minute mein sirf
    TRACK_PER_TICK checks chalte hain — 5 minute wale tracker ke liye kaafi he. */
-const WORKER_VER = "4.30";
+const WORKER_VER = "4.31";
 const TRACK_MAX = 12;
 const TRACK_DEFAULT_EVERY = 5;      // minutes
 const TRACK_MIN_EVERY = 5;          // 1-2 min = rozana budget barbaad
@@ -3532,6 +3532,115 @@ async function aiChat(request, env, hdrs) {
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* PC Agent task queue (/agent/*) — Phase 3                            */
+/*   Agent (PC, Node/Playwright) AGENT_KEY secret ke sath poll karta   */
+/*   he; app origin-verified enqueue/status use karta he.              */
+/* ------------------------------------------------------------------ */
+async function agentKeyOk(env, request) {
+  const want = String((env && env.AGENT_KEY) || "");
+  if (!want) return false;
+  const got = String(request.headers.get("X-Agent-Key") || "");
+  return !!(got && await secretEqual(got, want));
+}
+function agentTaskId() {
+  return "ag_" + Date.now().toString(36) + "_" + secureRandInt(1e9).toString(36);
+}
+function agentCleanParams(b) {
+  b = b || {};
+  const s = (v, n) => String(v == null ? "" : v).trim().slice(0, n || 80);
+  const out = {
+    from: s(b.from || b.origin, 3).toUpperCase(),
+    to: s(b.to || b.destination, 3).toUpperCase(),
+    date: s(b.date || b.departure_date, 10),
+    returnDate: s(b.returnDate || b.return_date, 10),
+    adults: Math.max(1, Math.min(10, Math.floor(Number(b.adults) || 1))),
+    children: Math.max(0, Math.min(10, Math.floor(Number(b.children) || 0))),
+    infants: Math.max(0, Math.min(10, Math.floor(Number(b.infants) || 0))),
+    cabin: s(b.cabin || b.cabin_class || "economy", 20).toLowerCase(),
+    sites: Array.isArray(b.sites) ? b.sites.map(x => s(x, 20).toLowerCase()).filter(Boolean).slice(0, 6) : ["meezab", "google"]
+  };
+  if (!/^[A-Z]{3}$/.test(out.from) || !/^[A-Z]{3}$/.test(out.to)) throw new Error("Valid from/to IATA codes required");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(out.date)) throw new Error("Valid date (YYYY-MM-DD) required");
+  if (out.returnDate && !/^\d{4}-\d{2}-\d{2}$/.test(out.returnDate)) out.returnDate = "";
+  return out;
+}
+async function agentEnqueue(request, env, hdrs) {
+  if (request.method !== "POST") return jres({ ok: false, error: "POST only" }, 405, hdrs);
+  if (!notifyOriginOk(env, request)) return jres({ ok: false, error: "origin" }, 403, hdrs);
+  if (!env.KV) return jres({ ok: false, error: "KV binding missing" }, 500, hdrs);
+  let body = {}; try { body = (await request.json()) || {}; } catch (e) {}
+  let params;
+  try { params = agentCleanParams(body.params || body); } catch (e) { return jres({ ok: false, error: e.message }, 400, hdrs); }
+  const id = agentTaskId();
+  const task = { id, type: "flight_search", params, status: "queued", createdAt: Date.now() };
+  try {
+    await env.KV.put("agent:task:" + id, JSON.stringify(task), { expirationTtl: 86400 });
+    /* Simple FIFO index (best effort, capped). */
+    const idx = (await env.KV.get("agent:queue", "json")) || [];
+    const list = Array.isArray(idx) ? idx.filter(Boolean) : [];
+    list.push(id);
+    await env.KV.put("agent:queue", JSON.stringify(list.slice(-50)));
+  } catch (e) { return jres({ ok: false, error: "Could not queue task" }, 500, hdrs); }
+  return jres({ ok: true, id, task }, 200, hdrs);
+}
+async function agentNext(request, env, hdrs) {
+  if (request.method !== "POST") return jres({ ok: false, error: "POST only" }, 405, hdrs);
+  if (!(await agentKeyOk(env, request))) return jres({ ok: false, error: "agent key" }, 403, hdrs);
+  if (!env.KV) return jres({ ok: false, error: "KV binding missing" }, 500, hdrs);
+  const idx = (await env.KV.get("agent:queue", "json")) || [];
+  const ids = Array.isArray(idx) ? idx : [];
+  let task = null, keep = [];
+  for (const id of ids) {
+    const t = await env.KV.get("agent:task:" + id, "json");
+    if (!t) continue;
+    if (!task && t.status === "queued") {
+      t.status = "running"; t.startedAt = Date.now(); t.agent = String(request.headers.get("X-Agent-Name") || "pc").slice(0, 60);
+      await env.KV.put("agent:task:" + id, JSON.stringify(t), { expirationTtl: 86400 });
+      task = t;
+      if (Date.now() - Number(t.createdAt || 0) < 86000000) keep.push(id);
+    } else if (t.status === "queued" && Date.now() - Number(t.createdAt || 0) < 86000000) keep.push(id);
+  }
+  await env.KV.put("agent:queue", JSON.stringify(keep.slice(0, 50)));
+  return jres({ ok: true, task }, 200, hdrs);
+}
+async function agentResult(request, env, hdrs) {
+  if (request.method === "GET") {
+    if (!notifyOriginOk(env, request)) return jres({ ok: false, error: "origin" }, 403, hdrs);
+    const id = new URL(request.url).searchParams.get("id") || "";
+    if (!/^ag_[a-z0-9_]+$/.test(id) || !env.KV) return jres({ ok: false, error: "id required" }, 400, hdrs);
+    const r = await env.KV.get("agent:result:" + id, "json");
+    return jres(r ? { ok: true, result: r } : { ok: false, error: "Not ready yet" }, r ? 200 : 404, hdrs);
+  }
+  if (request.method !== "POST") return jres({ ok: false, error: "POST only" }, 405, hdrs);
+  if (!(await agentKeyOk(env, request))) return jres({ ok: false, error: "agent key" }, 403, hdrs);
+  if (!env.KV) return jres({ ok: false, error: "KV binding missing" }, 500, hdrs);
+  let body = {}; try { body = (await request.json()) || {}; } catch (e) {}
+  const id = String(body.id || "");
+  if (!/^ag_[a-z0-9_]+$/.test(id)) return jres({ ok: false, error: "id required" }, 400, hdrs);
+  const rec = { id, ok: !!body.ok, result: body.result || null, error: String(body.error || "").slice(0, 400), at: Date.now() };
+  await env.KV.put("agent:result:" + id, JSON.stringify(rec), { expirationTtl: 172800 });
+  const t = await env.KV.get("agent:task:" + id, "json");
+  if (t) { t.status = body.ok ? "done" : "error"; t.doneAt = Date.now(); await env.KV.put("agent:task:" + id, JSON.stringify(t), { expirationTtl: 86400 }); }
+  return jres({ ok: true }, 200, hdrs);
+}
+async function agentHeartbeat(request, env, hdrs) {
+  if (request.method !== "POST") return jres({ ok: false, error: "POST only" }, 405, hdrs);
+  if (!(await agentKeyOk(env, request))) return jres({ ok: false, error: "agent key" }, 403, hdrs);
+  if (!env.KV) return jres({ ok: false, error: "KV binding missing" }, 500, hdrs);
+  let body = {}; try { body = (await request.json()) || {}; } catch (e) {}
+  const hb = { at: Date.now(), name: String(body.name || "AB Agent").slice(0, 60), version: String(body.version || "").slice(0, 20), browser: String(body.browser || "").slice(0, 80) };
+  await env.KV.put("agent:heartbeat", JSON.stringify(hb), { expirationTtl: 180 });
+  return jres({ ok: true, at: hb.at }, 200, hdrs);
+}
+async function agentStatus(request, env, hdrs) {
+  if (!notifyOriginOk(env, request)) return jres({ ok: false, error: "origin" }, 403, hdrs);
+  if (!env.KV) return jres({ ok: false, error: "KV binding missing" }, 500, hdrs);
+  const hb = await env.KV.get("agent:heartbeat", "json");
+  const online = !!(hb && Date.now() - Number(hb.at || 0) < 120000);
+  return jres({ ok: true, online, heartbeat: hb || null, agentKeyConfigured: !!(env && env.AGENT_KEY) }, 200, hdrs);
+}
+
 const NOTIFY_RATE = 120; // max notifications per hour
 
 function notifyOriginOk(env, request) {
@@ -3683,6 +3792,7 @@ async function statusPage(env) {
   rows.push("<li>KV binding (KV): " + (env.KV ? "<span class=\"ok\">ok</span>" : "<span class=\"bad\">missing</span>") + "</li>");
   rows.push("<li>Discord webhook: " + (env.DISCORD_WEBHOOK ? "<span class=\"ok\">set</span>" : "<span class=\"bad\">missing</span>") + "</li>");
   rows.push("<li>AI assistant key: " + (aiProvider(env) ? "<span class=\"ok\">set (" + esc(aiProvider(env).model) + ")</span>" : "<span class=\"bad\">missing — add AI_GATEWAY_API_KEY (Vercel Token Pass) / DEEPSEEK_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY</span>") + "</li>");
+  rows.push("<li>PC Agent key (AGENT_KEY): " + (env.AGENT_KEY ? "<span class=\"ok\">set</span>" : "<span class=\"bad\">missing — add AGENT_KEY secret for /agent/* queue</span>") + "</li>");
   let quiet = null;
   try { quiet = await getQuiet(env); } catch (e) { quiet = null; }
   rows.push("<li>Quiet hours: " + (quiet && quiet.enabled ? "<span class=\"ok\">on</span> " + esc(quiet.start + "–" + quiet.end + " PKT") : "<span class=\"bad\">off</span>") + "</li>");
@@ -3736,6 +3846,11 @@ export default {
     if (path === "/track") return trackApi(request, env, hdrs);
     if (path === "/remind") return remindApi(request, env, hdrs);
     if (path === "/ai/chat") return aiChat(request, env, hdrs);
+    if (path === "/agent/enqueue") return agentEnqueue(request, env, hdrs);
+    if (path === "/agent/next") return agentNext(request, env, hdrs);
+    if (path === "/agent/result") return agentResult(request, env, hdrs);
+    if (path === "/agent/heartbeat") return agentHeartbeat(request, env, hdrs);
+    if (path === "/agent/status") return agentStatus(request, env, hdrs);
 
     if (path === "/telegram") {
       if (request.method !== "POST") return new Response("ok");

@@ -1,3 +1,7 @@
 node_modules/
 __pycache__/
 .commandcode/
+agent/config.json
+agent/.profile-*/
+agent/debug-*.txt
+agent/node_modules/

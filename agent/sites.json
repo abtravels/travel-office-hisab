@@ -1,0 +1,17 @@
+{
+  "meezab": {
+    "label": "Meezab",
+    "url": "",
+    "note": "Direct Worker API — no browser profile needed."
+  },
+  "google": {
+    "label": "Google Flights",
+    "url": "built-in",
+    "note": "Built-in query URL; uses installed Brave/Chrome/Edge via Playwright."
+  },
+  "sastaticket": {
+    "label": "Sastaticket",
+    "url": "",
+    "note": "Put a direct flight-results URL template here after calibrating: https://www.sastaticket.pk/... with {from} {to} {date} {returnDate} {adults} {children} placeholders. Until then the adapter reports that it needs calibration (no silent failure)."
+  }
+}

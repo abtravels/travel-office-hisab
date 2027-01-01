@@ -1,0 +1,238 @@
+/* AB Agent — shared libraries: site adapters, normalization, comparison.
+   Node/Playwright. Meezab uses the Worker API directly (no browser); other
+   sites use the PC's installed Chromium browser (Brave/Chrome/Edge) via Playwright. */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const AGENT_VERSION = "1.0.0";
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+export const DEFAULT_WORKER = "https://ab-travels-ignav.umair5075.workers.dev";
+
+export function loadSites() {
+  try { return JSON.parse(fs.readFileSync(path.join(HERE, "sites.json"), "utf8")); }
+  catch (e) { return {}; }
+}
+
+export function findBrowser() {
+  const env = process.env.BROWSER_PATH;
+  const candidates = [
+    env,
+    "C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
+    "C:\\Program Files (x86)\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
+    "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+    path.join(process.env.LOCALAPPDATA || "", "Google\\Chrome\\Application\\chrome.exe"),
+    "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+    "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
+    "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"
+  ].filter(Boolean);
+  for (const p of candidates) { try { if (fs.existsSync(p)) return p; } catch (e) {} }
+  return "";
+}
+
+export function parsePrice(text) {
+  const m = String(text || "").match(/(?:PKR|Rs\.?|₨)\s*([\d,]+)/i);
+  if (!m) return null;
+  const n = Number(String(m[1]).replace(/,/g, ""));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+export function hhmm(iso) {
+  const m = String(iso || "").match(/T(\d{2}:\d{2})/);
+  return m ? m[1] : "";
+}
+
+export function buildGoogleFlightsUrl(p) {
+  const adults = Math.max(1, Number(p.adults) || 1);
+  const children = Math.max(0, Number(p.children) || 0);
+  const pax = `${adults} adult${adults === 1 ? "" : "s"}` + (children ? ` and ${children} child${children === 1 ? "" : "ren"}` : "");
+  const q = `Flights from ${p.from} to ${p.to} on ${p.date}` + (p.returnDate ? ` through ${p.returnDate}` : "") + ` for ${pax}`;
+  return "https://www.google.com/travel/flights?q=" + encodeURIComponent(q) + "&curr=PKR&hl=en&gl=pk";
+}
+
+/* Extract normalized offers from loose browser page texts (best effort). */
+export function extractOffersFromTexts(texts, site, p, limit = 8) {
+  const out = [], seen = new Set();
+  for (const raw of texts || []) {
+    const text = String(raw || "").replace(/\s+/g, " ").trim();
+    if (!text || text.length > 500) continue;
+    const price = parsePrice(text);
+    if (!price) continue;
+    const times = [...text.matchAll(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g)].map(m => m[0].padStart(5, "0"));
+    const key = [price, times[0] || "", times[1] || "", text.slice(0, 60)].join("|");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const flight = (text.match(/\b([A-Z0-9]{2})\s?(\d{2,4})\b/) || [])[0] || "";
+    out.push({
+      site, airline: "", flight,
+      from: p.from, to: p.to, date: p.date, returnDate: p.returnDate || "",
+      departure: times[0] || "", arrival: times[1] || "", stops: null,
+      price, currency: "PKR", link: site === "google" ? "https://www.google.com/travel/flights" : "", raw: text
+    });
+    if (out.length >= limit) break;
+  }
+  return out.sort((a, b) => a.price - b.price);
+}
+
+/* ---------- Meezab (Worker API, no browser) ---------- */
+export async function meezabSearch(p, opts = {}) {
+  const workerUrl = String(opts.workerUrl || DEFAULT_WORKER).replace(/\/+$/, "");
+  const fetchImpl = opts.fetchImpl || fetch;
+  const body = {
+    origin: p.from, destination: p.to, departure_date: p.date,
+    adults: Math.max(1, Number(p.adults) || 1), children: Math.max(0, Number(p.children) || 0),
+    infants_on_lap: Math.max(0, Number(p.infants) || 0), infants_in_seat: 0,
+    cabin_class: p.cabin || "economy", pages: 1, light: true
+  };
+  if (p.returnDate) { body.trip_type = "round"; body.return_date = p.returnDate; }
+  else body.trip_type = "oneway";
+  const r = await fetchImpl(workerUrl + "/meezab/search", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Origin": "https://abtravels.github.io" },
+    body: JSON.stringify(body)
+  });
+  let j = null; try { j = await r.json(); } catch (e) {}
+  if (!r.ok || !j || !Array.isArray(j.fares)) throw new Error((j && j.error) || ("Meezab HTTP " + r.status));
+  const fares = j.fares.slice().sort((a, b) => (Number(a.amount) || 0) - (Number(b.amount) || 0)).slice(0, 8).map(f => {
+    const segs = Array.isArray(f.segments) ? f.segments : [];
+    const leg0 = (Array.isArray(f.legs) && f.legs[0]) || null;
+    const s0 = segs[0] || {};
+    return {
+      site: "meezab", airline: f.airline || "", airline_code: f.airline_code || "",
+      flight: (String(s0.carrier || s0.marketing_carrier_code || f.airline_code || "").trim() + " " + String(s0.flight_number || "").trim()).trim(),
+      from: p.from, to: p.to, date: p.date, returnDate: p.returnDate || "",
+      departure: hhmm((leg0 && leg0.departure) || f.departure), arrival: hhmm((leg0 && leg0.arrival) || f.arrival),
+      stops: Number(f.stops) || 0, price: Number(f.amount) || 0, currency: f.currency || "PKR",
+      baggage: f.baggage || "", link: "", raw: ""
+    };
+  }).filter(x => x.price > 0);
+  return { site: "meezab", label: "Meezab", ok: true, fares, total: j.total || 0, complete: !!j.complete };
+}
+
+/* ---------- Generic browser search (Playwright + installed Brave/Chrome/Edge) ---------- */
+export async function browserSearch(site, url, p, opts = {}) {
+  if (!url) throw new Error(site + " results URL is not configured in agent/sites.json");
+  const { chromium } = await import("playwright");
+  const browserPath = opts.browserPath || findBrowser();
+  if (!browserPath) throw new Error("No Chromium browser found (Brave/Chrome/Edge). Set BROWSER_PATH.");
+  const profileDir = opts.profileDir || path.join(HERE, ".profile-" + site);
+  const timeout = Number(opts.timeoutMs) || 45000;
+  let ctx = null;
+  try {
+    ctx = await chromium.launchPersistentContext(profileDir, {
+      executablePath: browserPath,
+      headless: opts.headed ? false : (opts.headless !== false),
+      locale: "en-US",
+      viewport: { width: 1366, height: 900 },
+      args: ["--disable-blink-features=AutomationControlled"]
+    });
+    const page = ctx.pages()[0] || await ctx.newPage();
+    await page.goto(url, { waitUntil: "domcontentloaded", timeout });
+    await page.waitForTimeout(Number(opts.waitMs) || 7000);
+    const title = await page.title();
+    const texts = await page.evaluate(() => {
+      const out = [];
+      const nodes = document.querySelectorAll('[role="listitem"], li, [class*="flight"], [class*="result"], article');
+      const seen = new Set();
+      for (const n of nodes) {
+        const t = (n.textContent || "").replace(/\s+/g, " ").trim();
+        if (!t || t.length > 500 || seen.has(t)) continue;
+        if (!/(PKR|Rs\.?)\s*[\d,]+/i.test(t)) continue;
+        seen.add(t); out.push(t);
+        if (out.length >= 80) break;
+      }
+      return { texts: out, body: (document.body && document.body.innerText || "").slice(0, 300) };
+    });
+    let fares = extractOffersFromTexts(texts.texts, site, p, 8);
+    if (!fares.length) {
+      /* Fallback: whole page text lines */
+      const lines = String(texts.body || "").split(/\n+/).map(x => x.trim()).filter(Boolean);
+      fares = extractOffersFromTexts(lines, site, p, 8);
+    }
+    if (opts.debugText) {
+      try { fs.writeFileSync(path.join(HERE, "debug-" + site + ".txt"), texts.texts.join("\n") || texts.body, "utf8"); } catch (e) {}
+    }
+    let note = "";
+    if (!fares.length) {
+      const body = String(texts.body || "").toLowerCase();
+      if (/captcha|verify you are human|unusual traffic/.test(body)) note = "Captcha / bot check — run with --headed and solve once in the browser window.";
+      else if (/consent|cookie/.test(body)) note = "Cookie/consent screen may need a manual accept (run --headed).";
+      else note = "No readable fares found — site layout may need a calibrated profile (agent/sites.json). Run with --headed --debug to inspect.";
+    }
+    return { site, label: (loadSites()[site] && loadSites()[site].label) || site, ok: fares.length > 0, fares, title, note, url };
+  } catch (e) {
+    return { site, label: site, ok: false, fares: [], error: String((e && e.message) || e).slice(0, 300), url };
+  } finally {
+    try { if (ctx) await ctx.close(); } catch (e) {}
+  }
+}
+
+export async function googleFlightsSearch(p, opts = {}) {
+  return browserSearch("google", buildGoogleFlightsUrl(p), p, opts);
+}
+export async function sastaticketSearch(p, opts = {}) {
+  const sites = loadSites();
+  const prof = sites.sastaticket || {};
+  if (!prof.url) {
+    return { site: "sastaticket", label: "Sastaticket", ok: false, fares: [], error: "Sastaticket profile required: put a direct results URL template in agent/sites.json (see README).", url: "" };
+  }
+  const url = String(prof.url)
+    .replaceAll("{from}", encodeURIComponent(p.from)).replaceAll("{to}", encodeURIComponent(p.to))
+    .replaceAll("{date}", encodeURIComponent(p.date)).replaceAll("{returnDate}", encodeURIComponent(p.returnDate || ""))
+    .replaceAll("{adults}", String(p.adults || 1)).replaceAll("{children}", String(p.children || 0));
+  return browserSearch("sastaticket", url, p, opts);
+}
+
+export async function runSearch(p, opts = {}) {
+  const sites = (Array.isArray(opts.sites) && opts.sites.length ? opts.sites : ["meezab", "google"]).map(x => String(x).toLowerCase());
+  const jobs = sites.map(site => {
+    if (site === "meezab" || site === "m") return meezabSearch(p, opts).catch(e => ({ site: "meezab", label: "Meezab", ok: false, fares: [], error: String(e.message || e) }));
+    if (site === "google" || site === "googleflights" || site === "g") return googleFlightsSearch(p, opts);
+    if (site === "sastaticket" || site === "sasta" || site === "s") return sastaticketSearch(p, opts);
+    return Promise.resolve({ site, label: site, ok: false, fares: [], error: "Unknown site" });
+  });
+  const results = await Promise.all(jobs);
+  return compareResults(results, p, opts);
+}
+
+export function compareResults(results, p, opts = {}) {
+  const sites = (results || []).map(r => {
+    const fares = (r.fares || []).slice().sort((a, b) => a.price - b.price);
+    return { site: r.site, label: r.label || r.site, ok: !!r.ok && fares.length > 0, count: fares.length, minPrice: fares.length ? fares[0].price : null, error: r.error || "", note: r.note || "", fares };
+  });
+  const offers = [];
+  for (const s of sites) for (const f of s.fares) offers.push(Object.assign({ siteLabel: s.label }, f));
+  offers.sort((a, b) => a.price - b.price);
+  const limit = Number(opts.limit) || 15;
+  return {
+    query: p ? { from: p.from, to: p.to, date: p.date, returnDate: p.returnDate || "", adults: p.adults || 1, children: p.children || 0, cabin: p.cabin || "economy" } : null,
+    generatedAt: new Date().toISOString(),
+    sites,
+    offers: offers.slice(0, limit),
+    best: offers[0] || null
+  };
+}
+
+export function formatTable(comp) {
+  const lines = [];
+  const q = comp.query;
+  if (q) lines.push(`Search ${q.from} -> ${q.to} on ${q.date}${q.returnDate ? " returning " + q.returnDate : ""} · ${q.adults} adult(s)` + (q.children ? ` + ${q.children} child` : ""));
+  lines.push("");
+  lines.push("Site            Status   Best (PKR)   Options");
+  for (const s of comp.sites) {
+    lines.push((s.label || s.site).padEnd(15) + " " + (s.ok ? "ok" : "failed").padEnd(8) + " " + (s.minPrice != null ? Number(Math.round(s.minPrice)).toLocaleString("en-US").padStart(10) : "-".padStart(10)) + "   " + s.count + (s.ok ? "" : "  " + (s.error || s.note || "").slice(0, 90)));
+  }
+  lines.push("");
+  if (comp.offers.length) {
+    lines.push("Cheapest offers:");
+    comp.offers.slice(0, 10).forEach((o, i) => {
+      const bits = [(i + 1) + ".", o.siteLabel || o.site, o.airline || "", o.flight || "", (o.departure || "?") + "-" + (o.arrival || "?"), o.stops == null ? "" : (o.stops === 0 ? "non-stop" : o.stops + " stop(s)"), "PKR " + Number(Math.round(o.price)).toLocaleString("en-US")];
+      lines.push("  " + bits.filter(Boolean).join(" | "));
+    });
+  } else {
+    lines.push("No fares found. Check errors above (try --headed to see the browser / solve captcha).");
+  }
+  return lines.join("\n");
+}
