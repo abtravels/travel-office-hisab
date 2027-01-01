@@ -20,7 +20,7 @@ assert.ok(dec.includes('"origin":"ISB"') && dec.includes('"destination":"JED"') 
 assert.ok(dec.includes('"numAdult":2') && dec.includes('"numChild":1'), "Sastaticket travelerCount wrong");
 assert.ok(surl.includes("routeType=ONEWAY") && surl.includes("sortBy=cheapest"));
 const surl2 = buildSastaticketUrl({ from: "KHI", to: "JED", date: "2027-01-27", returnDate: "2027-02-05", adults: 1 });
-assert.ok(surl2.includes("routeType=ROUNDTRIP") && (surl2.match(/legs%5B%5D=/g) || []).length === 2, "Sastaticket return URL wrong");
+assert.ok(surl2.includes("routeType=ROUNDTRIP") && (surl2.match(/legs\[\]=/g) || []).length === 2, "Sastaticket return URL wrong");
 const offers = extractOffersFromTexts(["Saudia SV 123 13:20 17:00 PKR 185,000 non-stop", "Airblue PA 456 09:10 12:30 PKR 170,000 non-stop", "cheap deal Rs 1,000,000"], "google", { from: "KHI", to: "JED", date: "2027-01-20" }, 5);
 assert.equal(offers.length, 3);
 assert.equal(offers[0].price, 170000, "offers not sorted cheapest first");
