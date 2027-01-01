@@ -10,7 +10,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_WORKER = "https://ab-travels-ignav.umair5075.workers.dev";
 
 export function loadSites() {
-  try { return JSON.parse(fs.readFileSync(path.join(HERE, "sites.json"), "utf8")); }
+  try { return JSON.parse(fs.readFileSync(path.join(HERE, "sites.json"), "utf8").replace(/^\uFEFF/, "")); }
   catch (e) { return {}; }
 }
 
@@ -101,7 +101,7 @@ export async function meezabSearch(p, opts = {}) {
     const s0 = segs[0] || {};
     return {
       site: "meezab", airline: f.airline || "", airline_code: f.airline_code || "",
-      flight: (String(s0.carrier || s0.marketing_carrier_code || f.airline_code || "").trim() + " " + String(s0.flight_number || "").trim()).trim(),
+      flight: String(s0.flight || ((String(s0.carrier || s0.marketing_carrier_code || f.airline_code || "").trim() + " " + String(s0.flight_number || "").trim()).trim())).trim(),
       from: p.from, to: p.to, date: p.date, returnDate: p.returnDate || "",
       departure: hhmm((leg0 && leg0.departure) || f.departure), arrival: hhmm((leg0 && leg0.arrival) || f.arrival),
       stops: Number(f.stops) || 0, price: Number(f.amount) || 0, currency: f.currency || "PKR",
@@ -143,13 +143,16 @@ export async function browserSearch(site, url, p, opts = {}) {
         seen.add(t); out.push(t);
         if (out.length >= 80) break;
       }
-      return { texts: out, body: (document.body && document.body.innerText || "").slice(0, 300) };
+      return { texts: out, body: (document.body && document.body.innerText || "").slice(0, 30000) };
     });
     let fares = extractOffersFromTexts(texts.texts, site, p, 8);
-    if (!fares.length) {
-      /* Fallback: whole page text lines */
+    if (fares.length < 3) {
+      /* Fallback / supplement: whole page text lines */
       const lines = String(texts.body || "").split(/\n+/).map(x => x.trim()).filter(Boolean);
-      fares = extractOffersFromTexts(lines, site, p, 8);
+      const extra = extractOffersFromTexts(lines, site, p, 8);
+      const seen = new Set(fares.map(f => f.price + "|" + f.raw));
+      for (const f of extra) if (!seen.has(f.price + "|" + f.raw)) fares.push(f);
+      fares = fares.sort((a, b) => a.price - b.price).slice(0, 8);
     }
     if (opts.debugText) {
       try { fs.writeFileSync(path.join(HERE, "debug-" + site + ".txt"), texts.texts.join("\n") || texts.body, "utf8"); } catch (e) {}

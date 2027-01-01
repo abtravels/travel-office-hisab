@@ -14,7 +14,7 @@ import { AGENT_VERSION, DEFAULT_WORKER, findBrowser, runSearch, formatTable, loa
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 function loadConfig() {
   let c = {};
-  try { c = JSON.parse(fs.readFileSync(path.join(HERE, "config.json"), "utf8")); } catch (e) {}
+  try { c = JSON.parse(fs.readFileSync(path.join(HERE, "config.json"), "utf8").replace(/^\uFEFF/, "")); } catch (e) {}
   return {
     workerUrl: String(process.env.WORKER_URL || c.workerUrl || DEFAULT_WORKER).replace(/\/+$/, ""),
     agentKey: String(process.env.AGENT_KEY || c.agentKey || ""),
