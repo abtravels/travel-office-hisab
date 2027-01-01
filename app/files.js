@@ -156,8 +156,9 @@ function tgNotifyOn(){
   return !(S.settings && S.settings.tgNotifyOn === false);
 }
 function tgRelayUrl(){
-  /* Device-local override: run the Worker on this PC (Wrangler local/Node) — not synced to other devices. */
-  try{ if(localStorage.getItem("ab_local_worker") === "1") return "http://127.0.0.1:8787"; }catch(e){}
+  /* Local app served from http://127.0.0.1:8788 (window.__AB_LOCAL_SITE) or device-local toggle:
+     use the Worker running on this PC — not synced to other devices. */
+  try{ if(window.__AB_LOCAL_SITE || localStorage.getItem("ab_local_worker") === "1") return "http://127.0.0.1:8787"; }catch(e){}
   var s = String((S.settings && S.settings.tgRelay) || "").trim().replace(/\/+$/, "");
   if(!s) s = "https://ab-travels-ignav.umair5075.workers.dev";
   if(!/^https?:\/\//i.test(s)) s = "https://" + s;
