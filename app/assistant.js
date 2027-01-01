@@ -41,8 +41,10 @@
   }
   function scrollEnd(){ msgsEl.scrollTop = msgsEl.scrollHeight; }
 
-  /* ---------- app snapshot (counts/totals only — sent with each message) ---------- */
+  /* ---------- app snapshot (sent with each message so the assistant is screen-aware) ---------- */
+  function hhmm(iso){ var m = String(iso || "").match(/T(\d{2}:\d{2})/); return m ? m[1] : ""; }
   function abAssistantContext(){
+    var parts = [];
     try{
       var cur = today().slice(0, 7);
       var tickets = Array.isArray(S.tickets) ? S.tickets : [];
@@ -55,13 +57,121 @@
           if(t.paid !== true) pendingDue += Number(ticketRemaining(t)) || 0;
         });
       }catch(e){}
-      return [
-        "App version " + (typeof APP_VER !== "undefined" ? APP_VER : "") + "; today " + today() + "; current tab " + (typeof currentTab !== "undefined" ? currentTab : ""),
-        "Sales all-time: " + tickets.length + " (" + unpaid + " unpaid; unpaid remaining total PKR " + Math.round(pendingDue) + ")",
-        "Sales this month (" + cur + "): " + curT.length + "; sale total PKR " + Math.round(sum(curT, "sale")) + "; cost total PKR " + Math.round(sum(curT, "cost")),
-        "Saved invoices: " + ((S.invoices || []).length) + "; Ticket Files: " + ((S.fileTickets || []).length) + "; Clients: " + ((S.clients || []).length)
-      ].join("\n");
-    }catch(e){ return ""; }
+      parts.push("App version " + (typeof APP_VER !== "undefined" ? APP_VER : "") + "; today " + today() + "; current tab " + (typeof currentTab !== "undefined" ? currentTab : ""));
+      parts.push("Sales all-time: " + tickets.length + " (" + unpaid + " unpaid; unpaid remaining total PKR " + Math.round(pendingDue) + ")");
+      parts.push("Sales this month (" + cur + "): " + curT.length + "; sale total PKR " + Math.round(sum(curT, "sale")) + "; cost total PKR " + Math.round(sum(curT, "cost")));
+      parts.push("Saved invoices: " + ((S.invoices || []).length) + "; Ticket Files: " + ((S.fileTickets || []).length) + "; Clients: " + ((S.clients || []).length));
+    }catch(e){}
+
+    /* Current Price Lookup form */
+    try{
+      if(typeof faCaptureForm === "function"){
+        var pf = faCaptureForm();
+        if(pf && (pf.from || pf.to || pf.date)){
+          var pbits = [];
+          if(pf.from || pf.to) pbits.push((pf.from || "?") + " -> " + (pf.to || "?"));
+          if(pf.trip && pf.trip !== "one") pbits.push("trip " + pf.trip);
+          if(pf.date) pbits.push("date " + pf.date);
+          if(pf.ret) pbits.push("return " + pf.ret);
+          if(pf.from2 || pf.to2) pbits.push("leg2 " + (pf.from2 || "?") + "->" + (pf.to2 || "?") + " " + (pf.date2 || ""));
+          if(Number(pf.adults) > 0 || Number(pf.children) > 0 || Number(pf.lap) > 0 || Number(pf.seat) > 0)
+            pbits.push("pax " + (pf.adults || 1) + "A/" + (pf.children || 0) + "C/" + ((Number(pf.lap) || 0) + (Number(pf.seat) || 0)) + "I");
+          if(pf.cls) pbits.push(String(pf.cls));
+          if(pf.airline) pbits.push("airline " + pf.airline);
+          if(pf.nonstop) pbits.push("non-stop only");
+          if(pf.flex) pbits.push("flexible dates");
+          parts.push("Price Lookup form: " + pbits.join("; "));
+        }
+      }
+    }catch(e){}
+
+    /* Last Meezab (or Ignav) results — lets the user say "the 1:20 flight" */
+    try{
+      var mf = (typeof MEZ !== "undefined" && Array.isArray(MEZ.fares)) ? MEZ.fares.slice() : [];
+      if(mf.length && typeof MEZ !== "undefined" && MEZ.info){
+        mf.sort(function(x, y){ return (Number(x.amount) || 0) - (Number(y.amount) || 0); });
+        var info = MEZ.info;
+        var route = info.trip === "multi" && Array.isArray(info.legs) && info.legs.length > 1
+          ? info.legs.map(function(l){ return l.origin + "->" + l.destination + " " + l.date; }).join(" | ")
+          : ((info.origin || "") + "->" + (info.destination || "") + " " + (info.date || "") + (info.ret ? " ret " + info.ret : ""));
+        var rows = mf.slice(0, 12).map(function(f, i){
+          var segs = Array.isArray(f.segments) ? f.segments : [];
+          var leg0 = (Array.isArray(f.legs) && f.legs[0]) || null;
+          var dep = hhmm((leg0 && leg0.departure) || f.departure);
+          var arr = hhmm((leg0 && leg0.arrival) || f.arrival);
+          var seg0 = segs[0] || {};
+          var fno = String(seg0.carrier || seg0.marketing_carrier_code || f.airline_code || "").trim() + " " + String(seg0.flight_number || "").trim();
+          var bits = [(i + 1) + ") " + (fno.trim() || f.airline_code || f.airline || "flight"), (f.airline || "")];
+          bits.push("dep " + (dep || "?") + " arr " + (arr || "?"));
+          bits.push((Number(f.stops) || 0) === 0 ? "non-stop" : (Number(f.stops) || 0) + " stop(s)" + (f.stops_at ? " at " + f.stops_at : ""));
+          bits.push(f.currency + " " + Math.round(Number(f.amount) || 0));
+          if(info.trip === "multi" && Array.isArray(f.legs)){
+            bits.push("legs: " + f.legs.map(function(l){ return l.from + "->" + l.to + " " + String(l.departure || "").slice(0, 10) + " " + hhmm(l.departure); }).join(" | "));
+          } else {
+            bits.push("date " + String((leg0 && leg0.departure) || f.departure || info.date || "").slice(0, 10));
+          }
+          if(f.baggage) bits.push("bag " + f.baggage);
+          return bits.filter(Boolean).join(" | ");
+        });
+        parts.push("Last Meezab search (" + route + "; trip " + (info.trip || "oneway") + "; pax " + (info.pax ? ((info.pax.adults || 1) + "A/" + (info.pax.children || 0) + "C/" + (info.pax.infants || 0) + "I") : "?") + "):");
+        parts.push(rows.join("\n"));
+      }
+    }catch(e){}
+
+    /* Current Invoice form / draft */
+    try{
+      var inv = {};
+      var src = null;
+      if(document.querySelector(".card.inv-card")){
+        ["invClient","invPnr","invTk","invAir","invTrip","invFrom","invTo","invFlightNo","invDate","invTime","invArr","invRetFrom","invRetTo","invRetFlightNo","invRetDate","invRetTime","invRetArr","invPkg","invPaid","invBag","invHand"].forEach(function(id){
+          var el = document.getElementById(id); if(el && String(el.value || "").trim()) inv[id] = String(el.value).trim();
+        });
+        if(Object.keys(inv).length) src = "Invoice form";
+      }
+      if(!src){
+        try{
+          if(typeof invDraftRead === "function"){
+            var dr = invDraftRead();
+            if(dr && dr.f){
+              ["invClient","invPnr","invTk","invAir","invTrip","invFrom","invTo","invFlightNo","invDate","invTime","invArr","invPkg","invPaid","invBag","invHand"].forEach(function(id){
+                if(String(dr.f[id] || "").trim()) inv[id] = String(dr.f[id]).trim();
+              });
+              if(Object.keys(inv).length) src = "Invoice draft";
+            }
+          }
+        }catch(e2){}
+      }
+      if(src) parts.push(src + ": " + Object.keys(inv).map(function(k){ return k.replace(/^inv/, "").toLowerCase() + "=" + inv[k]; }).join("; "));
+    }catch(e){}
+
+    /* Current Sale form */
+    try{
+      var sale = {};
+      ["tkClient","tkPhone","tkDetail","tkKind","tkDate","tkCost","tkSale","tkPaid","tkAdv"].forEach(function(id){
+        var el = document.getElementById(id); if(el && String(el.value || "").trim()) sale[id] = String(el.value).trim();
+      });
+      if(Object.keys(sale).length) parts.push("Sale form: " + Object.keys(sale).map(function(k){ return k.replace(/^tk/, "").toLowerCase() + "=" + sale[k]; }).join("; "));
+    }catch(e){}
+
+    /* Saved clients directory (name + phone only; NIC/passport never sent to AI) */
+    try{
+      var cls = Array.isArray(S.clients) ? S.clients : [];
+      if(cls.length){
+        var names = cls.slice(0, 25).map(function(c){ return String(c.name || "").trim() + (c.phone ? " (" + c.phone + ")" : ""); }).filter(Boolean);
+        if(names.length) parts.push("Saved clients (name, phone): " + names.join("; "));
+      }
+    }catch(e){}
+    return parts.join("\n").slice(0, 7500);
+  }
+  function findClient(name){
+    try{
+      var low = String(name || "").trim().toLowerCase();
+      if(!low) return null;
+      var cls = Array.isArray(S.clients) ? S.clients : [];
+      for(var i = 0; i < cls.length; i++) if(String(cls[i].name || "").trim().toLowerCase() === low) return cls[i];
+      for(var j = 0; j < cls.length; j++) if(String(cls[j].name || "").trim().toLowerCase().indexOf(low) >= 0) return cls[j];
+    }catch(e){}
+    return null;
   }
 
   /* ---------- action cards ---------- */
@@ -252,12 +362,23 @@
         setVal("invTrip", d.trip || "one");
         if(d.airline) setVal("invAir", String(d.airline).toUpperCase());
         fillMapped(INV_MAP, d, ["invPnr","invClient","invTk","invNic1","invFrom","invTo","invFlightNo","invDate","invTime","invArr","invSeat1","invRetFrom","invRetTo","invRetFlightNo","invRetDate","invRetTime","invRetArr","invRetSeat1","invPkg","invPaid","invBag","invHand","invBagRet","invHotel","invNights","invMakkahDist","invMadinahDist","invChildPrice","invNR","invMeal","invTmp"]);
+        /* Saved client record se missing name/NIC auto-fill (NIC AI ko bheja nahi jata) */
+        var cli = findClient(d.client || ((document.getElementById("invClient") || {}).value || ""));
+        if(cli){
+          if(!String(((document.getElementById("invClient") || {}).value || "").trim()) && cli.name) setVal("invClient", cli.name);
+          if(cli.nic && !String(((document.getElementById("invNic1") || {}).value || "").trim())) setVal("invNic1", cli.nic);
+        }
         try{ invDraftOff = false; refreshDateDisplays(document.getElementById("app")); invDraftSave(); }catch(e){}
         out = "Invoice form pre-filled — review the details and press Generate Invoice when ready.";
         closePanel();
       } else if(a.action === "prefill_sale"){
         switchTab("tickets"); await delay(180);
         fillMapped(SALE_MAP, d);
+        var cli2 = findClient(d.client || ((document.getElementById("tkClient") || {}).value || ""));
+        if(cli2){
+          if(!String(((document.getElementById("tkClient") || {}).value || "").trim()) && cli2.name) setVal("tkClient", cli2.name);
+          if(cli2.phone && !String(((document.getElementById("tkPhone") || {}).value || "").trim())) setVal("tkPhone", cli2.phone);
+        }
         out = "Sale form pre-filled — review the details and press Add sale when ready.";
         closePanel();
       } else if(a.action === "prefill_tracker"){

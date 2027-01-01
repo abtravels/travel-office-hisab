@@ -38,6 +38,12 @@ assert.ok(assistant.includes("abAssistantContext()") && assistant.includes("cont
 assert.ok(assistant.includes("Confirm") && assistant.includes("bConf.onclick = function(){ runAction(msg, a); }"), "actions are not gated behind a Confirm button");
 assert.ok(!assistant.includes("saveNow(") || assistant.includes("if(typeof githubSyncConfigured === \"function\" && githubSyncConfigured() && typeof saveNow === \"function\")"), "save only after confirm + sync guard");
 assert.ok(css.includes(".ab-bot-action") && css.includes(".ab-bot-action-head"), "action card styles missing");
+assert.ok(assistant.includes("Last Meezab search") && assistant.includes("Price Lookup form:") && assistant.includes("Saved clients (name, phone)"),
+  "smart screen context (last fares / forms / client directory) missing");
+assert.ok(assistant.includes("function findClient(") && assistant.includes('setVal("invNic1", cli.nic)') && assistant.includes('setVal("tkPhone", cli2.phone)'),
+  "saved client auto-fill for invoice NIC / sale phone missing");
+assert.ok(workerSrc.includes("Last Meezab search results") && workerSrc.includes("1:20 wali flight"), "system prompt does not teach flight reference resolution");
+assert.ok(workerSrc.includes(".slice(0, 8000)"), "context limit not raised for screen context");
 
 /* ---- Behaviour with a stubbed AI provider (no real network / portal calls) ---- */
 const source = workerSrc.replace("export class WatchIndex", "class WatchIndex").replace("export default", "const worker =");
@@ -161,6 +167,7 @@ function kvStoreEnv() {
   assert.equal(out.json.actions[0].data.client, "Ali Khan");
   assert.equal(out.json.actions[0].data.pnr, "ABC123");
   assert.ok(calls[0].body.messages[0].content.includes("Clients: 7"), "app snapshot context not sent to model");
+  assert.ok(calls[0].body.messages[0].content.includes("Last Meezab search results"), "system prompt lacks screen-context rules");
   const toolMsg = calls[1].body.messages.find((m) => m.role === "tool");
   assert.ok(toolMsg && toolMsg.content.includes("queued_for_user_confirmation"), "tool result should tell the model it awaits confirmation");
 }
