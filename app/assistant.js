@@ -83,7 +83,7 @@
         if(!r.ok || !j || j.ok === false){
           var err = (j && j.error) || ("Assistant request failed (HTTP " + r.status + ").");
           if(r.status === 503 || /not configured|AI key/i.test(err))
-            err = "AI assistant is not configured yet. Add an API key in Cloudflare Worker → Variables and Secrets (DEEPSEEK_API_KEY, OPENAI_API_KEY or GEMINI_API_KEY), then try again.";
+            err = "AI assistant is not configured yet. Add an API key in Cloudflare Worker → Variables and Secrets (AI_GATEWAY_API_KEY for Vercel Token Pass, or DEEPSEEK_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY), then try again.";
           throw new Error(err);
         }
         return (j && j.reply) || "";

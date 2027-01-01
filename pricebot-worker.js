@@ -55,7 +55,7 @@ const PERIODIC_MIN_EVERY = 30; // 30+ min watches: send a price update after eve
 /* Meezab price tracker (app se chalta he): route ko har N minute check karta he.
    Har check ek poori Meezab search he (25-60s), is liye ek cron minute mein sirf
    TRACK_PER_TICK checks chalte hain — 5 minute wale tracker ke liye kaafi he. */
-const WORKER_VER = "4.27";
+const WORKER_VER = "4.28";
 const TRACK_MAX = 12;
 const TRACK_DEFAULT_EVERY = 5;      // minutes
 const TRACK_MIN_EVERY = 5;          // 1-2 min = rozana budget barbaad
@@ -3302,6 +3302,8 @@ const AI_RATE = 120; // max assistant messages per hour (soft, best effort)
 const AI_TTL_HOURS = 1;
 function aiProvider(env) {
   const base = (v, d) => String(v || d).replace(/\/+$/, "");
+  const vk = env.AI_GATEWAY_API_KEY || env.VERCEL_API_KEY || env.TOKEN_PASS_API_KEY;
+  if (vk) return { key: vk, base: base(env.AI_BASE_URL, "https://ai-gateway.vercel.sh/v1"), model: env.AI_MODEL || "deepseek/deepseek-v4.1-flash-1214" };
   if (env.AI_API_KEY) return { key: env.AI_API_KEY, base: base(env.AI_BASE_URL, "https://api.openai.com/v1"), model: env.AI_MODEL || "gpt-4o-mini" };
   if (env.DEEPSEEK_API_KEY) return { key: env.DEEPSEEK_API_KEY, base: base(env.AI_BASE_URL, "https://api.deepseek.com/v1"), model: env.AI_MODEL || "deepseek-chat" };
   if (env.OPENAI_API_KEY) return { key: env.OPENAI_API_KEY, base: base(env.AI_BASE_URL, "https://api.openai.com/v1"), model: env.AI_MODEL || "gpt-4o-mini" };
@@ -3393,7 +3395,7 @@ async function aiChat(request, env, hdrs) {
   if (request.method !== "POST") return jres({ error: "POST only" }, 405, hdrs);
   if (!notifyOriginOk(env, request)) return jres({ error: "origin" }, 403, hdrs);
   const prov = aiProvider(env || {});
-  if (!prov) return jres({ ok: false, error: "AI assistant is not configured on the Worker. Add DEEPSEEK_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY or AI_API_KEY in Cloudflare -> Worker -> Variables and Secrets." }, 503, hdrs);
+  if (!prov) return jres({ ok: false, error: "AI assistant is not configured on the Worker. Add AI_GATEWAY_API_KEY (Vercel Token Pass), DEEPSEEK_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY or AI_API_KEY in Cloudflare -> Worker -> Variables and Secrets." }, 503, hdrs);
   let body = {};
   try { body = (await request.json()) || {}; } catch (e) { body = {}; }
   const raw = Array.isArray(body.messages) ? body.messages : [];
@@ -3601,7 +3603,7 @@ async function statusPage(env) {
   rows.push("<li>Telegram token: " + (env.TELEGRAM_BOT_TOKEN ? "<span class=\"ok\">set</span>" : "<span class=\"bad\">missing</span>") + "</li>");
   rows.push("<li>KV binding (KV): " + (env.KV ? "<span class=\"ok\">ok</span>" : "<span class=\"bad\">missing</span>") + "</li>");
   rows.push("<li>Discord webhook: " + (env.DISCORD_WEBHOOK ? "<span class=\"ok\">set</span>" : "<span class=\"bad\">missing</span>") + "</li>");
-  rows.push("<li>AI assistant key: " + (aiProvider(env) ? "<span class=\"ok\">set (" + esc(aiProvider(env).model) + ")</span>" : "<span class=\"bad\">missing — add DEEPSEEK_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY</span>") + "</li>");
+  rows.push("<li>AI assistant key: " + (aiProvider(env) ? "<span class=\"ok\">set (" + esc(aiProvider(env).model) + ")</span>" : "<span class=\"bad\">missing — add AI_GATEWAY_API_KEY (Vercel Token Pass) / DEEPSEEK_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY</span>") + "</li>");
   let quiet = null;
   try { quiet = await getQuiet(env); } catch (e) { quiet = null; }
   rows.push("<li>Quiet hours: " + (quiet && quiet.enabled ? "<span class=\"ok\">on</span> " + esc(quiet.start + "–" + quiet.end + " PKT") : "<span class=\"bad\">off</span>") + "</li>");

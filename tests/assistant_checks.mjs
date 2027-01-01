@@ -23,7 +23,7 @@ assert.ok(shell.indexOf('id="abBotBtn"') < shell.indexOf("// @app"), "assistant 
 
 /* ---- Worker endpoint + provider selection ---- */
 assert.ok(workerSrc.includes('if (path === "/ai/chat") return aiChat(request, env, hdrs);'), "/ai/chat route missing");
-for (const k of ["AI_API_KEY", "DEEPSEEK_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY"]) {
+for (const k of ["AI_API_KEY", "AI_GATEWAY_API_KEY", "VERCEL_API_KEY", "DEEPSEEK_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY"]) {
   assert.ok(workerSrc.includes(k), k + " not supported by worker");
 }
 assert.ok(workerSrc.includes("function aiExecTool(") && workerSrc.includes('name: "search_fares"'), "live fare search tool missing");
@@ -86,6 +86,22 @@ const callChat = async (body, envOverride) => {
   assert.equal(calls[0].body.messages[0].role, "system");
   assert.ok(calls[0].body.messages[0].content.includes("AB Travels"));
   assert.equal(calls[0].body.tools[0].function.name, "search_fares");
+}
+
+/* Vercel AI Gateway / Token Pass key: base URL + featured model default. */
+{
+  calls.length = 0;
+  fetchReply = { choices: [{ message: { content: "Gateway reply" } }] };
+  const out = await callChat({ messages: [{ role: "user", content: "hello" }] }, { AI_GATEWAY_API_KEY: "gw-test-key", KV: kvStoreEnv() });
+  assert.equal(out.status, 200);
+  assert.equal(out.json.reply, "Gateway reply");
+  assert.equal(calls[0].url, "https://ai-gateway.vercel.sh/v1/chat/completions");
+  assert.equal(calls[0].body.model, "deepseek/deepseek-v4.1-flash-1214");
+  assert.equal(calls[0].headers.Authorization, "Bearer gw-test-key");
+  context.env = { DEEPSEEK_API_KEY: "test-key", KV: kvStoreEnv() };
+}
+function kvStoreEnv() {
+  return { get: async (k) => kvStore.has(k) ? kvStore.get(k) : null, put: async (k, v) => { kvStore.set(k, v); } };
 }
 
 /* Tool calling: model asks for live fares -> worker runs Meezab tool (stubbed) -> model answers. */
