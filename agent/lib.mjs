@@ -158,7 +158,31 @@ export async function browserSearch(site, url, p, opts = {}) {
     });
     const page = ctx.pages()[0] || await ctx.newPage();
     await page.goto(url, { waitUntil: "domcontentloaded", timeout });
-    await page.waitForTimeout(Number(opts.waitMs) || 7000);
+    const waitUntil = Date.now() + Math.max(3000, Number(opts.waitMs) || 7000);
+    await page.waitForTimeout(1800);
+    /* Cloudflare Turnstile / consent: agar page "Looking for flights…" par atka ho
+       aur challenge iframe ho to checkbox area par click karein (headed profile). */
+    let clicks = 0;
+    while (Date.now() < waitUntil) {
+      const st = await page.evaluate(() => {
+        const t = document.body ? document.body.innerText : "";
+        return { loading: /Looking for flights|Fetching results|Verify you are human|Just a moment/i.test(t), prices: (t.match(/(?:PKR|Rs\.?)\s?[\d,]{3,}/g) || []).length };
+      });
+      if (!st.loading && st.prices > 3) break;
+      if (st.loading && clicks < 4) {
+        try {
+          const fr = page.locator('iframe[src*="challenges.cloudflare.com"]').first();
+          if (await fr.count()) {
+            const box = await fr.boundingBox();
+            if (box && box.width > 10 && box.height > 10) {
+              await page.mouse.click(box.x + Math.min(30, box.width / 2), box.y + box.height / 2);
+              clicks++;
+            }
+          }
+        } catch (e) {}
+      }
+      await page.waitForTimeout(1400);
+    }
     const title = await page.title();
     const texts = await page.evaluate(() => {
       const out = [];
@@ -240,7 +264,7 @@ export async function sastaticketSearch(p, opts = {}) {
       .replaceAll("{date}", encodeURIComponent(p.date)).replaceAll("{returnDate}", encodeURIComponent(p.returnDate || ""))
       .replaceAll("{adults}", String(p.adults || 1)).replaceAll("{children}", String(p.children || 0))
     : buildSastaticketUrl(p);
-  opts = Object.assign({ waitMs: 10000 }, opts);
+  opts = Object.assign({ waitMs: 17000 }, opts);
   let res = await browserSearch("sastaticket", url, p, opts);
   /* Sastaticket Cloudflare Turnstile headless mein atak jata he — ek dafa headed try. */
   if ((!res.fares || !res.fares.length) && !opts.headed) {

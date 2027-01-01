@@ -52,8 +52,7 @@ function viewAgent(){
     + '<div style="margin-top:10px; font-size:13px; font-weight:600;">Sites:</div>'
     + '<div style="display:flex; gap:14px; flex-wrap:wrap; margin-top:4px;">'
     + '<label style="display:flex; gap:6px; align-items:center; margin:0;"><input type="checkbox" id="agtSiteMeezab" checked style="width:auto;"> Meezab</label>'
-    + '<label style="display:flex; gap:6px; align-items:center; margin:0;"><input type="checkbox" id="agtSiteSasta" checked style="width:auto;"> Sastaticket</label>'
-    + '<label style="display:flex; gap:6px; align-items:center; margin:0;"><input type="checkbox" id="agtSiteGoogle" style="width:auto;"> Google Flights (optional)</label></div>'
+    + '<label style="display:flex; gap:6px; align-items:center; margin:0;"><input type="checkbox" id="agtSiteSasta" checked style="width:auto;"> Sastaticket</label></div>'
     + '<div id="agtMsg" role="alert" class="hint" style="margin-top:6px; font-weight:600;"></div>'
     + '<div class="fa-actions" style="margin-top:8px;"><button type="button" class="btn primary" id="agtGo">Search with PC Agent</button></div>'
     + '<div class="hint" style="margin-top:6px;">The task is queued for your PC agent. Keep the PC on with AB Agent running; results appear here when ready (usually 10–40 seconds).</div>'
@@ -221,7 +220,6 @@ function agtStartSearch(){
   };
   if((document.getElementById("agtSiteMeezab") || {}).checked) params.sites.push("meezab");
   if((document.getElementById("agtSiteSasta") || {}).checked) params.sites.push("sastaticket");
-  if((document.getElementById("agtSiteGoogle") || {}).checked) params.sites.push("google");
   if(!/^[A-Z]{3}$/.test(params.from) || !/^[A-Z]{3}$/.test(params.to)){ agtSetMsg("From and To need 3-letter airport codes (e.g. KHI, JED).", true); return; }
   if(params.from === params.to){ agtSetMsg("From and To must be different.", true); return; }
   if(!/^\d{4}-\d{2}-\d{2}$/.test(params.date)){ agtSetMsg("Choose a departure date.", true); return; }

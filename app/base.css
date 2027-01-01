@@ -363,6 +363,7 @@
   /* v4.07: flexible-dates patti — side se scroll, kinare par ‹ › arrows */
   /* ---------- PC Agent tab (v4.46) ---------- */
   .agt-badge{font-size:11.5px; font-weight:700; border-radius:999px; padding:2px 9px; border:1px solid var(--line); color:var(--muted); background:var(--stat-a); white-space:nowrap;}
+  /* (PC Agent tab shows the two sources that work reliably: Meezab + Sastaticket.) */
   .agt-badge.on{color:var(--green); border-color:var(--green); background:var(--green-bg);}
   .agt-badge.off{color:var(--red); border-color:var(--red); background:var(--red-bg);}
   .agt-badge.wait{color:var(--gold); border-color:var(--gold); background:var(--gold-bg);}
