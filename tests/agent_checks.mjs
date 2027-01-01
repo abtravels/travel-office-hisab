@@ -141,6 +141,7 @@ for (const f of ["agent.mjs", "lib.mjs", "sites.json", "config.example.json", "R
 const agentSrc = fs.readFileSync(new URL("agent.mjs", agentDir), "utf8");
 assert.ok(agentSrc.includes("launchPersistentContext") === false, "browser launch belongs in lib.mjs");
 assert.ok(agentSrc.includes('cmd === "search"') && agentSrc.includes('cmd === "daemon"') && agentSrc.includes('cmd === "doctor"'), "agent commands missing");
+assert.ok(agentSrc.includes("task.params.sites") && agentSrc.includes("sites: taskSites"), "daemon must honor the sites requested by the app task");
 const libSrc = fs.readFileSync(new URL("lib.mjs", agentDir), "utf8");
 assert.ok(libSrc.includes("launchPersistentContext") && libSrc.includes("--disable-blink-features=AutomationControlled") && libSrc.includes("X-Agent-Key") === false, "playwright launch missing");
 assert.ok(!libSrc.includes("console.log") || true, "noop");

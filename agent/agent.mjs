@@ -98,12 +98,12 @@ async function post(cfg, pathname, body, extraHeaders = {}) {
 async function cmdDaemon(args, cfg) {
   if (!cfg.agentKey) { console.error("AGENT_KEY missing. Set env AGENT_KEY or agent/config.json agentKey (same value as Worker secret AGENT_KEY)."); process.exit(1); }
   const interval = Math.max(2, Number(args.interval) || 5) * 1000;
-  const sites = args.sites ? String(args.sites).split(",").map(s => s.trim()).filter(Boolean) : ["meezab", "google"];
+  const defSites = args.sites ? String(args.sites).split(",").map(s => s.trim()).filter(Boolean) : ["meezab", "sastaticket"];
   const browser = cfg.browserPath || findBrowser() || "none";
   let stop = false;
   process.on("SIGINT", () => { stop = true; console.log("\nStopping AB Agent…"); });
   process.on("SIGTERM", () => { stop = true; });
-  console.log("AB Agent " + AGENT_VERSION + " daemon — worker " + cfg.workerUrl + " · browser " + browser + " · sites " + sites.join(","));
+  console.log("AB Agent " + AGENT_VERSION + " daemon — worker " + cfg.workerUrl + " · browser " + browser + " · default sites " + defSites.join(","));
   console.log("Press Ctrl+C to stop.");
   let lastHeartbeat = 0;
   while (!stop) {
@@ -116,10 +116,12 @@ async function cmdDaemon(args, cfg) {
       const task = r.task;
       if (task && task.type === "flight_search") {
         const p = publicQuery(task.params || {});
-        console.log("[" + new Date().toLocaleTimeString() + "] Task " + task.id + ": " + p.from + " -> " + p.to + " " + p.date);
+        /* App/queue ke sites use karein (meezab, sastaticket, google...), warna default. */
+        const taskSites = (task.params && Array.isArray(task.params.sites) && task.params.sites.length ? task.params.sites : defSites).map(s => String(s).toLowerCase());
+        console.log("[" + new Date().toLocaleTimeString() + "] Task " + task.id + ": " + p.from + " -> " + p.to + " " + p.date + " · " + taskSites.join(","));
         let result = null, error = "";
         try {
-          result = await runSearch(p, { sites, workerUrl: cfg.workerUrl, browserPath: cfg.browserPath, headed: !!(args.headed || cfg.headed), timeoutMs: args.timeout ? Number(args.timeout) : undefined });
+          result = await runSearch(p, { sites: taskSites, workerUrl: cfg.workerUrl, browserPath: cfg.browserPath, headed: !!(args.headed || cfg.headed), timeoutMs: args.timeout ? Number(args.timeout) : undefined });
         } catch (e) { error = String((e && e.message) || e).slice(0, 300); }
         await post(cfg, "/agent/result", { id: task.id, ok: !!result && result.offers.length > 0, result, error });
         console.log("[" + new Date().toLocaleTimeString() + "] Task " + task.id + (result && result.offers.length ? (" done — best PKR " + Math.round(result.best.price) + " (" + result.best.siteLabel + ")") : (" failed: " + error)));
