@@ -1,0 +1,56 @@
+name: Peach simulator setup
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/peach-setup.yml"
+
+jobs:
+  peach:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Peach
+        run: |
+          curl -fsSI https://peachsim.com/install.sh | head -n 1
+          curl -fsSL https://www.peachsim.com/install.sh | sh
+          export PATH="$HOME/.local/bin:$PATH"
+          peach version || peach --version || true
+
+      - name: Sign in to Peach
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          if ! peach auth; then
+            peach login --code=kBa3B_GuLudKvGeXT3n4b6zohOGOeK1Q
+          fi
+          peach auth
+
+      - name: Peach setup
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          peach setup --ci --yes | tee /tmp/peach-setup.txt
+          {
+            echo "## Peach setup";
+            echo '```';
+            cat /tmp/peach-setup.txt;
+            echo '```';
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run Blood app in Peach
+        working-directory: ios
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          timeout 600 peach stream ios . --no-open 2>&1 | tee /tmp/peach-stream.txt
+          status=${PIPESTATUS[0]}
+          {
+            echo "## Peach app";
+            echo '```';
+            cat /tmp/peach-stream.txt;
+            echo '```';
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
