@@ -12,4 +12,4 @@ $appUp = $false
 try { $appUp = [bool](Get-NetTCPConnection -LocalPort 8788 -State Listen -ErrorAction SilentlyContinue) } catch (e) {}
 if (-not $appUp) { Start-Process -FilePath "node" -ArgumentList @((Join-Path $PSScriptRoot "serve-local.mjs")) -WorkingDirectory $repo -WindowStyle Hidden | Out-Null }
 Write-Host "AB Local App: http://127.0.0.1:8788/  ·  AB Local Worker: http://127.0.0.1:8787 (Ctrl+C to stop worker)"
-npx --yes wrangler dev -c wrangler.pricebot.toml --local --ip 127.0.0.1 --port 8787 --persist-to local/.wrangler-state
+npx --yes wrangler dev -c wrangler.pricebot.toml --local --ip 127.0.0.1 --port 8787 --persist-to local/.wrangler-state --show-interactive-dev-session=false *> (Join-Path $repo "local\local-worker.log")
