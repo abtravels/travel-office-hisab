@@ -158,7 +158,9 @@ export async function browserSearch(site, url, p, opts = {}) {
     });
     const page = ctx.pages()[0] || await ctx.newPage();
     await page.goto(url, { waitUntil: "domcontentloaded", timeout });
-    const waitUntil = Date.now() + Math.max(3000, Number(opts.waitMs) || 7000);
+    const waitStarted = Date.now();
+    const waitUntil = waitStarted + Math.max(3000, Number(opts.waitMs) || 7000);
+    const minWait = Math.max(0, Number(opts.minWaitMs) || 0);
     await page.waitForTimeout(1800);
     /* Cloudflare Turnstile / consent: agar page "Looking for flights…" par atka ho
        aur challenge iframe ho to checkbox area par click karein (headed profile). */
@@ -168,7 +170,8 @@ export async function browserSearch(site, url, p, opts = {}) {
         const t = document.body ? document.body.innerText : "";
         return { loading: /Looking for flights|Fetching results|Verify you are human|Just a moment/i.test(t), prices: (t.match(/(?:PKR|Rs\.?)\s?[\d,]{3,}/g) || []).length };
       });
-      if (!st.loading && st.prices > 3) break;
+      /* OTA pages stream results: minWait se pehle mat todo, warna aadhi list parse ho jati he. */
+      if (!st.loading && st.prices > 3 && (Date.now() - waitStarted) >= minWait) break;
       if (st.loading && clicks < 4) {
         try {
           const fr = page.locator('iframe[src*="challenges.cloudflare.com"]').first();
@@ -264,7 +267,7 @@ export async function sastaticketSearch(p, opts = {}) {
       .replaceAll("{date}", encodeURIComponent(p.date)).replaceAll("{returnDate}", encodeURIComponent(p.returnDate || ""))
       .replaceAll("{adults}", String(p.adults || 1)).replaceAll("{children}", String(p.children || 0))
     : buildSastaticketUrl(p);
-  opts = Object.assign({ waitMs: 17000 }, opts);
+  opts = Object.assign({ waitMs: 20000, minWaitMs: 11000 }, opts);
   let res = await browserSearch("sastaticket", url, p, opts);
   /* Sastaticket Cloudflare Turnstile headless mein atak jata he — ek dafa headed try. */
   if ((!res.fares || !res.fares.length) && !opts.headed) {
