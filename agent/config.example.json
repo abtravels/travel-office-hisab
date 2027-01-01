@@ -3,5 +3,6 @@
   "agentKey": "PASTE_WORKER_AGENT_KEY_HERE",
   "browserPath": "",
   "headed": false,
-  "name": "Office PC"
+  "name": "Office PC",
+  "fallbackWorkerUrl": "https://ab-travels-ignav.umair5075.workers.dev"
 }

@@ -17,6 +17,7 @@ function loadConfig() {
   try { c = JSON.parse(fs.readFileSync(path.join(HERE, "config.json"), "utf8").replace(/^\uFEFF/, "")); } catch (e) {}
   return {
     workerUrl: String(process.env.WORKER_URL || c.workerUrl || DEFAULT_WORKER).replace(/\/+$/, ""),
+    fallbackWorkerUrl: String(process.env.FALLBACK_WORKER_URL || c.fallbackWorkerUrl || "").replace(/\/+$/, ""),
     agentKey: String(process.env.AGENT_KEY || c.agentKey || ""),
     browserPath: String(process.env.BROWSER_PATH || c.browserPath || ""),
     headed: !!(c.headed || false),
@@ -83,8 +84,8 @@ async function cmdSearch(args, cfg) {
   process.exitCode = comp.offers.length ? 0 : 2;
 }
 
-async function post(cfg, pathname, body, extraHeaders = {}) {
-  const r = await fetch(cfg.workerUrl + pathname, {
+async function post(cfg, base, pathname, body, extraHeaders = {}) {
+  const r = await fetch(base + pathname, {
     method: "POST",
     headers: Object.assign({ "Content-Type": "application/json", "X-Agent-Key": cfg.agentKey, "X-Agent-Name": cfg.name }, extraHeaders),
     body: JSON.stringify(body || {}),
@@ -100,34 +101,38 @@ async function cmdDaemon(args, cfg) {
   const interval = Math.max(2, Number(args.interval) || 5) * 1000;
   const defSites = args.sites ? String(args.sites).split(",").map(s => s.trim()).filter(Boolean) : ["meezab", "sastaticket"];
   const browser = cfg.browserPath || findBrowser() || "none";
+  /* Local app (127.0.0.1:8787) aur Cloudflare (production app) ? dono queues poll karein. */
+  const bots = [cfg.workerUrl, cfg.fallbackWorkerUrl].filter((x, i, a) => x && a.indexOf(x) === i);
   let stop = false;
-  process.on("SIGINT", () => { stop = true; console.log("\nStopping AB Agent…"); });
+  process.on("SIGINT", () => { stop = true; console.log("\nStopping AB Agent?"); });
   process.on("SIGTERM", () => { stop = true; });
-  console.log("AB Agent " + AGENT_VERSION + " daemon — worker " + cfg.workerUrl + " · browser " + browser + " · default sites " + defSites.join(","));
+  console.log("AB Agent " + AGENT_VERSION + " daemon ? queues: " + bots.join(", ") + " ? browser " + browser + " ? default sites " + defSites.join(","));
   console.log("Press Ctrl+C to stop.");
-  let lastHeartbeat = 0;
+  const lastHeartbeat = {};
   while (!stop) {
-    try {
-      if (Date.now() - lastHeartbeat > 25000) {
-        await post(cfg, "/agent/heartbeat", { name: cfg.name, version: AGENT_VERSION, browser: path.basename(browser) });
-        lastHeartbeat = Date.now();
+    for (const base of bots) {
+      if (stop) break;
+      try {
+        if (Date.now() - (lastHeartbeat[base] || 0) > 25000) {
+          await post(cfg, base, "/agent/heartbeat", { name: cfg.name, version: AGENT_VERSION, browser: path.basename(browser) });
+          lastHeartbeat[base] = Date.now();
+        }
+        const r = await post(cfg, base, "/agent/next", {});
+        const task = r.task;
+        if (task && task.type === "flight_search") {
+          const p = publicQuery(task.params || {});
+          const taskSites = (task.params && Array.isArray(task.params.sites) && task.params.sites.length ? task.params.sites : defSites).map(s => String(s).toLowerCase());
+          console.log("[" + new Date().toLocaleTimeString() + "] Task " + task.id + " (" + base + "): " + p.from + " -> " + p.to + " " + p.date + " ? " + taskSites.join(","));
+          let result = null, error = "";
+          try {
+            result = await runSearch(p, { sites: taskSites, workerUrl: base, browserPath: cfg.browserPath, headed: !!(args.headed || cfg.headed), timeoutMs: args.timeout ? Number(args.timeout) : undefined });
+          } catch (e) { error = String((e && e.message) || e).slice(0, 300); }
+          await post(cfg, base, "/agent/result", { id: task.id, ok: !!result && result.offers.length > 0, result, error });
+          console.log("[" + new Date().toLocaleTimeString() + "] Task " + task.id + (result && result.offers.length ? (" done ? best PKR " + Math.round(result.best.price) + " (" + result.best.siteLabel + ")") : (" failed: " + error)));
+        }
+      } catch (e) {
+        console.error("[" + new Date().toLocaleTimeString() + "] " + base + ": " + String((e && e.message) || e).slice(0, 160));
       }
-      const r = await post(cfg, "/agent/next", {});
-      const task = r.task;
-      if (task && task.type === "flight_search") {
-        const p = publicQuery(task.params || {});
-        /* App/queue ke sites use karein (meezab, sastaticket, google...), warna default. */
-        const taskSites = (task.params && Array.isArray(task.params.sites) && task.params.sites.length ? task.params.sites : defSites).map(s => String(s).toLowerCase());
-        console.log("[" + new Date().toLocaleTimeString() + "] Task " + task.id + ": " + p.from + " -> " + p.to + " " + p.date + " · " + taskSites.join(","));
-        let result = null, error = "";
-        try {
-          result = await runSearch(p, { sites: taskSites, workerUrl: cfg.workerUrl, browserPath: cfg.browserPath, headed: !!(args.headed || cfg.headed), timeoutMs: args.timeout ? Number(args.timeout) : undefined });
-        } catch (e) { error = String((e && e.message) || e).slice(0, 300); }
-        await post(cfg, "/agent/result", { id: task.id, ok: !!result && result.offers.length > 0, result, error });
-        console.log("[" + new Date().toLocaleTimeString() + "] Task " + task.id + (result && result.offers.length ? (" done — best PKR " + Math.round(result.best.price) + " (" + result.best.siteLabel + ")") : (" failed: " + error)));
-      }
-    } catch (e) {
-      console.error("[" + new Date().toLocaleTimeString() + "] " + String((e && e.message) || e).slice(0, 200));
     }
     await sleep(interval);
   }
