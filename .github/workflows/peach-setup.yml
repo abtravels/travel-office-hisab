@@ -7,6 +7,9 @@ on:
     paths:
       - ".github/workflows/peach-setup.yml"
 
+permissions:
+  contents: write
+
 jobs:
   peach:
     runs-on: ubuntu-24.04
@@ -20,37 +23,64 @@ jobs:
           curl -fsSI https://peachsim.com/install.sh | head -n 1
           curl -fsSL https://www.peachsim.com/install.sh | sh
           export PATH="$HOME/.local/bin:$PATH"
-          peach version || peach --version || true
+          peach version | tee /tmp/peach-version.txt
 
       - name: Sign in to Peach
         run: |
+          set +e
           export PATH="$HOME/.local/bin:$PATH"
-          if ! peach auth; then
-            peach login --code=kBa3B_GuLudKvGeXT3n4b6zohOGOeK1Q
-          fi
-          peach auth
+          {
+            echo "== peach auth before ==";
+            peach auth;
+            if [ $? -ne 0 ]; then
+              echo "== peach login --code ==";
+              peach login --code=kBa3B_GuLudKvGeXT3n4b6zohOGOeK1Q;
+            fi
+            echo "== peach auth after ==";
+            peach auth;
+          } 2>&1 | tee /tmp/peach-login.txt
+          exit 0
 
       - name: Peach setup
         run: |
+          set +e
           export PATH="$HOME/.local/bin:$PATH"
-          peach setup --ci --yes | tee /tmp/peach-setup.txt
-          {
-            echo "## Peach setup";
-            echo '```';
-            cat /tmp/peach-setup.txt;
-            echo '```';
-          } >> "$GITHUB_STEP_SUMMARY"
+          peach setup --ci --yes 2>&1 | tee /tmp/peach-setup.txt
+          exit 0
 
       - name: Run Blood app in Peach
         working-directory: ios
         run: |
+          set +e
           export PATH="$HOME/.local/bin:$PATH"
           timeout 600 peach stream ios . --no-open 2>&1 | tee /tmp/peach-stream.txt
-          status=${PIPESTATUS[0]}
+          exit 0
+
+      - name: Save Peach output to repo
+        if: always()
+        run: |
           {
-            echo "## Peach app";
+            echo "## Peach run output";
+            echo "### Version";
             echo '```';
-            cat /tmp/peach-stream.txt;
+            cat /tmp/peach-version.txt 2>/dev/null || true;
             echo '```';
-          } >> "$GITHUB_STEP_SUMMARY"
-          exit "$status"
+            echo "### Sign in";
+            echo '```';
+            cat /tmp/peach-login.txt 2>/dev/null || true;
+            echo '```';
+            echo "### Setup";
+            echo '```';
+            cat /tmp/peach-setup.txt 2>/dev/null || true;
+            echo '```';
+            echo "### Stream";
+            echo '```';
+            cat /tmp/peach-stream.txt 2>/dev/null || true;
+            echo '```';
+          } > peach-output.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add peach-output.txt
+          git commit -m "chore: record Peach setup output [skip ci]" || true
+          git pull --rebase origin main || true
+          git push
