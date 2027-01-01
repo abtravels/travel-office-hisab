@@ -11,7 +11,7 @@ modules = '''state sync shared accounting invoice airports invoice-rows ui-helpe
 invoice-template expenses invoice-view navigation dashboard monthly sales partners
 pdf ignav tracker fares fare-cards fare-results fare-requests fare-flex fare-invoice
 fare-combos fare-search clients payments settings
-backup files events history fare-desk office-ui startup'''.split()
+backup files events history fare-desk office-ui assistant startup'''.split()
 
 def read(name):
     return (app / name).read_text(encoding='utf-8').rstrip() + '\n'

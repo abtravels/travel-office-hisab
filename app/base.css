@@ -361,6 +361,34 @@
   .mez-card-act{display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; margin-top:8px;}
   .mez-card-act .btn{margin:0;}
   /* v4.07: flexible-dates patti — side se scroll, kinare par ‹ › arrows */
+  /* ---------- AB Assistant bubble + chat panel (v4.41) ---------- */
+  #abBotBtn{position:fixed; left:18px; bottom:18px; z-index:70; width:54px; height:54px; border-radius:50%; border:1px solid var(--line); background:var(--btn-primary-bg); color:var(--btn-primary-ink); display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 6px 20px rgba(0,0,0,.22); transition:transform .12s ease, box-shadow .12s ease;}
+  #abBotBtn svg{width:27px; height:27px; display:block;}
+  #abBotBtn:hover{transform:translateY(-2px);}
+  #abBotBtn:focus-visible{outline:2px solid var(--gold); outline-offset:3px;}
+  #abBotBtn.open{box-shadow:0 0 0 2px var(--gold), 0 6px 20px rgba(0,0,0,.22);}
+  #abBotPanel{position:fixed; left:18px; bottom:82px; z-index:71; width:min(380px, calc(100vw - 24px)); height:min(540px, calc(100vh - 120px)); display:flex; flex-direction:column; background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:16px; box-shadow:0 14px 40px rgba(0,0,0,.28); overflow:hidden;}
+  #abBotPanel[hidden]{display:none !important;}
+  .ab-bot-head{display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid var(--line-soft); background:var(--stat-a);}
+  .ab-bot-head b{font-size:14px; flex:0 0 auto;}
+  .ab-bot-status{flex:1; min-width:0; font-size:11.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .ab-bot-hbtn{border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:8px; padding:3px 8px; font-size:11.5px; font-weight:600; cursor:pointer;}
+  .ab-bot-hbtn:hover{background:var(--stat-b);}
+  .ab-bot-msgs{flex:1; min-height:0; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:8px; background:var(--bg);}
+  .ab-bot-msg{max-width:86%; padding:8px 11px; border-radius:12px; font-size:13.5px; line-height:1.45; white-space:pre-wrap; word-break:break-word;}
+  .ab-bot-msg.user{align-self:flex-end; background:var(--btn-primary-bg); color:var(--btn-primary-ink); border-bottom-right-radius:4px;}
+  .ab-bot-msg.bot{align-self:flex-start; background:var(--card); color:var(--ink); border:1px solid var(--line-soft); border-bottom-left-radius:4px;}
+  .ab-bot-msg.typing{color:var(--muted); letter-spacing:2px;}
+  .ab-bot-form{display:flex; gap:8px; padding:10px 12px; border-top:1px solid var(--line-soft); background:var(--card);}
+  .ab-bot-form input{flex:1; min-width:0; height:40px; min-height:40px; padding:8px 12px; font-size:14px;}
+  .ab-bot-form .btn{margin:0; flex:0 0 auto; height:40px; min-height:40px;}
+  @media (max-width: 860px){
+    #abBotBtn{bottom:78px; left:14px; width:50px; height:50px;}
+    #abBotBtn svg{width:25px; height:25px;}
+    #abBotPanel{bottom:136px; left:12px; height:min(60vh, 520px);}
+  }
+  body.ios-app #abBotBtn{bottom:96px;}
+  body.ios-app #abBotPanel{bottom:154px;}
   .mez-flex-sec{margin-top:10px;}
   .mez-flex-h{font-size:12px; font-weight:600; color:var(--muted); margin-bottom:2px;}
   .mez-flex-wrap{display:flex; align-items:stretch; gap:8px; margin-top:4px;}

@@ -55,7 +55,7 @@ const PERIODIC_MIN_EVERY = 30; // 30+ min watches: send a price update after eve
 /* Meezab price tracker (app se chalta he): route ko har N minute check karta he.
    Har check ek poori Meezab search he (25-60s), is liye ek cron minute mein sirf
    TRACK_PER_TICK checks chalte hain — 5 minute wale tracker ke liye kaafi he. */
-const WORKER_VER = "4.26";
+const WORKER_VER = "4.27";
 const TRACK_MAX = 12;
 const TRACK_DEFAULT_EVERY = 5;      // minutes
 const TRACK_MIN_EVERY = 5;          // 1-2 min = rozana budget barbaad
@@ -3292,6 +3292,165 @@ async function meezabSearch(request, env, hdrs) {
     return jres({ error: /^Meezab /.test(e.message || "") ? e.message : "Meezab temporarily unavailable. Please retry." }, 502, hdrs);
   }
 }
+/* ------------------------------------------------------------------ */
+/* In-app AI assistant (/ai/chat)                                      */
+/*   API key sirf Worker secrets mein: AI_API_KEY (OpenAI-compatible)  */
+/*   ya DEEPSEEK_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY.            */
+/*   Optional: AI_BASE_URL, AI_MODEL, AI_TOOLS=0 (tool calling off).   */
+/* ------------------------------------------------------------------ */
+const AI_RATE = 120; // max assistant messages per hour (soft, best effort)
+const AI_TTL_HOURS = 1;
+function aiProvider(env) {
+  const base = (v, d) => String(v || d).replace(/\/+$/, "");
+  if (env.AI_API_KEY) return { key: env.AI_API_KEY, base: base(env.AI_BASE_URL, "https://api.openai.com/v1"), model: env.AI_MODEL || "gpt-4o-mini" };
+  if (env.DEEPSEEK_API_KEY) return { key: env.DEEPSEEK_API_KEY, base: base(env.AI_BASE_URL, "https://api.deepseek.com/v1"), model: env.AI_MODEL || "deepseek-chat" };
+  if (env.OPENAI_API_KEY) return { key: env.OPENAI_API_KEY, base: base(env.AI_BASE_URL, "https://api.openai.com/v1"), model: env.AI_MODEL || "gpt-4o-mini" };
+  if (env.GEMINI_API_KEY) return { key: env.GEMINI_API_KEY, base: base(env.AI_BASE_URL, "https://generativelanguage.googleapis.com/v1beta/openai"), model: env.AI_MODEL || "gemini-2.5-flash" };
+  return null;
+}
+function aiSystemPrompt() {
+  return "You are AB Assistant inside the AB Travels (Ahmed Brothers Hajj & Umra Services) travel office app for Pakistan. "
+    + "Today is " + todayIso() + " (PKT). Reply in the same language the user writes (Roman Urdu or English), concise and practical. "
+    + "You can use the search_fares tool for LIVE Meezab fares (PKR, total for the party, before the app's per-person tax/markup). "
+    + "Airports use IATA codes (KHI, LHE, ISB, JED, MED, DXB, IST, LHR...). Use exact future dates YYYY-MM-DD. "
+    + "Invoices are NOT created by the tool: guide the user to Price Lookup -> Add to file, or the Invoice tab (it auto-fills from a fare). "
+    + "You cannot book tickets or take payments. Never ask for or reveal secrets, tokens, passwords or API keys. "
+    + "If data is missing (date, route, passengers), ask one short clarifying question before calling search_fares.";
+}
+const AI_TOOL_DEFS = [{
+  type: "function",
+  function: {
+    name: "search_fares",
+    description: "Search live Meezab fares (PKR total for the party). Use for one-way, round-trip or multi-city searches.",
+    parameters: {
+      type: "object",
+      properties: {
+        origin: { type: "string", description: "Origin IATA code, e.g. KHI" },
+        destination: { type: "string", description: "Destination IATA code, e.g. JED" },
+        departure_date: { type: "string", description: "Departure date YYYY-MM-DD" },
+        return_date: { type: "string", description: "Return date YYYY-MM-DD for round trip" },
+        trip_type: { type: "string", enum: ["oneway", "round", "multi"], description: "Trip type" },
+        legs: { type: "array", items: { type: "object", properties: { origin: { type: "string" }, destination: { type: "string" }, date: { type: "string" } }, required: ["origin", "destination", "date"] }, description: "For multi-city: 2-5 legs" },
+        adults: { type: "integer", description: "Number of adults (default 1)" },
+        children: { type: "integer", description: "Number of children (default 0)" },
+        infants_on_lap: { type: "integer", description: "Lap infants (default 0)" },
+        infants_in_seat: { type: "integer", description: "Seat infants (default 0)" },
+        cabin_class: { type: "string", enum: ["economy", "premium_economy", "business", "first"], description: "Cabin class" },
+        max_stops: { type: "integer", description: "0 = non-stop only; omit for any stops" },
+        airline: { type: "string", description: "Optional 2-letter airline code filter, e.g. EK" }
+      },
+      required: ["origin", "destination", "departure_date"]
+    }
+  }
+}];
+function aiFaresSummary(j) {
+  const list = (j && Array.isArray(j.fares) ? j.fares : []).slice()
+    .sort((a, b) => (Number(a.amount) || 0) - (Number(b.amount) || 0));
+  return {
+    total_options: j && j.total != null ? j.total : list.length,
+    complete: !!(j && j.complete),
+    capped: !!(j && j.capped),
+    fares: list.slice(0, 5).map(f => ({
+      amount: Number(f.amount) || 0, currency: f.currency || "PKR",
+      airline: f.airline || "", airline_code: f.airline_code || "",
+      stops: f.stops === undefined ? null : f.stops,
+      duration_min: f.duration_min || null,
+      departure: f.departure || "", arrival: f.arrival || "",
+      trip_type: f.trip_type || "", baggage: f.baggage || ""
+    }))
+  };
+}
+async function aiExecTool(env, name, args) {
+  if (name !== "search_fares") return JSON.stringify({ ok: false, error: "Unknown tool: " + name });
+  try {
+    const q = mezQuery(args || {});
+    const j = await mezRunSearch(env, q, { pages: 1, light: true });
+    return JSON.stringify(Object.assign({ ok: true, query: { origin: q.origin, destination: q.destination, trip_type: q.trip_type, departure_date: q.departure_date, return_date: q.return_date, adults: q.adults, children: q.children, cabin: q.cabin, nonstop: q.nonstop } }, aiFaresSummary(j)));
+  } catch (e) {
+    return JSON.stringify({ ok: false, error: String((e && e.message) || e).slice(0, 300), code: (e && e.code) || "" });
+  }
+}
+async function aiCallProvider(prov, messages, withTools) {
+  const body = { model: prov.model, messages, temperature: 0.4 };
+  if (withTools) { body.tools = AI_TOOL_DEFS; body.tool_choice = "auto"; }
+  const r = await fetch(prov.base + "/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + prov.key },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(60000)
+  });
+  const txt = await r.text();
+  let j = null; try { j = JSON.parse(txt); } catch (e) { j = null; }
+  if (!r.ok) {
+    const msg = (j && ((j.error && (j.error.message || j.error)) || j.message)) || ("HTTP " + r.status);
+    const err = new Error(String(msg).slice(0, 300));
+    err.status = r.status;
+    throw err;
+  }
+  return j || {};
+}
+async function aiChat(request, env, hdrs) {
+  if (request.method !== "POST") return jres({ error: "POST only" }, 405, hdrs);
+  if (!notifyOriginOk(env, request)) return jres({ error: "origin" }, 403, hdrs);
+  const prov = aiProvider(env || {});
+  if (!prov) return jres({ ok: false, error: "AI assistant is not configured on the Worker. Add DEEPSEEK_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY or AI_API_KEY in Cloudflare -> Worker -> Variables and Secrets." }, 503, hdrs);
+  let body = {};
+  try { body = (await request.json()) || {}; } catch (e) { body = {}; }
+  const raw = Array.isArray(body.messages) ? body.messages : [];
+  const msgs = [];
+  for (const m of raw.slice(-20)) {
+    if (!m || (m.role !== "user" && m.role !== "assistant")) continue;
+    const c = String(m.content == null ? "" : m.content).trim().slice(0, 4000);
+    if (c) msgs.push({ role: m.role, content: c });
+  }
+  if (!msgs.length || msgs[msgs.length - 1].role !== "user") return jres({ ok: false, error: "Send a message first." }, 400, hdrs);
+  /* Soft hourly cap so a stuck tab cannot burn AI credits. */
+  if (env.KV) {
+    try {
+      const key = "ai:chat:" + new Date().toISOString().slice(0, 13);
+      const used = Number((await env.KV.get(key)) || 0);
+      if (used >= AI_RATE) return jres({ ok: false, error: "Too many assistant messages this hour — try again later." }, 429, hdrs);
+      await env.KV.put(key, String(used + 1), { expirationTtl: AI_TTL_HOURS * 3600 });
+    } catch (e) { /* KV best effort */ }
+  }
+  const convo = [{ role: "system", content: aiSystemPrompt() }].concat(msgs);
+  let withTools = String((env && env.AI_TOOLS) || "") !== "0";
+  try {
+    for (let round = 0; round < 4; round++) {
+      let j;
+      try {
+        j = await aiCallProvider(prov, convo, withTools);
+      } catch (e) {
+        /* Provider/model tool calling support nahi karta to ek dafa bina tools. */
+        if (withTools && e && (e.status === 400 || e.status === 422)) { withTools = false; j = await aiCallProvider(prov, convo, false); }
+        else throw e;
+      }
+      const choice = j && j.choices && j.choices[0];
+      const msg = choice && choice.message ? choice.message : {};
+      const calls = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
+      if (withTools && calls.length) {
+        convo.push({ role: "assistant", content: msg.content || null, tool_calls: calls });
+        for (const tc of calls.slice(0, 4)) {
+          let args = {};
+          try { args = JSON.parse((tc.function && tc.function.arguments) || "{}"); } catch (e) { args = {}; }
+          const out = await aiExecTool(env, (tc.function && tc.function.name) || "", args);
+          convo.push({ role: "tool", tool_call_id: tc.id, content: out });
+        }
+        continue;
+      }
+      const reply = String(msg.content || "").trim();
+      if (!reply) throw new Error("AI returned an empty reply.");
+      return jres({ ok: true, reply, model: prov.model }, 200, hdrs);
+    }
+    return jres({ ok: false, error: "AI could not finish the request. Try asking again." }, 502, hdrs);
+  } catch (e) {
+    console.error(JSON.stringify({ event: "ai_chat_failed", error: String((e && e.message) || e).slice(0, 300) }));
+    const msg = String((e && e.message) || e).slice(0, 200);
+    if (/timeout|abort/i.test(msg)) return jres({ ok: false, error: "AI provider timed out — try again." }, 504, hdrs);
+    return jres({ ok: false, error: "AI request failed: " + msg }, 502, hdrs);
+  }
+}
+
 const NOTIFY_RATE = 120; // max notifications per hour
 
 function notifyOriginOk(env, request) {
@@ -3442,6 +3601,7 @@ async function statusPage(env) {
   rows.push("<li>Telegram token: " + (env.TELEGRAM_BOT_TOKEN ? "<span class=\"ok\">set</span>" : "<span class=\"bad\">missing</span>") + "</li>");
   rows.push("<li>KV binding (KV): " + (env.KV ? "<span class=\"ok\">ok</span>" : "<span class=\"bad\">missing</span>") + "</li>");
   rows.push("<li>Discord webhook: " + (env.DISCORD_WEBHOOK ? "<span class=\"ok\">set</span>" : "<span class=\"bad\">missing</span>") + "</li>");
+  rows.push("<li>AI assistant key: " + (aiProvider(env) ? "<span class=\"ok\">set (" + esc(aiProvider(env).model) + ")</span>" : "<span class=\"bad\">missing — add DEEPSEEK_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY</span>") + "</li>");
   let quiet = null;
   try { quiet = await getQuiet(env); } catch (e) { quiet = null; }
   rows.push("<li>Quiet hours: " + (quiet && quiet.enabled ? "<span class=\"ok\">on</span> " + esc(quiet.start + "–" + quiet.end + " PKT") : "<span class=\"bad\">off</span>") + "</li>");
@@ -3466,7 +3626,7 @@ async function statusPage(env) {
     "<li>Owner chat: <code>" + esc(owner) + "</code></li>" +
     "<li>Team alerts: " + (team.length ? team.map(function (c) { return "<code>" + esc(c) + "</code>"; }).join(", ") : "<i>sirf owner</i>") + "</li></ul>" +
     "<p>" + (env.TELEGRAM_BOT_TOKEN ? (info.indexOf("not set") >= 0 ? "<a href=\"/setup\">Connect the bot</a>" : "Bot connected.") : "") + "</p>" +
-    "<p><small>App proxy: <code>/health</code> <code>/fares</code> <code>/round-trip</code> <code>/booking-links</code> <code>/notify</code> <code>/meezab/search</code> <code>/track</code> <code>/remind</code></small></p>");
+    "<p><small>App proxy: <code>/health</code> <code>/fares</code> <code>/round-trip</code> <code>/booking-links</code> <code>/notify</code> <code>/meezab/search</code> <code>/track</code> <code>/remind</code> <code>/ai/chat</code></small></p>");
 }
 
 export default {
@@ -3494,6 +3654,7 @@ export default {
     if (path === "/meezab/search") return meezabSearch(request, env, hdrs);
     if (path === "/track") return trackApi(request, env, hdrs);
     if (path === "/remind") return remindApi(request, env, hdrs);
+    if (path === "/ai/chat") return aiChat(request, env, hdrs);
 
     if (path === "/telegram") {
       if (request.method !== "POST") return new Response("ok");
