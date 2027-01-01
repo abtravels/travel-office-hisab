@@ -4,11 +4,11 @@
   "origin": "LHE",
   "destination": "KHI",
   "currency": "PKR",
-  "amount": 28050,
+  "amount": 34050,
   "price_basis": "per_person",
   "taxes_included": null,
   "fare_breakdown": null,
   "source_url": "https://www.sastaticket.pk/flights/cheap-flights-from-lahore-to-karachi",
-  "observed_at": "2026-12-31T21:26:27.636Z",
-  "headline": "Cheap Flights from Lahore (LHE) to Karachi (KHI) (PKR 28,050)"
+  "observed_at": "2027-01-01T02:13:21.596Z",
+  "headline": "Cheap Flights from Lahore (LHE) to Karachi (KHI) (PKR 34,050)"
 }
