@@ -11,7 +11,7 @@
   },
   "sastaticket": {
     "label": "Sastaticket",
-    "url": "",
-    "note": "Put a direct flight-results URL template here after calibrating: https://www.sastaticket.pk/... with {from} {to} {date} {returnDate} {adults} {children} placeholders. Until then the adapter reports that it needs calibration (no silent failure)."
+    "url": "built-in",
+    "note": "Built-in /air/search URL (legs[] JSON) from the live Sastaticket search URL. Page is behind Cloudflare Turnstile: run --headed once to solve/keep profile agent/.profile-sastaticket if results stay at 'Looking for flights…'."
   }
 }

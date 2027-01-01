@@ -160,7 +160,7 @@ export async function browserSearch(site, url, p, opts = {}) {
     let note = "";
     if (!fares.length) {
       const body = String(texts.body || "").toLowerCase();
-      if (/captcha|verify you are human|unusual traffic/.test(body)) note = "Captcha / bot check — run with --headed and solve once in the browser window.";
+      if (/captcha|verify you are human|unusual traffic|challenge/.test(body) || /looking for flights|fetching results/.test(body)) note = "Cloudflare challenge or results still loading — run with --headed once, complete verification if shown, and keep the profile (agent/.profile-" + site + ").";
       else if (/consent|cookie/.test(body)) note = "Cookie/consent screen may need a manual accept (run --headed).";
       else note = "No readable fares found — site layout may need a calibrated profile (agent/sites.json). Run with --headed --debug to inspect.";
     }
@@ -175,16 +175,31 @@ export async function browserSearch(site, url, p, opts = {}) {
 export async function googleFlightsSearch(p, opts = {}) {
   return browserSearch("google", buildGoogleFlightsUrl(p), p, opts);
 }
+export function buildSastaticketUrl(p) {
+  const cabinMap = { economy: ["Y", "Economy"], premium_economy: ["W", "Premium economy"], business: ["C", "Business"], first: ["F", "First"] };
+  const cabin = cabinMap[String(p.cabin || "economy").toLowerCase()] || cabinMap.economy;
+  const leg = (origin, destination, departureDate) => ({ departureDate, origin, destination, originName: origin, destinationName: destination });
+  const legs = [leg(p.from, p.to, p.date)];
+  if (p.returnDate) legs.push(leg(p.to, p.from, p.returnDate));
+  const q = [
+    "cabinClass=" + encodeURIComponent(JSON.stringify({ code: cabin[0], label: cabin[1] })),
+    "legs[]=" + encodeURIComponent(JSON.stringify(legs[0])),
+    ...(legs[1] ? ["legs[]=" + encodeURIComponent(JSON.stringify(legs[1]))] : []),
+    "routeType=" + (p.returnDate ? "ROUNDTRIP" : "ONEWAY"),
+    "travelerCount=" + encodeURIComponent(JSON.stringify({ numAdult: Math.max(1, Number(p.adults) || 1), numChild: Math.max(0, Number(p.children) || 0), numInfant: Math.max(0, Number(p.infants) || 0) })),
+    "sortBy=cheapest&"
+  ];
+  return "https://www.sastaticket.pk/air/search?" + q.join("&");
+}
 export async function sastaticketSearch(p, opts = {}) {
   const sites = loadSites();
   const prof = sites.sastaticket || {};
-  if (!prof.url) {
-    return { site: "sastaticket", label: "Sastaticket", ok: false, fares: [], error: "Sastaticket profile required: put a direct results URL template in agent/sites.json (see README).", url: "" };
-  }
-  const url = String(prof.url)
-    .replaceAll("{from}", encodeURIComponent(p.from)).replaceAll("{to}", encodeURIComponent(p.to))
-    .replaceAll("{date}", encodeURIComponent(p.date)).replaceAll("{returnDate}", encodeURIComponent(p.returnDate || ""))
-    .replaceAll("{adults}", String(p.adults || 1)).replaceAll("{children}", String(p.children || 0));
+  const url = prof.url && prof.url !== "built-in"
+    ? String(prof.url)
+      .replaceAll("{from}", encodeURIComponent(p.from)).replaceAll("{to}", encodeURIComponent(p.to))
+      .replaceAll("{date}", encodeURIComponent(p.date)).replaceAll("{returnDate}", encodeURIComponent(p.returnDate || ""))
+      .replaceAll("{adults}", String(p.adults || 1)).replaceAll("{children}", String(p.children || 0))
+    : buildSastaticketUrl(p);
   return browserSearch("sastaticket", url, p, opts);
 }
 
