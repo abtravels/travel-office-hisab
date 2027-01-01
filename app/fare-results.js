@@ -161,21 +161,21 @@ function mezRender(){
   h += '<div style="display:flex; align-items:center; gap:8px;">'
     + '<h2 style="margin:0; flex:1;">Meezab — ' + esc(route)
     + (info.country ? ' <span class="mez-chip info" style="vertical-align:middle;">' + esc(info.country) + '</span>' : '') + '</h2>'
-    + '<button class="del" id="mezRefresh" title="Naye prices laayein (cache skip)" aria-label="Refresh prices" style="padding:4px 9px;">↻</button>'
+    + '<button class="del" id="mezRefresh" title="Fetch fresh prices (skip cache)" aria-label="Refresh prices" style="padding:4px 9px;">↻</button>'
     + '<button class="del" id="mezClear" title="Clear results" aria-label="Clear results" style="padding:4px 9px;">✕</button></div>';
   h += '<div class="hint" style="margin-top:2px;">' + esc(mezTripLabel(info.trip)) + ' · ' + esc(dateText) + ' · '
     + esc(mezPaxText(info.pax)) + ' · ' + esc(mezCabinLabel(info.cabin))
-    + (info.airline ? ' · <b>' + esc(info.airline) + ' sirf</b>' : '') + ' · <b>' + list.length + '</b> fare'
+    + (info.airline ? ' · <b>' + esc(info.airline) + ' only</b>' : '') + ' · <b>' + list.length + '</b> fare'
     + (list.length === 1 ? '' : 's') + (list.length !== MEZ.fares.length ? ' · filter: ' + esc(mezFilterNote()) : '')
     + ' · ' + esc(String(info.total || 0)) + ' options'
-    + (info.capped ? ' · <span title="Portal ke paas is se zyada options hain. List price ke hisab se aati he, is liye jo reh gaye wo mehnge wale hain.">sirf sab se saste dekhe gaye</span>' : '')
-    + (info.complete ? '' : ' · <b>partial</b> — suppliers abhi search kar rahe the')
+    + (info.capped ? ' · <span title="The portal has more options than this. The list is sorted by price, so the remaining ones are more expensive.">showing cheapest only</span>' : '')
+    + (info.complete ? '' : ' · <b>partial</b> — suppliers were still searching')
     + (info.observed_at ? ' · fetched ' + esc(mezStamp(info.observed_at)) : '')
-    + (info.cached ? ' · <span title="Worker cache se aaya — Meezab budget bacha">cached</span>' : '')
-    + (info.stale ? ' · <b style="color:var(--red);" title="' + esc(info.staleReason || "") + '">purana data — live search fail hui</b>' : '')
-    + (MEZ.budget && MEZ.budget.left != null ? ' · <span title="Meezab ka rozana search budget">budget ' + esc(String(MEZ.budget.left)) + '/' + esc(String(MEZ.budget.cap || 0)) + ' bache</span>' : '')
+    + (info.cached ? ' · <span title="Served from Worker cache — saves Meezab budget">cached</span>' : '')
+    + (info.stale ? ' · <b style="color:var(--red);" title="' + esc(info.staleReason || "") + '">stale data — live search failed</b>' : '')
+    + (MEZ.budget && MEZ.budget.left != null ? ' · <span title="Meezab daily search budget">budget ' + esc(String(MEZ.budget.left)) + '/' + esc(String(MEZ.budget.cap || 0)) + ' left</span>' : '')
     + (info.auto ? ' · <b style="color:var(--green);">auto-refreshed</b>' : '')
-    + (MEZ.autoErr ? ' · <span style="color:var(--red);font-weight:600;">refresh fail: ' + esc(MEZ.autoErr) + '</span>' : '')
+    + (MEZ.autoErr ? ' · <span style="color:var(--red);font-weight:600;">refresh failed: ' + esc(MEZ.autoErr) + '</span>' : '')
     /* App version wahin jahan user he (Price Lookup results) — support mein
        "purana version chal raha he" ka pata foran chal jaye (v3.92). Version
        var na mil jaye to line chup rehti he (results kabhi khaali na hon). */
@@ -187,7 +187,7 @@ function mezRender(){
      rehta he (v3.93), warna note purana reh jata he. */
   if(MEZ.fares.some(function(f){ return f.mixed; }) && !list.some(function(f){ return f.mixed; })){
     h += '<div class="hint" style="margin-top:2px; font-weight:600; color:var(--gold);">'
-      + 'Alag flights ka jor list se chhupa he (' + esc(mezFilterNote() || "filter") + ') — filter hata kar dekhein.</div>';
+      + 'Separate-flight combination is hidden by the list (' + esc(mezFilterNote() || "filter") + ') — clear the filter to see it.</div>';
   }
   /* Domestic round trip par "alag flights" ka jor daba kar bhi dhoonda ja sake
      (v3.91) — automatic run kisi wajah se reh jaye (budget, tab switch) to bhi
@@ -197,7 +197,7 @@ function mezRender(){
       && mezDomestic(info.origin, info.destination) && !MEZ.flex){
     h += '<button type="button" class="btn small" id="mezMixBtn"' + (MEZ.mixBusy ? ' disabled' : '')
       + ' style="margin-top:6px;">'
-      + (MEZ.mixBusy ? 'Alag flights dhoonde ja rahe hain…' : '＋ Alag flights (2 tickets) ka sasta jor dhoondein')
+      + (MEZ.mixBusy ? 'Searching separate flights…' : '＋ Find cheaper separate flights (2 tickets)')
       + '</button>';
   }
   h += '<div class="mez-tools"><div><label for="mezSort">Sort</label><select id="mezSort">'
@@ -209,19 +209,18 @@ function mezRender(){
     + '<div><label for="mezBag">Baggage</label><select id="mezBag"><option value="all">Any</option>'
     + '<option value="checked">Checked bag</option><option value="cabin">Cabin only</option></select></div>'
     + '<div><label for="mezAuto">Auto refresh</label><select id="mezAuto">'
-    + '<option value="0">Off</option><option value="3">Har 3 min</option><option value="5">Har 5 min</option>'
-    + '<option value="10">Har 10 min</option></select></div>'
+    + '<option value="0">Off</option><option value="3">Every 3 min</option><option value="5">Every 5 min</option>'
+    + '<option value="10">Every 10 min</option></select></div>'
     + '<div><label for="mezSize">Per page</label><select id="mezSize"><option value="10">10</option>'
     + '<option value="25">25</option><option value="50">50</option></select></div></div>';
   if(MEZ.auto > 0){
-    h += '<div class="hint" style="margin-top:4px;">Auto refresh har ' + MEZ.auto + ' min (sirf is tab ke khule hone par). '
-      + 'Aaj bache hue auto-refresh: <b>' + mezAutoBudgetLeft() + '</b>/' + MEZ_AUTO_CAP
-      + ' — ↻ button se manual refresh hamesha chal jata he.</div>';
+    h += '<div class="hint" style="margin-top:4px;">Auto refresh every ' + MEZ.auto + ' min while this tab is open · remaining today: <b>'
+      + mezAutoBudgetLeft() + '</b>/' + MEZ_AUTO_CAP + '.</div>';
   }
   // Meezab portal jaisa airline strip: har airline + uska sab se sasta fare, click par filter.
   var stats = mezAirlineStats(mezBase());
   if(stats.length > 1){
-    h += '<div class="mez-airlabel">Airlines — sab se sasta fare</div><div class="mez-airlines">';
+    h += '<div class="mez-airlabel">Airlines — cheapest fare</div><div class="mez-airlines">';
     h += '<button class="mez-air-btn all' + (MEZ.airline ? '' : ' on') + '" data-mez-air=""><span class="nm">All airlines</span>'
       + '<span class="ct">' + mezBase().length + '</span></button>';
     stats.forEach(function(a){
@@ -235,7 +234,7 @@ function mezRender(){
     h += '</div>';
   }
   h += pageList.length ? pageList.map(function(f, i){ return mezCardHtml(f, start + i); }).join("")
-    : '<div class="empty">Is filter par koi fare nahi mila — “Any” stops try karein.</div>';
+    : '<div class="empty">No fares match this filter — try “Any” stops.</div>';
   if(list.length){
     h += '<div class="mez-pager"><button id="mezPrev"' + (MEZ.page <= 1 ? ' disabled' : '') + '>‹ Prev</button>'
       + '<div class="mez-pages">' + mezPageButtons(MEZ.page, totalPages) + '</div>'
@@ -243,8 +242,7 @@ function mezRender(){
     h += '<div class="mez-count" style="margin-top:6px;">Page ' + MEZ.page + ' of ' + totalPages
       + ' · showing ' + (start + 1) + '–' + (start + pageList.length) + ' of ' + list.length + ' fares</div>';
   }
-  h += '<div class="hint">Prices Meezab Air (B2B) se live aaye hain, PKR mein — 10 minute tak cache rehti hain. '
-    + 'Booking se pehle Meezab portal par fare confirm karein.</div></div>';
+  h += '</div>';
   host.innerHTML = h;
   var el = function(id){ return host.querySelector("#" + id); };
   var sortSel = el("mezSort");
@@ -272,7 +270,7 @@ function mezRender(){
   var mixB = el("mezMixBtn");
   if(mixB) mixB.onclick = function(){
     this.disabled = true;
-    this.textContent = "Alag flights dhoonde ja rahe hain…";
+    this.textContent = "Searching separate flights…";
     mezMixedRun(mezMixPayload(), MEZ_RUN_SEQ);
   };
   var airBtns = host.querySelectorAll("[data-mez-air]");
@@ -401,6 +399,6 @@ function mezTrackFare(f){
   };
   trkEditId = null;
   switchTab("tracker");
-  appToast("Tracker form bhar diya — yehi flight (" + (flight || "route") +
-    (f.departure ? " · " + trkFlightWhen(f.departure) : "") + ") track hogi. Target daal kar Start tracking dabayein.");
+  appToast("Tracker form filled — this flight (" + (flight || "route") +
+    (f.departure ? " · " + trkFlightWhen(f.departure) : "") + ") will be tracked. Set a target and press Start tracking.");
 }

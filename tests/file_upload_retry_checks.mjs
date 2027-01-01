@@ -64,7 +64,7 @@ function makeCtx(ghApi) {
 
 /* PUT uses a per-attempt timeout so a hung first request does not block the upload forever. */
 assert.ok(/timeoutMs: 25000/.test(html), "upload PUT has no timeout");
-assert.ok(html.includes("GitHub timeout — internet check karein"), "ghApi timeout error is not clear");
+assert.ok(html.includes("GitHub timeout — check your internet connection"), "ghApi timeout error is not clear");
 
 /* Oversize / wrong type still reject before any network call. */
 {

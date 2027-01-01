@@ -43,7 +43,7 @@ const svg = profitTrendSVG(mids);
 
 assert.ok(svg.startsWith('<div class="trend-wrap">'), "wrapped for responsive sizing");
 assert.ok(/role="img"/.test(svg), "chart is exposed as an image with a label");
-assert.ok(/aria-label="Net profit Mar 2026 Rs 42,000 se Oct 2026 Rs 91,000 tak\."/.test(svg),
+assert.ok(/aria-label="Net profit Mar 2026 Rs 42,000 to Oct 2026 Rs 91,000\."/.test(svg),
   "aria label summarises the trend for screen readers");
 assert.ok(/viewBox="0 0 640 190"/.test(svg), "fixed viewBox scales to any width");
 

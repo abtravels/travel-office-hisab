@@ -407,11 +407,11 @@ countryPage.MEZ.country = countryPage.MEZ.countryData;
 const countryRenderCtx = vm.createContext(countryPage);
 vm.runInContext(renderSource + "\nmezRenderCountry();", countryRenderCtx);
 const cOut = countryHost.innerHTML;
-assert.ok(cOut.includes("UAE — sab se saste fares"), "country panel heading missing");
+assert.ok(cOut.includes("UAE — cheapest fares"), "country panel heading missing");
 assert.ok(cOut.includes('data-mez-dest="AUH"') && cOut.includes('data-mez-dest="DXB"'));
 assert.ok(cOut.indexOf("data-mez-dest=\"AUH\"") < cOut.indexOf("data-mez-dest=\"DXB\""), "country rows not price-sorted");
 assert.ok(cOut.includes("Meezab daily limit"), "country error row missing");
-assert.ok(/SHJ[\s\S]*koi fare nahi mila/.test(cOut), "empty country row message missing");
+assert.ok(/SHJ[\s\S]*no fares found/.test(cOut), "empty country row message missing");
 
 /* Quick fare buttons: header brand ke sath plane + mobile bottom bar ke beech mein bhi (v2.80) */
 const brandBtn = html.match(/<button id="brandFares"[^>]*>([\s\S]{0,220}?)<\/button>/);
@@ -532,7 +532,7 @@ assert.ok(panel("mezPanelHtml()").includes("Login ho raha he"), "loading stage n
 panelCtx.MEZ.stage = ""; panelCtx.MEZ.error = "network fail";
 assert.ok(panel("mezPanelHtml()").includes("network fail"), "error not shown in panel");
 panelCtx.MEZ.error = ""; panelCtx.MEZ.busy = true;
-assert.ok(/Search chal rahi he/.test(panel("mezPanelHtml()")), "busy panel missing while search runs");
+assert.ok(/Searching/.test(panel("mezPanelHtml()")), "busy panel missing while search runs");
 panelCtx.MEZ.busy = false;
 assert.equal(panel("mezPanelHtml()"), "", "idle panel should be empty");
 panelCtx.mezPendRead = () => ({ from:"KHI", to:"DXB", date:"2026-12-10", nonstop:false });

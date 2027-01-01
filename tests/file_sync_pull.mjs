@@ -142,7 +142,7 @@ async function pull(local, remote) {
   );
   assert.equal(state.puts.length, 0, "E: no needless push");
   assert.equal(cbOk, false, "E: nothing new on this device");
-  assert.ok(/latest/i.test(state.status), "E: status says it is already up to date");
+  assert.ok(/latest|up to date/i.test(state.status), "E: status says it is already up to date");
 }
 
 /* ---- F: source level guards ---- */

@@ -109,8 +109,8 @@ function bind(){
     var hint = document.getElementById("setSearchHint");
     if(hint){
       hint.textContent = !q
-        ? "Ye page lamba hai — type karein to sirf milte julte cards nazar aayenge."
-        : (shown ? shown + " card mila — box khali karein to sab wapas aa jayenge." : "Kuch nahi mila — doosra lafz try karein.");
+        ? "This page is long — type to see only matching cards."
+        : (shown ? shown + " matching card(s) — clear the box to show all again." : "No matches — try another keyword.");
     }
     app.querySelectorAll("[data-set-q]").forEach(function(b){
       b.classList.toggle("on", !!q && b.getAttribute("data-set-q") === q);
@@ -167,7 +167,7 @@ function bind(){
     });
     src = src.filter(function(t){ return visible.has(String(t.id)); });
     src = src.slice().sort(function(a,b){ return String(a.date||"").localeCompare(String(b.date||"")); });
-    if(!src.length){ appToast("Is list mein koi sale nahi hai.", true); return; }
+    if(!src.length){ appToast("No sales in this list.", true); return; }
     var rows = [];
     function line(arr){ rows.push(arr.map(csvVal).join(",")); }
     line(["Date","Client","Type","Detail","Persons","Phone","Cost","Sale","Profit","Payment","Received","Remaining","Sale price","Adj","Cost price","Previous ticket"]);
@@ -180,7 +180,7 @@ function bind(){
             Number(t.sale)||0, adj, Number(t.cost)||0, t.prevRef||""]);
     });
     downloadCsv(rows, "abtravels-sales-" + (ticketFilter === "all" ? "all" : ticketFilter) + ".csv");
-    appToast("✓ CSV download ho gayi — Google Sheets / Excel mein khol lein.");
+    appToast("✓ CSV downloaded — open it in Google Sheets or Excel.");
   };
 
   ["DASH","A","B","ABBU","WS","BAK"].forEach(function(k){
@@ -214,9 +214,9 @@ function bind(){
     var ne = (m.expenses||[]).length, ni = (m.incomes||[]).length;
     var aiLo = (m.applied && m.appliedInfo) ? (Number(m.appliedInfo.loan)||0) : 0;
     if(!confirm("Delete the month "+monthLabel(mid)+"?\n\nIncome entries: "+ni+" — Expense entries: "+ne
-        + (aiLo > 0 ? "\n\n⚠ Is mahine ki taqseem lag chuki hai: loan balance "+money(aiLo)+" wapas barha diya jayega aur uska automatic qarza record bhi hat jayega." : "")
-        + "\n\n(Tickets are separate and will not be deleted. Use this to remove a month that was imported by mistake.)\n\nPehle automatic backup liya jayega.")) return;
-    if(!takeAutoBackup("Month deleted: " + monthLabel(mid))){ alert("Backup nahi ban saka — delete rok diya gaya."); return; }
+        + (aiLo > 0 ? "\n\n⚠ This month has already been split: the loan balance will be increased back by "+money(aiLo)+" and its automatic loan record will also be removed." : "")
+        + "\n\n(Tickets are separate and will not be deleted. Use this to remove a month that was imported by mistake.)\n\nAn automatic backup will be taken first.")) return;
+    if(!takeAutoBackup("Month deleted: " + monthLabel(mid))){ alert("Could not create a backup — delete cancelled."); return; }
     // Applied month delete ho raha hai to uski loan katrai bhi wapas karein (warna loan hamesha kam dikhega)
     if(aiLo > 0){
       S.settings.loanBalance = (Number(S.settings.loanBalance)||0) + aiLo;
@@ -295,8 +295,8 @@ function bind(){
       var it = arr[i];
       if(!it) return;
       var nm = it.desc || it.label || it.src || (isInc ? "income" : "expense");
-      if(!confirm("Delete this " + (isInc ? "income" : "expense") + "?\n\n" + nm + " — " + money(it.amount||0) + "\n\nAuto-backup ban jayega — ↩ Undo se wapas aa sakta hai.")) return;
-      if(!takeAutoBackup(isInc ? "1 income deleted" : "1 expense deleted", true)){ alert("Backup nahi ban saka — delete rok diya gaya."); return; }
+      if(!confirm("Delete this " + (isInc ? "income" : "expense") + "?\n\n" + nm + " — " + money(it.amount||0) + "\n\nAn auto-backup will be created — you can restore it with ↩ Undo.")) return;
+      if(!takeAutoBackup(isInc ? "1 income deleted" : "1 expense deleted", true)){ alert("Could not create a backup — delete cancelled."); return; }
       S.months[selectedMonth][type].splice(i,1);
       reapplyIfApplied(selectedMonth);
       save(); render();
@@ -332,12 +332,12 @@ function bind(){
       + "Father withdrawal: " + money(c.abbu) + (c.commission ? "\nWaseem commission: " + money(c.commission) : "") + "\n"
       + "= Net profit: " + money(c.net) + "\n\n"
       + "Charity (" + c.charityRate + "%): " + money(c.charity) + "\n"
-      + "Loan payment (" + c.loanRate + "%): " + money(c.loanPay) + " (loan balance kam hoga)\n"
-      + S.settings.partnerA + " ka hissa: " + money(c.each) + "\n"
-      + S.settings.partnerB + " ka hissa: " + money(c.each);
+      + "Loan payment (" + c.loanRate + "%): " + money(c.loanPay) + " (loan balance will be reduced)\n"
+      + S.settings.partnerA + " share: " + money(c.each) + "\n"
+      + S.settings.partnerB + " share: " + money(c.each);
     if(!confirm(msg)) return;
     if(applyMonthNow(selectedMonth)) render();
-    else alert("Is mahine ki taqseem nahi ho saki — munafa (net profit) 0 ya kam he, ya mahina pehle hi apply ho chuka he.");
+    else alert("Could not split this month — net profit is 0 or less, or the month is already applied.");
   };
 
   app.querySelectorAll(".del[data-type='draw']").forEach(function(b){
@@ -345,8 +345,8 @@ function bind(){
       var id = b.getAttribute("data-id");
       var dr = (S.draws||[]).filter(function(x){ return x.id === id; })[0];
       if(!dr) return;
-      if(!confirm("Delete this withdrawal?\n\n" + (dr.partner||"") + " — " + money(dr.amount||0) + " — " + dmy(dr.date||"") + "\n\nAuto-backup ban jayega — ↩ Undo se wapas aa sakta hai.")) return;
-      if(!takeAutoBackup("1 withdrawal deleted", true)){ alert("Backup nahi ban saka — delete rok diya gaya."); return; }
+      if(!confirm("Delete this withdrawal?\n\n" + (dr.partner||"") + " — " + money(dr.amount||0) + " — " + dmy(dr.date||"") + "\n\nAn auto-backup will be created — you can restore it with ↩ Undo.")) return;
+      if(!takeAutoBackup("1 withdrawal deleted", true)){ alert("Could not create a backup — delete cancelled."); return; }
       S.draws = S.draws.filter(function(d){ return d.id !== id; });
       save(); render();
     };
@@ -363,7 +363,7 @@ function bind(){
                    date:dd });
     monthFilter[drP] = String(dd).slice(0,7); // nayi entry foran nazar aaye
     save(); render();
-    try{ tgSend("Raqam nikali gayi", drawNotifyText(drP, amt, dd, drNote)); }catch(e){}
+    try{ tgSend("Amount withdrawn", drawNotifyText(drP, amt, dd, drNote)); }catch(e){}
   };
   var ab = document.getElementById("addAbbu");
   if(ab) ab.onclick = function(){
@@ -402,7 +402,7 @@ function bind(){
       r.payments.push({ amount:amt, date:payDt });
       save(); render();
       var rvTotal = Number(r.total) || 0, rvGot = payListSum(r.payments), rvLeft = Math.max(0, rvTotal - rvGot);
-      receiptOffer("\u2713 " + money(amt) + " jama — baqi " + money(rvLeft) + ".",
+      receiptOffer("\u2713 " + money(amt) + " received — remaining " + money(rvLeft) + ".",
         receiptText({ client:r.client, amount:amt, date:payDt, detail:r.note, total:rvTotal, received:rvGot, remaining:rvLeft }),
         clientPhoneFor(r.client, r.phone));
     };
@@ -421,8 +421,8 @@ function bind(){
       var id = b.getAttribute("data-id");
       var rr = (S.receivables||[]).filter(function(x){ return x.id === id; })[0];
       if(!rr) return;
-      if(!confirm("Delete this client entry?\n\n" + (rr.client||"") + " — " + money(rr.total||0) + "\n\nAuto-backup ban jayega — ↩ Undo se wapas aa sakta hai.")) return;
-      if(!takeAutoBackup("1 client entry deleted", true)){ alert("Backup nahi ban saka — delete rok diya gaya."); return; }
+      if(!confirm("Delete this client entry?\n\n" + (rr.client||"") + " — " + money(rr.total||0) + "\n\nAn auto-backup will be created — you can restore it with ↩ Undo.")) return;
+      if(!takeAutoBackup("1 client entry deleted", true)){ alert("Could not create a backup — delete cancelled."); return; }
       S.receivables = S.receivables.filter(function(x){ return x.id !== id; });
       save(); render();
     };
@@ -448,13 +448,13 @@ function bind(){
     /* Adj sale aur supplier cost dono se minus hota he, is liye profit wohi
        rehta he jo gross sale − gross cost deta he (helper se match). */
     if(!(sale > 0) || !(cost > 0)){
-      hint.innerHTML = 'Profit: <b>—</b> <span style="color:var(--muted);">(cost aur sale dono likhein — tab tak profit mein nahi gina jayega)</span>';
+      hint.innerHTML = 'Profit: <b>—</b> <span style="color:var(--muted);">(enter both cost and sale — until then it is not counted in profit)</span>';
       updAdvHint();
       return;
     }
     var p = sale - cost;
     hint.innerHTML = 'Profit: <b>'+money(p)+'</b>'+(p<0?' <span style="color:var(--red);">(loss)</span>':'')
-      + (adj ? ' <span style="color:var(--muted);">(adj profit par asar nahi karta)</span>' : '');
+      + (adj ? ' <span style="color:var(--muted);">(adj does not affect profit)</span>' : '');
     updAdvHint();
   }
   /* Advance hint — sale/advance badalte hi baqi amount (v3.24) */
@@ -465,11 +465,11 @@ function bind(){
     var sale = Number(tsa && tsa.value) || 0;
     var advRaw = Number(kAdv && kAdv.value) || 0;
     var sp = ticketAdvanceSplit(sale, tkAdjNow(), advRaw, true);
-    if(!sale && !advRaw){ el.innerHTML = 'Advance likhein to baqi amount yahan nazar aayega.'; return; }
-    if(sp.adv > advRaw) el.innerHTML = '⚠ Advance net ' + money(sp.net) + ' se bara he — ' + money(sp.adv) + ' count hoga.';
-    else if(!sp.adv) el.innerHTML = 'Poora ' + money(sp.net) + ' abhi tak baqi — Pending Payments mein jayega.';
-    else if(sp.left > 0) el.innerHTML = '✓ Abhi mila: <b>' + money(sp.adv) + '</b> · baqi <b>' + money(sp.left) + '</b> Pending Payments mein jayega.';
-    else el.innerHTML = '✓ Poora ' + money(sp.net) + ' mil gaya — kuch baqi nahi.';
+    if(!sale && !advRaw){ el.innerHTML = 'Enter an advance to see the remaining amount here.'; return; }
+    if(sp.adv > advRaw) el.innerHTML = '⚠ Advance is larger than the net ' + money(sp.net) + ' — ' + money(sp.adv) + ' will be counted.';
+    else if(!sp.adv) el.innerHTML = 'Full ' + money(sp.net) + ' is still pending — it will go to Pending Payments.';
+    else if(sp.left > 0) el.innerHTML = '✓ Received now: <b>' + money(sp.adv) + '</b> · remaining <b>' + money(sp.left) + '</b> will go to Pending Payments.';
+    else el.innerHTML = '✓ Full ' + money(sp.net) + ' received — nothing remaining.';
   }
   if(kAdv) kAdv.oninput = updAdvHint;
   updAdvHint();
@@ -484,12 +484,12 @@ function bind(){
     var only = cq ? list.filter(function(t){ return String(t.client||"").toLowerCase().indexOf(cq) >= 0; }) : list;
     list = only.slice(0, 40);
     var keep = kPrev.value;
-    kPrev.innerHTML = '<option value="">— purani sale chunein —</option>' + list.map(function(t){
+    kPrev.innerHTML = '<option value="">— select a previous sale —</option>' + list.map(function(t){
       /* Pehle se kisi change se juri hui ticket dobara link na ho */
       var linkedTo = (S.tickets||[]).filter(function(x){ return x.prevId === t.id; })[0];
       return '<option value="'+esc(t.id)+'"'+(linkedTo?' title="Already linked to a change sale"':'')+'>'
         + esc(dmy(t.date))+' · '+esc(t.client||"")+(t.detail?' · '+esc(t.detail):'')
-        + ' · baqi '+money(ticketRemaining(t))+(t.paid === true ? ' (paid)' : '')
+        + ' · due '+money(ticketRemaining(t))+(t.paid === true ? ' (paid)' : '')
         + (linkedTo ? ' ⚠ already linked' : '')+'</option>';
     }).join("");
     if(keep) kPrev.value = keep;
@@ -519,20 +519,20 @@ function bind(){
     var oldDue = prev ? ticketRemaining(prev) : 0;
     var net = Math.max(0, sale - adj);
     var cost = Number(tcs && tcs.value) || 0;
-    var out = ['Client ko dena he: <b>'+money(net)+'</b>'+(adj ? ' ('+money(sale)+' − '+money(adj)+' adj)' : '')];
+    var out = ['Client payable: <b>'+money(net)+'</b>'+(adj ? ' ('+money(sale)+' − '+money(adj)+' adj)' : '')];
     if(adj){
       var effCost = Math.max(0, cost - adj);
       out.push('Supplier cost: '+money(cost)+' − '+money(adj)+' adj = <b>'+money(effCost)+'</b>');
     }
     if(prev){
-      out.push('Purani ticket ka baqi: <b>'+money(oldDue)+'</b> · client ka total pending: <b>'+money(oldDue + net)+'</b>'
-        + ' <button type="button" class="btn small" id="tkUseDue" style="margin:0 0 0 6px; padding:2px 8px; font-size:11px;">adj = baqi</button>');
+      out.push('Previous ticket remaining: <b>'+money(oldDue)+'</b> · client total pending: <b>'+money(oldDue + net)+'</b>'
+        + ' <button type="button" class="btn small" id="tkUseDue" style="margin:0 0 0 6px; padding:2px 8px; font-size:11px;">adj = remaining</button>');
       var dupLink = (S.tickets||[]).filter(function(t){ return t.prevId === prev.id; })[0];
-      if(dupLink) out.push('<span style="color:var(--red);">Ye purani ticket pehle se ek change sale ('+esc(dmy(dupLink.date))+') se juri hui he.</span>');
-      if(prev.paid === true) out.push('<span style="color:var(--muted);">Purani ticket paid ho chuki he — us ka baqi 0 he.</span>');
+      if(dupLink) out.push('<span style="color:var(--red);">This previous ticket is already linked to a change sale ('+esc(dmy(dupLink.date))+').</span>');
+      if(prev.paid === true) out.push('<span style="color:var(--muted);">The previous ticket is already paid — its remaining is 0.</span>');
     }
-    else out.push('Purani sale link nahi — sirf is ticket ka amount count hoga.');
-    if(rawAdj > sale && sale > 0) out.push('<span style="color:var(--red);">Adj sale price se bara nahi ho sakta — '+money(sale)+' tak mehdood kar diya jayega.</span>');
+    else out.push('No previous sale linked — only this ticket\'s amount will be counted.');
+    if(rawAdj > sale && sale > 0) out.push('<span style="color:var(--red);">Adj cannot be greater than the sale price — it will be limited to '+money(sale)+'.</span>');
     kHint.innerHTML = out.join('<br>');
     updAdvHint();
   }
@@ -562,7 +562,7 @@ function bind(){
     /* Change sale: adj tabhi lagta he jab client price maujood ho. Bina sale
        ke adj clamp ho kar 0 ho jata tha, is liye pehle hi rok dete hain. */
     if(kind === "Change" && !(sale > 0)){
-      appToast("Change sale ke liye Sale price zaroori he (adj usi se minus hota he).", true);
+      appToast("Sale price is required for a change sale (adj is deducted from it).", true);
       try{ document.getElementById("tkSale").focus(); }catch(e){}
       return;
     }
@@ -573,14 +573,14 @@ function bind(){
     if(kind === "Change"){
       var rawAdj = Number((document.getElementById("tkAdj")||{}).value) || 0;
       adj = Math.min(sale, Math.max(0, rawAdj));
-      if(rawAdj > sale) appToast("Adj sale price se bara tha — "+money(sale)+" tak mehdood kar diya.", true);
+      if(rawAdj > sale) appToast("Adj was greater than the sale price — limited to "+money(sale)+".", true);
       prevId = (document.getElementById("tkPrev")||{}).value || "";
       prevRef = ((document.getElementById("tkPrevRef")||{}).value||"").trim();
       /* Ek purani ticket sirf ek hi change se jur sakti he — warna us ka
          outstanding do dafa count hota he. */
       var alreadyLinked = prevId ? (S.tickets||[]).filter(function(x){ return x.prevId === prevId; })[0] : null;
       if(alreadyLinked){
-        appToast("Ye purani ticket pehle se " + dmy(alreadyLinked.date) + " ki change sale se juri hui he.", true);
+        appToast("This previous ticket is already linked to a change sale on " + dmy(alreadyLinked.date) + ".", true);
         return;
       }
       if(!prevRef && prevId){
@@ -626,8 +626,8 @@ function bind(){
       var t = S.tickets[S.tickets.length - 1];
       var text = "";
       try{ text = saleNotifyText(t); }
-      catch(e){ text = String((t && t.client) || "Nayi sale") + " — nayi sale " + (t && t.date ? dmy(t.date) : ""); }
-      try{ tgSend("Nayi sale", text); }catch(e){ try{ tgMark(false, String((e && e.message) || e)); }catch(e2){} }
+      catch(e){ text = String((t && t.client) || "New sale") + " — new sale " + (t && t.date ? dmy(t.date) : ""); }
+      try{ tgSend("New sale", text); }catch(e){ try{ tgMark(false, String((e && e.message) || e)); }catch(e2){} }
     })();
     setCardOpen("tknew", false);
     if(!window.__saveWarned) appToast("✓ Sale saved");
@@ -641,7 +641,7 @@ function bind(){
   if(tkMiss) tkMiss.onclick = function(){
     var on = tkMiss.getAttribute("data-on") !== "1";
     tkMiss.setAttribute("data-on", on ? "1" : "0");
-    tkMiss.textContent = on ? "Sab sales dikhayein" : "Ye sales dikhayein";
+    tkMiss.textContent = on ? "Show all sales" : "Show these sales";
     tkMiss.setAttribute("aria-pressed", String(on));
     if(tks) tks.oninput();
   };
@@ -825,7 +825,7 @@ function bind(){
         if(lkSt) lkSt.textContent = "✓ Invoice saved in “Saved invoices”.";
       }
     } else {
-      if(lkSt) lkSt.textContent = "Invoice save nahi hui (aap ne Save hata diya tha).";
+      if(lkSt) lkSt.textContent = "Invoice not saved (you unchecked Save).";
     }
     var out = document.getElementById("invOut");
     if(out){ out.innerHTML = invHtml(d); out.scrollIntoView({behavior:"smooth", block:"start"}); }
@@ -975,7 +975,7 @@ function bind(){
     invDraftClear();
     invPaxCount = 1; invLinkId = null; lastInv = null;
     render();
-    appToast("🧹 Invoice form khali kar diya.");
+    appToast("🧹 Invoice form cleared.");
   };
   var icb = document.getElementById("invCloseBtn");
   if(icb) icb.onclick = function(){
@@ -1011,7 +1011,7 @@ function bind(){
       if(!rec) return;
       var dd = rec.d || {};
       if(!confirm("Delete this saved invoice?\n\n" + (dd.name || "") + (dd.pnr ? " — " + dd.pnr : ""))) return;
-      if(!takeAutoBackup("1 saved invoice deleted", true)){ alert("Backup nahi ban saka — delete rok diya gaya."); return; }
+      if(!takeAutoBackup("1 saved invoice deleted", true)){ alert("Could not create a backup — delete cancelled."); return; }
       S.invoices = (S.invoices||[]).filter(function(x){ return x.id !== id; });
       save(); render();
     };
@@ -1060,23 +1060,23 @@ function bind(){
   if(tho) tho.onclick = function(){ themeSet("oled"); };
   var pinS = document.getElementById("pinSet");
   if(pinS) pinS.onclick = function(){
-    if(totalsPinOk()){ alert("✓ Passcode set ho gaya."); render(); }
+    if(totalsPinOk()){ alert("✓ Passcode set."); render(); }
   };
   var pinC = document.getElementById("pinChange");
   if(pinC) pinC.onclick = function(){
     var old = String(S.settings.totalsPin || "");
-    var cur = prompt("Purana passcode likhein:");
+    var cur = prompt("Enter the old passcode:");
     if(cur == null) return;
-    if(String(cur).trim() !== old){ alert("Ghalat passcode."); return; }
-    var p1 = prompt("Naya passcode (kam az kam 4 characters):");
+    if(String(cur).trim() !== old){ alert("Wrong passcode."); return; }
+    var p1 = prompt("New passcode (at least 4 characters):");
     if(p1 == null) return;
     p1 = String(p1).trim();
-    if(p1.length < 4){ alert("Kam az kam 4 characters."); return; }
-    S.settings.totalsPin = p1; save(); render(); alert("✓ Passcode badal gaya.");
+    if(p1.length < 4){ alert("At least 4 characters."); return; }
+    S.settings.totalsPin = p1; save(); render(); alert("✓ Passcode changed.");
   };
   var pinR = document.getElementById("pinRemove");
   if(pinR) pinR.onclick = function(){
-    if(!confirm("Passcode hata dein? Phir totals bina passcode khulengay.")) return;
+    if(!confirm("Remove the passcode? Totals will then open without a passcode.")) return;
     S.settings.totalsPin = ""; save(); render();
   };
   var bsSl = document.getElementById("btnStyleSleek");
@@ -1100,17 +1100,17 @@ function bind(){
   if(exa) exa.onclick = function(){
     var desc = (document.getElementById("expTabDesc")||{}).value||"";
     var amt = Number((document.getElementById("expTabAmt")||{}).value)||0;
-    if(!desc.trim() || !(amt>0)){ alert("Description aur amount dono likhein."); return; }
+    if(!desc.trim() || !(amt>0)){ alert("Enter both description and amount."); return; }
     var dd = readDate("expTabDate", true); if(!dd) return;
     var mid = String(dd).slice(0,7);
     if(!S.months[mid]) S.months[mid] = { incomes:[], expenses:[], applied:false };
     selectedMonth = mid;
     S.months[mid].expenses.push({ id:uid(), desc:desc.trim(), amount:amt, added:dd });
     save(); render();
-    try{ tgSend("Naya kharcha", expenseNotifyText(desc, amt, dd)); }catch(e){}
+    try{ tgSend("New expense", expenseNotifyText(desc, amt, dd)); }catch(e){}
     if(reapplyIfApplied(mid)) render();
     var st = document.getElementById("expTabStatus");
-    if(st) st.textContent = "✓ "+desc.trim()+" ("+money(amt)+") add ho gaya";
+    if(st) st.textContent = "✓ "+desc.trim()+" ("+money(amt)+") added";
     if(!window.__saveWarned) appToast("✓ Expense saved");
     setCardOpen("explist", true);
   };
@@ -1123,12 +1123,12 @@ function bind(){
          user ko pehle bata dein. */
       var linked = (S.tickets||[]).filter(function(x){ return x.prevId === id; });
       var extra = linked.length
-        ? "\n\n\u26a0 " + linked.length + " change sale is ticket se juri hui he/gain: "
+        ? "\n\n\u26a0 " + linked.length + " change sale(s) are linked to this ticket: "
           + linked.map(function(x){ return (x.client||"") + " " + dmy(x.date||""); }).join(", ")
-          + ".\nLink hat jayega, adj aur amounts jaisay he rehenge."
+          + ".\nThe link will be removed; adj and amounts will stay as they are."
         : "";
-      if(!confirm("Delete this ticket?\n\n" + (tk.client||"") + " — " + dmy(tk.date||"") + " — " + money(tk.sale||0) + extra + "\n\nAuto-backup ban jayega — ↩ Undo se wapas aa sakta hai.")) return;
-      if(!takeAutoBackup("1 ticket deleted", true)){ alert("Backup nahi ban saka — delete rok diya gaya."); return; }
+      if(!confirm("Delete this ticket?\n\n" + (tk.client||"") + " — " + dmy(tk.date||"") + " — " + money(tk.sale||0) + extra + "\n\nAn auto-backup will be created — you can restore it with ↩ Undo.")) return;
+      if(!takeAutoBackup("1 ticket deleted", true)){ alert("Could not create a backup — delete cancelled."); return; }
       S.tickets = S.tickets.filter(function(t){ return t.id !== id; });
       /* Orphan prevId na chhodein — warna hint mein hamesha "sale not found" aata rehta he */
       linked.forEach(function(x){ delete x.prevId; });
@@ -1250,22 +1250,22 @@ function bind(){
       var id = b.getAttribute("data-id");
       var t = (S.tickets||[]).filter(function(x){ return x.id === id; })[0];
       if(!t) return;
-      var c = prompt("Cost price (Rs) — khali chhod dein to purani raqam rahegi:", t.cost > 0 ? t.cost : "");
+      var c = prompt("Cost price (Rs) — leave blank to keep the old amount:", t.cost > 0 ? t.cost : "");
       if(c === null) return;
-      var s = prompt("Sale price (Rs) — khali chhod dein to purani raqam rahegi:", t.sale > 0 ? t.sale : "");
+      var s = prompt("Sale price (Rs) — leave blank to keep the old amount:", t.sale > 0 ? t.sale : "");
       if(s === null) return;
       var adjIn = null, prevIn = null;
       if((t.kind || "") === "Change"){
-        adjIn = prompt("Previous Ticket Adj (Rs) — khali chhod dein to purana rahega:", ticketAdj(t) || "");
+        adjIn = prompt("Previous Ticket Adj (Rs) — leave blank to keep the old value:", ticketAdj(t) || "");
         if(adjIn === null) return;
-        prevIn = prompt("Purani ticket ka PNR / reference — khali chhod dein to purana rahega:", t.prevRef || "");
+        prevIn = prompt("Previous ticket PNR / reference — leave blank to keep the old one:", t.prevRef || "");
         if(prevIn === null) return;
       }
-      var cn = prompt("Client name — khali chhod dein to purana rahega:", t.client || "");
+      var cn = prompt("Client name — leave blank to keep the old one:", t.client || "");
       if(cn === null) return;
-      var pn = prompt("Number of persons — khali chhod dein to purana rahega:", Math.max(1, Number(t.persons) || 1));
+      var pn = prompt("Number of persons — leave blank to keep the old value:", Math.max(1, Number(t.persons) || 1));
       if(pn === null) return;
-      var ph = prompt("Contact number — khali chhod dein to purana rahega:", t.phone || clientPhoneFor(t.client, ""));
+      var ph = prompt("Contact number — leave blank to keep the old one:", t.phone || clientPhoneFor(t.client, ""));
       if(ph === null) return;
       var nCost = numFromText(c), nSale = numFromText(s), nAdj = numFromText(adjIn);
       /* Comma / Rs / space wali raqam bhi samjhein — pehle Number("150,000") NaN tha
@@ -1275,7 +1275,7 @@ function bind(){
       if(s !== "" && !isFinite(nSale)) bad.push("sale");
       if(adjIn !== null && adjIn !== "" && !isFinite(nAdj)) bad.push("adj");
       if(bad.length){
-        appToast("Raqam samajh nahi aayi (" + bad.join(", ") + ") — sirf digits likhein, misal 150000. Purani raqam waisi hi he.", true);
+        appToast("Could not read the amount (" + bad.join(", ") + ") — enter digits only, e.g. 150000. The old amount is unchanged.", true);
         return;
       }
       if(!takeAutoBackup("Sale edit", true)) return;
@@ -1328,8 +1328,8 @@ function bind(){
       if(seen[k]) rm.push(t.id); else seen[k] = 1;
     });
     if(!rm.length){ alert("No duplicate tickets found."); return; }
-    if(!confirm(rm.length+" duplicate tickets found (same client + same cost/sale).\n\nThe one with the oldest date is kept and the rest are removed. Remove them?\n\nPehle automatic backup liya jayega.")) return;
-    if(!takeAutoBackup(rm.length + " duplicate tickets removed")){ alert("Backup nahi ban saka — delete rok diya gaya."); return; }
+    if(!confirm(rm.length+" duplicate tickets found (same client + same cost/sale).\n\nThe one with the oldest date is kept and the rest are removed. Remove them?\n\nAn automatic backup will be taken first.")) return;
+    if(!takeAutoBackup(rm.length + " duplicate tickets removed")){ alert("Could not create a backup — delete cancelled."); return; }
     var ddMids = {};
     S.tickets.forEach(function(t){ if(rm.indexOf(t.id) >= 0){ var m = String(t.date||"").slice(0,7); if(m) ddMids[m] = 1; } });
     S.tickets = S.tickets.filter(function(t){ return rm.indexOf(t.id) === -1; });
@@ -1343,15 +1343,15 @@ function bind(){
   if(ctk) ctk.onclick = function(){
     if(!S.tickets.length){ alert("There are no tickets."); return; }
     var n = S.tickets.length;
-    if(!confirm("Delete all "+n+" tickets (including manual ones)?\n\nPehle automatic backup liya jayega — file download + in-app Undo.")) return;
-    if(!takeAutoBackup(n + " tickets deleted")){ alert("Backup nahi ban saka — delete rok diya gaya."); return; }
+    if(!confirm("Delete all "+n+" tickets (including manual ones)?\n\nAn automatic backup will be taken first — file download + in-app Undo.")) return;
+    if(!takeAutoBackup(n + " tickets deleted")){ alert("Could not create a backup — delete cancelled."); return; }
     var ctMids = {};
     S.tickets.forEach(function(t){ var m = String(t.date||"").slice(0,7); if(m) ctMids[m] = 1; });
     S.tickets = [];
     save();
     Object.keys(ctMids).forEach(function(m){ reapplyIfApplied(m); });
     render();
-    alert("✓ "+n+" tickets delete ho gaye.\n\n" + ((undoInfo && undoInfo.canUndo) ? "Backup save ho gaya — ↩ Undo dabayen (ya backup file se restore karein)." : "Backup file download ho gayi — us file se restore karein."));
+    alert("✓ "+n+" tickets deleted.\n\n" + ((undoInfo && undoInfo.canUndo) ? "Backup saved — press ↩ Undo (or restore from the backup file)." : "Backup file downloaded — restore from that file."));
   };
   var ulb = document.getElementById("undoLast");
   if(ulb) ulb.onclick = restoreLastSnapshot;
@@ -1380,7 +1380,7 @@ function bind(){
       if(readFixesFromSettings()){
         save();
         var fs = document.getElementById("fixStatus");
-        if(fs) fs.textContent = "✓ Fixed expenses saved. Existing month update karne ke liye Monthly Accounts mein 'Add / fix fixed monthly expenses' dabayen.";
+        if(fs) fs.textContent = "✓ Fixed expenses saved. To update an existing month, press 'Add / fix fixed monthly expenses' in Monthly Accounts.";
       }
     });
   });
@@ -1389,7 +1389,7 @@ function bind(){
     readFixesFromSettings();
     save();
     var fs = document.getElementById("fixStatus");
-    if(fs) fs.textContent = "✓ Fixed expenses saved. Existing month update karne ke liye Monthly Accounts mein 'Add / fix fixed monthly expenses' dabayen.";
+    if(fs) fs.textContent = "✓ Fixed expenses saved. To update an existing month, press 'Add / fix fixed monthly expenses' in Monthly Accounts.";
     appToast("✓ Fixed expenses saved.");
   };
 
@@ -1409,7 +1409,7 @@ function bind(){
     save(); render();
     // Google link update ke baad GAS se GitHub bootstrap bhi try karein (trusted link par token auto-setup ho jayega)
     ghAutoFromSyncUrl().then(function(ok){ if(ok) syncPull(function(){ render(); autoDistribute(); }); });
-    alert("Settings saved.\n\nMain app data continues syncing to GitHub.\nGoogle File ID is only used for monthly Google Sheet imports.\n\nFixed expense amount change ko kisi mojooda month par lagane ke liye Monthly Accounts → 'Add / fix fixed monthly expenses' dabayen.");
+    alert("Settings saved.\n\nMain app data continues syncing to GitHub.\nGoogle File ID is only used for monthly Google Sheet imports.\n\nTo apply a fixed expense amount change to an existing month, go to Monthly Accounts → 'Add / fix fixed monthly expenses'.");
   };
 
   var fx = document.getElementById("fixBtn");
@@ -1417,11 +1417,11 @@ function bind(){
     if(confirm("The fixed monthly expenses (rent, tanker, etc.) for this month will be re-added according to Settings. OK?")){
       var fixRes = refreshFixes(selectedMonth);
       if(!fixRes.count){
-        appToast("Koi fixed expense add nahi hua — Settings mein amount 0 se zyada karein aur 'Add' tick rakhein.", true);
+        appToast("No fixed expense added — set the amount above 0 in Settings and keep 'Add' ticked.", true);
       } else if(fixRes.wasApplied && !fixRes.reapplied){
-        appToast("✓ " + fixRes.count + " fixed expense add ho gaye (total " + money(fixRes.total) + "), lekin is mahine ka profit 0/loss he — split hata diya gaya.", true);
+        appToast("✓ " + fixRes.count + " fixed expenses added (total " + money(fixRes.total) + "), but this month's profit is 0/loss — the split was removed.", true);
       } else {
-        appToast("✓ " + fixRes.count + " fixed expense add/update ho gaye — total " + money(fixRes.total) + (fixRes.reapplied ? " · charity aur partners ka split bhi recalculate ho gaya." : "."));
+        appToast("✓ " + fixRes.count + " fixed expenses added/updated — total " + money(fixRes.total) + (fixRes.reapplied ? " · charity and partner split also recalculated." : "."));
       }
     }
   };
@@ -1447,7 +1447,7 @@ function bind(){
     if(!lbl) return;
     var amt = prompt("Monthly amount (Rs)?", "0");
     var amtN = numFromText(amt);
-    if(amt !== null && !isFinite(amtN)){ appToast("Raqam samajh nahi aayi — sirf digits likhein, misal 70000. Kuch add nahi hua.", true); return; }
+    if(amt !== null && !isFinite(amtN)){ appToast("Could not read the amount — enter digits only, e.g. 70000. Nothing was added.", true); return; }
     S.settings.fixes.push({ id:uid(), label:lbl.trim(), amount:isFinite(amtN) ? Math.max(0, amtN) : 0, on:true });
     save(); render();
   };
@@ -1458,7 +1458,7 @@ function bind(){
       if(!takeAutoBackup("Sale paid",true)) return;
       t.paid = true;
       save(); render();
-      appToast("✔ Paid mark ho gaya — ghalti ho to ⋯ menu → ↩ Unpaid.");
+      appToast("✔ Marked as paid — if this was a mistake, use ⋯ menu → ↩ Unpaid.");
     };
   });
   /* 💵 Payment — partial payment darj karein (register row sheet + Pending tab) */
@@ -1473,7 +1473,7 @@ function bind(){
     b.onclick = function(){
       var phone = String(b.getAttribute("data-phone")||"");
       var digits = fileWaDigits(phone);
-      if(!digits){ appToast("Is client ka number save nahi hai.", true); return; }
+      if(!digits){ appToast("No phone number saved for this client.", true); return; }
       var client = String(b.getAttribute("data-client")||"");
       var amt = Number(b.getAttribute("data-amt")||0);
       var dt = String(b.getAttribute("data-date")||"");
@@ -1490,7 +1490,7 @@ function bind(){
       var phone = String(b.getAttribute("data-phone")||"").trim();
       tgSend("Payment reminder needed",
         [client, money(amt), phone || ""].filter(Boolean).join(" · "), { force:true }).then(function(ok){
-          appToast(ok ? "✓ Team ko reminder bhej diya." : "Reminder nahi gaya - Settings mein Telegram check karein.", !ok);
+          appToast(ok ? "✓ Reminder sent to team." : "Reminder not sent — check Telegram in Settings.", !ok);
         });
     };
   });
@@ -1511,9 +1511,9 @@ function bind(){
       var ph = clientPhoneFor(r.client, r.phone);
       lines.push("• " + (r.client||"") + " - " + money(rem) + (ph ? " (" + ph + ")" : ""));
     });
-    if(!lines.length){ appToast("Koi pending payment nahi hai.", true); return; }
+    if(!lines.length){ appToast("No pending payments.", true); return; }
     tgSend("Pending payments reminder ("+lines.length+")", lines.join("\n"), { force:true }).then(function(ok){
-      appToast(ok ? "✓ Pending list team ko bhej di." : "Reminder nahi gaya - Telegram check karein.", !ok);
+      appToast(ok ? "✓ Pending list sent to team." : "Reminder not sent — check Telegram.", !ok);
     });
   };
 
@@ -1533,7 +1533,7 @@ function bind(){
       var id = b.getAttribute("data-id");
       var w = (S.waseem||[]).filter(function(x){ return x.id === id; })[0];
       if(w && !confirm("Delete this entry?\n\n" + (w.note||w.kind||"") + " — " + money(w.amount||0))) return;
-      if(!takeAutoBackup("1 Waseem entry deleted", true)){ alert("Backup nahi ban saka — delete rok diya gaya."); return; }
+      if(!takeAutoBackup("1 Waseem entry deleted", true)){ alert("Could not create a backup — delete cancelled."); return; }
       S.waseem = S.waseem.filter(function(x){ return x.id !== id; });
       save(); render();
     };
@@ -1551,7 +1551,7 @@ function bind(){
       var id = b.getAttribute("data-id");
       var c = (S.charityPaid||[]).filter(function(y){ return y.id === id; })[0];
       if(c && !confirm("Delete this charity payment?\n\n" + money(c.amount||0) + " — " + dmy(c.date||""))) return;
-      if(!takeAutoBackup("1 charity payment deleted", true)){ alert("Backup nahi ban saka — delete rok diya gaya."); return; }
+      if(!takeAutoBackup("1 charity payment deleted", true)){ alert("Could not create a backup — delete cancelled."); return; }
       S.charityPaid = S.charityPaid.filter(function(y){ return y.id !== id; });
       save(); render();
     };
@@ -1569,9 +1569,9 @@ function bind(){
     b.onclick = function(){
       var x = (S.qarzaPaid||[]).filter(function(y){ return y.id === b.getAttribute("data-id"); })[0];
       if(!x) return;
-      if(x.auto){ alert("Yeh automatic entry hai (mahine ki taqseem se bani hai).\n\nIse hatane ke liye Monthly Accounts → Re-apply split karein, ya us mahine ko delete karein."); return; }
+      if(x.auto){ alert("This is an automatic entry (created by the monthly split).\n\nTo remove it, go to Monthly Accounts → Re-apply split, or delete that month."); return; }
       if(confirm("Remove this payment record? (The loan balance will increase again)")){
-        if(!takeAutoBackup("1 qarza payment deleted", true)){ alert("Backup nahi ban saka — delete rok diya gaya."); return; }
+        if(!takeAutoBackup("1 qarza payment deleted", true)){ alert("Could not create a backup — delete cancelled."); return; }
         S.settings.loanBalance = (Number(S.settings.loanBalance)||0) + (Number(x.amount)||0);
         S.qarzaPaid = S.qarzaPaid.filter(function(y){ return y.id !== x.id; });
         save(); render();
@@ -1603,8 +1603,8 @@ function bind(){
   var showKeyStatus = function(){
     var s = document.getElementById("ocrKeyStatus");
     if(s) s.textContent = String(S.settings.ocrApiKey||"").trim()
-      ? "✓ Key save ho gayi — ab NIC/passport scan aur scanned PDF AI se parhega."
-      : "Key khaali he — offline Tesseract chalega.";
+      ? "✓ Key saved — NIC/passport scans and scanned PDFs will now be read by AI."
+      : "Key is empty — offline Tesseract will be used.";
   };
   if(sok) sok.onclick = function(){
     var k = document.getElementById("setOcrKey");
@@ -1634,8 +1634,8 @@ function bind(){
   };
   var staffUrlSavedMsg = function(sEl){
     if(sEl) sEl.textContent = String(S.settings.staffPortalUrl||"").trim()
-      ? "✓ Link save ho gaya — Copy link se WhatsApp par bhej dein."
-      : "Link khaali he — pehle staff-worker deploy karein (neeche wale steps).";
+      ? "✓ Link saved — use Copy link to send it on WhatsApp."
+      : "Link is empty — deploy the staff worker first (steps below).";
   };
   var saveStaffBtn = document.getElementById("saveStaffUrl");
   if(saveStaffBtn) saveStaffBtn.onclick = function(){
@@ -1655,21 +1655,21 @@ function bind(){
   var openStaffBtn = document.getElementById("openStaffPortal");
   if(openStaffBtn) openStaffBtn.onclick = function(){
     var u = staffUrlResolved();
-    if(!u){ alert("Pehle staff portal ka link dalein aur Save link dabayein."); return; }
+    if(!u){ alert("Enter the staff portal link first and press Save link."); return; }
     window.open(u, "_blank");
   };
   var copyStaffBtn = document.getElementById("copyStaffUrl");
   if(copyStaffBtn) copyStaffBtn.onclick = function(){
     var u = staffUrlResolved();
-    if(!u){ alert("Pehle staff portal ka link dalein aur Save link dabayein."); return; }
+    if(!u){ alert("Enter the staff portal link first and press Save link."); return; }
     var done = function(){
       var s = document.getElementById("staffUrlStatus");
-      if(s) s.textContent = "✓ Link copy ho gaya — WhatsApp par bhej dein. Password alag rakhein (call/SMS).";
+      if(s) s.textContent = "✓ Link copied — send it on WhatsApp. Share the password separately (call/SMS).";
     };
     var fb = function(){
       var ta = document.createElement("textarea");
       ta.value = u; document.body.appendChild(ta);
-      ta.select(); try{ document.execCommand("copy"); done(); }catch(e){ alert("Copy nahi hua."); }
+      ta.select(); try{ document.execCommand("copy"); done(); }catch(e){ alert("Copy failed."); }
       document.body.removeChild(ta);
     };
     if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(done, fb);
@@ -1696,9 +1696,9 @@ function bind(){
     var relay = String((tgRelayInput && tgRelayInput.value) || "").trim().replace(/\/+$/, "");
     var discord = String((tgDiscordInput && tgDiscordInput.value) || "").trim();
     if(relay && !/^https?:\/\//i.test(relay)) relay = "https://" + relay;
-    if(!relay && !chats){ alert("Relay URL ya kam az kam aik chat ID dalhein."); return; }
+    if(!relay && !chats){ alert("Enter a relay URL or at least one chat ID."); return; }
     if(discord && !/^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+/i.test(discord)){
-      alert("Discord webhook URL ghalat lag rahi he — https://discord.com/api/webhooks/… copy karein."); return;
+      alert("The Discord webhook URL looks invalid — copy it from https://discord.com/api/webhooks/…"); return;
     }
     S.settings.tgBotToken = token;
     S.settings.tgChatIds = chats;
@@ -1716,11 +1716,11 @@ function bind(){
     if(tgDiscordInput) tgDiscordInput.value = discord;
     if(tgRelayInput) tgRelayInput.value = relay;
     save();
-    tgStatus("Test message bhej rahe hain…");
+    tgStatus("Sending test message…");
     tgSend("AB Travels test", "Notifications connected. New sales, manual expenses and partner withdrawals enabled for team alerts.", { force:true }).then(function(ok){
       var sum = tgResultSummary(S.settings && S.settings.tgLastInfo);
-      tgStatus(ok ? "✓ Test message bhej diya (" + tgRelayUrl() + " ke through)" + (sum ? " — " + sum : "") + " — Notifications ON hain; apne Telegram/Discord par check karein (1-2 second)."
-                  : "✗ Test nahi gaya — " + ((S.settings && S.settings.tgLastMsg) || "relay error") + (sum ? " (" + sum + ")" : "") + ". Relay URL / Chat IDs / Discord webhook check karein.", !ok);
+      tgStatus(ok ? "✓ Test message sent (via " + tgRelayUrl() + ")" + (sum ? " — " + sum : "") + " — Notifications are ON; check your Telegram/Discord (1-2 seconds)."
+                  : "✗ Test failed — " + ((S.settings && S.settings.tgLastMsg) || "relay error") + (sum ? " (" + sum + ")" : "") + ". Check the relay URL / Chat IDs / Discord webhook.", !ok);
     });
   };
   if(tgTokenInput) tgTokenInput.onchange = function(){
@@ -1741,7 +1741,7 @@ function bind(){
   if(tgOnChk) tgOnChk.onchange = function(){
     S.settings.tgNotifyOn = !!this.checked;
     save();
-    tgStatus(this.checked ? "✓ Notifications ON." : "Notifications OFF — koi sale/file notification nahi jayegi.", !this.checked);
+    tgStatus(this.checked ? "✓ Notifications ON." : "Notifications OFF — no sale/file notifications will be sent.", !this.checked);
   };
   if(tgRelayInput) tgRelayInput.onchange = function(){
     S.settings.tgRelay = String(this.value||"").trim().replace(/\/+$/, "");
@@ -1749,7 +1749,7 @@ function bind(){
   };
   var tgRemoveBtn = document.getElementById("tgRemove");
   if(tgRemoveBtn) tgRemoveBtn.onclick = function(){
-    if(!confirm("Telegram / Discord notifications remove kar dein?")) return;
+    if(!confirm("Remove Telegram / Discord notifications?")) return;
     S.settings.tgBotToken = "";
     S.settings.tgChatIds = "";
     S.settings.tgDiscord = "";
@@ -1757,7 +1757,7 @@ function bind(){
     S.settings.tgNotifyOn = false;
     ntfyCleanup();
     save();
-    tgStatus("Notifications remove ho gaye.", true);
+    tgStatus("Notifications removed.", true);
   };
   var ish = document.getElementById("importSheet");
   if(ish) ish.onclick = function(){
@@ -1819,12 +1819,12 @@ function bind(){
   var cig = document.getElementById("copyIgnavCode");
   if(cig) cig.onclick = function(){
     faCopy(String(IGNAV_WORKER_CODE||""));
-    alert("Worker code copied — Cloudflare Worker mein paste karein, phir secret IGNAV_API_KEY add karein.");
+    alert("Worker code copied — paste it in a Cloudflare Worker, then add the IGNAV_API_KEY secret.");
   };
   var cbg = document.getElementById("copyBotWorker");
   if(cbg) cbg.onclick = function(){
     faCopy(String(TELEGRAM_WORKER_CODE||""));
-    alert("Bot worker code copied.\n\nCloudflare Worker mein paste → Deploy → phir IGNAV_API_KEY + TELEGRAM_BOT_TOKEN secrets, KV binding (KV) aur cron */1 * * * * add karein.\n\nAakhir mein https://YOUR-WORKER.workers.dev/setup kholein.");
+    alert("Bot worker code copied.\n\nPaste in a Cloudflare Worker → Deploy → then add the IGNAV_API_KEY + TELEGRAM_BOT_TOKEN secrets, the KV binding (KV) and the cron */1 * * * *.\n\nFinally open https://YOUR-WORKER.workers.dev/setup.");
   };
   var sig = document.getElementById("saveIgnav");
   if(sig) sig.onclick = function(){
@@ -1834,25 +1834,25 @@ function bind(){
     save(); render();
     document.querySelector('[data-tab="settings"]').click();
     var px = ignavProxy();
-    if(!px && !S.settings.ignavKey){ faSetIgnavStatus("Kuch bhi save nahi hua — Worker URL ya key dalein."); return; }
-    faSetIgnavStatus("Connection check ho raha hai…");
+    if(!px && !S.settings.ignavKey){ faSetIgnavStatus("Nothing saved — enter the Worker URL or key."); return; }
+    faSetIgnavStatus("Checking connection…");
     if(px){
       fetch(px + "/health", { headers: { "Accept": "application/json" } })
         .then(function(r){ return r.text().then(function(t){ var j=null; try{ j=JSON.parse(t); }catch(e){} return { status:r.status, j:j, t:t }; }); })
         .then(function(res){
           if(res.status >= 200 && res.status < 300){
-            faSetIgnavStatus("✓ Connected — Price Lookup tab se search karein.");
+            faSetIgnavStatus("✓ Connected — search from the Price Lookup tab.");
           } else if(res.j && res.j.error && res.j.error.message){
-            faSetIgnavStatus("✗ Worker mil gaya lekin error: " + res.j.error.message, true);
+            faSetIgnavStatus("✗ Worker reachable but returned an error: " + res.j.error.message, true);
           } else {
             faSetIgnavStatus("✗ Worker response: " + res.status + " " + String(res.t||"").slice(0,120), true);
           }
         })
         .catch(function(){
-          faSetIgnavStatus("✗ Worker reach nahi hui — URL sahi? Deploy hua? (Ad-blocker/browser extension bhi block kar sakta hai)", true);
+          faSetIgnavStatus("✗ Worker not reachable — is the URL correct? Is it deployed? (An ad-blocker or browser extension may also block it)", true);
         });
     } else {
-      faSetIgnavStatus("⚠ Key save ho gayi, lekin proxy ke baghair browser call block hogi. Worker URL bhi add karein.", true);
+      faSetIgnavStatus("⚠ Key saved, but the browser call will be blocked without a proxy. Add the Worker URL too.", true);
     }
   };
   var cu = document.getElementById("checkUpdates");
@@ -1861,13 +1861,13 @@ function bind(){
   if(ub) ub.onclick = function(){ runUpdateCheck(null); };
   var ghSyncNow = document.getElementById("ghSyncNow");
   if(ghSyncNow) ghSyncNow.onclick = function(){
-    if(!githubSyncConfigured()){ alert("Pehle GitHub token save karein."); return; }
-    doPush(function(ok){ alert(ok ? "✓ Latest data GitHub par save ho gaya." : "✗ GitHub par save nahi hua — token/internet check karein."); });
+    if(!githubSyncConfigured()){ alert("Save the GitHub token first."); return; }
+    doPush(function(ok){ alert(ok ? "✓ Latest data saved to GitHub." : "✗ Could not save to GitHub — check token/internet."); });
   };
   var ghSyncPull = document.getElementById("ghSyncPull");
   if(ghSyncPull) ghSyncPull.onclick = function(){
-    if(!githubSyncConfigured()){ alert("Pehle GitHub token save karein."); return; }
-    syncPull(function(ok, info){ alert(ok ? "✓ GitHub se latest data load ho gaya." : (info ? syncStatusMsg : "✗ GitHub se data load nahi hua — token/repo/internet check karein.\n\n" + syncStatusMsg)); render(); });
+    if(!githubSyncConfigured()){ alert("Save the GitHub token first."); return; }
+    syncPull(function(ok, info){ alert(ok ? "✓ Latest data loaded from GitHub." : (info ? syncStatusMsg : "✗ Could not load data from GitHub — check token/repo/internet.\n\n" + syncStatusMsg)); render(); });
   };
   var ghSetupLink = document.getElementById("ghSetupLink");
   if(ghSetupLink) ghSetupLink.onclick = ghCreateSetupLink;
@@ -1876,7 +1876,7 @@ function bind(){
     var ta = document.getElementById("ghSetupUrl");
     var url = ta ? String(ta.value || "") : "";
     if(!url) return;
-    var done = function(){ alert("Setup link copy ho gayi — password alag bhejein."); };
+    var done = function(){ alert("Setup link copied — send the password separately."); };
     var fallback = function(){
       if(ta){ ta.focus(); ta.select(); try{ document.execCommand("copy"); done(); }catch(e){ window.prompt("Copy this link:", url); } }
     };
@@ -1908,7 +1908,7 @@ function bind(){
       try{
         var data = JSON.parse(reader.result);
         if(!data.settings) throw new Error("wrong file");
-        if(!takeAutoBackup("Backup file restore")){ alert("Auto-backup nahi ban saka — restore rok diya gaya."); return; }
+        if(!takeAutoBackup("Backup file restore")){ alert("Could not create auto-backup — restore cancelled."); return; }
         applyBackupData(data);
         alert("Backup restored.");
       }catch(e){ alert(e.syncBlocked ? e.message : "This file is not valid. Choose a backup file only."); }
@@ -1917,9 +1917,9 @@ function bind(){
   };
   var ra = document.getElementById("resetAll");
   if(ra) ra.onclick = function(){
-    if(confirm("Really delete ALL data?\n\n(This also clears the GitHub live sync file — pehle automatic backup liya jayega)")){
+    if(confirm("Really delete ALL data?\n\n(This also clears the GitHub live sync file — an automatic backup will be taken first)")){
       if(confirm("Final confirmation: all records will be removed and GitHub sync data will be cleared.")){
-        if(!takeAutoBackup("All data deleted")){ alert("Backup nahi ban saka — delete rok diya gaya."); return; }
+        if(!takeAutoBackup("All data deleted")){ alert("Could not create a backup — delete cancelled."); return; }
         var keepUrl = S.settings.syncUrl, keepId = S.settings.importId, keepPat = S.settings.githubPat || "", keepRepo = S.settings.githubRepo || "";
         S = blankState();
         S.settings.syncUrl = keepUrl;      // import endpoint only
@@ -1943,18 +1943,18 @@ function bind(){
     S.settings.githubRepo = (document.getElementById("setGhRepo")||{}).value.trim();
     saveLocal();
     if(S.settings.githubPat){
-      setSyncStatus("Token check ho raha he…");
+      setSyncStatus("Checking token…");
       ghApi("").then(function(){
-        setSyncStatus("✓ Token sahi hai — loading latest data from GitHub…");
+        setSyncStatus("✓ Token is valid — loading latest data from GitHub…");
         syncPull(function(ok){
           render();
-          setSyncStatus(ok ? "✓ GitHub connected — latest data loaded." : "✓ Token sahi hai — GitHub connected.");
+          setSyncStatus(ok ? "✓ GitHub connected — latest data loaded." : "✓ Token is valid — GitHub connected.");
         });
       }).catch(function(e){
         setSyncStatus("✗ Token/repo problem — "+((e && e.message) || e), true);
       });
     } else {
-      setSyncStatus("Token save ho gaya (khaali) — GitHub sync is off.");
+      setSyncStatus("Token saved (empty) — GitHub sync is off.");
     }
   };
   var ghNow = document.getElementById("ghBakNow");
@@ -1968,13 +1968,13 @@ function bind(){
   var cSave = document.getElementById("clSave");
   if(cSave) cSave.onclick = function(){
     var nm = document.getElementById("clName").value.trim();
-    if(!nm){ alert("Client ka naam likhein."); return; }
+    if(!nm){ alert("Enter the client\'s name."); return; }
     var list = S.clients || (S.clients = []);
     var dupe = null;
     for(var i = 0; i < list.length; i++){
       if(list[i].id !== clEditId && String(list[i].name||"").trim().toLowerCase() === nm.toLowerCase()) dupe = list[i];
     }
-    if(dupe){ alert("Yeh naam pehle se mojood he: " + (dupe.name||"")); return; }
+    if(dupe){ alert("This name already exists: " + (dupe.name||"")); return; }
     var rec = { name:nm,
                 phone:document.getElementById("clPhone").value.trim(),
                 nic:document.getElementById("clNic").value.trim(),
@@ -2010,8 +2010,8 @@ function bind(){
       var id = b.getAttribute("data-id");
       var c = (S.clients||[]).filter(function(x){ return x.id === id; })[0];
       if(!c) return;
-      if(!confirm("Delete client \""+(c.name||"")+"\"?\n\nUski sales delete nahi hongi — sirf yeh entry hat jayegi.")) return;
-      if(!takeAutoBackup("1 client deleted")){ alert("Backup nahi ban saka — delete rok diya gaya."); return; }
+      if(!confirm("Delete client \""+(c.name||"")+"\"?\n\nTheir sales will not be deleted — only this entry will be removed.")) return;
+      if(!takeAutoBackup("1 client deleted")){ alert("Could not create a backup — delete cancelled."); return; }
       S.clients = (S.clients||[]).filter(function(x){ return x.id !== id; });
       if(clEditId === id) clEditId = null;
       save(); render();
@@ -2032,7 +2032,7 @@ function bind(){
       var c = (S.clients || []).filter(function(x){ return x.id === b.getAttribute("data-id"); })[0];
       if(!c || !c.phone) return;
       var digits = fileWaDigits(c.phone);
-      if(!digits){ appToast("Is client ka number theek nahi — Edit se sahi karein.", true); return; }
+      if(!digits){ appToast("This client\'s number is invalid — fix it with Edit.", true); return; }
       try{ window.open("https://wa.me/" + digits + "?text=" + encodeURIComponent(clFollowUpText(c.name)), "_blank", "noopener"); }catch(e){}
     };
   });
@@ -2049,7 +2049,7 @@ function bind(){
       var c = clById(b);
       if(!c) return;
       var digits = /\d/.test(String(c.phone || "")) ? fileWaDigits(c.phone) : "";
-      if(!digits) appToast("Is client ka number save nahi — WhatsApp mein contact khud chunein.");
+      if(!digits) appToast("No phone number saved for this client — choose the contact manually in WhatsApp.");
       try{ window.open("https://wa.me/" + digits + "?text=" + encodeURIComponent(clientStatementText(c.name, today())), "_blank", "noopener"); }catch(e){}
     };
   });
@@ -2068,12 +2068,12 @@ function bind(){
     });
     if(cnt){
       cnt.style.display = (q || clIdleOn) ? "block" : "none";
-      cnt.textContent = (q || clIdleOn) ? (shown + " client(s)" + (q ? " for '" + sEl.value.trim() + "'" : "") + (clIdleOn ? " — " + CL_IDLE_DAYS + "+ din se khamosh" : "")) : "";
+      cnt.textContent = (q || clIdleOn) ? (shown + " client(s)" + (q ? " for '" + sEl.value.trim() + "'" : "") + (clIdleOn ? " — idle for " + CL_IDLE_DAYS + "+ days" : "")) : "";
     }
   }
   if(clIdleBtn) clIdleBtn.onclick = function(){
     clIdleOn = !clIdleOn;
-    clIdleBtn.textContent = clIdleOn ? "Sab dikhayein" : "Sirf ye dikhayein";
+    clIdleBtn.textContent = clIdleOn ? "Show all" : "Show only these";
     clIdleBtn.classList.toggle("primary", clIdleOn);
     clApplyFilter();
   };
@@ -2081,7 +2081,7 @@ function bind(){
   if(cSearch) cSearch.oninput = clApplyFilter;
   var cCsv = document.getElementById("clCsv");
   if(cCsv) cCsv.onclick = function(){
-    var rows = [["Name","Phone","NIC/Passport","Passport expiry","Sales","Total sale","Unpaid","Bakaya","Note"]];
+    var rows = [["Name","Phone","NIC/Passport","Passport expiry","Sales","Total sale","Unpaid","Pending","Note"]];
     (S.clients||[]).forEach(function(c){
       var st = clientStats(c.name);
       rows.push([c.name||"", c.phone||"", c.nic||"", c.passExp||"", st.count, st.sale, st.unpaid, st.bak, c.note||""]);
@@ -2194,11 +2194,11 @@ function bind(){
   var pwCopyBtn = document.getElementById("pwCopyBtn");
   if(pwCopyBtn) pwCopyBtn.onclick = function(){
     if(!pwText) return;
-    var done = function(){ var s = document.getElementById("pwStatus"); if(s) s.textContent = "✓ Text copy ho gaya."; };
+    var done = function(){ var s = document.getElementById("pwStatus"); if(s) s.textContent = "✓ Text copied."; };
     var fallback = function(){
       var ta = document.createElement("textarea");
       ta.value = pwText; document.body.appendChild(ta);
-      ta.select(); try{ document.execCommand("copy"); done(); }catch(e){ alert("Copy nahi hua."); }
+      ta.select(); try{ document.execCommand("copy"); done(); }catch(e){ alert("Copy failed."); }
       document.body.removeChild(ta);
     };
     if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(pwText).then(done, fallback);

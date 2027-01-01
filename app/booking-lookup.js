@@ -69,11 +69,10 @@
   }
   function portalsCard(){
     var h = '<div class="card"><h2>Airline portals</h2>'
-      + '<div class="hint" style="margin-top:0;">Sab portals ek hi jagah se khul jayen. Apne agent login ka pata badalna ho to ✎ dabayein. '
-      + 'Agar koi site mobile par na khule to browser ke menu se <b>Request desktop website</b> karein.</div>'
+      + '<div class="hint" style="margin-top:0;">If a site does not open on mobile, use <b>Request desktop website</b> from the browser menu.</div>'
       + '<div class="lk-ports">';
     var list = portals();
-    if(!list.length) h += '<p class="hint">Koi portal save nahi he. Add portal se naya portal banayein ya Reset list se default portals wapas layein.</p>';
+    if(!list.length) h += '<p class="hint">No portals saved. Use Add portal to create one or Reset list to restore defaults.</p>';
     list.forEach(function(p, i){
       h += '<div class="lk-port">'
         + '<button class="lk-port-go" data-url="' + esc(p.u) + '" title="' + esc(p.u) + '">' + esc(p.n) + '</button>'
@@ -92,15 +91,14 @@
     var h = "";
     h += portalsCard();
     h += '<div class="card"><h2>PNR / Booking Lookup</h2>';
-    h += '<div class="hint" style="margin-top:0;">Choose the airline, then enter the PNR and last name. Pressing the button opens the airline page and copies the PNR + name to the clipboard — just paste it there.</div>';
     h += '<label for="lkAir">Airline</label><select id="lkAir"><option value="">— Choose airline —</option>';
     AIRLINES.forEach(function(a){
       h += '<option value="'+esc(a.c)+'"'+(a.c===last.code?" selected":"")+'>'+esc(a.n)+' ('+esc(a.c)+')</option>';
     });
     h += '</select>';
     h += '<div class="row" style="margin-top:8px;">'
-       + '<div><label for="lkPnr">PNR / Booking reference</label><input id="lkPnr" maxlength="8" placeholder="ABC123" autocomplete="off" style="text-transform:uppercase;" value="'+esc(last.pnr)+'"></div>'
-       + '<div><label for="lkName">Last name</label><input id="lkName" placeholder="KHAN" autocomplete="off" style="text-transform:uppercase;" value="'+esc(last.name)+'"></div>'
+       + '<div><label for="lkPnr">PNR / Booking reference</label><input id="lkPnr" maxlength="8" autocomplete="off" style="text-transform:uppercase;" value="'+esc(last.pnr)+'"></div>'
+       + '<div><label for="lkName">Last name</label><input id="lkName" autocomplete="off" style="text-transform:uppercase;" value="'+esc(last.name)+'"></div>'
        + '</div>';
     h += '<button class="btn primary" id="lkGo">Open Manage Booking</button>';
     h += '<button class="btn small green" id="lkSt" style="margin-top:8px">Open Flight Status</button>';
@@ -119,7 +117,6 @@
       h += '</table></div>';
     }
 
-    h += '<div class="card"><div class="hint" style="margin-top:0;">No server request is made — the browser goes directly to the airline site, so there is no risk of an IP ban. If an airline changes its URL, fix that line in the <b>AIRLINES</b> list above.</div></div>';
     return h;
   }
 
@@ -176,9 +173,9 @@
         var i = Number(b.getAttribute("data-i"));
         var list = portals().slice(), p = list[i];
         if(!p) return;
-        var n = prompt("Portal ka naam:", p.n);
+        var n = prompt("Portal name:", p.n);
         if(n == null) return;
-        var u = prompt("Portal ka pata (https://…):", p.u);
+        var u = prompt("Portal URL (https://…):", p.u);
         if(u == null) return;
         list[i] = { n: String(n).trim() || p.n, u: String(u).trim() || p.u };
         portalsSave(list); window.render();
@@ -193,9 +190,9 @@
     });
     var pAdd = document.getElementById("lkPortAdd");
     if(pAdd) pAdd.onclick = function(){
-      var n = prompt("Naye portal ka naam (misal Sabre):");
+      var n = prompt("New portal name (e.g. Sabre):");
       if(n == null || !String(n).trim()) return;
-      var u = prompt("Portal ka pata (https://…):");
+      var u = prompt("Portal URL (https://…):");
       if(u == null || !String(u).trim()) return;
       var list = portals().slice();
       list.push({ n: String(n).trim(), u: String(u).trim() });
@@ -203,7 +200,7 @@
     };
     var pRst = document.getElementById("lkPortReset");
     if(pRst) pRst.onclick = function(){
-      if(!confirm("Portal list default par wapas le aayen?")) return;
+      if(!confirm("Reset portal list to defaults?")) return;
       S.settings[PORTALS_KEY] = portalDefaults();
       save(); window.render();
     };

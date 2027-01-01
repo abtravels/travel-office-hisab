@@ -57,15 +57,15 @@ function viewTickets(){
     /* Khaali register: form khud neeche he, is liye khaali jagah bata deti he —
        alag "New sale" button na dein (upar wala button aur form barabar hain). */
     html += abEmpty("ticket", ticketFilter==="all"
-      ? esc(T("emptytk")) + " Sale form neeche khula he."
-      : "No sales in " + esc(monthLabel(ticketFilter)) + ". Filter mein &lsquo;All months&rsquo; chunein ya neeche form se sale likhein.");
+      ? esc(T("emptytk")) + " Sale form is open below."
+      : "No sales in " + esc(monthLabel(ticketFilter)) + ". Choose &lsquo;All months&rsquo; in the filter or add a sale using the form below.");
     html += '</div>';
   } else {
-    if(tpSkip) html += '<div class="sheet-note">⚠ '+tpSkip+' sale(s) mein cost ya sale price khali he — in ka profit total mein nahi gina gaya. <button type="button" class="btn small" id="tkShowMissing" style="margin:0 0 0 6px; padding:2px 8px; font-size:11px;">Ye sales dikhayein</button></div>';
+    if(tpSkip) html += '<div class="sheet-note">⚠ '+tpSkip+' sale(s) have no cost or sale price — their profit is not included in the total. <button type="button" class="btn small" id="tkShowMissing" style="margin:0 0 0 6px; padding:2px 8px; font-size:11px;">Show these sales</button></div>';
     html += '<div class="sheet-scroll"><table id="tkList" class="sheet-grid" data-sheet="1">';
     html += '<thead><tr>'
           + '<th class="rn">#</th><th class="c-date">Date</th><th>Client</th><th class="num">Cost</th>'
-          + '<th class="num">Sale</th><th class="num" title="Sales ka gross profit — monthly Net profit se alag hai (charity, loan, Father aur commission ke baad)">Gross profit</th><th>Status</th><th>Type</th>'
+          + '<th class="num">Sale</th><th class="num" title="Gross profit on sales — separate from monthly Net profit (after charity, loan, Father and commission)">Gross profit</th><th>Status</th><th>Type</th>'
           + '<th class="c-detail">Detail</th><th class="num">Pax</th><th class="c-phone">Phone</th>'
           + '<th class="c-act" title="Actions">⋯</th>'
           + '</tr></thead><tbody>';
@@ -109,7 +109,7 @@ function viewTickets(){
             + '<td class="num c-sale" data-label="Sale">'+(!(Number(t.sale) > 0) ? '<span class="cell-warn" title="Sale price missing">—</span>' : money(t.sale))+((adjAmt || refC) ? dedTxt(refC, netSale) : '')+'</td>'
             + (ticketProfitReady(t)
                 ? '<td class="num c-profit '+(p>=0?"pos":"neg")+'" data-label="Profit">'+money(p)+'</td>'
-                : '<td class="num c-profit" data-label="Profit"><span class="cell-muted" title="Cost ya sale 0 he — profit mein nahi gina gaya">—</span></td>')
+                : '<td class="num c-profit" data-label="Profit"><span class="cell-muted" title="Cost or sale is 0 — not included in profit">—</span></td>')
             + '<td class="c-status" data-label="Status">'+st+'</td>'
             + '<td class="c-type" data-label="Type">'+(t.kind ? '<span class="cell-chip">'+esc(t.kind)+'</span>' : '<span class="cell-muted">—</span>')+'</td>'
             + '<td class="c-detail" data-label="Detail" title="'+esc((t.detail||"")+(adjAmt && t.prevRef ? " · previous " + t.prevRef : ""))+'">'+(t.detail ? '<span class="cell-clip">'+esc(t.detail)+'</span>' : '<span class="cell-muted">—</span>')
@@ -142,7 +142,6 @@ function viewTickets(){
           + '<td></td><td></td><td class="c-detail"></td>'
           + '<td class="num" id="tkSumPersons">'+personsTotal+'</td><td class="c-phone"></td><td class="c-act"></td>'
           + '</tr></tfoot></table></div>';
-    html += '<div class="sheet-foot-hint">⋯ button (ya row par tap) se Edit / Invoice / Detail / Date / Delete</div>';
     html += '</div>';
   }
   html += undoBanner();
@@ -153,41 +152,37 @@ function viewTickets(){
   html += '<div class="row" style="margin-top:8px;"><div><label for="tkKind">Sale type</label><select id="tkKind"><option>Ticket</option><option>Change</option><option>Umrah</option><option>Hajj</option></select></div></div>';
   html += '<div class="row" style="margin-top:8px;">'
         + '<div><label for="tkClient">Client name</label><input id="tkClient" placeholder="Full name"></div>'
-        + '<div><label for="tkPhone">Contact number / name</label><input id="tkPhone" type="text" inputmode="text" autocomplete="off" placeholder="03xx-xxxxxxx ya naam"></div>'
+        + '<div><label for="tkPhone">Contact number / name</label><input id="tkPhone" type="text" inputmode="text" autocomplete="off" placeholder="03xx-xxxxxxx or name"></div>'
         + '</div>';
-  html += '<label for="tkDetail" style="margin-top:8px;">Detail — route / PNR / note</label><input id="tkDetail" placeholder="e.g. KHI-DXB EK601">';
+  html += '<label for="tkDetail" style="margin-top:8px;">Detail — route / PNR / note</label><input id="tkDetail">';
   html += '<div class="row" style="margin-top:8px;">'
         + '<div><label for="tkCost">Cost price (Rs)</label><input id="tkCost" type="number" min="0" inputmode="decimal" placeholder="0"></div>'
         + '<div><label for="tkSale">Sale price (Rs)</label><input id="tkSale" type="number" min="0" inputmode="decimal" placeholder="0"></div>'
         + '</div>';
   /* Change sale — purani ticket ka refund credit client ki price se minus (v3.12) */
   html += '<div id="tkChangeBox" style="display:none; margin-top:8px; padding:10px; border:1px dashed var(--line); border-radius:12px;">'
-        + '<div style="font-size:12.5px; font-weight:600; margin-bottom:6px;">⇄ Ticket change — purani ticket ka adj</div>'
+        + '<div style="font-size:12.5px; font-weight:600; margin-bottom:6px;">⇄ Ticket change — adjustment from previous ticket</div>'
         + '<div class="row" style="margin-top:0;">'
-        + '<div><label for="tkPrev">Previous ticket (PNR / sale)</label><select id="tkPrev"><option value="">— purani sale chunein —</option></select>'
-        + '<div class="hint" style="margin-top:2px;">Purani sale chunein to us ka baqi amount neeche total mein jud jayega.</div></div>'
+        + '<div><label for="tkPrev">Previous ticket (PNR / sale)</label><select id="tkPrev"><option value="">— select previous sale —</option></select></div>'
         + '</div>'
         + '<div class="row" style="margin-top:8px;">'
-        + '<div><label for="tkAdj">Previous Ticket Adj (Rs)</label><input id="tkAdj" type="number" min="0" inputmode="decimal" placeholder="0">'
-        + '<div class="hint" style="margin-top:2px;">Purani ticket chunein to ye khud bhar jata he — badal sakte hain.</div></div>'
-        + '<div><label for="tkPrevRef">Purani ticket ka PNR (agar list mein na ho)</label><input id="tkPrevRef" placeholder="e.g. EK601 · PNR 6XK2" autocomplete="off"></div>'
+        + '<div><label for="tkAdj">Previous Ticket Adj (Rs)</label><input id="tkAdj" type="number" min="0" inputmode="decimal" placeholder="0"></div>'
+        + '<div><label for="tkPrevRef">Previous ticket PNR (if not in list)</label><input id="tkPrevRef" autocomplete="off"></div>'
         + '</div>'
         + '<div class="hint" id="tkChangeHint" style="margin-top:6px;"></div>'
-        + '<div class="hint" style="margin-top:4px; font-size:11.5px;">Cost price mein supplier ka poora price likhein — adj app khud sale aur cost dono se minus karti he, is liye profit sahi rehta he.</div>'
         + '</div>';
   html += '<div class="row" style="margin-top:8px;"><div style="flex:0 0 170px;"><label for="tkPersons">Number of persons</label><input id="tkPersons" type="number" min="1" max="99" step="1" inputmode="numeric" value="1"></div><div style="flex:1; display:flex; align-items:flex-end;"><div class="hint" style="margin:0 0 10px;">Only a count — cost and sale stay as entered and do not multiply.</div></div></div>';
-  html += '<div class="hint" id="tkProfitHint">'+esc(T("profit"))+'<b>—</b> <span style="color:var(--muted);">(cost aur sale dono likhein)</span></div>';
+  html += '<div class="hint" id="tkProfitHint">'+esc(T("profit"))+'<b>—</b> <span style="color:var(--muted);">(enter both cost and sale)</span></div>';
   html += '<div class="row" style="margin-top:8px;"><label style="width:100%;">'+esc(T("payment"))+'</label>'
     + '<div><label for="tkPaid">Status</label><select id="tkPaid"><option value="paid">'+esc(T("paidopt"))+'</option><option value="unpaid">'+esc(T("unpaidopt"))+'</option></select></div>'
     + '<div><label for="tkPayMethod">Method</label><select id="tkPayMethod"><option>Cash</option><option>Online</option></select></div>'
     + '<div><label for="tkComm">'+esc(T("commph"))+'</label><input id="tkComm" type="number" min="0" inputmode="decimal" placeholder="0" value="0"></div></div>';
   /* Advance / abhi mila hua — baqi khud Pending Payments mein (v3.24) */
   html += '<div class="row" style="margin-top:8px;">'
-    + '<div><label for="tkAdv">Advance received now (Rs)</label><input id="tkAdv" type="number" min="0" inputmode="decimal" placeholder="0">'
-    + '<div class="hint" style="margin-top:2px;">Client ne abhi kitne diye — baqi raqam khud Pending Payments mein chali jayegi.</div></div>'
+    + '<div><label for="tkAdv">Advance received now (Rs)</label><input id="tkAdv" type="number" min="0" inputmode="decimal" placeholder="0"></div>'
     + '<div><label for="tkAdvDate">Advance date</label><input id="tkAdvDate" type="date" value="'+today()+'"></div>'
     + '</div>';
-  html += '<div class="hint" id="tkAdvHint">Advance likhein to baqi amount yahan nazar aayega.</div>';
+  html += '<div class="hint" id="tkAdvHint">Enter an advance to see the remaining amount here.</div>';
   html += '<button class="btn green" id="addTicket">'+esc(T("savetk"))+'</button>';
   html += '<div class="hint">'+esc(T("tkhint"))+'</div>';
   html += '</div>';

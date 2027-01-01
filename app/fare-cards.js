@@ -290,7 +290,7 @@ function mezQuoteText(f){
   /* Do alag tickets (alag flights/airlines): baggage har ticket ka apna he —
      "25KG-20KG" jaisi ek string se dono legs ka hisaab ghalat lagta he. */
   if(f.mixed){
-    L.push("2 separate tickets — outbound aur return alag flights/airlines ke.");
+    L.push("2 separate tickets — outbound and return are on different flights/airlines.");
     L.push("Baggage: outbound " + (mezBaggageLabel(f.baggage, null).replace(/^Baggage /, "") || "—")
       + " · return " + (mezBaggageLabel(f.baggage_ret, null).replace(/^Baggage /, "") || "—"));
   } else {
@@ -303,7 +303,7 @@ function mezQuoteText(f){
   var party = mezPaxParty(pax);
   L.push((party > 1 ? "Total price: " : "Price: ") + faMoney(mezSellAmount(f.amount, pax), f.currency).trim()
     + " (" + (mezPaxText(pax) || "1 adult") + ")");
-  L.push("", "Ye rate abhi ka he — booking confirm hone tak badal sakta he.");
+  L.push("", "This rate is current — it may change until the booking is confirmed.");
   var phones = [st.invPhone1, st.invPhone2].map(function(p){ return String(p || "").trim(); }).filter(Boolean).join(" / ");
   if(phones) L.push(phones);
   return L.join("\n");
@@ -323,21 +323,21 @@ function mezQuoteTitle(f){
 function mezQuoteAddToFile(f){
   if(!f) return false;
   if(typeof githubSyncConfigured === "function" && !githubSyncConfigured()){
-    try{ appToast("GitHub sync off hai — Settings → GitHub Sync mein token save karein, phir quote mobile par jayega.", true); }catch(e){}
+    try{ appToast("GitHub sync is off — save a token in Settings → GitHub Sync, then the quote will be ready on mobile.", true); }catch(e){}
     return false;
   }
   if(typeof fileAddLinkNote !== "function"){
-    try{ appToast("Ticket Files abhi tayyar nahi — thori der baad try karein.", true); }catch(e){}
+    try{ appToast("Ticket Files is not ready yet — try again in a moment.", true); }catch(e){}
     return false;
   }
   try{
     var e = fileAddLinkNote("note", mezQuoteTitle(f), "", mezQuoteText(f), "", "");
     try{ saveNow(function(){}); }catch(e1){ save(); }
     try{ if(typeof tgSend === "function") tgSend("Fare quote saved to Ticket Files", mezQuoteTitle(f)); }catch(e0){}
-    try{ appToast("✓ Fare quote Ticket Files mein save ho gaya — mobile se WhatsApp bhej dein."); }catch(e2){}
+    try{ appToast("✓ Fare quote saved to Ticket Files — send it on WhatsApp from mobile."); }catch(e2){}
     return !!e;
   }catch(err){
-    try{ appToast("Fare quote save nahi hua — " + ((err && err.message) || err), true); }catch(e3){}
+    try{ appToast("Could not save fare quote — " + ((err && err.message) || err), true); }catch(e3){}
     return false;
   }
 }
@@ -354,11 +354,11 @@ function mezMarkupText(f){
     var s = "Meezab markup: " + String(faMoney(mk, cur)).trim();
     if(people > 1 && adt > 0) s += " (" + String(faMoney(adt, cur)).trim() + " per adult)";
     else if(adt > 0 && Math.abs(adt - mk) > 0.5) s += " (" + String(faMoney(adt, cur)).trim() + "/adult)";
-    if(Number(f.meezab_base_total) > 0) s += " · bina markup " + String(faMoney(Number(f.meezab_base_total), cur)).trim();
+    if(Number(f.meezab_base_total) > 0) s += " · before markup " + String(faMoney(Number(f.meezab_base_total), cur)).trim();
     s += f.meezab_domestic ? " · domestic" : " · international";
     return s;
   }
-  return "Meezab markup is search mein nahi — dobara search karein.";
+  return "Meezab markup is not in this search — search again.";
 }
 function mezCardHtml(f, idx){
   var segs = f.segments || [];
@@ -384,7 +384,7 @@ function mezCardHtml(f, idx){
   var h = '<div class="mez-card"><div class="mez-top">' + mezLogoHtml(f.airline_code, f.airline)
     + '<div class="mez-main"><div class="mez-airline">' + esc(f.airline || f.airline_code || "Airline")
     + (codeTxt ? '<span class="mez-code">' + esc(codeTxt) + '</span>' : '')
-    + (mezIsViewOnlyPlatform(f.platform) ? ' <span class="mez-vo" title="Booking ID par ye supplier nahi — sirf view-only ID par">view-only</span>' : '')
+    + (mezIsViewOnlyPlatform(f.platform) ? ' <span class="mez-vo" title="This supplier is not available with Booking ID — view-only ID only">view-only</span>' : '')
     + '</div>'
     + '<div class="mez-sub">' + esc(allSegs.map(function(s){ return s.flight; }).filter(Boolean).join(" · "))
     + (f.overnight ? ' · overnight' : '') + '</div></div>'
@@ -436,17 +436,17 @@ function mezCardHtml(f, idx){
   if(f.trip_type === "round") h += '<span class="mez-chip info">Round trip</span>';
   else if(f.trip_type === "multi") h += '<span class="mez-chip info">Multi-city</span>';
   h += f.refundable ? '<span class="mez-chip ok">Refundable</span>' : '<span class="mez-chip">Non-refundable</span>';
-  if(f.platform) h += '<span class="mez-chip plat" title="Kis platform/supplier se fare aaya">' + esc(f.platform) + '</span>';
+  if(f.platform) h += '<span class="mez-chip plat" title="Platform/supplier this fare came from">' + esc(f.platform) + '</span>';
   /* Alag tickets: dono taraf ka baggage apna apna he — "25KG-20KG" jaisi ek
      string se dono legs ka jod banana ghalat hota he (v3.89). */
   if(f.mixed){
     h += '<span class="mez-chip warn" title="'
-      + esc("Do alag tickets — outbound aur return alag flights/airlines ke. Jor "
-        + mezStamp(new Date(Number(f.mixed_at) || Date.now()).toISOString()) + " par dhoonda gaya.") + '">'
-      + '2 tickets · alag flights</span>';
+      + esc("Two separate tickets — outbound and return on different flights/airlines. Combined on "
+        + mezStamp(new Date(Number(f.mixed_at) || Date.now()).toISOString()) + ".") + '">'
+      + '2 tickets · different flights</span>';
     var bagOut = mezBaggageLabel(f.baggage, null), bagRet = mezBaggageLabel(f.baggage_ret, null);
-    if(bagOut) h += '<span class="mez-chip" title="Outbound ticket ka baggage">Out: ' + esc(bagOut.replace(/^Baggage /, "")) + '</span>';
-    if(bagRet) h += '<span class="mez-chip" title="Return ticket ka baggage">Ret: ' + esc(bagRet.replace(/^Baggage /, "")) + '</span>';
+    if(bagOut) h += '<span class="mez-chip" title="Outbound ticket baggage">Out: ' + esc(bagOut.replace(/^Baggage /, "")) + '</span>';
+    if(bagRet) h += '<span class="mez-chip" title="Return ticket baggage">Ret: ' + esc(bagRet.replace(/^Baggage /, "")) + '</span>';
   } else {
     var bagSum = mezBagSummary(f.baggage, f.legs);
     var bag = bagSum ? ("Baggage " + bagSum.text) : mezBaggageLabel(f.baggage, f.legs);
@@ -460,13 +460,13 @@ function mezCardHtml(f, idx){
   if(viaAll) h += '<span class="mez-chip info">via ' + esc(viaAll) + '</span>';
   if(allSegs.some(function(s){ return s.bus; })) h += '<span class="mez-chip warn">Bus connection</span>';
   if(Number(f.seats) > 0 && Number(f.seats) <= 5) h += '<span class="mez-chip warn">' + esc(String(f.seats)) + ' seats left</span>';
-  h += '<button type="button" class="mez-chip mez-m" data-mez-m="' + esc(String(idx == null ? "" : idx)) + '" title="Meezab markup dekhein (10 second baad khud chhup jayega)" aria-label="Meezab markup dekhein">M</button>';
+  h += '<button type="button" class="mez-chip mez-m" data-mez-m="' + esc(String(idx == null ? "" : idx)) + '" title="View Meezab markup (hides automatically after 10 seconds)" aria-label="View Meezab markup">M</button>';
   h += '</div>';
   h += '<div class="mez-minfo" data-mez-minfo="' + esc(String(idx == null ? "" : idx)) + '" hidden></div>';
   /* Alag tickets: client ko saaf bata dein ke ye do tickets ka jor he. */
   if(f.mixed){
-    h += '<div class="mez-pax-note">Do alag tickets ka jor — outbound aur return alag flights/airlines ke he. '
-      + 'Baggage, refund aur seat har ticket ka apna hota he; price dono tickets ka jod he.</div>';
+    h += '<div class="mez-pax-note">Combination of two separate tickets — outbound and return are on different flights/airlines. '
+      + 'Baggage, refund and seats apply per ticket; price is the total of both tickets.</div>';
   }
   /* Poore party ka breakdown — dabane par khulta he (v2.86). */
   if(hasBreak){
@@ -477,9 +477,9 @@ function mezCardHtml(f, idx){
   }
   /* Is fare ko tracker mein daal dein — route/date/flight khud bhar jate hain. */
   h += '<div class="mez-card-act">'
-    + '<button type="button" class="btn small" data-mez-file="' + esc(String(idx == null ? "" : idx)) + '" title="Ticket Files mein save karein — mobile se WhatsApp bhejein">Add to file</button>'
+    + '<button type="button" class="btn small" data-mez-file="' + esc(String(idx == null ? "" : idx)) + '" title="Save to Ticket Files — send on WhatsApp from mobile">Add to file</button>'
     + '<button type="button" class="btn small" data-mez-ss="' + esc(String(idx == null ? "" : idx)) + '">SS share</button>'
-    + '<button type="button" class="btn small" data-mez-inv="' + esc(String(idx == null ? "" : idx)) + '">Invoice banayein</button>'
+    + '<button type="button" class="btn small" data-mez-inv="' + esc(String(idx == null ? "" : idx)) + '">Create invoice</button>'
     /* Tracker sirf one-way / round trip janta he — multi-city par ye button pehli
        leg ka one-way price track karta tha, jo wo fare nahi jo dabaya gaya. Do
        alag tickets (mixed) ka jor bhi ek ticket nahi, is liye wahan button nahi. */
@@ -514,9 +514,9 @@ function mezPaxBreakdownHtml(f, pax){
     + '<tbody>' + rows.join("") + '</tbody>'
     + '<tfoot><tr><td>Party total</td><td></td><td>' + esc(faMoney(partyTotal, f.currency)) + '</td><td></td></tr></tfoot></table>'
     + (sum && Math.abs(sum - partyTotal) > 1
-      ? '<div class="mez-pax-note">Note: per-passenger fares ka jod portal ke total se thora mukhtalif he — '
-        + 'portal ka total hi bharosa mand he.</div>' : '')
-    + '<div class="mez-pax-note">Per-person fares markup ke baad ke agent fares hain (PKR), sirf reference ke liye.</div>';
+      ? '<div class="mez-pax-note">Note: the sum of per-passenger fares differs slightly from the portal total — '
+        + 'the portal total is authoritative.</div>' : '')
+    + '<div class="mez-pax-note">Per-person fares are agent fares after markup (PKR), for reference only.</div>';
 }
 /* Stops + baggage filter — airline strip yahi list se banti he (airline filter ke baghair). */
 function mezBase(){

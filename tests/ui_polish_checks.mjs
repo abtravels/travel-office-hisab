@@ -47,7 +47,7 @@ for (const q of ['abEmpty("users"', 'abEmpty("folder"', 'abEmpty("card"']) {
 }
 /* ek hi "New sale" — khaali jagah form ki taraf bhejti he, apna button nahi deti */
 assert.ok(!/id="tkEmptyNew"/.test(html), "a second New sale button is back in the empty register");
-assert.ok(/Sale form neeche khula he/.test(html), "the empty register does not point at the form");
+assert.ok(/Sale form is open below/.test(html), "the empty register does not point at the form");
 
 /* ---- tab change: native view transition, fallback barqarar ---- */
 assert.ok(/function abTabRender\(after\)/.test(html), "tab render helper missing");

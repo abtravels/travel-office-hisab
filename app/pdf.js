@@ -15,7 +15,7 @@ function loadPdfJs(){
       }catch(e){}
       resolve(window.pdfjsLib);
     };
-    s.onerror = function(){ reject(new Error("pdf.js load nahi hui")); };
+    s.onerror = function(){ reject(new Error("Could not load pdf.js")); };
     document.head.appendChild(s);
   });
   return pwPdfLib;
@@ -27,7 +27,7 @@ function loadDocx(){
     var s = document.createElement("script");
     s.src = "https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js";
     s.onload = function(){ resolve(window.docx); };
-    s.onerror = function(){ reject(new Error("docx library load nahi hui")); };
+    s.onerror = function(){ reject(new Error("Could not load the docx library")); };
     document.head.appendChild(s);
   });
   return pwDocxLib;
@@ -396,7 +396,7 @@ async function pwConvertStructured(file, lang, onMsg, onProg){
       if(!cv2){
         var pgFail = { pageNum: pnum, pageW: pageW2, pageH: pageH2, h: pageH2, ocr: true,
           lines: [{ x0: 40, x1: pageW2 - 40, yTop: 60, h: 30, size: 11, bold: false, italic: false, family: "Arial", align: "left",
-                    text: "[Is page ka OCR nahi ho saka — browser canvas dheema hai. Ise alag se iLovePDF website se convert karein.]" }],
+                    text: "[OCR failed for this page — the browser canvas is slow. Convert this page separately on the iLovePDF website.]" }],
           segs: { h: [], v: [] }, images: [], els: [] };
         pgFail.els = pwPageElements(page2, pgFail);
         pages[pnum - 1] = pgFail;
@@ -570,7 +570,7 @@ function loadJszip(){
     var s = document.createElement("script");
     s.src = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
     s.onload = function(){ resolve(window.JSZip); };
-    s.onerror = function(){ reject(new Error("JSZip load nahi hui")); };
+    s.onerror = function(){ reject(new Error("Could not load JSZip")); };
     document.head.appendChild(s);
   });
   return exactJszipLib;
@@ -718,10 +718,10 @@ async function pwBuildExactDocx(result){
 }
 function viewPdfToWord(){
   var html = '<div class="card"><h2>PDF to Word — iLovePDF style</h2>';
-  html += '<div class="hint">PDF upload karein — andar likha hua text ho to bilkul sahi nikaalegi (structure, tables, images, header/footer sab PDF jaisa, editable Word mein). Scanned/tasveer wali PDF ho to har page OCR hoga. Kuch bhi save nahi hota — sab kuch aapke device par. <b>Behtar scanned result ke liye Settings me free AI OCR key (OCR.space) dalein.</b> Pehli dafa engine internet se download hota he.</div>';
-  html += '<div class="row" style="margin-top:8px;"><div><label for="pwMode">Convert mode</label><select id="pwMode"><option value="structured">iLovePDF style — layout + tables + images + header/footer</option><option value="exact">Exact look — image background + editable text (PDF jaisa)</option><option value="text">Simple text only</option></select></div>'
-        + '<div><label for="pwLang">OCR ki zubaan (sirf scanned PDF ke liye)</label><select id="pwLang"><option value="eng">English</option><option value="eng+urd">English + Urdu (dheema, bara download)</option></select></div></div>';
-  html += '<div style="display:flex; gap:8px; margin-top:8px; align-items:center;"><button class="btn primary small" id="pwPickBtn">PDF chunein</button><input type="file" id="pwFile" accept="application/pdf,.pdf" style="display:none;"></div>';
+  html += '<div class="hint">Processed entirely on this device. For better scanned results, add a free OCR.space key in Settings.</div>';
+  html += '<div class="row" style="margin-top:8px;"><div><label for="pwMode">Convert mode</label><select id="pwMode"><option value="structured">iLovePDF style — layout + tables + images + header/footer</option><option value="exact">Exact look — image background + editable text (like the PDF)</option><option value="text">Simple text only</option></select></div>'
+        + '<div><label for="pwLang">OCR language (scanned PDFs only)</label><select id="pwLang"><option value="eng">English</option><option value="eng+urd">English + Urdu (slower, larger download)</option></select></div></div>';
+  html += '<div style="display:flex; gap:8px; margin-top:8px; align-items:center;"><button class="btn primary small" id="pwPickBtn">Choose PDF</button><input type="file" id="pwFile" accept="application/pdf,.pdf" style="display:none;"></div>';
   html += '<div class="hint" id="pwStatus" style="font-weight:600;"></div>';
   html += '<div id="pwBarWrap" style="height:8px; background:var(--line-soft); border-radius:99px; overflow:hidden; margin-top:8px; display:none;"><div id="pwBar" style="height:100%; width:0%; background:var(--blue);"></div></div>';
   html += '<div id="pwOutWrap" style="display:' + (pwText ? "block" : "none") + '; margin-top:10px;">'
@@ -734,7 +734,7 @@ function viewPdfToWord(){
 /* Dispatcher: mode ke hisaab se structured (layout) ya simple text conversion */
 async function pwProcess(file){
   if(pwBusy) return;
-  if(!file || (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf")){ alert("Sirf PDF file chunein."); return; }
+  if(!file || (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf")){ alert("Please choose a PDF file only."); return; }
   pwBusy = true;
   pwStructured = null;
   pwExact = null;
@@ -749,7 +749,7 @@ async function pwProcess(file){
     var db = document.getElementById("pwDocBtn"), cb = document.getElementById("pwCopyBtn");
     if(db) db.style.display = ""; if(cb) cb.style.display = "";
   }
-  msg("PDF khul rahi he…");
+  msg("Opening PDF…");
   if(barWrap) barWrap.style.display = "block";
   prog(0);
   try{
@@ -762,7 +762,7 @@ async function pwProcess(file){
         return "— Page " + pg.pageNum + " —\n" + (pg.lines||[]).map(function(l){ return l.text; }).join("\n");
       }).join("\n\n");
       showOut();
-      msg("✓ " + resX.pages.length + " page(s) — Exact look ready. Har cheez PDF jaisi (logo, colors, tables) — text par click karke edit karein. Ab Download Word dabayein.");
+      msg("✓ " + resX.pages.length + " page(s) — Exact look ready. Layout, logos, colors and tables match the PDF; click the text to edit. Press Download Word.");
       prog(1);
     } else if(mode === "structured"){
       var res = await pwConvertStructured(file, lang, msg, prog);
@@ -772,7 +772,7 @@ async function pwProcess(file){
       }).join("\n\n");
       showOut();
       var ocrN = res.pages.filter(function(pg){ return pg.ocr; }).length;
-      msg("✓ " + res.pages.length + " page(s) — iLovePDF style convert ho gaye. " + (ocrN ? ocrN + " scanned page(s) OCR se parhe — font size/bold/table borders approximate hongi." : "Text layer se — bilkul sahi.") + " Ab Download Word dabayein.");
+      msg("✓ " + res.pages.length + " page(s) converted in iLovePDF style. " + (ocrN ? ocrN + " scanned page(s) read by OCR — font size/bold/table borders are approximate." : "Read from the text layer — fully accurate.") + " Press Download Word.");
       prog(1);
     } else {
       await pwProcessText(file, msg, prog);
@@ -780,7 +780,7 @@ async function pwProcess(file){
       prog(1);
     }
   }catch(e){
-    msg("⚠ PDF convert nahi ho saki: " + ((e && e.message) ? e.message : "unknown error") + " — internet check karein.");
+    msg("⚠ Could not convert PDF: " + ((e && e.message) ? e.message : "unknown error") + " — check your internet connection.");
   }
   pwBusy = false;
 }
@@ -815,15 +815,15 @@ async function pwProcessText(file, msg, prog){
         await pg.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
         var txt2 = null;
         if(ocrKey){
-          msg("Page " + p + "/" + n + " — AI OCR (OCR.space) se parha ja raha he…");
+          msg("Page " + p + "/" + n + " — reading with AI OCR (OCR.space)…");
           txt2 = await ocrSpaceRecognize(cv, lang);
         }
         if(txt2 === null){
           if(!worker){
-            msg("Offline OCR engine load ho raha he… (pehli dafa thora waqt lagta he)");
+            msg("Loading offline OCR engine… (first time may take a moment)");
             worker = await (await loadTesseract()).createWorker(lang === "eng+urd" ? "eng+urd" : "eng");
           }
-          msg("Page " + p + "/" + n + " — offline OCR chal raha he…");
+          msg("Page " + p + "/" + n + " — running offline OCR…");
           var r = await worker.recognize(cv);
           txt2 = (r && r.data && r.data.text) || "";
         }
@@ -835,9 +835,9 @@ async function pwProcessText(file, msg, prog){
     }
     if(worker) worker.terminate();
     pwText = result.join("\n\n");
-    msg("✓ " + n + " page(s) convert ho gaye." + (ocrCount ? " (" + ocrCount + " scanned page(s) OCR se parhe)" : " (text layer se — bilkul sahi)"));
+    msg("✓ " + n + " page(s) converted." + (ocrCount ? " (" + ocrCount + " scanned page(s) read by OCR)" : " (from the text layer — fully accurate)"));
   }catch(e){
-    msg("⚠ PDF convert nahi ho saki: " + ((e && e.message) ? e.message : "unknown error") + " — internet check karein.");
+    msg("⚠ Could not convert PDF: " + ((e && e.message) ? e.message : "unknown error") + " — check your internet connection.");
   }
 }
 async function pwDownload(){
@@ -862,6 +862,6 @@ async function pwDownload(){
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
   }catch(e){
-    alert("Word file nahi ban saki (internet check karein): " + e);
+    alert("Could not create the Word file (check your internet connection): " + e);
   }
 }

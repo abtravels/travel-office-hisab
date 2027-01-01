@@ -97,44 +97,108 @@ assert.equal(run("mezCheapest({ fares:[] })"), null);
 assert.equal(run("mezFlexLabel('2026-12-27')"), "Sun 27 Dec");
 const k1 = run("mezFlexKey({ origin:'KHI', destination:'DXB', trip_type:'round', departure_date:'2026-12-27', return_date:'2027-01-06', adults:1 })");
 const k2 = run("mezFlexKey({ origin:'KHI', destination:'DXB', trip_type:'round', departure_date:'2026-12-29', return_date:'2027-01-08', adults:1 })");
-const k3 = run("mezFlexKey({ origin:'KHI', destination:'DXB', trip_type:'round', departure_date:'2026-12-29', return_date:'2027-01-09', adults:1 })");
-assert.equal(k1, k2, "same trip length on another day keeps the strip");
-assert.notEqual(k1, k3, "a different trip length starts a new strip");
+const k3 = run("mezFlexKey({ origin:'KHI', destination:'DXB', trip_type:'round', departure_date:'2026-12-29', return_date:'2027-01-20', adults:1 })");
+assert.equal(k1, k2, "same route/trip on another day keeps the strips");
+assert.equal(k1, k3, "date/stay changes keep the strips (dates are not part of the key)");
 
-/* ---------- v4.07: patti scroll par aur tareekhein ---------- */
-assert.equal(run(`MEZ.flex = { base:{ departure_date:'2026-12-27', trip_type:'round' }, stay:3,
-  spanL:3, spanR:3, lanes:0, busy:false, stop:false, days:[] };
-  MEZ.flex.days = mezFlexDates('2026-12-27').map(function(d){ return mezFlexNewDay(MEZ.flex, d); });
-  MEZ.flex.days.length;`), 7, "the strip starts with ±3 days");
-assert.equal(run("MEZ.flex.days[0].ret"), "2026-12-27", "an earlier date keeps the same trip length");
-assert.equal(run("mezFlexExtend(1)"), 3, "scrolling right does not add three days");
-assert.equal(run("MEZ.flex.spanR"), 6, "the right edge did not move");
-assert.equal(run("MEZ.flex.days[MEZ.flex.days.length-1].date"), "2027-01-02", "the last loaded date is wrong");
-assert.equal(run("mezFlexExtend(-1)"), 3, "scrolling left does not add three days");
-assert.equal(run("MEZ.flex.days[0].date"), "2026-12-21", "the first loaded date is wrong");
-assert.equal(run("MEZ.flex.days.length"), 13, "days were duplicated or lost");
-run("MEZ.flex.spanR = MEZ_FLEX_MAX;");
-assert.equal(run("mezFlexExtend(1)"), 0, "dates load past the ±14 day limit");
+/* ---------- v4.34: per-leg/date strips ---------- */
+assert.equal(run(`MEZ.flex = { base:{ departure_date:'2026-12-27', trip_type:'oneway' },
+  strips:[{ kind:'dep', label:'x', sel:'2026-12-27', spanL:0, spanR:0, days:[] }] };
+  mezFlexBuildDays(MEZ.flex, 0);
+  MEZ.flex.strips[0].days.length;`), 7, "one-way strip starts with ±3 days");
+assert.equal(run("mezFlexExtend(0, 1)"), 3, "scrolling right adds three days");
+assert.equal(run("MEZ.flex.strips[0].spanR"), 6, "the right edge did not move");
+assert.equal(run("MEZ.flex.strips[0].days[MEZ.flex.strips[0].days.length-1].date"), "2027-01-02", "the last loaded date is wrong");
+assert.equal(run("mezFlexExtend(0, -1)"), 3, "scrolling left adds three days");
+assert.equal(run("MEZ.flex.strips[0].days[0].date"), "2026-12-21", "the first loaded date is wrong");
+assert.equal(run("MEZ.flex.strips[0].days.length"), 13, "days were duplicated or lost");
+run("MEZ.flex.strips[0].spanR = MEZ_FLEX_MAX;");
+assert.equal(run("mezFlexExtend(0, 1)"), 0, "dates load past the ±14 day limit");
 
 /* guzri hui tareekhein dobara nahi aatin — left side band ho jata he */
 assert.equal(run("mezFlexDates('2026-12-21').length"), 5, "past dates are skipped when the strip is built");
-run(`MEZ.flex = { base:{ departure_date:'2026-12-21', trip_type:'oneway' }, stay:0,
-  spanL:3, spanR:3, lanes:0, busy:false, stop:false, days:[] };
-  MEZ.flex.days = mezFlexDates('2026-12-21').map(function(d){ return mezFlexNewDay(MEZ.flex, d); });`);
-assert.equal(run("mezFlexExtend(-1)"), 0, "a date before today was loaded");
-assert.equal(run("MEZ.flex.spanL"), 14, "the left side is not marked finished");
+run(`MEZ.flex = { base:{ departure_date:'2026-12-21', trip_type:'oneway' },
+  strips:[{ kind:'dep', label:'x', sel:'2026-12-21', spanL:0, spanR:0, days:[] }] };
+  mezFlexBuildDays(MEZ.flex, 0);`);
+assert.equal(run("MEZ.flex.strips[0].days.length"), 5, "days before today are not built");
+assert.equal(run("mezFlexExtend(0, -1)"), 0, "a date before today was loaded");
+assert.equal(run("MEZ.flex.strips[0].spanL"), 14, "the left side is not marked finished");
+
+/* round trip: Going aur Return ki apni apni strips, dates alag */
+assert.equal(run(`MEZ.flex = { base:{ origin:'KHI', destination:'DXB', trip_type:'round',
+  departure_date:'2026-12-27', return_date:'2027-01-06', adults:1 },
+  strips: mezFlexStripsFor({ origin:'KHI', destination:'DXB', trip_type:'round',
+    departure_date:'2026-12-27', return_date:'2027-01-06' }).map(function(s){ s.spanL=0; s.spanR=0; s.days=[]; return s; }) };
+  mezFlexBuildDays(MEZ.flex, 0); mezFlexBuildDays(MEZ.flex, 1);
+  MEZ.flex.strips.length + '|' + MEZ.flex.strips[0].label + '|' + MEZ.flex.strips[1].label;`),
+  "2|Going — KHI → DXB|Return — DXB → KHI", "round trip gets Going and Return strips");
+assert.equal(run("MEZ.flex.strips[0].days.map(function(d){ return d.date; }).join(',')"),
+  "2026-12-25,2026-12-26,2026-12-27,2026-12-28,2026-12-29", "going strip starts ±2 days");
+assert.equal(run("MEZ.flex.strips[1].days.map(function(d){ return d.date; }).join(',')"),
+  "2027-01-04,2027-01-05,2027-01-06,2027-01-07,2027-01-08", "return strip starts ±2 days");
+assert.equal(run("mezFlexDayValid(MEZ.flex, 0, '2027-01-07')"), false, "going date after return date is not valid");
+assert.equal(run("mezFlexDayValid(MEZ.flex, 1, '2026-12-26')"), false, "return date before departure is not valid");
+const roundRet = JSON.parse(run("JSON.stringify(mezFlexApply(MEZ.flex.base, MEZ.flex.strips[1], '2027-01-08'))"));
+assert.equal(roundRet.return_date, "2027-01-08", "return strip changes only the return date");
+assert.equal(roundRet.departure_date, "2026-12-27", "return strip keeps departure date fixed");
+const roundDep = JSON.parse(run("JSON.stringify(mezFlexApply(MEZ.flex.base, MEZ.flex.strips[0], '2026-12-25'))"));
+assert.equal(roundDep.departure_date, "2026-12-25", "going strip changes only the departure date");
+assert.equal(roundDep.return_date, "2027-01-06", "going strip keeps return date fixed");
+
+/* multi-city: har leg ki apni strip; ek leg badalne par baqi legs wahi */
+assert.equal(run(`MEZ.flex = { base:{ origin:'KHI', destination:'MED', trip_type:'multi',
+  departure_date:'2026-12-27', return_date:'', adults:1,
+  legs:[{origin:'KHI',destination:'MED',date:'2026-12-27'},{origin:'JED',destination:'KHI',date:'2027-01-06'}] },
+  strips: mezFlexStripsFor({ origin:'KHI', destination:'MED', trip_type:'multi',
+    legs:[{origin:'KHI',destination:'MED',date:'2026-12-27'},{origin:'JED',destination:'KHI',date:'2027-01-06'}] })
+    .map(function(s){ s.spanL=0; s.spanR=0; s.days=[]; return s; }) };
+  mezFlexBuildDays(MEZ.flex, 0); mezFlexBuildDays(MEZ.flex, 1);
+  MEZ.flex.strips.length + '|' + MEZ.flex.strips[0].label + '|' + MEZ.flex.strips[1].label;`),
+  "2|Leg 1 — KHI → MED|Leg 2 — JED → KHI", "multi-city gets one strip per leg");
+assert.equal(run("mezFlexDayValid(MEZ.flex, 0, '2027-01-07')"), false, "leg 1 after leg 2 is not valid");
+assert.equal(run("mezFlexDayValid(MEZ.flex, 1, '2026-12-26')"), false, "leg 2 before leg 1 is not valid");
+assert.equal(run("mezFlexDayValid(MEZ.flex, 1, '2027-01-08')"), true, "leg 2 can move later independently");
+assert.deepEqual(JSON.parse(await run(`(async function(){
+  var got = null; var old = mezFetchSearch;
+  mezFetchSearch = async function(p){ got = p; return { fares: [] }; };
+  await mezFlexFetchDay(MEZ.flex, 1, { date:'2027-01-08' });
+  var p2 = { departure_date:got.departure_date, ret:got.return_date, legs:got.legs, pages:got.pages, light:got.light };
+  await mezFlexFetchDay(MEZ.flex, 0, { date:'2026-12-28' });
+  mezFetchSearch = old;
+  return JSON.stringify({ first:p2, second:{ departure_date:got.departure_date, legs:got.legs } });
+})()`)), {
+  first: { departure_date: "2026-12-27", ret: "", pages: 1, light: true, legs: [
+    { origin: "KHI", destination: "MED", date: "2026-12-27" },
+    { origin: "JED", destination: "KHI", date: "2027-01-08" }
+  ] },
+  second: { departure_date: "2026-12-28", legs: [
+    { origin: "KHI", destination: "MED", date: "2026-12-28" },
+    { origin: "JED", destination: "KHI", date: "2027-01-06" }
+  ] }
+}, "each multi-city strip changes only its own leg date, and flex day searches are light (1 page)");
 
 /* wiring: scroll + ‹ › arrows */
-assert.ok(html.includes('id="mezFlexStrip"') && html.includes('data-mez-flex-more="-1"'),
-  "the dates strip has no scroll container and arrows");
+assert.ok(html.includes('data-mez-flex-strip="') && html.includes('data-mez-flex-more="-1"') && html.includes('mez-flex-sec'),
+  "the per-leg dates strips have no scroll containers and arrows");
 assert.ok(/\.mez-flex\{[^}]*overflow-x:auto/.test(html), "the dates strip does not scroll sideways");
 assert.ok(/\.mez-flex-nav\[disabled\]/.test(html), "the arrows have no disabled state");
 assert.ok(html.includes("function mezFlexScrollCheck("), "reaching the edge does not load more dates");
 
 /* wiring */
 assert.ok(html.includes('id="faFlex"') && html.includes('id="faMeezabFlex"'), "flexible dates checkbox + strip host");
-assert.ok(html.includes('var flexOn = flexRequested && trip !== "multi" && picks.length === 1;'),
-  "flexible dates only on a single-airport one-way / round trip");
+assert.ok(html.includes('var flexOn = flexRequested && picks.length === 1 && flexMultiOk;'),
+  "flexible dates only on a single-airport search (one-way / round / multi-city)");
+assert.ok(html.includes('var flexMultiOk = trip !== "multi" || (Array.isArray(payload.legs) && payload.legs.length >= 2);'),
+  "multi-city flexible dates require complete legs");
+assert.ok(!html.includes('flexible.disabled = trip === "multi";'),
+  "flexible dates checkbox must stay enabled for multi-city");
+assert.ok(html.includes("if(strip.kind === \"ret\") set(\"faRet\", day.date);")
+  && html.includes("if(legIds[strip.index]) set(legIds[strip.index], day.date);"),
+  "tapping a date must update the matching date field for round / multi-city");
+assert.ok(html.includes("var MEZ_FLEX_AUTO_RETRY = 2;") && html.includes("day.autoTries = (day.autoTries || 0) + 1;")
+  && html.includes("permanent = /valid future date|tarteeb|alag hone|chahiye|invalid|budget|limit/i.test(msg);"),
+  "failed flexible dates must auto-retry (limited, not budget/validation errors)");
+assert.ok(html.includes("d.state === \"pending\"") && html.includes("Searching remaining dates…"), "auto-retry pending state wiring");
 assert.ok(html.includes('data-mez-inv="'), "fare card has the invoice button");
 assert.ok(html.indexOf('id="faTrip"') < html.indexOf('id="faDate"'), "trip box sits above the dates");
 
@@ -168,7 +232,7 @@ assert.equal(bagRet({ trip: "round", bag: 0, bagRet: 0 }), "");
 assert.equal(bagRet({ trip: "one", bag: 20 }), "");
 /* v3.44: pages ki hadd se zyada options hon to jawab bata de */
 assert.ok(worker.includes("if (total > jobCount * PAGE) output.capped = true;"), "worker flags a capped result");
-assert.ok(html.includes("capped:!!j.capped") && html.includes("sirf sab se saste dekhe gaye"), "app shows the capped note");
+assert.ok(html.includes("capped:!!j.capped") && html.includes("showing cheapest only"), "app shows the capped note");
 
 /* v3.54: worker 1102 (memory limit) par app khud ek dafa halki search kare —
    flexible dates / round trip ki "aadhi fail" searches isi se bachti hain. */

@@ -216,7 +216,7 @@ function device(gh, state, clock) {
   assert.equal(gh.puts, 0, "6: nothing to push");
   assert.equal(r1.ok, false);
   assert.ok(r1.info, "6: info is given, so the UI can tell 'up to date' from an error");
-  assert.ok(/latest/i.test(pc.status), "6: status says up to date");
+  assert.ok(/latest|up to date/i.test(pc.status), "6: status says up to date");
   /* GitHub band: info nahi aata */
   const down = { api: () => Promise.reject(new Error("Failed to fetch")) };
   const off = device(down, start(), clock);
@@ -257,7 +257,7 @@ assert.ok(!/cacheAirLogos\(\);\s*autoDistribute\(\);/.test(html), "9: no uncondi
 assert.ok(html.includes("syncPull(function(){ render(); autoDistribute(); });"), "9: split runs after the pull");
 assert.ok(html.includes('if(shaMismatch(e) && tries < 3){ ghSyncSha = null; return doPush(after, tries + 1); }'), "9: a conflict re-merges instead of overwriting");
 assert.ok(!html.includes("GitHub had older data — your newer data was sent to GitHub"), "9: old 'newer timestamp wins everything' path is gone");
-assert.ok(html.includes('(info ? syncStatusMsg : "✗ GitHub se data load nahi hua'), "9: Pull now tells 'up to date' from a failure");
+assert.ok(html.includes('(info ? syncStatusMsg : "✗ Could not load data from GitHub'), "9: Pull now tells 'up to date' from a failure");
 assert.ok(html.includes('else init.cache = "no-store";'), "9: GitHub reads are never served from the browser cache");
 
 console.log("Sync merge checks passed (stale phone keeps PC's new sale + paid mark, field merge, deletes, expenses, one month split, up-to-date vs error, first sync, empty repo)");

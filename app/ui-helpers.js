@@ -1,20 +1,20 @@
 function totalsPinOk(){
   var pin = String(S.settings.totalsPin || "");
   if(!pin){
-    var p1 = prompt("Show totals ke liye pehle passcode set karein (kam az kam 4 characters):");
+    var p1 = prompt("Set a passcode first to show totals (at least 4 characters):");
     if(p1 == null) return false;
     p1 = String(p1).trim();
-    if(p1.length < 4){ alert("Passcode kam az kam 4 characters ka hona chahiye."); return false; }
-    var p2 = prompt("Passcode dobara likhein (confirm):");
+    if(p1.length < 4){ alert("Passcode must be at least 4 characters."); return false; }
+    var p2 = prompt("Re-enter passcode (confirm):");
     if(p2 == null) return false;
-    if(String(p2).trim() !== p1){ alert("Passcode match nahi hua — dobara koshish karein."); return false; }
+    if(String(p2).trim() !== p1){ alert("Passcodes do not match — try again."); return false; }
     S.settings.totalsPin = p1;
     save();
     return true;
   }
-  var got = prompt("Passcode likhein (Show totals):");
+  var got = prompt("Enter passcode (Show totals):");
   if(got == null) return false;
-  if(String(got).trim() !== pin){ alert("Ghalat passcode."); return false; }
+  if(String(got).trim() !== pin){ alert("Incorrect passcode."); return false; }
   return true;
 }
 /* Stat tile ka number badla ho to ek chhota spring pop (motion). Value DOM se

@@ -46,14 +46,14 @@ function appCtx() {
 const A = appCtx();
 
 assert.equal(A.trkMoney(27760, "PKR"), "PKR 27,760");
-assert.equal(A.trkNextText({ every: 5, lastCheckAt: Date.now() - 2 * 60000 }), "3 min baad");
-assert.equal(A.trkNextText({ every: 5, lastCheckAt: Date.now() - 9 * 60000 }), "abhi");
+assert.equal(A.trkNextText({ every: 5, lastCheckAt: Date.now() - 2 * 60000 }), "in 3 min");
+assert.equal(A.trkNextText({ every: 5, lastCheckAt: Date.now() - 9 * 60000 }), "now");
 assert.equal(A.trkNextText({ paused: true }), "paused");
-assert.equal(A.trkNextText({ every: 5, lastCheckAt: 0 }), "abhi");
-assert.equal(A.trkAgoText(0), "kabhi nahi");
-assert.equal(A.trkAgoText(Date.now() - 30 * 1000), "abhi");
-assert.equal(A.trkAgoText(Date.now() - 5 * 60000), "5 min pehle");
-assert.equal(A.trkAgoText(Date.now() - 3 * 3600 * 1000), "3 ghante pehle");
+assert.equal(A.trkNextText({ every: 5, lastCheckAt: 0 }), "now");
+assert.equal(A.trkAgoText(0), "never");
+assert.equal(A.trkAgoText(Date.now() - 30 * 1000), "just now");
+assert.equal(A.trkAgoText(Date.now() - 5 * 60000), "5 min ago");
+assert.equal(A.trkAgoText(Date.now() - 3 * 3600 * 1000), "3 hours ago");
 /* v3.55: "Check: X pehle" aakhri check ke khatam hone se, aur agla check
    shuru hone se gina jata he — 5-min tracker 6 min par nahi chalta. */
 {
@@ -62,8 +62,8 @@ assert.equal(A.trkAgoText(Date.now() - 3 * 3600 * 1000), "3 ghante pehle");
     lastCheckAt: Date.now() - 6 * 60000, lastCheckDoneAt: Date.now() - 60000,
     last: { amount: 50000, currency: "PKR" }, history: [{ at: 1, amount: 50000 }]
   });
-  assert.ok(/Check: <span data-trk-ago="t1">1 min pehle<\/span>/.test(row), "ago must use the finished time: " + row);
-  assert.ok(/agla check: <span data-trk-next="t1">/.test(row), "next-check label missing");
+  assert.ok(/Check: <span data-trk-ago="t1">1 min ago<\/span>/.test(row), "ago must use the finished time: " + row);
+  assert.ok(/next check: <span data-trk-next="t1">/.test(row), "next-check label missing");
 }
 
 /* v3.78: purane tracker (tax field ke baghair) ko display mein Price Lookup jaisa
@@ -100,27 +100,27 @@ assert.ok(sparkUp.indexOf("var(--red)") > 0, "rising line = red");
   /* v3.73: "aaj raat 11 baje" option hata diya gaya — ab sirf aaj/kal/date ka format check hota he. */
   const tonight = new Date(); tonight.setHours(23, 0, 0, 0);
   const lbl = A.trkUntilText(tonight.getTime());
-  assert.ok(lbl.indexOf("aaj") === 0, "today = aaj: " + lbl);
+  assert.ok(lbl.indexOf("today") === 0, "today = today: " + lbl);
   assert.ok(/[ap]m$/.test(lbl), "has am/pm: " + lbl);
 }
 {
   const tom = new Date(); tom.setDate(tom.getDate() + 1); tom.setHours(21, 0, 0, 0);
   const lbl = A.trkUntilText(tom.getTime());
-  assert.ok(lbl.indexOf("kal") === 0, "tomorrow = kal: " + lbl);
+  assert.ok(lbl.indexOf("tomorrow") === 0, "tomorrow = tomorrow: " + lbl);
 }
 {
   const far = new Date(); far.setDate(far.getDate() + 10); far.setHours(9, 30, 0, 0);
   const lbl = A.trkUntilText(far.getTime());
-  assert.ok(lbl.indexOf("aaj") !== 0 && lbl.indexOf("kal") !== 0, "far = date form: " + lbl);
+  assert.ok(lbl.indexOf("today") !== 0 && lbl.indexOf("tomorrow") !== 0, "far = date form: " + lbl);
 }
 
 /* v3.25 plan hint + row */
 {
   const p1 = A.trkPlanText(30, 0, "");
-  assert.ok(p1.includes("~48 checks") && p1.includes("band na karein"), p1);
+  assert.ok(p1.includes("~48 checks") && p1.includes("until you turn it off"), p1);
   const p2 = A.trkPlanText(5, Date.now() + 3 * 86400000, "2026-11-20");
   assert.ok(p2.includes("~288 checks") && p2.includes("budget"), p2);
-  assert.ok(p2.includes("flight ki date ke baad"), "warns when until > departure: " + p2);
+  assert.ok(p2.includes("tracking after the flight date"), "warns when until > departure: " + p2);
   const row = A.trackerRow({ id: "x", origin: "KHI", destination: "UET", departure: FUT(35), every: 30,
     until: Date.now() + 2 * 3600000, last: { amount: 20300, currency: "PKR" },
     history: [{ amount: 22000 }, { amount: 19800 }, { amount: 20300 }] });
@@ -595,7 +595,7 @@ assert.ok(fs.readFileSync(ROOT + "/pricebot-worker.js", "utf8").indexOf("checkTr
 assert.ok(wsrc.indexOf("Kab tak") > 0, "worker 'kab tak' expiry logic");
 assert.ok(html.indexOf('data-tab="tracker"') > 0, "nav entry (tracker alag tab)");
 assert.ok(html.indexOf("viewTracker()") > 0, "render wired");
-assert.ok(html.indexOf("Kab tak track karein?") > 0, "'kb tak' field in tracker form");
+assert.ok(html.indexOf("Track until?") > 0, "'kb tak' field in tracker form");
 assert.ok(html.indexOf("Track this flight price") > 0, "fare card track button label");
 /* v3.27: plane button (header + bottom bar) -> 3 options menu */
 assert.ok(/bf\.addEventListener\("click"[\s\S]{0,120}flyMenuOpen\(bf\)/.test(html), "header plane opens menu");

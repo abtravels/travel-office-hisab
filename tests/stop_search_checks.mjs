@@ -32,9 +32,9 @@ const ctx = vm.createContext({
     country: { busy: true, stopped: false, done: 0, rows: [
       { state: "ok" }, { state: "searching" }, { state: "pending" }
     ] },
-    flex: { busy: true, stop: false, days: [
+    flex: { busy: true, stop: false, strips: [{ days: [
       { state: "ok" }, { state: "searching" }, { state: "pending" }
-    ] }
+    ] }] }
   },
   document: { getElementById: () => null },
   sessionStorage: { removeItem() {} },
@@ -57,7 +57,7 @@ assert.equal(ctx.MEZ.country.stopped, true, "country list not marked stopped");
 assert.deepEqual([...ctx.MEZ.country.rows].map((r) => r.state), ["ok", "err", "err"], "country pending rows not stopped");
 assert.equal(ctx.MEZ.flex.busy, false, "flexible dates still busy after Stop");
 assert.equal(ctx.MEZ.flex.stop, true, "flexible dates lane stop flag missing");
-assert.deepEqual([...ctx.MEZ.flex.days].map((d) => d.state), ["ok", "err", "err"], "flex pending days not stopped");
+assert.deepEqual([...ctx.MEZ.flex.strips[0].days].map((d) => d.state), ["ok", "err", "err"], "flex pending days not stopped");
 assert.equal(ac.signal.aborted, true, "in-flight fetch signal was not aborted");
 assert.equal(ctx.MEZ_RUN_SEQ, 8, "run sequence did not advance past the stopped run");
 assert.equal(ctx.btnBusy, false, "search button did not return to idle");

@@ -58,7 +58,7 @@ assert.ok(cards.includes(">M</button>"), "M chip label missing");
 assert.ok(cards.includes('class="mez-minfo" data-mez-minfo="'), "markup info box missing");
 assert.ok(cards.includes("function mezMarkupText(f)"), "markup text helper missing");
 assert.ok(cards.includes("Meezab markup: "), "markup text label missing");
-assert.ok(cards.includes("bina markup "), "pre-markup base not shown");
+assert.ok(cards.includes("before markup "), "pre-markup base not shown");
 assert.ok(results.includes('data-mez-m') && results.includes("mezMarkupTimers"), "M click handler missing");
 assert.ok(results.includes("}, 10000);"), "markup should hide after 10 seconds");
 assert.ok(results.includes("box.textContent = mezMarkupText(f);"), "click does not show markup");

@@ -9,12 +9,12 @@ async function meezabLookup(){
   /* Portal (aur airlines) mein har infant ke liye ek adult chahiye — warna
      search ya to fail hoti he ya bewajah lambi. */
   if((pax.lap + pax.seat) > pax.adults){
-    mezMsg("Har infant ke liye ek adult zaroori he — infants (lap + seat mila kar) adults se zyada nahi ho sakte.");
+    mezMsg("Each infant needs one adult — infants (lap + seat combined) cannot exceed adults.");
     return;
   }
   /* Meezab portal jaisa poora party — 10 adult / 10 child / 10 infant tak. */
   if(pax.adults > MEZ_MAX_ADULTS || pax.children > MEZ_MAX_CHILDREN || (pax.lap + pax.seat) > MEZ_MAX_INFANTS){
-    mezMsg("Meezab mein 10 adult, 10 child aur 10 infant (lap + seat mila kar) tak search ho sakti he."); return;
+    mezMsg("Meezab supports up to 10 adults, 10 children and 10 infants (lap + seat combined)."); return;
   }
   /* One-way, round trip aur multi-city (2–5 legs) — teeno portal se.
      Cabin bhi portal jaisa (Economy / Premium / Business / First). */
@@ -23,14 +23,14 @@ async function meezabLookup(){
   var cls = String(val("faClass") || "").toLowerCase();
   var origin = val("faFrom").trim().toUpperCase(), toRaw = val("faTo").trim(), date = val("faDate");
   if(!/^[A-Z]{3}$/.test(origin) || !date){
-    mezMsg("From ka IATA code (misal KHI) aur departure date dalein."); return;
+    mezMsg("Enter the From IATA code (e.g. KHI) and departure date."); return;
   }
   var ret = val("faRet");
   if(trip === "round" && !ret){
-    mezMsg("Round trip ke liye Return date bhi chunein."); return;
+    mezMsg("Choose a Return date for round trip."); return;
   }
   if(trip === "round" && ret < date){
-    mezMsg("Return date departure se pehle nahi ho sakti."); return;
+    mezMsg("Return date cannot be before departure."); return;
   }
   var leg2From = "", leg2To = "", leg2Date = "";
   var extra = trip === "multi" ? FareDesk.legs() : [];
@@ -39,13 +39,13 @@ async function meezabLookup(){
     leg2To = val("faTo2").trim().toUpperCase();
     leg2Date = val("faDate2");
     if(!/^[A-Z]{3}$/.test(leg2From) || !/^[A-Z]{3}$/.test(leg2To) || !leg2Date){
-      mezMsg("Multi-city ke liye Leg 2 ka From, To aur date bhi dalein."); return;
+      mezMsg("Enter From, To and a date for Leg 2 in multi-city."); return;
     }
     if(leg2From === leg2To){
-      mezMsg("Leg 2 mein From aur To alag hone chahiye."); return;
+      mezMsg("Leg 2 From and To must be different."); return;
     }
     if(leg2Date < date){
-      mezMsg("Leg 2 ki date leg 1 se pehle nahi ho sakti."); return;
+      mezMsg("Leg 2 date cannot be before leg 1."); return;
     }
     var problem = FareDesk.validate(extra, leg2Date);
     if(problem){ mezMsg(problem); return; }
@@ -54,8 +54,8 @@ async function meezabLookup(){
   /* Country search ab teeno trip types mein — one-way, round trip aur multi-city.
      "UAE"/"USA" jaise 3-letter alias bhi country hi hain (airport code nahi). */
   /* Country/city search ke liye airport list zaroori he — pehle load karwa lein. */
-  if(!toRaw){ mezMsg("Destination airport, city ya country likhein."); return; }
-  if(date < today()){ mezMsg("Departure date aaj ya us ke baad ki chunein."); return; }
+  if(!toRaw){ mezMsg("Enter a destination airport, city or country."); return; }
+  if(date < today()){ mezMsg("Choose a departure date today or later."); return; }
   var nonStop = !!(document.getElementById("faNonStop")||{}).checked;
   var airline = val("faAirline");
   var flexRequested = !!(document.getElementById("faFlex")||{}).checked;
@@ -63,11 +63,11 @@ async function meezabLookup(){
   var seq0 = MEZ_RUN_SEQ;
   MEZ.busy = true;
   mezSetBtnBusy(true);
-  mezSetStage("Airports ki list load ho rahi he…");
+  mezSetStage("Loading airport list…");
   host.innerHTML = mezPanelHtml();
   mezBindPanel();
   try{ await mezAirportsReady(); }
-  catch(e){ if(seq0 !== MEZ_RUN_SEQ) return; MEZ.busy = false; mezAbortStage(); mezMsg("Airport list load nahi hui. Dobara try karein."); return; }
+  catch(e){ if(seq0 !== MEZ_RUN_SEQ) return; MEZ.busy = false; mezAbortStage(); mezMsg("Could not load airport list. Try again."); return; }
   finally{ if(seq0 === MEZ_RUN_SEQ){ MEZ.busy = false; mezSetBtnBusy(false); } }
   if(seq0 !== MEZ_RUN_SEQ) return;
   var plan = null;
@@ -84,7 +84,7 @@ async function meezabLookup(){
   if(!plan) plan = mezLocateAirports(toRaw);
   if(!plan || !plan.list.length){
     mezAbortStage();
-    mezMsg("To mein IATA code (DXB) ya country/city ka naam (UAE, Dubai) dalein."); return;
+    mezMsg("Enter an IATA code (DXB) or country/city name (UAE, Dubai) in To."); return;
   }
   var mainTo = plan.list[0].iata;
   var payload = { origin:origin, destination:mainTo, departure_date:date,
@@ -107,18 +107,25 @@ async function meezabLookup(){
     .slice(0, pickCap).map(function(a){
       return { iata:a.iata, city:a.city || "", name:a.name || "" };
     });
-  if(!picks.length){ mezAbortStage(); mezMsg("From aur To alag hone chahiye. Doosra airport chunein."); return; }
+  if(!picks.length){ mezAbortStage(); mezMsg("From and To must be different. Choose another airport."); return; }
   payload.destination = picks[0].iata;
   if(connect) payload.legs = mezLegsForCountry(payload.legs, payload.destination);
   mezLastSave(payload);
-  /* Flexible dates: sirf ek airport ki one-way / round trip search par. */
-  var flexOn = flexRequested && trip !== "multi" && picks.length === 1;
+  /* Flexible dates: ek airport ki search par (one-way / round trip / multi-city).
+     Multi-city mein poori trip ki saari legs ki dates ek sath shift hoti hein.
+     Country/city (ek se zyada airport) par flex nahi chalta. */
+  var flexMultiOk = trip !== "multi" || (Array.isArray(payload.legs) && payload.legs.length >= 2);
+  var flexOn = flexRequested && picks.length === 1 && flexMultiOk;
   if(!flexOn || !MEZ.flex || MEZ.flex.key !== mezFlexKey(Object.assign({}, payload, { destination:picks[0].iata }))
-      || !mezFlexDay(MEZ.flex, date)){
+      || !mezFlexHasDate(MEZ.flex, date)){
     MEZ.flex = null;
     mezRenderFlex();
   }
   var run = ++MEZ_RUN_SEQ;
+  /* Nayi search se pehle purani flexible lanes band karein — warna purani
+     multi-city / round searches worker par jama ho kar nayi search ko bhi
+     "Failed to fetch" kar deti thin (v4.35). */
+  if(MEZ.flex && MEZ.flex.busy){ MEZ.flex.stop = true; MEZ.flex.busy = false; }
   mezAbortAll();
   mezAbortNew();
   MEZ.busy = true;
@@ -148,7 +155,7 @@ async function meezabLookup(){
       MEZ.fares = []; MEZ.info = null; MEZ.payload = null;
       MEZ.country = null;
       var ch = document.getElementById("faMeezabCountry"); if(ch) ch.innerHTML = "";
-      mezSetStage("Login ho raha he, phir saari flights load hongi. Round trip mein thora zyada waqt lagta he — aap doosre tab par bhi ja sakte hain.");
+      mezSetStage("Logging in, then loading all flights. Round trip takes a little longer — you can switch to another tab.");
       host = document.getElementById("faMeezabResults");
       if(host){ host.innerHTML = mezPanelHtml(); mezBindPanel(); }
       /* Domestic round trip: alag flights (2 tickets) ka jor bhi ISI WAQT —
@@ -189,7 +196,7 @@ async function meezabLookup(){
       if(mixJob){
         var quick = await Promise.race([mixJob, new Promise(function(res){ setTimeout(res, 150, null); })]);
         if(quick === null){
-          mezNote("Alag flights: jaane aur wapsi ki one-way prices (2 tickets) dhoondi ja rahi hain…");
+          mezNote("Separate flights: looking up one-way prices for outbound and return (2 tickets)…");
           quick = await mixJob;
         }
         if(run === MEZ_RUN_SEQ) mezMixedFinish(quick, payload, run);
@@ -253,12 +260,12 @@ async function mezRefresh(auto){
   if(MEZ.budget && Date.parse(MEZ.budget.reset_at) <= Date.now()) MEZ.budget = null;
   /* Budget khatam ho to auto-refresh na chale — warna har dafa 429 aayega. */
   if(auto && MEZ.budget && Number(MEZ.budget.left) === 0){
-    MEZ.autoErr = "aaj ki Meezab searches khatam — kal reset par auto-refresh chalega";
+    MEZ.autoErr = "today's Meezab searches are used up — auto-refresh will resume after reset tomorrow";
     mezRender();
     return;
   }
   if(auto && mezAutoBudgetLeft() <= 0){
-    MEZ.autoErr = "aaj ke auto-refresh khatam — ↻ se manual refresh karein";
+    MEZ.autoErr = "today's auto-refreshes are used up — refresh manually with ↻";
     mezRender();
     return;
   }
@@ -327,21 +334,21 @@ function ignavSearch(){
   var extra = trip === "multi" ? FareDesk.legs() : [];
   var problem = FareDesk.validate(extra,date2);
   if(problem){ faSetStatus(problem,true); return; }
-  if(!key && !proxy){ faSetStatus("⚠ Setup missing — Settings → “Flight prices — Ignav” → proxy URL (ya key) save karein.", true); return; }
-  if(!/^[A-Z]{3}$/.test(f) || !/^[A-Z]{3}$/.test(t)){ faSetStatus("From/To 3-letter IATA codes hain (KHI, LHE, DXB…).", true); return; }
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ faSetStatus("Departure date select karein.", true); return; }
-  if(trip === "round" && !/^\d{4}-\d{2}-\d{2}$/.test(ret)){ faSetStatus("Round trip ke liye return date select karein.", true); return; }
+  if(!key && !proxy){ faSetStatus("⚠ Setup missing — save a proxy URL (or key) in Settings → “Flight prices — Ignav”.", true); return; }
+  if(!/^[A-Z]{3}$/.test(f) || !/^[A-Z]{3}$/.test(t)){ faSetStatus("From/To are 3-letter IATA codes (KHI, LHE, DXB…).", true); return; }
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ faSetStatus("Select a departure date.", true); return; }
+  if(trip === "round" && !/^\d{4}-\d{2}-\d{2}$/.test(ret)){ faSetStatus("Select a return date for round trip.", true); return; }
   if(trip === "multi"){
-    if(!/^[A-Z]{3}$/.test(f2) || !/^[A-Z]{3}$/.test(t2)){ faSetStatus("Multi-city ke leg 2 ke From/To IATA codes dalein.", true); return; }
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(date2)){ faSetStatus("Multi-city ke leg 2 ki date select karein.", true); return; }
+    if(!/^[A-Z]{3}$/.test(f2) || !/^[A-Z]{3}$/.test(t2)){ faSetStatus("Enter leg 2 From/To IATA codes for multi-city.", true); return; }
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date2)){ faSetStatus("Select leg 2 date for multi-city.", true); return; }
   }
-  if(f === t || (trip === "multi" && f2 === t2)){ faSetStatus("From aur To alag hone chahiye.", true); return; }
+  if(f === t || (trip === "multi" && f2 === t2)){ faSetStatus("From and To must be different.", true); return; }
   if(date < today() || (trip === "round" && ret < date) || (trip === "multi" && date2 < date)){
-    faSetStatus("Departure aaj ya us ke baad, aur doosri flight departure se pehle nahi ho sakti.", true); return;
+    faSetStatus("Departure must be today or later, and the second flight cannot be before departure.", true); return;
   }
   var pax = faPaxCounts();
-  if(pax.lap > pax.adults){ faSetStatus("Infants on lap adults se zyada nahi ho sakte — har lap infant ke liye ek adult chahiye.", true); return; }
-  if(pax.seated > 9){ faSetStatus("Total seated passengers 9 se zyada nahi (adults + children + infants in seat = " + pax.seated + ").", true); return; }
+  if(pax.lap > pax.adults){ faSetStatus("Infants on lap cannot exceed adults — each lap infant needs one adult.", true); return; }
+  if(pax.seated > 9){ faSetStatus("Total seated passengers cannot exceed 9 (adults + children + infants in seat = " + pax.seated + ").", true); return; }
   var partyText = faPartyText(pax);
   if(faBusy) return;
   faBusy = true;
@@ -393,7 +400,7 @@ function ignavSearch(){
   if(trip === "one") faLoadSasta(f, t, sastaSeq);
   ignavApi(endpoint, payload).then(function(j){
     var n = ((j && j.itineraries) || []).length;
-    var msg = n ? ("✓ " + Math.min(n, maxResults) + " fare(s) mil gaye — sab se sasta pehle") : "Koi fare nahi mila.";
+    var msg = n ? ("✓ " + Math.min(n, maxResults) + " fare(s) found — cheapest first") : "No fares found.";
     IGN_STATE.last = j || {}; IGN_STATE.req = payload; IGN_STATE.status = msg; IGN_STATE.bad = !n;
     if(currentTab === "fares"){
       faRenderOffers(IGN_STATE.last, payload);
@@ -401,11 +408,11 @@ function ignavSearch(){
     }
   }).catch(function(e){
     var m = String((e && e.message) || e);
-    if(m === "NO_KEY") m = "Ignav key missing — Settings mein key ya proxy URL save karein.";
-    else if(trip === "multi" && /not found|404/i.test(m)) m = "Multi-city worker support missing — Settings se new worker code copy karke Cloudflare par redeploy karein.";
-    else if(e && e.code === "unsupported_search") m = "Is route/date par airline results available nahi — koi nearby date try karein.";
-    else if(e && (e.status === 424 || e.status === 503 || e.code === "unable_to_complete_request")) m = "Airline data temporarily available nahi — retry ya nearby date try karein.";
-    else if(/Failed to fetch/i.test(m)) m = "Connection nahi bani — proxy URL theek hai? Internet check karein.";
+    if(m === "NO_KEY") m = "Ignav key missing — save a key or proxy URL in Settings.";
+    else if(trip === "multi" && /not found|404/i.test(m)) m = "Multi-city worker support missing — copy the new worker code from Settings and redeploy on Cloudflare.";
+    else if(e && e.code === "unsupported_search") m = "No airline results available for this route/date — try a nearby date.";
+    else if(e && (e.status === 424 || e.status === 503 || e.code === "unable_to_complete_request")) m = "Airline data temporarily unavailable — retry or try a nearby date.";
+    else if(/Failed to fetch/i.test(m)) m = "Could not connect — is the proxy URL correct? Check your internet.";
     IGN_STATE.status = "✗ " + m; IGN_STATE.bad = true;
     var failedHost = document.getElementById("faResults"); if(failedHost) failedHost.innerHTML = "";
     if(currentTab === "fares") faSetStatus(IGN_STATE.status, true);

@@ -66,7 +66,7 @@ function ghConnBadgeHTML(st){
   return '<div class="hint" id="ghConnInfo" style="margin:6px 0 0; font-weight:600; color:var(--green);">'
        + '✓ Token attached and saved on this device: <code>'+esc(ghMaskPat(pat))+'</code>'
        + ' &nbsp;•&nbsp; Repo: <code>'+esc(repo)+'</code>'
-       + '<br><span style="color:var(--muted); font-weight:400;">Ye badge har page reload ke baad bhi dikhega — token save hai. Live connection test ke liye <b>Push now</b> ya <b>Pull now</b> dabayein.</span>'
+       + '<br><span style="color:var(--muted); font-weight:400;">This badge stays after reload — the token is saved. Press <b>Push now</b> or <b>Pull now</b> to test the connection.</span>'
        + '</div>';
 }
 /* Purane GitHub sync / backup files mein naye sections (clients, invoices, airlineIds …) nahi hote.
@@ -563,8 +563,8 @@ function syncPull(cb){
       }
       if(r.adopted) selectedMonth = null;
       setSyncStatus(r.adopted
-        ? (r.needPush ? "✓ GitHub ka naya data aa gaya — is device ki nayi cheezein bhi GitHub par ja rahi hain" : "✓ Data loaded from GitHub")
-        : (r.needPush ? "✓ Is device ka naya data GitHub par bheja ja raha he" : "✓ Pehle se latest he — GitHub par koi nayi cheez nahi"));
+        ? (r.needPush ? "✓ New data loaded from GitHub — new local changes are also being sent to GitHub" : "✓ Data loaded from GitHub")
+        : (r.needPush ? "✓ New local data is being sent to GitHub" : "✓ Already up to date — nothing new on GitHub"));
       if(cb) cb(r.adopted, r);
       if(r.needPush) doPush();
     })
@@ -573,7 +573,7 @@ function syncPull(cb){
       if(/Not Found|404|does not exist|empty/i.test(msg)){
         ghSyncSha = null;
         if(syncHasData(S)){
-          setSyncStatus("GitHub sync empty — local data upload ho raha hai…");
+          setSyncStatus("GitHub sync is empty — uploading local data…");
           doPush();
         } else {
           setSyncStatus("GitHub sync empty — no data on this device yet");
@@ -722,10 +722,10 @@ function ghShowPasswordDialog(cfg){
 function ghCreateSetupLink(){
   var pat = String(((document.getElementById("setGhPat")||{}).value||"")).trim() || S.settings.githubPat || "";
   var repo = String(((document.getElementById("setGhRepo")||{}).value||"")).trim() || "travel-office-hisab-backup";
-  if(!pat){ alert("Pehle GitHub token paste ya save karein."); return; }
+  if(!pat){ alert("Paste or save a GitHub token first."); return; }
   ghShowPasswordDialog({
     title:"Protect this device setup link",
-    hint:"Ek strong password choose karein. Naye device par ye password daal kar token auto-save ho jayega. Password aur link alag-alag bhejein.",
+    hint:"Choose a strong password. Enter it on the new device to auto-save the token. Send the password and link separately.",
     confirm:true,
     button:"Create link",
     onCancel:function(){},
@@ -735,10 +735,10 @@ function ghCreateSetupLink(){
         var ta = document.getElementById("ghSetupUrl");
         if(ta) ta.value = url;
         if(out) out.style.display = "block";
-        setSyncStatus("✓ Encrypted setup link tayyar hai — password alag bhejkar share karein.");
+        setSyncStatus("✓ Encrypted setup link ready — send the password separately.");
         close();
       }).catch(function(e){
-        setErr("Link nahi ban saka — " + ((e && e.message) || e));
+        setErr("Could not create link — " + ((e && e.message) || e));
         throw e;
       });
     }
@@ -751,7 +751,7 @@ function ghSetupFromLink(){
   setTimeout(function(){
     ghShowPasswordDialog({
       title:"Connect this device to GitHub",
-      hint:"Is device par GitHub sync setup karne ke liye wahi password daalein jo setup link banane wale ne diya tha.",
+      hint:"Enter the password that was used to create this setup link.",
       confirm:false,
       button:"Connect this device",
       onCancel:function(){ ghRemoveTokenSetupParam(); },
@@ -773,7 +773,7 @@ function ghSetupFromLink(){
           close();
           syncPull(function(){ render(); });
         }).catch(function(e){
-          setErr("Wrong password ya invalid setup link — " + ((e && e.message) || e));
+          setErr("Wrong password or invalid setup link — " + ((e && e.message) || e));
           throw e;
         });
       }
@@ -787,7 +787,7 @@ function ghAutoFromSyncUrl(cb){
   var url = String(S.settings.syncUrl || "").trim();
   if(S.settings.githubPat){ if(cb) cb(false); return Promise.resolve(false); }
   if(!url){ if(cb) cb(false); return Promise.resolve(false); }
-  setSyncStatus("GitHub setup check ho raha hai…");
+  setSyncStatus("Checking GitHub setup…");
   var wantId = selectedSheetId();
   var req = withQuery(url, wantId, true) + "&action=gh-setup";
   return fetch(req)

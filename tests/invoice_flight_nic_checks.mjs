@@ -14,7 +14,6 @@ for (const id of ["invFlightNo", "invRetFlightNo", "invCxFlightNo", "invRetCxFli
   assert.ok(view.includes('id="' + id + '"'), id + " field missing in invoice form");
   assert.ok(html.includes('id="' + id + '"'), id + " missing from deployed bundle");
 }
-assert.ok(view.includes('id="invFlightNo"') && view.includes("Leave empty to hide on invoice."), "flight number hint missing");
 
 /* ---- collect + prefill wiring ---- */
 assert.ok(events.includes('flightNo: ((document.getElementById("invFlightNo")||{}).value||"").trim().toUpperCase()'), "outbound flight number not collected");

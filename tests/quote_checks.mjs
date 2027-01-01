@@ -59,7 +59,7 @@ const settings = { invCompany: "AB Travels", invPhone1: "0310-3311199", invPhone
   assert.ok(!t.includes("56,500") && !t.includes("56500"), "1: cost is never shown");
   assert.ok(!/SECRET-SUPPLIER/.test(t), "1: supplier / platform is never shown");
   assert.ok(!/1,?000/.test(t.replace("57,500", "")), "1: the tax amount is not listed separately");
-  assert.ok(t.includes("booking confirm hone tak badal sakta he"), "1: validity note");
+  assert.ok(t.includes("This rate is current — it may change until the booking is confirmed."), "1: validity note");
   assert.ok(t.trim().endsWith("0310-3311199 / 0314-3178560"), "1: office phones at the end");
 }
 
@@ -95,7 +95,7 @@ const settings = { invCompany: "AB Travels", invPhone1: "0310-3311199", invPhone
   assert.ok(t.includes("Airline: PK\n"), "3: airline code when the name is missing, no empty brackets");
   assert.ok(t.includes("No checked bag"), "3: no-bag fares say so");
   assert.ok(t.includes("Price: PKR 22,350 (1 adult)"));
-  assert.ok(t.trim().endsWith("badal sakta he."), "3: no phone line when none is saved");
+  assert.ok(t.trim().endsWith("booking is confirmed."), "3: no phone line when none is saved");
 }
 
 /* ---- 4. add to file: quote Ticket Files note mein save, mobile se bhejne ke liye ---- */
@@ -115,7 +115,7 @@ const settings = { invCompany: "AB Travels", invPhone1: "0310-3311199", invPhone
 }
 
 /* ---- 5. wiring: card button is Add to file, not WhatsApp quote ---- */
-assert.ok(html.includes('data-mez-file="\' + esc(String(idx == null ? "" : idx)) + \'" title="Ticket Files mein save karein — mobile se WhatsApp bhejein">Add to file</button>'), "5: Add to file button on every fare card");
+assert.ok(html.includes('data-mez-file="\' + esc(String(idx == null ? "" : idx)) + \'" title="Save to Ticket Files — send on WhatsApp from mobile">Add to file</button>'), "5: Add to file button on every fare card");
 assert.ok(html.includes('var f = mezView()[Number(this.getAttribute("data-mez-file"))];'), "5: button reads the fare from the visible list");
 assert.ok(html.includes("if(f) mezQuoteAddToFile(f);"), "5: button saves the quote to Ticket Files");
 assert.ok(!html.includes(">WhatsApp quote</button>"), "5: old WhatsApp quote button removed");

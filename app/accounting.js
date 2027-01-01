@@ -259,7 +259,7 @@ function undoToast(){
   var el = document.createElement("div");
   el.id = "undoToast";
   el.style.cssText = "position:fixed; left:12px; right:12px; bottom:14px; z-index:9999; background:var(--undo-bg); color:var(--toast-ink); border-radius:12px; padding:12px 16px; display:flex; gap:12px; align-items:center; box-shadow:var(--undo-shadow); font-size:13px;";
-  el.innerHTML = '<span style="flex:1;">Backup liya gaya — ' + esc(undoInfo.label) + (undoInfo.canUndo ? '' : ' (backup file download hui hai)') + '</span>'
+  el.innerHTML = '<span style="flex:1;">Backup taken — ' + esc(undoInfo.label) + (undoInfo.canUndo ? '' : ' (backup file downloaded)') + '</span>'
     + (undoInfo.canUndo ? '<button class="btn small" id="undoToastBtn" style="background:var(--on-accent); color:var(--tone-0f172a); font-weight:600; padding:8px 12px; flex:0 0 auto;">↩ Undo</button>' : '');
   document.body.appendChild(el);
   var b = el.querySelector("#undoToastBtn");
@@ -307,22 +307,22 @@ function receiveTicketPayment(t){
   var net = ticketNet(t);
   var got = ticketPaidAmt(t);
   var rem = Math.max(0, net - got);
-  if(!(net > 0)){ appToast("Is sale ka amount 0 he — payment darj nahi ho sakti.", true); return; }
-  if(rem <= 0 && t.paid === true){ appToast("Ye sale already poori paid he.", true); return; }
+  if(!(net > 0)){ appToast("This sale amount is 0 — payment cannot be recorded.", true); return; }
+  if(rem <= 0 && t.paid === true){ appToast("This sale is already fully paid.", true); return; }
   var amtIn = prompt(
     (t.client||"") + " — " + dmy(t.date||"") + "\n"
-    + "Sale (net): " + money(net) + (got ? " · pehle jama: " + money(got) : "")
-    + (rem > 0 ? " · baqi: " + money(rem) : "") + "\n\n"
-    + "Kitni raqam jama hui? (Rs)",
+    + "Sale (net): " + money(net) + (got ? " · previously paid: " + money(got) : "")
+    + (rem > 0 ? " · remaining: " + money(rem) : "") + "\n\n"
+    + "How much was received? (Rs)",
     rem > 0 ? Math.round(rem) : ""
   );
   if(amtIn === null) return;
   var amt = Number(String(amtIn).replace(/[^0-9.]/g, ""));
-  if(!(amt > 0)){ appToast("Sahi amount likhein.", true); return; }
-  var dtIn = prompt("Payment ki tareekh (dd/mm/yy) — khali chhod dein to aaj:", dmy(today()));
+  if(!(amt > 0)){ appToast("Enter a valid amount.", true); return; }
+  var dtIn = prompt("Payment date (dd/mm/yy) — leave blank for today:", dmy(today()));
   if(dtIn === null) return;
   var payDt = dtIn.trim() ? sheetDate(dtIn, "") : today();
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(payDt)){ appToast("Tareekh samajh nahi aayi — misal " + dmy(today()), true); return; }
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(payDt)){ appToast("Could not read the date — example " + dmy(today()), true); return; }
   if(!takeAutoBackup("Sale payment", true)) return;
   if(!Array.isArray(t.payments)) t.payments = [];
   t.payments.push({ amount:amt, date:payDt });
@@ -330,7 +330,7 @@ function receiveTicketPayment(t){
   if(nowGot >= net) t.paid = true;   // poori raqam aa gayi
   save(); render();
   var left = Math.max(0, net - nowGot);
-  receiptOffer("\u2713 " + money(amt) + " jama — baqi " + money(left) + ".",
+  receiptOffer("\u2713 " + money(amt) + " received — remaining " + money(left) + ".",
     receiptText({ client:t.client, amount:amt, date:payDt, detail:t.detail, total:net, received:nowGot, remaining:left }),
     clientPhoneFor(t.client, t.phone));
 }
@@ -369,91 +369,91 @@ function askRupees(msg, def){
   var v = prompt(msg, def);
   if(v === null) return null;
   var n = numFromText(v);
-  if(String(v).trim() === "" || !isFinite(n) || n < 0){ appToast("Sahi amount likhein (sirf digits, misal 150000).", true); return null; }
+  if(String(v).trim() === "" || !isFinite(n) || n < 0){ appToast("Enter a valid amount (digits only, e.g. 150000).", true); return null; }
   return n;
 }
 function askPayDate(msg){
-  var v = prompt(msg + " (dd/mm/yy) — khali chhod dein to aaj:", dmy(today()));
+  var v = prompt(msg + " (dd/mm/yy) — leave blank for today:", dmy(today()));
   if(v === null) return null;
   var d = v.trim() ? sheetDate(v, "") : today();
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){ appToast("Tareekh samajh nahi aayi — misal " + dmy(today()), true); return null; }
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){ appToast("Could not read the date — example " + dmy(today()), true); return null; }
   return d;
 }
 function refundStart(t){
   if(!t) return;
-  if(ticketRefund(t)){ appToast("Is sale par refund pehle se darj he.", true); return; }
-  if(!ticketProfitReady(t)){ appToast("Refund ke liye cost aur sale price dono likhi honi chahiye — pehle Edit.", true); return; }
+  if(ticketRefund(t)){ appToast("A refund is already recorded for this sale.", true); return; }
+  if(!ticketProfitReady(t)){ appToast("Both cost and sale price are needed for a refund — edit the sale first.", true); return; }
   var cost = Math.max(0, Number(t.cost) || 0), billed = ticketBilled(t), got = ticketReceived(t);
   var head = (t.client || "") + " — " + dmy(t.date || "") + (t.detail ? " — " + t.detail : "") + "\n\n";
-  var sup = askRupees(head + "Airline / supplier se kitni raqam wapas aayegi? (Rs)\nCost price: " + money(cost) + ". Kuch nahi aana to 0.", "");
+  var sup = askRupees(head + "How much will the airline / supplier refund? (Rs)\nCost price: " + money(cost) + ". Enter 0 if nothing is due.", "");
   if(sup === null) return;
-  if(sup > cost){ appToast("Airline ka refund cost price " + money(cost) + " se zyada nahi ho sakta.", true); return; }
-  var cli = askRupees(head + "Client ka refund kitna banta he? (Rs)\nClient price: " + money(billed) + " · ab tak mila: " + money(got)
-    + ".\n(Airline ka refund minus aap ka service charge. Kuch nahi dena to 0.)", "");
+  if(sup > cost){ appToast("Airline refund cannot be more than the cost price " + money(cost) + ".", true); return; }
+  var cli = askRupees(head + "How much is the client refund? (Rs)\nClient price: " + money(billed) + " · received so far: " + money(got)
+    + ".\n(Airline refund minus your service charge. Enter 0 if nothing is due.)", "");
   if(cli === null) return;
-  if(cli > billed){ appToast("Client ka refund client price " + money(billed) + " se zyada nahi ho sakta.", true); return; }
-  if(!(sup > 0) && !(cli > 0)){ appToast("Dono raqmein 0 hain — refund darj nahi hua.", true); return; }
-  var dt = askPayDate("Refund ki tareekh");
+  if(cli > billed){ appToast("Client refund cannot be more than the client price " + money(billed) + ".", true); return; }
+  if(!(sup > 0) && !(cli > 0)){ appToast("Both amounts are 0 — refund not recorded.", true); return; }
+  var dt = askPayDate("Refund date");
   if(dt === null) return;
   var rf = { date:dt, sup:sup, cli:cli, recv:got, supGot:[], cliGiven:[] };
   var after = {}; for(var k in t) after[k] = t[k];
   after.refund = rf;
   var rem = ticketRemaining(after), due = refundCliDue(after);
   var mid = String(t.date || "").slice(0, 7);
-  var msg = "Airline / supplier se aana he: " + money(sup)
-    + "\nClient ka refund: " + money(cli)
-    + (due > 0 ? "\nClient ko wapas dena he: " + money(due) : "")
-    + (rem > 0 ? "\nClient par ab bhi baqi: " + money(rem) : "")
-    + "\n\nIs sale ka profit: " + money(ticketProfit(t)) + " → " + money(ticketProfit(after))
-    + ((S.months[mid] && S.months[mid].applied) ? "\n\n⚠ " + monthLabel(mid) + " ki taqseem ho chuki he — profit badalne ke baad Monthly Accounts mein Re-apply split karein." : "");
-  appConfirm(msg, "Refund darj karein?", { okText:"Haan, darj karo", cancelText:"Nahi", type:"warning" }).then(function(ok){
+  var msg = "Due from airline / supplier: " + money(sup)
+    + "\nClient refund: " + money(cli)
+    + (due > 0 ? "\nTo give back to client: " + money(due) : "")
+    + (rem > 0 ? "\nStill pending from client: " + money(rem) : "")
+    + "\n\nProfit on this sale: " + money(ticketProfit(t)) + " → " + money(ticketProfit(after))
+    + ((S.months[mid] && S.months[mid].applied) ? "\n\n⚠ " + monthLabel(mid) + " has already been split — after the profit changes, press Re-apply split in Monthly Accounts." : "");
+  appConfirm(msg, "Record refund?", { okText:"Yes, record it", cancelText:"No", type:"warning" }).then(function(ok){
     if(!ok) return;
     if(!takeAutoBackup("Refund recorded",true)) return;
     t.refund = rf;
     /* Refund ke baad kuch baqi nahi to sale Pending se nikal jaye */
     if(t.paid === false && ticketRemaining(t) <= 0) t.paid = true;
     save(); render();
-    appToast("↩ Refund darj ho gaya — Pending Payments → Refunds mein dikhega.");
+    appToast("↩ Refund recorded — it will appear in Pending Payments → Refunds.");
   });
 }
 function refundSupReceive(t){
   var r = ticketRefund(t), due = refundSupDue(t);
-  if(!r || !(due > 0)){ appToast("Airline se koi refund baqi nahi.", true); return; }
-  var amt = askRupees((t.client || "") + " — airline / supplier se refund\nBaqi: " + money(due) + "\n\nKitni raqam mili? (Rs)", Math.round(due));
+  if(!r || !(due > 0)){ appToast("No airline refund is pending.", true); return; }
+  var amt = askRupees((t.client || "") + " — refund from airline / supplier\nPending: " + money(due) + "\n\nHow much was received? (Rs)", Math.round(due));
   if(amt === null) return;
-  if(!(amt > 0) || amt > due + 0.5){ appToast("Raqam 0 se zyada aur " + money(due) + " tak honi chahiye.", true); return; }
-  var dt = askPayDate("Milne ki tareekh");
+  if(!(amt > 0) || amt > due + 0.5){ appToast("Amount must be more than 0 and up to " + money(due) + ".", true); return; }
+  var dt = askPayDate("Date received");
   if(dt === null) return;
   if(!takeAutoBackup("Supplier refund",true)) return;
   if(!Array.isArray(r.supGot)) r.supGot = [];
   r.supGot.push({ amount:amt, date:dt });
   save(); render();
-  appToast("\u2713 Airline se " + money(amt) + " mila — baqi " + money(refundSupDue(t)) + ".");
+  appToast("\u2713 Received " + money(amt) + " from airline — pending " + money(refundSupDue(t)) + ".");
 }
 function refundCliGive(t){
   var r = ticketRefund(t), due = refundCliDue(t);
-  if(!r || !(due > 0)){ appToast("Client ko koi refund dena baqi nahi.", true); return; }
-  var amt = askRupees((t.client || "") + " — client ko refund\nBaqi: " + money(due) + "\n\nKitni raqam di? (Rs)", Math.round(due));
+  if(!r || !(due > 0)){ appToast("No client refund is pending.", true); return; }
+  var amt = askRupees((t.client || "") + " — client refund\nPending: " + money(due) + "\n\nHow much was given? (Rs)", Math.round(due));
   if(amt === null) return;
-  if(!(amt > 0) || amt > due + 0.5){ appToast("Raqam 0 se zyada aur " + money(due) + " tak honi chahiye.", true); return; }
-  var dt = askPayDate("Dene ki tareekh");
+  if(!(amt > 0) || amt > due + 0.5){ appToast("Amount must be more than 0 and up to " + money(due) + ".", true); return; }
+  var dt = askPayDate("Date paid");
   if(dt === null) return;
   if(!takeAutoBackup("Client refund",true)) return;
   if(!Array.isArray(r.cliGiven)) r.cliGiven = [];
   r.cliGiven.push({ amount:amt, date:dt });
   save(); render();
-  appToast("\u2713 Client ko " + money(amt) + " diya — baqi " + money(refundCliDue(t)) + ".");
+  appToast("\u2713 Paid " + money(amt) + " to client — pending " + money(refundCliDue(t)) + ".");
 }
 function refundRemove(t){
   var r = ticketRefund(t);
   if(!r) return;
   var moved = payListSum(r.supGot) + payListSum(r.cliGiven);
-  var msg = "\u201c" + (t.client || "Sale") + "\u201d ka refund hata dein?\n\nSale apni pehli raqmon par wapas aa jayegi."
-    + (moved > 0 ? "\n\n⚠ Is refund par mili / di hui raqmein (" + money(moved) + ") bhi hat jayengi." : "")
-    + "\n\nAuto-backup ban jayega — ↩ Undo se wapas aa sakta hai.";
-  appConfirm(msg, "Refund hatayein?", { okText:"Haan, hatao", cancelText:"Nahi", type:"warning" }).then(function(ok){
+  var msg = "Remove the refund for \u201c" + (t.client || "Sale") + "\u201d?\n\nThis sale will return to its original amounts."
+    + (moved > 0 ? "\n\n⚠ Amounts received / paid for this refund (" + money(moved) + ") will also be removed." : "")
+    + "\n\nAn auto-backup will be created — you can restore it with ↩ Undo.";
+  appConfirm(msg, "Remove refund?", { okText:"Yes, remove", cancelText:"No", type:"warning" }).then(function(ok){
     if(!ok) return;
-    if(!takeAutoBackup("1 refund removed", true)){ alert("Backup nahi ban saka — refund nahi hataya gaya."); return; }
+    if(!takeAutoBackup("1 refund removed", true)){ alert("Could not create a backup — refund was not removed."); return; }
     /* Client se jo mila tha wo mehfooz rahe; poori raqam na mili ho to sale dobara Pending mein */
     var got = ticketReceived(t);
     delete t.refund;
@@ -466,7 +466,7 @@ function refundRemove(t){
       t.paid = false;
     }
     save(); render();
-    appToast("Refund hata diya.");
+    appToast("Refund removed.");
   });
 }
 /* Statement / koi bhi chhota document A4 par print (gehri lines ke saath) */
@@ -491,19 +491,19 @@ function printDoc(title, html){
 /* Paid ticket ko dobara Unpaid karein (ghalti se Paid dab gaya ho to). */
 function markTicketUnpaid(t){
   if(!t) return;
-  if(ticketRefund(t)){ appToast("Is sale par refund darj he — Unpaid karne se pehle refund hatayein.", true); return; }
+  if(ticketRefund(t)){ appToast("A refund is recorded for this sale — remove the refund before marking it unpaid.", true); return; }
   var sale = ticketNet(t);
   var got = ticketPaidAmt(t);
   var fullyCovered = sale > 0 && got >= sale;
-  var msg = "\u201c" + (t.client || "Ticket") + "\u201d ko dobara UNPAID kar dein?\n\nYe Pending Payments mein wapas aa jayegi.";
-  if(fullyCovered) msg += "\n\nNote: is par " + money(got) + " ki payments darj hain jo poori raqam ke barabar hain, is liye unpaid karne ke liye ye payment entries bhi hat jayengi.";
-  return appConfirm(msg, "Mark as unpaid?", { okText:"Haan, Unpaid karo", cancelText:"Nahi", type:"warning" }).then(function(ok){
+  var msg = "Mark \u201c" + (t.client || "Ticket") + "\u201d as UNPAID again?\n\nIt will return to Pending Payments.";
+  if(fullyCovered) msg += "\n\nNote: payments of " + money(got) + " are recorded here, equal to the full amount, so those payment entries will also be removed to mark it unpaid.";
+  return appConfirm(msg, "Mark as unpaid?", { okText:"Yes, mark unpaid", cancelText:"No", type:"warning" }).then(function(ok){
     if(!ok) return;
     if(!takeAutoBackup("Sale status", true)) return;
     if(fullyCovered) t.payments = [];
     t.paid = false;
     save(); render();
-    appToast("↩ Ticket dobara Unpaid ho gayi — Pending Payments mein dikhegi.");
+    appToast("↩ Ticket marked Unpaid again — it will appear in Pending Payments.");
   });
 }
 function openRowSheet(tr){
@@ -552,14 +552,14 @@ function openRowSheet(tr){
   add("Payment", "", function(){ receiveTicketPayment(t); });
   if(!ticketRefund(t)) add("↩ Refund", "", function(){ refundStart(t); });
   else {
-    if(refundSupDue(t) > 0) add("Airline se mila", "", function(){ refundSupReceive(t); });
-    if(refundCliDue(t) > 0) add("Client ko diya", "", function(){ refundCliGive(t); });
-    add("✕ Refund hatao", "", function(){ refundRemove(t); });
+    if(refundSupDue(t) > 0) add("Received from airline", "", function(){ refundSupReceive(t); });
+    if(refundCliDue(t) > 0) add("Paid to client", "", function(){ refundCliGive(t); });
+    add("✕ Remove refund", "", function(){ refundRemove(t); });
   }
   add("Invoice", "", ".tk-inv");
   add("Edit", "", ".tk-edit");
   add("Detail", "", function(){
-    var v = prompt("Detail (route / PNR / note)\n\nKhali chhod dein to purana detail rahega.\nMitana ho to sirf - likhein.", t.detail || "");
+    var v = prompt("Detail (route / PNR / note)\n\nLeave blank to keep the old detail.\nTo clear it, enter just -.", t.detail || "");
     if(v === null) return;
     var txt = v.trim();
     if(txt === "-") txt = "";
@@ -568,7 +568,7 @@ function openRowSheet(tr){
     t.detail = txt;
     t.__edited = Date.now();
     save(); render();
-    appToast(txt ? "✓ Detail save ho gaya." : "Detail hata diya.");
+    appToast(txt ? "✓ Detail saved." : "Detail removed.");
   });
   add("Date", "", ".tk-datedit");
   add("✕ Delete", "btn-del", "[data-type='ticket']");
@@ -602,20 +602,20 @@ function appToast(msg, isErr){
 function undoBanner(){
   if(!undoInfo) return "";
   return '<div class="hint" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px;">'
-       + '<span>Auto-backup: '+esc(undoInfo.label)+' — ghalti hui ho to</span>'
-       + (undoInfo.canUndo ? '<button class="btn small" id="undoLast" style="flex:0 0 auto; padding:5px 10px;">↩ Undo</button>' : '<span>(backup file download hui hai)</span>')+'</div>';
+       + '<span>Auto-backup: '+esc(undoInfo.label)+' — if something went wrong</span>'
+       + (undoInfo.canUndo ? '<button class="btn small" id="undoLast" style="flex:0 0 auto; padding:5px 10px;">↩ Undo</button>' : '<span>(backup file downloaded)</span>')+'</div>';
 }
 function restoreLastSnapshot(){
   var raw = null;
   try{ raw = localStorage.getItem(SNAP_KEY); }catch(e){}
-  if(!raw){ alert("Koi auto-backup nahi mila."); return; }
-  if(!confirm("Undo karne se us waqt ki state wapas aayegi — uske baad ki tabdeeliyan chali jayengi.\n\nContinue?")) return;
+  if(!raw){ alert("No auto-backup found."); return; }
+  if(!confirm("Undo will restore the state from that moment — changes made after it will be lost.\n\nContinue?")) return;
   var o, d;
   try{
     o = JSON.parse(raw);
     d = JSON.parse(o.data);
   }catch(e){ o = null; d = null; }
-  if(!d || !d.settings){ alert("Auto-backup kharab hai — downloaded backup file se restore karein."); return; }
+  if(!d || !d.settings){ alert("Auto-backup is corrupt — restore from the downloaded backup file."); return; }
   OfficeHistory.capture("Before undo").catch(OfficeHistory.warn);
   if(!d.settings.syncUrl && S.settings.syncUrl) d.settings.syncUrl = S.settings.syncUrl;
   if(S.settings.githubPat && !d.settings.githubPat) d.settings.githubPat = S.settings.githubPat;
@@ -634,7 +634,7 @@ function restoreLastSnapshot(){
   var _tt = document.getElementById("undoToast"); if(_tt && _tt.parentNode) _tt.parentNode.removeChild(_tt);
   render();
   if(githubSyncConfigured()) syncPush();
-  alert("✓ Pichhli state wapas aa gayi" + (o && o.label ? " — " + o.label : "") + ".");
+  alert("✓ Previous state restored" + (o && o.label ? " — " + o.label : "") + ".");
 }
 function csvVal(v){
   return '"' + String(v==null?"":v).replace(/"/g,'""') + '"';
@@ -692,7 +692,7 @@ function reportRows(mid){
     var dw = [];
     (S.draws||[]).forEach(function(d){ if(String(d.date||"").slice(0,7) === m) dw.push({ date:d.date, label:(d.partner==="ABBU" ? "Father (Owner) withdrawal" : ("Withdrawal (" + (d.partner==="A" ? S.settings.partnerA : S.settings.partnerB) + ")")), note:d.note||"", amount:d.amount }); });
     (S.waseem||[]).forEach(function(w){ if(String(w.date||"").slice(0,7) === m) dw.push({ date:w.date, label:(w.kind==="commission" ? "Waseem commission paid" : "Waseem salary paid"), note:w.note||"", amount:w.amount }); });
-    (S.charityPaid||[]).forEach(function(x){ if(String(x.date||"").slice(0,7) === m) dw.push({ date:x.date, label:"Charity (sadqa) paid", note:x.note||"", amount:x.amount }); });
+    (S.charityPaid||[]).forEach(function(x){ if(String(x.date||"").slice(0,7) === m) dw.push({ date:x.date, label:"Charity paid", note:x.note||"", amount:x.amount }); });
     if(!((inc.length||exp.length||tk.length||dw.length))) return;
 
     if(inc.length || exp.length){
