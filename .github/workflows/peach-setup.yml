@@ -13,7 +13,7 @@ permissions:
 jobs:
   peach:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -25,27 +25,39 @@ jobs:
           export PATH="$HOME/.local/bin:$PATH"
           peach version | tee /tmp/peach-version.txt
 
-      - name: Sign in to Peach
+      - name: Sign in to Peach with device link
         run: |
           set +e
           export PATH="$HOME/.local/bin:$PATH"
-          {
-            echo "== peach auth before ==";
-            peach auth;
-            if [ $? -ne 0 ]; then
-              echo "== peach login --code ==";
-              peach login --code=kBa3B_GuLudKvGeXT3n4b6zohOGOeK1Q;
-            fi
-            echo "== peach auth after ==";
-            peach auth;
-          } 2>&1 | tee /tmp/peach-login.txt
+          : > /tmp/peach-login.txt
+          timeout 900 peach login --device > /tmp/peach-login.txt 2>&1 &
+          pid=$!
+          for i in $(seq 1 60); do
+            if grep -qE 'https?://' /tmp/peach-login.txt 2>/dev/null; then break; fi
+            sleep 1
+          done
+          grep -oE 'https?://[^[:space:]]+' /tmp/peach-login.txt | head -n 1 > peach-login-link.txt || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add peach-login-link.txt
+          git commit -m "chore: Peach login link [skip ci]" || true
+          git pull --rebase origin main || true
+          git push || true
+          for i in $(seq 1 900); do
+            if ! kill -0 "$pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          wait "$pid" || true
+          echo "== login output =="
+          cat /tmp/peach-login.txt
           exit 0
 
       - name: Peach setup
         run: |
           set +e
           export PATH="$HOME/.local/bin:$PATH"
-          peach setup --ci --yes 2>&1 | tee /tmp/peach-setup.txt
+          peach setup --ci --yes > /tmp/peach-setup.txt 2>&1
+          cat /tmp/peach-setup.txt
           exit 0
 
       - name: Run Blood app in Peach
@@ -53,12 +65,14 @@ jobs:
         run: |
           set +e
           export PATH="$HOME/.local/bin:$PATH"
-          timeout 600 peach stream ios . --no-open 2>&1 | tee /tmp/peach-stream.txt
+          timeout 600 peach stream ios . --no-open > /tmp/peach-stream.txt 2>&1
+          cat /tmp/peach-stream.txt
           exit 0
 
       - name: Save Peach output to repo
         if: always()
         run: |
+          set +e
           {
             echo "## Peach run output";
             echo "### Version";
@@ -83,4 +97,4 @@ jobs:
           git add peach-output.txt
           git commit -m "chore: record Peach setup output [skip ci]" || true
           git pull --rebase origin main || true
-          git push
+          git push || true
