@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
-import { parsePrice, hhmm, buildGoogleFlightsUrl, buildSastaticketUrl, extractOffersFromTexts, meezabSearch, compareResults, formatTable } from "../agent/lib.mjs";
+import { parsePrice, hhmm, buildGoogleFlightsUrl, buildSastaticketUrl, parseSastaticketCards, extractOffersFromTexts, meezabSearch, compareResults, formatTable } from "../agent/lib.mjs";
 
 /* ---- pure helpers ---- */
 assert.equal(parsePrice("Saudia PKR 185,000 total"), 185000);
@@ -21,6 +21,19 @@ assert.ok(dec.includes('"numAdult":2') && dec.includes('"numChild":1'), "Sastati
 assert.ok(surl.includes("routeType=ONEWAY") && surl.includes("sortBy=cheapest"));
 const surl2 = buildSastaticketUrl({ from: "KHI", to: "JED", date: "2027-01-27", returnDate: "2027-02-05", adults: 1 });
 assert.ok(surl2.includes("routeType=ROUNDTRIP") && (surl2.match(/legs\[\]=/g) || []).length === 2, "Sastaticket return URL wrong");
+const scards = parseSastaticketCards([
+  "PIA PK-941 (L) 02:35 AM 6h 40m 07:15 AM Islamabad (ISB) - Nonstop - Jeddah (JED) Meal Save PKR 14,227 PKR 101,621",
+  "Salam Air OV-564 (U) 04:05 AM 9h 5m 11:10 AM Islamabad (ISB) - 1 stop - Jeddah (JED) Total: 30 KG Pcs: 1 Meal Save PKR 16,320 PKR 116,571",
+  "Mon, 25 Jan PKR 96,011"
+], { from: "ISB", to: "JED", date: "2027-01-27" }, 5);
+assert.equal(scards.length, 2, "Sastaticket card parser should skip date-strip prices");
+assert.equal(scards[0].price, 101621, "must use the last PKR price (fare), not the Save amount");
+assert.equal(scards[0].flight, "PK 941");
+assert.equal(scards[0].departure, "02:35");
+assert.equal(scards[0].arrival, "07:15");
+assert.equal(scards[0].stops, 0);
+assert.equal(scards[1].price, 116571);
+assert.equal(scards[1].stops, 1);
 const offers = extractOffersFromTexts(["Saudia SV 123 13:20 17:00 PKR 185,000 non-stop", "Airblue PA 456 09:10 12:30 PKR 170,000 non-stop", "cheap deal Rs 1,000,000"], "google", { from: "KHI", to: "JED", date: "2027-01-20" }, 5);
 assert.equal(offers.length, 3);
 assert.equal(offers[0].price, 170000, "offers not sorted cheapest first");

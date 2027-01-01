@@ -15,8 +15,8 @@ Lightweight **Node + Playwright** background worker. It uses the PC's installed 
 3. Check: `node agent/agent.mjs doctor`
 4. Single search:
    ```powershell
-   node agent/agent.mjs search --from KHI --to JED --date 2027-01-20 --adults 2 --sites meezab,google
-   node agent/agent.mjs search --from KHI --to JED --date 2027-01-20 --sites google --headed
+   node agent/agent.mjs search --from ISB --to JED --date 2027-01-27 --adults 1 --sites meezab,sastaticket
+   node agent/agent.mjs search --from ISB --to JED --date 2027-01-27 --sites sastaticket --headed
    ```
 5. Always-on daemon (polls Worker queue):
    ```powershell

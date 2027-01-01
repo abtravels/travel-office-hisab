@@ -52,6 +52,34 @@ export function buildGoogleFlightsUrl(p) {
   return "https://www.google.com/travel/flights?q=" + encodeURIComponent(q) + "&curr=PKR&hl=en&gl=pk";
 }
 
+/* Sastaticket flight cards: "PIA PK-941 (L) 02:35 AM 6h 40m 07:15 AM Islamabad (ISB) - Nonstop - Jeddah (JED) ... PKR 101,621" */
+export function parseSastaticketCards(texts, p, limit = 8) {
+  const out = [], seen = new Set();
+  for (const raw of texts || []) {
+    const text = String(raw || "").replace(/\s+/g, " ").trim();
+    if (!text || text.length > 700) continue;
+    if (!/\b([01]?\d|2[0-3]):[0-5]\d\s*(AM|PM)\b/i.test(text)) continue;
+    const prices = [...text.matchAll(/(?:PKR|Rs\.?)\s*([\d,]+)/gi)].map(m => Number(m[1].replace(/,/g, ""))).filter(n => n > 0);
+    if (!prices.length) continue;
+    const price = prices[prices.length - 1];
+    const times = [...text.matchAll(/\b([01]?\d|2[0-3]):([0-5]\d)\s*(AM|PM)\b/gi)].map(m => {
+      let h = Number(m[1]) % 12; if (/pm/i.test(m[3])) h += 12;
+      return String(h).padStart(2, "0") + ":" + m[2];
+    });
+    if (times.length < 2) continue;
+    const fnoM = text.match(/\b([A-Z0-9]{2})-(\d{2,4})\b/);
+    const flight = fnoM ? (fnoM[1] + " " + fnoM[2]) : "";
+    const airline = fnoM ? text.slice(0, fnoM.index).trim().slice(-40) : "";
+    const stops = /nonstop|non-stop|direct/i.test(text) ? 0 : (Number((text.match(/(\d+)\s+stop/i) || [])[1]) || 0);
+    const key = [price, times[0], times[1], flight].join("|");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ site: "sastaticket", airline: airline.replace(/^Save.*$/i, "").trim(), flight, from: p.from, to: p.to, date: p.date, returnDate: p.returnDate || "", departure: times[0], arrival: times[1], stops, price, currency: "PKR", link: "https://www.sastaticket.pk/air/search", raw: text });
+    if (out.length >= limit) break;
+  }
+  return out.sort((a, b) => a.price - b.price);
+}
+
 /* Extract normalized offers from loose browser page texts (best effort). */
 export function extractOffersFromTexts(texts, site, p, limit = 8) {
   const out = [], seen = new Set();
@@ -143,9 +171,21 @@ export async function browserSearch(site, url, p, opts = {}) {
         seen.add(t); out.push(t);
         if (out.length >= 80) break;
       }
+      /* Leaf cards with both a price and a clock time (Sastaticket/OTA flight rows) */
+      const all = [...document.querySelectorAll('div,li,article')].filter(e => {
+        const t = (e.innerText || "").replace(/\s+/g, " ").trim();
+        return t.length > 30 && t.length < 900 && /(PKR|Rs\.?)\s*[\d,]+/i.test(t) && /\b([01]?\d|2[0-3]):[0-5]\d\s*(AM|PM)\b/i.test(t);
+      });
+      const leaf = all.filter(e => !all.some(c => c !== e && e.contains(c)));
+      for (const e of leaf.slice(0, 30)) {
+        const t = (e.innerText || "").replace(/\s+/g, " ").trim();
+        if (!seen.has(t)) { seen.add(t); out.unshift(t); }
+      }
       return { texts: out, body: (document.body && document.body.innerText || "").slice(0, 30000) };
     });
-    let fares = extractOffersFromTexts(texts.texts, site, p, 8);
+    let fares = site === "sastaticket"
+      ? parseSastaticketCards(texts.texts, p, 8)
+      : extractOffersFromTexts(texts.texts, site, p, 8);
     if (fares.length < 3) {
       /* Fallback / supplement: whole page text lines */
       const lines = String(texts.body || "").split(/\n+/).map(x => x.trim()).filter(Boolean);
@@ -200,11 +240,19 @@ export async function sastaticketSearch(p, opts = {}) {
       .replaceAll("{date}", encodeURIComponent(p.date)).replaceAll("{returnDate}", encodeURIComponent(p.returnDate || ""))
       .replaceAll("{adults}", String(p.adults || 1)).replaceAll("{children}", String(p.children || 0))
     : buildSastaticketUrl(p);
-  return browserSearch("sastaticket", url, p, opts);
+  opts = Object.assign({ waitMs: 10000 }, opts);
+  let res = await browserSearch("sastaticket", url, p, opts);
+  /* Sastaticket Cloudflare Turnstile headless mein atak jata he — ek dafa headed try. */
+  if ((!res.fares || !res.fares.length) && !opts.headed) {
+    const res2 = await browserSearch("sastaticket", url, p, Object.assign({}, opts, { headed: true }));
+    if (res2.fares && res2.fares.length) return res2;
+    return res2;
+  }
+  return res;
 }
 
 export async function runSearch(p, opts = {}) {
-  const sites = (Array.isArray(opts.sites) && opts.sites.length ? opts.sites : ["meezab", "google"]).map(x => String(x).toLowerCase());
+  const sites = (Array.isArray(opts.sites) && opts.sites.length ? opts.sites : ["meezab", "sastaticket"]).map(x => String(x).toLowerCase());
   const jobs = sites.map(site => {
     if (site === "meezab" || site === "m") return meezabSearch(p, opts).catch(e => ({ site: "meezab", label: "Meezab", ok: false, fares: [], error: String(e.message || e) }));
     if (site === "google" || site === "googleflights" || site === "g") return googleFlightsSearch(p, opts);

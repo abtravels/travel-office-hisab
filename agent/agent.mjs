@@ -71,7 +71,7 @@ async function cmdSearch(args, cfg) {
   };
   if (!/^[A-Z]{3}$/.test(p.from) || !/^[A-Z]{3}$/.test(p.to)) throw new Error("--from and --to need 3-letter IATA codes (e.g. KHI JED)");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(p.date)) throw new Error("--date needs YYYY-MM-DD");
-  const sites = args.sites ? String(args.sites).split(",").map(s => s.trim()).filter(Boolean) : ["meezab", "google"];
+  const sites = args.sites ? String(args.sites).split(",").map(s => s.trim()).filter(Boolean) : ["meezab", "sastaticket"];
   const opts = {
     sites, workerUrl: cfg.workerUrl, browserPath: cfg.browserPath,
     headed: !!(args.headed || cfg.headed), timeoutMs: args.timeout ? Number(args.timeout) : undefined,
@@ -142,7 +142,7 @@ try {
     console.log("AB Agent " + AGENT_VERSION + " — PC browser worker for AB Travels\n");
     console.log("Commands:");
     console.log("  doctor                         check browser / Worker / internet");
-    console.log("  search --from KHI --to JED --date 2027-01-20 [--sites meezab,google] [--headed] [--json]");
+    console.log("  search --from KHI --to JED --date 2027-01-20 [--sites meezab,sastaticket,google] [--headed] [--json]");
     console.log("  daemon [--worker URL] [--interval 5] [--headed]   poll Worker /agent/next and run tasks");
     console.log("Config: WORKER_URL, AGENT_KEY, BROWSER_PATH env or agent/config.json");
   }
