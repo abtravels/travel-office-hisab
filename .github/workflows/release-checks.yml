@@ -31,6 +31,13 @@ jobs:
       - name: Verify generated app and embedded Worker
         run: python tools/embed_worker.py --check
 
+      - name: Verify Blood copy matches Classic
+        run: |
+          cmp index.html blood/index.html || {
+            echo "::error file=blood/index.html::Blood copy is out of date — copy root index.html to blood/index.html (see blood/README.md)."
+            exit 1
+          }
+
       - name: Run offline release checks
         run: |
           python -m unittest discover -s tests -v > /tmp/py.txt 2>&1 || {
