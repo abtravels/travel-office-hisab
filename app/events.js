@@ -1743,6 +1743,13 @@ function bind(){
     save();
     tgStatus(this.checked ? "✓ Notifications ON." : "Notifications OFF — no sale/file notifications will be sent.", !this.checked);
   };
+  var tgLocalInput = document.getElementById("setTgLocal");
+  if(tgLocalInput) tgLocalInput.onchange = function(){
+    try{
+      if(this.checked) localStorage.setItem("ab_local_worker", "1");
+      else localStorage.removeItem("ab_local_worker");
+    }catch(e){}
+  };
   if(tgRelayInput) tgRelayInput.onchange = function(){
     S.settings.tgRelay = String(this.value||"").trim().replace(/\/+$/, "");
     save();

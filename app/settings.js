@@ -62,6 +62,7 @@ function viewSettings(){
   html += '<div class="card" data-collapse="set-telegram" data-open="0"><h2>Team notifications (Telegram)</h2>'
         + '<label for="setTgRelay">Notification relay (Worker URL)</label>'
         + '<input id="setTgRelay" value="'+esc(st.tgRelay||"")+'" autocomplete="off" style="font-family:monospace;">'
+        + '<label style="display:flex; gap:8px; align-items:center; margin-top:8px;"><input type="checkbox" id="setTgLocal" style="width:auto"'+(function(){ try{ return localStorage.getItem("ab_local_worker") === "1"; }catch(e){ return false; } })()?' checked':'')+'> Use local Worker on this PC (http://127.0.0.1:8787 — no Cloudflare)</label>'
         + '<label for="setTgChats" style="margin-top:8px;">Chat IDs (comma-separated)</label>'
         + '<input id="setTgChats" value="'+esc(st.tgChatIds||"")+'" autocomplete="off" style="font-family:monospace;">'
         + '<label for="setTgDiscord" style="margin-top:8px;">Discord webhook URL (optional)</label>'

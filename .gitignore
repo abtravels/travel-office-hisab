@@ -5,3 +5,7 @@ agent/config.json
 agent/.profile-*/
 agent/debug-*.txt
 agent/node_modules/
+.dev.vars
+local/.wrangler-state/
+local/*.log
+.tmp_devvars.mjs
