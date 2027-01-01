@@ -30,6 +30,14 @@ assert.ok(workerSrc.includes("function aiExecTool(") && workerSrc.includes('name
 assert.ok(workerSrc.includes('if (!notifyOriginOk(env, request)) return jres({ error: "origin" }, 403, hdrs);'), "assistant endpoint is not origin-protected");
 assert.ok(workerSrc.includes("AI_RATE") && workerSrc.includes("Too many assistant messages this hour"), "assistant rate limit missing");
 assert.ok(workerSrc.includes("Never ask for or reveal secrets"), "system prompt does not protect secrets");
+assert.ok(workerSrc.includes('name: "app_action"') && workerSrc.includes("aiSanitizeAppAction"), "Phase 1 app_action tool missing");
+assert.ok(assistant.includes("function runAction(") && assistant.includes('a.action === "prefill_invoice"') && assistant.includes('a.action === "prefill_sale"')
+  && assistant.includes('a.action === "prefill_tracker"') && assistant.includes('a.action === "prefill_fare_search"')
+  && assistant.includes('a.action === "save_quote_to_files"') && assistant.includes('a.action === "whatsapp_draft"'), "app action executor missing");
+assert.ok(assistant.includes("abAssistantContext()") && assistant.includes("context:abAssistantContext()"), "app snapshot context not sent");
+assert.ok(assistant.includes("Confirm") && assistant.includes("bConf.onclick = function(){ runAction(msg, a); }"), "actions are not gated behind a Confirm button");
+assert.ok(!assistant.includes("saveNow(") || assistant.includes("if(typeof githubSyncConfigured === \"function\" && githubSyncConfigured() && typeof saveNow === \"function\")"), "save only after confirm + sync guard");
+assert.ok(css.includes(".ab-bot-action") && css.includes(".ab-bot-action-head"), "action card styles missing");
 
 /* ---- Behaviour with a stubbed AI provider (no real network / portal calls) ---- */
 const source = workerSrc.replace("export class WatchIndex", "class WatchIndex").replace("export default", "const worker =");
@@ -134,6 +142,43 @@ function kvStoreEnv() {
   assert.ok(toolMsg.content.includes("170000") && toolMsg.content.includes("Airblue"), "tool result lacks fares");
   const summary = JSON.parse(toolMsg.content);
   assert.equal(summary.fares[0].amount, 170000, "fares not sorted cheapest first");
+}
+
+/* Phase 1: app_action tool -> queued actions returned to app (nothing executed in Worker). */
+{
+  calls.length = 0;
+  let turn = 0;
+  fetchReply = () => {
+    turn++;
+    if (turn === 1) return { choices: [{ message: { content: null, tool_calls: [{ id: "call_a1", type: "function", function: { name: "app_action", arguments: JSON.stringify({ action: "prefill_invoice", data: { client: "Ali Khan", pnr: "ABC123", from: "KHI", to: "JED", price: 185000, airline: "SV" } }) } }] } }] };
+    return { choices: [{ message: { content: "Invoice form is ready below — review and confirm." } }] };
+  };
+  const out = await callChat({ messages: [{ role: "user", content: "Make an invoice for Ali Khan KHI-JED PKR 185000" }], context: "Saved invoices: 3; Clients: 7" });
+  assert.equal(out.status, 200);
+  assert.equal(out.json.reply, "Invoice form is ready below — review and confirm.");
+  assert.ok(Array.isArray(out.json.actions) && out.json.actions.length === 1, "prepared action not returned to the app");
+  assert.equal(out.json.actions[0].action, "prefill_invoice");
+  assert.equal(out.json.actions[0].data.client, "Ali Khan");
+  assert.equal(out.json.actions[0].data.pnr, "ABC123");
+  assert.ok(calls[0].body.messages[0].content.includes("Clients: 7"), "app snapshot context not sent to model");
+  const toolMsg = calls[1].body.messages.find((m) => m.role === "tool");
+  assert.ok(toolMsg && toolMsg.content.includes("queued_for_user_confirmation"), "tool result should tell the model it awaits confirmation");
+}
+
+/* Invalid/unknown action rejected; no side effect actions returned. */
+{
+  calls.length = 0;
+  let turn = 0;
+  fetchReply = () => {
+    turn++;
+    if (turn === 1) return { choices: [{ message: { content: null, tool_calls: [{ id: "call_a2", type: "function", function: { name: "app_action", arguments: JSON.stringify({ action: "delete_everything", data: { x: 1 } }) } }] } }] };
+    return { choices: [{ message: { content: "I cannot do that." } }] };
+  };
+  const out = await callChat({ messages: [{ role: "user", content: "delete all" }] });
+  assert.equal(out.status, 200);
+  assert.equal(out.json.actions, undefined, "invalid action must not be returned");
+  const toolMsg = calls[1].body.messages.find((m) => m.role === "tool");
+  assert.ok(toolMsg && toolMsg.content.includes("Invalid or unsupported app action"), "invalid action not rejected");
 }
 
 /* Origin protection + validation. */
