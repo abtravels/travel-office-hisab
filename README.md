@@ -1,5 +1,12 @@
 # Travel Office Hisab - AB Travels
 
+## Answer office accounts questions (v4.54)
+- AB Assistant ab Roman Urdu ya English mein office accounts ke sawal samajhta hai: route profit, pending balances/bakaya, follow-ups (booking expiry reminders, idle clients, pending payment follow-up), month comparison aur partner withdrawals (Umair/Sarmad/Father). Sawal app ke andar detect hota hai aur jawab ke figures app hi apne existing calculations (`ticketProfitReady`, `ticketProfit`, `ticketNet`, `ticketRemaining`, `pendingAging`, `monthCalc`, `partnerBalances`) se nikalta hai; AI sirf inhi figures ko date range aur breakdown ke saath samjhata hai.
+- Date range sawal se samjhi jati hai: exact tareekh/dates, mahine ka naam (saal ke saath ya bina), **is/pichle mahine**, **is/pichle saal**, **pichle N mahine**, ya all-time. Pending balances aur follow-ups app ke current snapshot hain (date range un par apply nahi hota, aur jawab mein ye saaf likha hota hai). Month comparison har mahine ka `monthCalc` breakdown, shown months total aur net profit change dikhata hai.
+- Jahan record mein route, cost/sale ya date missing ho, ya route text se saaf na ho, wahan app guess nahi karta: "Route unclear" sales alag gini jati hain, missing profit/date notes jawab mein aate hain, aur month change ki wajah guess nahi ki jati.
+- Tests: `tests/assistant_accounts_checks.mjs` (date range parsing, route profit + unclear/missing notes, pending aging, follow-ups, month comparison totals/delta, partner withdrawals, app context wiring, worker prompt rules).
+- Worker: `pricebot-worker.js` v4.36 — Cloudflare Worker redeploy karein taake accounts prompt rules live hon. App version: `APP_VER`/`#verBadge` v4.54. Blood copy stays identical to Classic (`blood/index.html`).
+
 ## Read tickets and payment documents (v4.53)
 - AB Assistant ke **Doc** button se passport photo, ticket PDF/photo ya payment screenshot choose kiya ja sakta hai. Pehle permission card aata hai; **Allow & read** dabane se pehle koi OCR ya external AI call nahi hoti. Original file save nahi hoti (memory mein process hoti hai).
 - Reading PDF text layer/OCR aur image OCR (OCR.space key ho to AI OCR, warna offline OCR) se hoti hai; AI extraction `/ai/extract` se fields (passenger, NIC/passport, PNR, ticket number, airline/flight, route, dates/times, payment amount/date/method/reference) nikalte hain; AI unavailable ho to local parser fallback chalta hai.

@@ -1,0 +1,80 @@
+name: Assistant CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/assistant.js"
+      - "app/shell.html"
+      - "app/state.js"
+      - "app/base.css"
+      - "pricebot-worker.js"
+      - "tests/assistant_*.mjs"
+      - "README.md"
+      - ".github/workflows/assistant-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build and run checks
+        run: |
+          set +e
+          {
+            echo "=== build ==="
+            python tools/embed_worker.py
+            echo "embed_worker exit=$?"
+            cp index.html blood/index.html
+            echo "copy exit=$?"
+            python tools/embed_worker.py --check
+            echo "embed_check exit=$?"
+            cmp index.html blood/index.html
+            echo "blood_cmp exit=$?"
+            node --check app/assistant.js
+            echo "assistant_syntax exit=$?"
+            echo "=== python tests ==="
+            python -m unittest discover -s tests -v
+            echo "python_tests exit=$?"
+            echo "=== node tests ==="
+            failed=0
+            for f in tests/*.mjs; do
+              echo "--- $f"
+              node "$f"
+              rc=$?
+              echo "exit=$rc"
+              if [ $rc -ne 0 ]; then failed=1; fi
+            done
+            echo "node_tests_failed=$failed"
+          } > assistant-ci-result.txt 2>&1
+          echo "checks finished"
+
+      - name: Commit build and result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html blood/index.html assistant-ci-result.txt
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -m "chore: assistant accounts build and test result"
+          fi
+          git pull --rebase origin main
+          git push origin HEAD:main

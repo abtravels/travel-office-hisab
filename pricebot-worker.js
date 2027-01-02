@@ -55,7 +55,7 @@ const PERIODIC_MIN_EVERY = 30; // 30+ min watches: send a price update after eve
 /* Meezab price tracker (app se chalta he): route ko har N minute check karta he.
    Har check ek poori Meezab search he (25-60s), is liye ek cron minute mein sirf
    TRACK_PER_TICK checks chalte hain — 5 minute wale tracker ke liye kaafi he. */
-const WORKER_VER = "4.35";
+const WORKER_VER = "4.36";
 const TRACK_MAX = 12;
 const TRACK_DEFAULT_EVERY = 5;      // minutes
 const TRACK_MIN_EVERY = 5;          // 1-2 min = rozana budget barbaad
@@ -3329,6 +3329,7 @@ function aiSystemPrompt() {
     + "Customer-facing quote and WhatsApp text must never include internal cost, markup breakdown, supplier/platform names or taxes. "
     + "Preparing a quotation/WhatsApp draft does not send a message and does not save any sale, invoice, payment or ticket. Opening WhatsApp/sending, issuing a ticket, saving/deleting a record or taking a payment always needs a separate explicit user Confirm; never say any of those is done. If the user says cancel/radd karo during a quote, acknowledge cancellation and do not queue actions; if they resume/continue, use the saved context and run search_fares again before prepare_quote. "
     + "Use only snapshot figures and client names that exist; never invent PNR, ticket number, NIC or prices. If something is not in the snapshot, say so instead of guessing. "
+    + "The snapshot may include an 'App-computed accounts answer' block with ROUTE PROFIT, PENDING BALANCES, FOLLOW-UPS, MONTH COMPARISON or PARTNER WITHDRAWALS sections. For any office accounts question (route profit, pending balances, follow-ups, month comparison, partner withdrawals) in Roman Urdu or English, use ONLY the figures in that block — they are calculated by the app. Always state the selected date range and show the breakdown from the block. Repeat its missing/unclear notes (route unclear, cost/sale missing, missing date, split pending) and never guess reasons for a change, estimate missing amounts or recalculate/invent numbers. If a section or figure is missing, say so plainly. Never call search_fares for accounts questions. "
     + "If data is missing (date, route, passengers, client name), ask one short clarifying question before calling search_fares or app_action.";
 }
 const AI_APP_TABS = ["tickets","exp","invoice","files","clients","bakaya","lookup","fares","tracker","pdftoword","month","dash","qarza","abbu","pA","pB","waseem","airids","settings"];

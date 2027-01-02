@@ -13,8 +13,8 @@ const workerSrc = fs.readFileSync(new URL("../pricebot-worker.js", import.meta.u
 
 /* ---- static wiring / prompt / privacy checks ---- */
 assert.ok(html.includes('id="abQuoteFlow"') && shell.includes('id="abQuoteFlow"'), "quote flow banner missing");
-assert.ok(html.includes('id="verBadge">v4.53<'), "app version not bumped");
-assert.ok(workerSrc.includes('const WORKER_VER = "4.35"'), "worker version not bumped");
+assert.ok(html.includes('id="verBadge">v4.54<'), "app version not bumped");
+assert.ok(workerSrc.includes('const WORKER_VER = "4.36"'), "worker version not bumped");
 assert.ok(workerSrc.includes("fare quote/quotation in Roman Urdu") && workerSrc.includes("ask one short clarifying question"),
   "quote prompt does not ask missing details");
 assert.ok(workerSrc.includes("never calculate or state markup") && workerSrc.includes("Customer-facing quote and WhatsApp text must never include internal cost"),
@@ -214,7 +214,7 @@ const sandbox = {
   MEZ: { fares: [], info: null },
   IGN_STATE: { form: null },
   currentTab: "tickets",
-  APP_VER: "4.53",
+  APP_VER: "4.54",
   tgRelayUrl: () => "https://worker.test",
   appToast: msg => toasts.push(msg),
   switchTab: () => {},

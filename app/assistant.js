@@ -811,9 +811,465 @@
     }
   }
 
+  /* ---------- office accounts answers (app-computed, date ranged, no guessing) ---------- */
+  function acctToday(){
+    try{ return today(); }catch(e){ return new Date().toISOString().slice(0, 10); }
+  }
+  function acctMoney(n){
+    try{ if(typeof money === "function") return money(n); }catch(e){}
+    return "Rs " + String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+  function acctPad2(n){ return String(n).padStart(2, "0"); }
+  function acctMonthBounds(y, m){
+    var last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    return { mid:String(y) + "-" + acctPad2(m), start:String(y) + "-" + acctPad2(m) + "-01", end:String(y) + "-" + acctPad2(m) + "-" + acctPad2(last) };
+  }
+  function acctShiftMid(mid, delta){
+    var p = String(mid || "").split("-");
+    if(p.length !== 2) return "";
+    var d = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1 + delta, 1));
+    return d.getUTCFullYear() + "-" + acctPad2(d.getUTCMonth() + 1);
+  }
+  function acctRangeLabel(start, end){
+    function f(iso){ return iso ? dmy(iso) : ""; }
+    return f(start) + " – " + f(end);
+  }
+  function acctMonthMentions(text){
+    var raw = String(text || ""), out = [], seen = {};
+    var todayIso = acctToday(), curY = Number(todayIso.slice(0, 4)), curM = Number(todayIso.slice(5, 7));
+    var re = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b(?:\s*,?\s*(20\d{2})\b)?/gi, m;
+    while((m = re.exec(raw))){
+      var mm = docMonthNum(m[1]);
+      if(!mm) continue;
+      var yy = m[2] ? Number(m[2]) : curY;
+      if(!m[2] && mm > curM) yy = curY - 1;
+      var mid = String(yy) + "-" + acctPad2(mm);
+      if(!seen[mid]){ seen[mid] = 1; out.push({ mid:mid, idx:m.index, bounds:acctMonthBounds(yy, mm) }); }
+    }
+    out.sort(function(a, b){ return a.idx - b.idx; });
+    return out;
+  }
+  function acctParseRange(text){
+    var raw = String(text || ""), lower = raw.toLowerCase();
+    var todayIso = acctToday(), curY = Number(todayIso.slice(0, 4)), curM = Number(todayIso.slice(5, 7));
+    var curMid = todayIso.slice(0, 7), curB = acctMonthBounds(curY, curM);
+    var all = { start:"", end:"", label:"All dates (all-time)", explicit:false, kind:"all" };
+    if(/\b(all\s*time|all\s*dates|hamesha|overall|sab\s*time|total\s*to\s*date)\b/.test(lower)) return all;
+    var lastN = lower.match(/\b(?:pichl[ae]|last|previous)\s+(\d{1,2})\s*(?:mahin[ae]|months?)\b/);
+    if(lastN){
+      var n = Math.max(1, Math.min(24, Number(lastN[1]) || 1));
+      var sMid = acctShiftMid(curMid, -(n - 1));
+      var sb = acctMonthBounds(Number(sMid.slice(0, 4)), Number(sMid.slice(5, 7)));
+      return { start:sb.start, end:curB.end, label:"Last " + n + " month" + (n === 1 ? "" : "s") + " (" + acctRangeLabel(sb.start, curB.end) + ")", explicit:true, kind:"range" };
+    }
+    var thisMonthQ = /\b(?:is|this|current)\s+(?:mahin[ae]|month)\b/.test(lower);
+    var lastMonthQ = /\b(?:pichl[ae]|last|previous)\s+(?:mahin[ae]|month)\b/.test(lower);
+    if(thisMonthQ && lastMonthQ){
+      var lm = acctShiftMid(curMid, -1);
+      var lb = acctMonthBounds(Number(lm.slice(0, 4)), Number(lm.slice(5, 7)));
+      return { start:lb.start, end:curB.end, label:monthLabel(lm) + " – " + monthLabel(curMid) + " (last + this month)", explicit:true, kind:"range" };
+    }
+    if(thisMonthQ)
+      return { start:curB.start, end:curB.end, label:monthLabel(curMid) + " (this month)", explicit:true, kind:"month" };
+    if(lastMonthQ){
+      var pm = acctShiftMid(curMid, -1);
+      var pb = acctMonthBounds(Number(pm.slice(0, 4)), Number(pm.slice(5, 7)));
+      return { start:pb.start, end:pb.end, label:monthLabel(pm) + " (last month)", explicit:true, kind:"month" };
+    }
+    var thisYearQ = /\b(?:is|this|current)\s+(?:saal|year)\b/.test(lower);
+    var lastYearQ = /\b(?:pichl[ae]|last|previous)\s+(?:saal|year)\b/.test(lower);
+    if(thisYearQ && lastYearQ)
+      return { start:(curY - 1) + "-01-01", end:curY + "-12-31", label:"Year " + (curY - 1) + " – " + curY + " (last + this year)", explicit:true, kind:"range" };
+    if(thisYearQ)
+      return { start:curY + "-01-01", end:curY + "-12-31", label:"Year " + curY + " (this year)", explicit:true, kind:"year" };
+    if(lastYearQ)
+      return { start:(curY - 1) + "-01-01", end:(curY - 1) + "-12-31", label:"Year " + (curY - 1) + " (last year)", explicit:true, kind:"year" };
+    var ds = docAllDates(raw);
+    if(ds.length >= 2){
+      var s1 = ds[0].iso, e1 = ds[ds.length - 1].iso;
+      if(s1 > e1){ var tmp = s1; s1 = e1; e1 = tmp; }
+      return { start:s1, end:e1, label:acctRangeLabel(s1, e1), explicit:true, kind:"range" };
+    }
+    var ments = acctMonthMentions(raw);
+    if(ments.length >= 2){
+      var s2 = ments[0].bounds.start, e2 = ments[ments.length - 1].bounds.end;
+      return { start:s2, end:e2, label:acctRangeLabel(s2, e2), explicit:true, kind:"range" };
+    }
+    if(ments.length === 1)
+      return { start:ments[0].bounds.start, end:ments[0].bounds.end, label:monthLabel(ments[0].mid), explicit:true, kind:"month" };
+    if(ds.length === 1)
+      return { start:ds[0].iso, end:ds[0].iso, label:dmy(ds[0].iso), explicit:true, kind:"day" };
+    var yr = lower.match(/\b(20\d{2})\b/);
+    if(yr) return { start:yr[1] + "-01-01", end:yr[1] + "-12-31", label:"Year " + yr[1], explicit:true, kind:"year" };
+    return all;
+  }
+  function acctInRange(dateStr, range){
+    if(!range || !range.explicit || !range.start || !range.end) return true;
+    var d = String(dateStr || "").slice(0, 10);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+    return d >= range.start && d <= range.end;
+  }
+  function acctCityMap(){
+    return {
+      karachi:"KHI", khi:"KHI", lahore:"LHE", lhe:"LHE", islamabad:"ISB", isb:"ISB", rawalpindi:"ISB",
+      peshawar:"PEW", pew:"PEW", multan:"MUX", mux:"MUX", faisalabad:"LYP", lyp:"LYP", quetta:"UET", uet:"UET",
+      skardu:"KDU", kdu:"KDU", gilgit:"GIL", gil:"GIL", dubai:"DXB", dxb:"DXB", "abu dhabi":"AUH", auh:"AUH",
+      sharjah:"SHJ", shj:"SHJ", doha:"DOH", doh:"DOH", jeddah:"JED", jed:"JED", jiddah:"JED",
+      madinah:"MED", medina:"MED", med:"MED", riyadh:"RUH", ruh:"RUH", dammam:"DMM", dmm:"DMM",
+      muscat:"MCT", mct:"MCT", kuwait:"KWI", kwi:"KWI", bahrain:"BAH", bah:"BAH", istanbul:"IST", ist:"IST",
+      london:"LHR", lhr:"LHR", toronto:"YYZ", yyz:"YYZ", bangkok:"BKK", bkk:"BKK",
+      "kuala lumpur":"KUL", kualalumpur:"KUL", kul:"KUL"
+    };
+  }
+  function acctRouteFromText(text){
+    var raw = String(text || ""), low = raw.toLowerCase(), map = acctCityMap();
+    var codeSet = {};
+    Object.keys(map).forEach(function(k){ codeSet[map[k]] = 1; });
+    var hits = [];
+    Object.keys(map).sort(function(a, b){ return b.length - a.length; }).forEach(function(name){
+      var re = new RegExp("(^|[^a-z])" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+") + "(?=$|[^a-z])", "g");
+      var m; while((m = re.exec(low))) hits.push({ at:m.index, code:map[name] });
+    });
+    var tre = /\b([a-z]{3})\b/gi, tm;
+    while((tm = tre.exec(raw))){
+      var up = tm[1].toUpperCase();
+      if(codeSet[up]) hits.push({ at:tm.index, code:up });
+    }
+    hits.sort(function(a, b){ return a.at - b.at; });
+    var seen = [];
+    hits.forEach(function(h){ if(seen.indexOf(h.code) < 0) seen.push(h.code); });
+    if(seen.length >= 2) return { from:seen[0], to:seen[1], codes:seen, key:seen[0] + "-" + seen[1] };
+    if(seen.length === 1) return { codes:seen, key:"" };
+    return null;
+  }
+  function acctTicketRoute(t){
+    if(!t) return null;
+    try{
+      if(t.inv && t.inv.from && t.inv.to){
+        var rawF = String(t.inv.from).trim(), rawT = String(t.inv.to).trim();
+        var f = /^[A-Za-z]{3}$/.test(rawF) ? rawF.toUpperCase() : "", to = /^[A-Za-z]{3}$/.test(rawT) ? rawT.toUpperCase() : "";
+        if((!f || !to)){
+          var ir = acctRouteFromText(rawF + " " + rawT);
+          if(ir && ir.from && ir.to){ f = ir.from; to = ir.to; }
+        }
+        if(/^[A-Z]{3}$/.test(f) && /^[A-Z]{3}$/.test(to) && f !== to)
+          return { key:f + "-" + to, label:f + " → " + to };
+      }
+    }catch(e){}
+    var r = acctRouteFromText(t.detail || "");
+    if(r && r.from && r.to) return { key:r.from + "-" + r.to, label:r.from + " → " + r.to };
+    return null;
+  }
+  function acctRouteSection(text, range){
+    var tickets = Array.isArray(S.tickets) ? S.tickets : [];
+    var q = acctRouteFromText(text);
+    var inRange = [], invalidDate = 0;
+    tickets.forEach(function(t){
+      if(range && range.explicit){
+        if(!/^\d{4}-\d{2}-\d{2}/.test(String(t && t.date || ""))){ invalidDate++; return; }
+        if(!acctInRange(t.date, range)) return;
+      }
+      if(t) inRange.push(t);
+    });
+    var groups = {}, unclassified = { count:0, sale:0, profit:0, ready:0, missing:0 };
+    var missing = { count:0, examples:[] }, assignedProfit = 0, assignedSale = 0;
+    inRange.forEach(function(t){
+      var ready = (typeof ticketProfitReady === "function") ? ticketProfitReady(t) : (Number(t.cost) > 0 && Number(t.sale) > 0);
+      var profit = ready && typeof ticketProfit === "function" ? Number(ticketProfit(t)) || 0 : 0;
+      var sale = (typeof ticketNet === "function") ? Number(ticketNet(t)) || 0 : (Number(t.sale) || 0);
+      var route = acctTicketRoute(t);
+      if(!ready){
+        missing.count++;
+        if(missing.examples.length < 5) missing.examples.push((t.client || "Unnamed") + " " + (t.date || "no date") + " " + (t.detail || ""));
+      }
+      if(!route){
+        unclassified.count++; unclassified.sale += sale;
+        if(ready){ unclassified.ready++; unclassified.profit += profit; } else unclassified.missing++;
+        return;
+      }
+      var g = groups[route.key] || (groups[route.key] = { key:route.key, label:route.label, count:0, ready:0, profit:0, sale:0, missing:0 });
+      g.count++; g.sale += sale;
+      if(ready){ g.ready++; g.profit += profit; assignedProfit += profit; } else g.missing++;
+      assignedSale += sale;
+    });
+    var list = Object.keys(groups).map(function(k){ return groups[k]; });
+    if(q){
+      list = list.filter(function(g){
+        if(q.from && q.to) return g.key === q.from + "-" + q.to;
+        return q.codes.some(function(c){ return g.key.split("-").indexOf(c) >= 0; });
+      });
+    }
+    list.sort(function(a, b){ return b.profit - a.profit || b.sale - a.sale; });
+    var lines = ["ROUTE PROFIT (app calculation: ticketProfitReady/ticketProfit/ticketNet)"];
+    lines.push("Date range: " + range.label + (range.start && range.end ? " [" + range.start + " to " + range.end + "]" : ""));
+    if(q) lines.push("Route filter: " + (q.from && q.to ? (q.from + " → " + q.to) : q.codes.join("/")));
+    if(!list.length){
+      lines.push("No matching sales with a known route in this range" + (q ? " for " + (q.from && q.to ? (q.from + " → " + q.to) : q.codes.join("/")) : "") + ".");
+    } else {
+      list.slice(0, 10).forEach(function(g){
+        lines.push("- Route " + g.label + ": sales=" + g.count + ", profit=" + acctMoney(g.profit) + ", saleValue=" + acctMoney(g.sale) +
+          (g.missing ? ", missingProfitFor=" + g.missing + " sale(s) (cost/sale missing — profit not counted)" : ""));
+      });
+      if(list.length > 10) lines.push("- ... " + (list.length - 10) + " more route(s)");
+      var totP = 0, totS = 0, totC = 0;
+      list.forEach(function(g){ totP += g.profit; totS += g.sale; totC += g.count; });
+      lines.push("Shown routes total: sales=" + totC + ", profit=" + acctMoney(totP) + ", saleValue=" + acctMoney(totS));
+    }
+    if(unclassified.count){
+      lines.push("Route unclear (no route in sale detail/invoice): sales=" + unclassified.count + ", saleValue=" + acctMoney(unclassified.sale) +
+        ", profit=" + acctMoney(unclassified.profit) + " — not assigned to any route (no guessing).");
+    }
+    if(missing.count){
+      lines.push("Missing profit records: " + missing.count + " sale(s) have cost or sale missing — profit not counted. Examples: " + missing.examples.join("; ").slice(0, 300));
+    }
+    if(range.explicit && invalidDate) lines.push("Date missing/invalid: " + invalidDate + " sale(s) could not be placed in this date range.");
+    return lines.join("\n");
+  }
+  function acctPendingData(){
+    var items = [];
+    (Array.isArray(S.tickets) ? S.tickets : []).forEach(function(t){
+      if(!t || t.paid !== false) return;
+      var rem = (typeof ticketRemaining === "function") ? Number(ticketRemaining(t)) || 0 : Math.max(0, (Number(t.sale) || 0) - (t.payments || []).reduce(function(n, p){ return n + (Number(p && p.amount) || 0); }, 0));
+      if(rem > 0) items.push({ client:String(t.client || "").trim(), kind:"Sale", date:String(t.date || ""), detail:String(t.detail || ""), amount:rem, id:t.id });
+    });
+    (Array.isArray(S.receivables) ? S.receivables : []).forEach(function(r){
+      if(!r) return;
+      var paid = (r.payments || []).reduce(function(n, p){ return n + (Number(p && p.amount) || 0); }, 0);
+      var rem = Math.max(0, (Number(r.total) || 0) - paid);
+      if(rem > 0) items.push({ client:String(r.client || "").trim(), kind:"Pending entry", date:String(r.date || ""), detail:String(r.note || ""), amount:rem, id:r.id });
+    });
+    return items;
+  }
+  function acctFindClientInText(text){
+    var lower = String(text || "").toLowerCase(), names = [];
+    function addName(n){ n = String(n || "").trim(); if(n.length >= 3 && !names.some(function(x){ return x.toLowerCase() === n.toLowerCase(); })) names.push(n); }
+    (S.clients || []).forEach(function(c){ if(c) addName(c.name); });
+    (S.tickets || []).forEach(function(t){ if(t) addName(t.client); });
+    (S.receivables || []).forEach(function(r){ if(r) addName(r.client); });
+    names.sort(function(a, b){ return b.length - a.length; });
+    for(var i = 0; i < names.length; i++) if(lower.indexOf(names[i].toLowerCase()) >= 0) return names[i];
+    return "";
+  }
+  function acctPendingSection(text){
+    var items = acctPendingData();
+    var clientFilter = acctFindClientInText(text);
+    if(clientFilter) items = items.filter(function(x){ return x.client.toLowerCase() === clientFilter.toLowerCase(); });
+    var groups = {}, total = 0;
+    items.forEach(function(it){
+      var key = it.client.toLowerCase() || "__unnamed";
+      var g = groups[key] || (groups[key] = { client:it.client || "Unnamed client", amount:0, count:0, oldest:"", details:[] });
+      g.amount += it.amount; g.count++;
+      if(it.date && (!g.oldest || it.date < g.oldest)) g.oldest = it.date;
+      if(g.details.length < 6) g.details.push(it.kind + " " + (it.date || "no date") + " " + (it.detail ? ("(" + it.detail + ") ") : "") + "remaining " + acctMoney(it.amount));
+      total += it.amount;
+    });
+    var groupsList = Object.keys(groups).map(function(k){ return groups[k]; }).sort(function(a, b){ return b.amount - a.amount; });
+    var lines = ["PENDING BALANCES (app calculation: ticketRemaining + receivable remaining)"];
+    lines.push("Scope: current outstanding pending (all-time snapshot; date range is not applied to pending)" + (clientFilter ? " — client filter: " + clientFilter : " — all clients"));
+    if(!items.length){
+      lines.push("No pending balances" + (clientFilter ? " for " + clientFilter : "") + ".");
+      return lines.join("\n");
+    }
+    lines.push("Total pending: " + acctMoney(total) + " across " + groupsList.length + " client(s), " + items.length + " record(s).");
+    var missingDates = items.filter(function(it){ return !/^\d{4}-\d{2}-\d{2}/.test(it.date); }).length;
+    if(missingDates) lines.push("Missing date on " + missingDates + " pending record(s) — aging not reliable for those; not guessed.");
+    try{
+      if(typeof pendingAging === "function"){
+        var ag = pendingAging(items.map(function(it){ return { date:it.date, amount:it.amount }; }), acctToday());
+        lines.push("Aging (app pendingAging): 0-7 days=" + acctMoney(ag.d7 || 0) + ", 8-30 days=" + acctMoney(ag.d30 || 0) + ", over 30 days/undated=" + acctMoney(ag.old || 0));
+      }
+    }catch(e){}
+    groupsList.slice(0, 10).forEach(function(g){
+      var age = g.oldest && typeof pendingAgeDays === "function" ? pendingAgeDays(g.oldest, acctToday()) : null;
+      lines.push("- " + g.client + ": pending=" + acctMoney(g.amount) + ", records=" + g.count + (g.oldest ? ", oldest=" + g.oldest + (age !== null ? " (" + age + " days)" : "") : ", date missing"));
+      if(clientFilter) g.details.forEach(function(d){ lines.push("  · " + d); });
+    });
+    if(groupsList.length > 10) lines.push("- ... " + (groupsList.length - 10) + " more client(s)");
+    return lines.join("\n");
+  }
+  function acctFollowupSection(text){
+    var lines = ["FOLLOW-UPS (app data only; current snapshot — date range not applied)"];
+    var now = Date.now();
+    var book = Array.isArray(S.bookExps) ? S.bookExps.slice() : [];
+    var upcoming = book.filter(function(e){ return e && Date.parse(String(e.expAt || "") + ":00") > now; }).sort(function(a, b){ return String(a.expAt || "").localeCompare(String(b.expAt || "")); });
+    var pastCount = book.length - upcoming.length;
+    if(!upcoming.length) lines.push("Booking expiry reminders: none upcoming" + (pastCount ? " (" + pastCount + " past reminder(s) saved)" : "") + ".");
+    else {
+      lines.push("Booking expiry reminders: " + upcoming.length + " upcoming (" + pastCount + " past saved).");
+      upcoming.slice(0, 10).forEach(function(e){
+        var left = (typeof tkExpLeft === "function") ? tkExpLeft(e.expAt) : ("expires " + e.expAt);
+        lines.push("- " + (e.client || "Unnamed") + (e.ref ? " (" + e.ref + ")" : "") + " · expires " + e.expAt + " · " + left + (e.remId ? "" : " · alarm not set on Worker"));
+      });
+      if(upcoming.length > 10) lines.push("- ... " + (upcoming.length - 10) + " more upcoming expiry reminder(s)");
+    }
+    var idleDaysLimit = (typeof CL_IDLE_DAYS !== "undefined") ? CL_IDLE_DAYS : 60;
+    var idleList = [];
+    (Array.isArray(S.clients) ? S.clients : []).forEach(function(c){
+      if(!c || !c.name) return;
+      var key = String(c.name).trim().toLowerCase();
+      var last = "";
+      (S.tickets || []).forEach(function(t){
+        if(!t || String(t.client || "").trim().toLowerCase() !== key) return;
+        var d = String(t.date || "").slice(0, 10);
+        if(/^\d{4}-\d{2}-\d{2}$/.test(d) && d > last) last = d;
+      });
+      if(!last) return;
+      var days = Math.floor((Date.parse(acctToday()) - Date.parse(last)) / 86400000);
+      if(isFinite(days) && days >= idleDaysLimit) idleList.push({ client:c.name, last:last, days:days });
+    });
+    idleList.sort(function(a, b){ return b.days - a.days; });
+    if(!idleList.length) lines.push("Idle clients: none with " + idleDaysLimit + "+ days since last sale.");
+    else {
+      lines.push("Idle clients (" + idleDaysLimit + "+ days since last sale): " + idleList.length + " client(s).");
+      idleList.slice(0, 10).forEach(function(x){ lines.push("- " + x.client + " · last sale " + x.last + " · " + x.days + " days idle"); });
+      if(idleList.length > 10) lines.push("- ... " + (idleList.length - 10) + " more idle client(s)");
+    }
+    var pitems = acctPendingData();
+    var byClient = {};
+    pitems.forEach(function(it){
+      var k = it.client.toLowerCase() || "__unnamed";
+      if(!byClient[k]) byClient[k] = { client:it.client || "Unnamed client", amount:0 };
+      byClient[k].amount += it.amount;
+    });
+    var pgroups = Object.keys(byClient).map(function(k){ return byClient[k]; }).sort(function(a, b){ return b.amount - a.amount; });
+    if(pgroups.length){
+      var ptotal = pitems.reduce(function(n, x){ return n + x.amount; }, 0);
+      lines.push("Pending payment follow-up: " + pgroups.length + " client(s), total " + acctMoney(ptotal) + ".");
+      pgroups.slice(0, 5).forEach(function(g){ lines.push("- " + g.client + ": " + acctMoney(g.amount)); });
+      if(pgroups.length > 5) lines.push("- ... " + (pgroups.length - 5) + " more client(s) with pending payments");
+    } else lines.push("Pending payment follow-up: no pending balances.");
+    return lines.join("\n");
+  }
+  function acctCompareSection(text, range){
+    var lower = String(text || "").toLowerCase();
+    var todayIso = acctToday(), curMid = todayIso.slice(0, 7);
+    var set = {}, keys = [];
+    function add(mid){ if(/^\d{4}-\d{2}$/.test(mid) && !set[mid]){ set[mid] = 1; keys.push(mid); } }
+    acctMonthMentions(text).forEach(function(m){ add(m.mid); });
+    if(/\b(?:is|this|current)\s+(?:mahin[ae]|month)\b/.test(lower)) add(curMid);
+    if(/\b(?:pichl[ae]|last|previous)\s+(?:mahin[ae]|month)\b/.test(lower)) add(acctShiftMid(curMid, -1));
+    if(range && range.explicit && range.start && range.end){
+      var sm = range.start.slice(0, 7), em = range.end.slice(0, 7);
+      if(/^\d{4}-\d{2}$/.test(sm) && /^\d{4}-\d{2}$/.test(em)){
+        var cur = sm, guard = 0;
+        while(cur && cur <= em && guard < 12){ add(cur); cur = acctShiftMid(cur, 1); guard++; }
+      }
+    }
+    if(!keys.length){
+      var avail = (typeof filterMonths === "function") ? filterMonths() : Object.keys(S.months || {}).filter(function(m){ return /^\d{4}-\d{2}$/.test(m); }).sort();
+      avail.slice(-6).forEach(add);
+      if(!keys.length){ add(acctShiftMid(curMid, -1)); add(curMid); }
+    }
+    if(keys.length === 1 && /compare|comparison|vs\b|versus|muqab|muqable|muqabla/.test(lower)){
+      var prev = acctShiftMid(keys[0], -1);
+      if(prev && !set[prev]){ set[prev] = 1; keys.push(prev); }
+    }
+    keys.sort();
+    if(keys.length > 12) keys = keys.slice(-12);
+    var lines = ["MONTH COMPARISON (app calculation: monthCalc)"];
+    lines.push("Date range: " + range.label + (range.start && range.end ? " [" + range.start + " to " + range.end + "]" : ""));
+    var totIncome = 0, totExp = 0, totNet = 0;
+    keys.forEach(function(mid){
+      var c = null;
+      try{ c = (typeof monthCalc === "function") ? monthCalc(mid) : null; }catch(e){ c = null; }
+      if(!c){ lines.push("- " + monthLabel(mid) + ": monthCalc unavailable"); return; }
+      totIncome += Number(c.income) || 0; totExp += Number(c.expenses) || 0; totNet += Number(c.net) || 0;
+      lines.push("- " + monthLabel(mid) + ": ticketProfit=" + acctMoney(c.ticketProfit) + ", otherIncome=" + acctMoney((Number(c.income) || 0) - (Number(c.ticketProfit) || 0)) +
+        ", incomeTotal=" + acctMoney(c.income) + ", expenses=" + acctMoney(c.expenses) + ", netProfit=" + acctMoney(c.net) +
+        ", partnerShareEach=" + acctMoney(c.each) + (c.applied ? " (split applied)" : " (split pending/not applied)") +
+        ", fatherWithdrawal=" + acctMoney(c.abbu) + ", waseemCommission=" + acctMoney(c.commission));
+    });
+    if(keys.length) lines.push("Shown months total: incomeTotal=" + acctMoney(totIncome) + ", expenses=" + acctMoney(totExp) + ", netProfit=" + acctMoney(totNet));
+    if(keys.length >= 2){
+      try{
+        var a = monthCalc(keys[0]), b = monthCalc(keys[keys.length - 1]);
+        lines.push("Net profit change " + monthLabel(keys[0]) + " → " + monthLabel(keys[keys.length - 1]) + ": " + acctMoney((Number(b.net) || 0) - (Number(a.net) || 0)));
+      }catch(e){}
+    }
+    lines.push("Note: values are app monthCalc figures; reasons for a change are not guessed — missing entries are reported only where records say so.");
+    return lines.join("\n");
+  }
+  function acctPartnersSection(text, range){
+    var lower = String(text || "").toLowerCase();
+    var st = S.settings || {};
+    var names = { A:String(st.partnerA || "Partner A"), B:String(st.partnerB || "Partner B"), ABBU:"Father (Owner)" };
+    var filter = "";
+    var candidates = [["A", String(st.partnerA || "").toLowerCase()], ["B", String(st.partnerB || "").toLowerCase()]];
+    if(candidates[0][1] && lower.indexOf(candidates[0][1]) >= 0) filter = "A";
+    else if(candidates[1][1] && lower.indexOf(candidates[1][1]) >= 0) filter = "B";
+    else if(/\bumair\b/.test(lower)) filter = "A";
+    else if(/\bsarmad\b/.test(lower)) filter = "B";
+    else if(/\bpartner\s*a\b/.test(lower)) filter = "A";
+    else if(/\bpartner\s*b\b/.test(lower)) filter = "B";
+    if(!filter && /\b(?:father|abbu|owner)\b/.test(lower)) filter = "ABBU";
+    var draws = Array.isArray(S.draws) ? S.draws.slice() : [];
+    var invalidDate = 0;
+    if(range && range.explicit){
+      draws = draws.filter(function(d){
+        if(!/^\d{4}-\d{2}-\d{2}/.test(String(d && d.date || ""))){ invalidDate++; return false; }
+        return acctInRange(d.date, range);
+      });
+    }
+    if(filter) draws = draws.filter(function(d){ return d && d.partner === filter; });
+    draws.sort(function(a, b){ return String(b.date || "").localeCompare(String(a.date || "")); });
+    var lines = ["PARTNER WITHDRAWALS (app S.draws; no guessing)"];
+    lines.push("Date range: " + range.label + (range.start && range.end ? " [" + range.start + " to " + range.end + "]" : ""));
+    if(filter) lines.push("Partner filter: " + names[filter]);
+    var totals = { A:0, B:0, ABBU:0 };
+    draws.forEach(function(d){ var k = d && totals.hasOwnProperty(d.partner) ? d.partner : ""; if(k) totals[k] += Number(d.amount) || 0; });
+    var grand = 0;
+    ["A", "B", "ABBU"].forEach(function(k){
+      if(filter && filter !== k) return;
+      if(totals[k] || filter === k || !filter) lines.push("- " + names[k] + ": withdrawn=" + acctMoney(totals[k]) + ", entries=" + draws.filter(function(d){ return d && d.partner === k; }).length);
+      grand += totals[k];
+    });
+    lines.push("Total withdrawals shown: " + acctMoney(grand) + " across " + draws.length + " entr" + (draws.length === 1 ? "y" : "ies"));
+    if(invalidDate) lines.push("Missing date: " + invalidDate + " withdrawal entr" + (invalidDate === 1 ? "y" : "ies") + " excluded from this date range.");
+    if(draws.length){
+      lines.push("Entries:");
+      draws.slice(0, 20).forEach(function(d){
+        lines.push("- " + (d.date || "no date") + " · " + (names[d.partner] || d.partner || "Unknown") + " · " + acctMoney(d.amount || 0) + (d.note ? " · " + String(d.note).slice(0, 120) : ""));
+      });
+      if(draws.length > 20) lines.push("- ... " + (draws.length - 20) + " more withdrawal entr" + (draws.length - 20 === 1 ? "y" : "ies"));
+    } else lines.push("No partner withdrawal records in this range" + (filter ? " for " + names[filter] : "") + ".");
+    try{
+      if(typeof partnerBalances === "function"){
+        var pb = partnerBalances();
+        lines.push("Overall partner balances (all-time, app partnerBalances): " + names.A + " balance=" + acctMoney(pb.balA) + " (earned=" + acctMoney(pb.earned && pb.earned.A) + ", drawn=" + acctMoney(pb.drawn && pb.drawn.A) + "); " +
+          names.B + " balance=" + acctMoney(pb.balB) + " (earned=" + acctMoney(pb.earned && pb.earned.B) + ", drawn=" + acctMoney(pb.drawn && pb.drawn.B) + ").");
+      }
+    }catch(e){}
+    return lines.join("\n");
+  }
+  function accountsAnswerForQuestion(text){
+    var msg = String(text || "").trim();
+    if(!msg) return "";
+    var lower = msg.toLowerCase();
+    var kind = {
+      route:/(?:(?:route|rota|sector)[\s\S]{0,40}(?:profit|kamai|loss|sale|sales|hisab|kaunsa|kaunse|kis|kitna|zyada))|(?:(?:profit|kamai|loss|sale|sales|hisab|kaunsa|kaunse|kis|kitna|zyada)[\s\S]{0,40}(?:route|rota|sector))|kis\s+route|kaunse\s+route/.test(lower),
+      pending:/\b(pending|bakaya|bakiyah|baqaya|baqi|due|owes|receivable|receivables|vasool)\b|kitna\s+(baqi|lena)|paise\s+phanse/.test(lower),
+      follow:/\b(follow[\s-]?up|followup|rabta|remind|reminder|expiry|expire|idle)\b|yaad\s+dila|purane\s+client|wapas\s+bul/.test(lower),
+      compare:/\b(compare|comparison|versus|vs|trend)\b|muqab|muqable|muqabla/.test(lower),
+      partners:/\b(partner|partners|withdraw|withdrawals|nikasi|nikaasi|draws?)\b|abbu|father|owner|umair|sarmad|waseem/.test(lower)
+    };
+    var range = acctParseRange(msg);
+    var accountsWord = /\b(profit|loss|kamai|expense|expenses|kharcha|kharchay|income|sales|sale|summary|hisab|account|accounts|total)\b/.test(lower);
+    if(!kind.route && !kind.pending && !kind.follow && !kind.compare && !kind.partners && !(range.explicit && accountsWord)) return "";
+    if(!kind.compare && range.explicit && accountsWord && !kind.route && !kind.pending && !kind.follow && !kind.partners) kind.compare = true;
+    var out = ["App-computed accounts answer (computed on device from app data using app functions; use ONLY these figures, state the date range and breakdown, and mention missing/unclear notes; never guess reasons or invent numbers):"];
+    out.push("Question: " + msg.slice(0, 220));
+    out.push("Selected date range: " + range.label + (range.start && range.end ? " [" + range.start + " to " + range.end + "]" : ""));
+    if(kind.route) out.push(acctRouteSection(msg, range));
+    if(kind.pending) out.push(acctPendingSection(msg));
+    if(kind.follow) out.push(acctFollowupSection(msg));
+    if(kind.compare) out.push(acctCompareSection(msg, range));
+    if(kind.partners) out.push(acctPartnersSection(msg, range));
+    return out.join("\n\n").slice(0, 5200);
+  }
+
   /* ---------- app snapshot (sent with each message so the assistant is screen-aware) ---------- */
   function hhmm(iso){ var m = String(iso || "").match(/T(\d{2}:\d{2})/); return m ? m[1] : ""; }
-  function abAssistantContext(){
+  function abAssistantContext(userMsg, extra){
     var parts = [];
     try{
       var cur = today().slice(0, 7);
@@ -837,6 +1293,12 @@
     try{
       var memTxt = memContext();
       if(memTxt) parts.push(memTxt);
+    }catch(e){}
+
+    /* Office accounts answers — app-computed figures, date range, breakdown, missing-data notes. */
+    try{
+      var acctCtx = (extra && extra.accounts !== undefined) ? extra.accounts : (userMsg ? accountsAnswerForQuestion(userMsg) : "");
+      if(acctCtx) parts.push(acctCtx);
     }catch(e){}
 
     /* Active quote flow (for resume/continue context). */
@@ -2591,9 +3053,12 @@
         timer = setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 75000);
       }
     }catch(e){}
+    var acctCtx = "";
+    try{ acctCtx = accountsAnswerForQuestion(msg); }catch(e){}
+    var aiCtx = abAssistantContext(msg, { accounts: acctCtx });
     fetch(tgRelayUrl() + "/ai/chat", {
       method:"POST", headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ messages:hist, context:abAssistantContext() }), signal: ctrl ? ctrl.signal : undefined
+      body: JSON.stringify({ messages:hist, context:aiCtx }), signal: ctrl ? ctrl.signal : undefined
     }).then(function(r){
       return r.text().then(function(t){
         var j = null; try{ j = JSON.parse(t); }catch(e){}
@@ -2664,7 +3129,9 @@
   window.abAssistantActionSummary = actionTitle;
   window.abAssistantDebug = {
     memory: function(){ return clonePlain(memory); },
-    context: function(){ try{ return abAssistantContext(); }catch(e){ return ""; } },
+    context: function(q, extra){ try{ return abAssistantContext(q, extra); }catch(e){ return ""; } },
+    accounts: accountsAnswerForQuestion,
+    accountsRange: acctParseRange,
     cleanText: memCleanText,
     memorySave: memSave,
     history: function(){ return clonePlain(sessions); },

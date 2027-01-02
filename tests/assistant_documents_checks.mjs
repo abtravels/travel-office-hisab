@@ -14,8 +14,8 @@ const workerSrc = fs.readFileSync(new URL("../pricebot-worker.js", import.meta.u
 /* ---- static wiring ---- */
 assert.ok(html.includes('id="abDocBtn"') && shell.includes('id="abDocBtn"'), "Doc button missing");
 assert.ok(html.includes('id="abDocFile"') && shell.includes('id="abDocFile"'), "Doc file input missing");
-assert.ok(html.includes('id="verBadge">v4.53<'), "app version not bumped");
-assert.ok(workerSrc.includes('const WORKER_VER = "4.35"') && workerSrc.includes('if (path === "/ai/extract") return aiExtractDocument(request, env, hdrs);'), "worker extract route/version missing");
+assert.ok(html.includes('id="verBadge">v4.54<'), "app version not bumped");
+assert.ok(workerSrc.includes('const WORKER_VER = "4.36"') && workerSrc.includes('if (path === "/ai/extract") return aiExtractDocument(request, env, hdrs);'), "worker extract route/version missing");
 assert.ok(workerSrc.includes("AI_DOC_FIELDS") && workerSrc.includes("A payment screenshot is only a draft"), "worker document prompt missing");
 assert.ok(workerSrc.includes("aiDocCleanText") && workerSrc.includes("aiCleanDocResult"), "worker sanitizer missing");
 assert.ok(assistant.includes('tgRelayUrl() + "/ai/extract"') && assistant.includes("function docAllowRead("), "app document reading missing");
@@ -185,7 +185,7 @@ const sandbox = {
   MEZ: { fares: [], info: null },
   IGN_STATE: { form: null },
   currentTab: "tickets",
-  APP_VER: "4.53",
+  APP_VER: "4.54",
   INV_AIRLINES: [{ c: "PA", n: "Airblue" }, { c: "PK", n: "PIA" }],
   ticketRemaining: t => t.paid === true ? 0 : Math.max(0, (Number(t.sale) || 0) - (t.payments || []).reduce((n, p) => n + (Number(p.amount) || 0), 0)),
   ticketPaidAmt: t => (t.payments || []).reduce((n, p) => n + (Number(p.amount) || 0), 0),
