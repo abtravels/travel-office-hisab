@@ -283,10 +283,10 @@ assert.equal(flow.calc.total, 176000, "app must calculate fare + markup × party
 chat = JSON.parse(store.ab_ai_chat_v1);
 lastMsg = chat[chat.length - 1];
 assert.ok(lastMsg.content.includes("AB Travels — fare quote (One-way)"), "quotation message missing");
+const leakRe = /\b(?:170,000|170000|3,000|3000|6,000|6000)\b|markup|\bcost\b|\btax\b|SECRET-SUPPLIER/i;
 assert.ok(lastMsg.content.includes("Total price: PKR 176,000 (2 adults)"), "app-calculated selling price missing");
 assert.ok(lastMsg.content.includes("Airblue (PA 801)"), "quotation missing airline/flight");
-assert.ok(!/170,000|170000|3,000|3000|6,000|6000|markup|cost|tax|SECRET-SUPPLIER/i.test(lastMsg.content),
-  "customer quotation leaked internal cost/markup/supplier");
+assert.ok(!leakRe.test(lastMsg.content), "customer quotation leaked internal cost/markup/supplier");
 assert.ok(lastMsg.actions && lastMsg.actions.length === 1 && lastMsg.actions[0].action === "whatsapp_draft", "WhatsApp draft action missing");
 assert.equal(lastMsg.actions[0].state, "pending", "WhatsApp draft must require explicit approval");
 assert.equal(lastMsg.actions[0].data.text, lastMsg.content.slice(lastMsg.content.indexOf("\n\n") + 2), "WhatsApp draft should contain the quotation");
@@ -320,7 +320,7 @@ assert.equal(openCalls.length, 1, "WhatsApp draft should open only after Confirm
 assert.ok(openCalls[0].startsWith("https://wa.me/03001234567?text="), "WhatsApp link phone missing");
 const waText = decodeURIComponent(openCalls[0].split("?text=")[1]);
 assert.equal(waText, lastMsg.actions[0].data.text, "WhatsApp draft text mismatch");
-assert.ok(waText.includes("PKR 176,000") && !/170,000|3,000|6,000|markup|cost|tax|SECRET-SUPPLIER/i.test(waText), "WhatsApp draft leaked internal cost");
+assert.ok(waText.includes("PKR 176,000") && !leakRe.test(waText), "WhatsApp draft leaked internal cost");
 assert.equal(copied[copied.length - 1], waText, "quote text should be copied for convenience");
 let doneFlow = api.flow();
 assert.equal(doneFlow.done, true, "flow should complete after WhatsApp draft approval");
