@@ -386,7 +386,7 @@
     if(!f || typeof f !== "object") return null;
     var segs = Array.isArray(f.segments) ? f.segments : [];
     var s0 = segs[0] || {};
-    var flight = s0.flight || [s0.carrier || s0.marketing_carrier_code || f.airline_code || "", s0.flight_number || ""].filter(Boolean).join(" ");
+    var flight = f.flight || s0.flight || [s0.carrier || s0.marketing_carrier_code || f.airline_code || "", s0.flight_number || ""].filter(Boolean).join(" ");
     var stops = Number(f.stops);
     return {
       airline:String(f.airline || f.airline_code || "").slice(0, 40),
