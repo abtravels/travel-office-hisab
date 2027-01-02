@@ -1,4 +1,4 @@
-embed=0 check=0 cmp=0 syntax=0 farecards_syntax=0 python=0 nodes=1
+embed=0 check=0 cmp=0 syntax=0 farecards_syntax=0 python=0 nodes=0
 --- embed ---
 --- check ---
 --- cmp ---
@@ -18,7 +18,7 @@ test_all_checks_ran (test_worker_behaviour.WorkerBehaviourChecks.test_all_checks
 test_no_failures (test_worker_behaviour.WorkerBehaviourChecks.test_no_failures) ... skipped "JavaScript checks skipped: name 'driver' is not defined"
 
 ----------------------------------------------------------------------
-Ran 32 tests in 0.189s
+Ran 32 tests in 0.254s
 
 OK (skipped=2)
 --- node tests ---
@@ -26,21 +26,7 @@ PASS tests/agent_checks.mjs
 PASS tests/agent_ui_checks.mjs
 PASS tests/assistant_checks.mjs
 PASS tests/assistant_memory_checks.mjs
-FAIL tests/assistant_quote_checks.mjs
-node:internal/modules/run_main:123
-    triggerUncaughtException(
-    ^
-
-AssertionError [ERR_ASSERTION]: customer quotation leaked internal cost/markup/supplier
-    at file:///home/runner/work/travel-office-hisab/travel-office-hisab/tests/assistant_quote_checks.mjs:288:8 {
-  generatedMessage: false,
-  code: 'ERR_ASSERTION',
-  actual: false,
-  expected: true,
-  operator: '=='
-}
-
-Node.js v20.20.2
+PASS tests/assistant_quote_checks.mjs
 PASS tests/contrast_checks.mjs
 PASS tests/device_theme_upload_checks.mjs
 PASS tests/do_storage_checks.mjs
