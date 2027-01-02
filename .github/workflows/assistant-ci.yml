@@ -43,19 +43,31 @@ jobs:
           if [ $ec1 -eq 0 ]; then cp index.html blood/index.html; fi
           python tools/embed_worker.py --check > /tmp/check.txt 2>&1
           ec2=$?
-          node --check app/assistant.js > /tmp/asyn.txt 2>&1
+          cmp index.html blood/index.html > /tmp/cmp.txt 2>&1
           ec3=$?
-          node tests/assistant_checks.mjs > /tmp/ac.txt 2>&1
+          node --check app/assistant.js > /tmp/asyn.txt 2>&1
           ec4=$?
-          node tests/assistant_memory_checks.mjs > /tmp/am.txt 2>&1
+          python -m unittest discover -s tests -v > /tmp/py.txt 2>&1
           ec5=$?
+          allok=0
+          : > /tmp/nodes.txt
+          for f in tests/*.mjs; do
+            if node "$f" > /tmp/one.txt 2>&1; then
+              echo "PASS $f" >> /tmp/nodes.txt
+            else
+              allok=1
+              echo "FAIL $f" >> /tmp/nodes.txt
+              tail -c 1200 /tmp/one.txt >> /tmp/nodes.txt
+            fi
+          done
           {
-            echo "embed=$ec1 check=$ec2 syntax=$ec3 assistant=$ec4 memory=$ec5";
+            echo "embed=$ec1 check=$ec2 cmp=$ec3 syntax=$ec4 python=$ec5 nodes=$allok";
             echo "--- embed ---"; cat /tmp/embed.txt;
             echo "--- check ---"; cat /tmp/check.txt;
+            echo "--- cmp ---"; cat /tmp/cmp.txt;
             echo "--- syntax ---"; cat /tmp/asyn.txt;
-            echo "--- assistant_checks ---"; cat /tmp/ac.txt;
-            echo "--- assistant_memory_checks ---"; cat /tmp/am.txt;
+            echo "--- python tail ---"; tail -c 1500 /tmp/py.txt;
+            echo "--- node tests ---"; cat /tmp/nodes.txt;
           } > assistant-ci-result.txt
           exit 0
       - name: Commit build and result
