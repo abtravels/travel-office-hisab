@@ -283,7 +283,7 @@ assert.equal(flow.calc.total, 176000, "app must calculate fare + markup × party
 chat = JSON.parse(store.ab_ai_chat_v1);
 lastMsg = chat[chat.length - 1];
 assert.ok(lastMsg.content.includes("AB Travels — fare quote (One-way)"), "quotation message missing");
-assert.ok(lastMsg.content.includes("Price: PKR 176,000 (2 adults)"), "app-calculated selling price missing");
+assert.ok(lastMsg.content.includes("Total price: PKR 176,000 (2 adults)"), "app-calculated selling price missing");
 assert.ok(lastMsg.content.includes("Airblue (PA 801)"), "quotation missing airline/flight");
 assert.ok(!/170,000|170000|3,000|3000|6,000|6000|markup|cost|tax|SECRET-SUPPLIER/i.test(lastMsg.content),
   "customer quotation leaked internal cost/markup/supplier");
