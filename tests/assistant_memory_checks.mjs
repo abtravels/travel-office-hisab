@@ -15,7 +15,7 @@ for (const id of ["abBotHistory", "abBotMemory", "abBotClear", "abBotResume", "a
   assert.ok(html.includes(`id="${id}"`), `assistant markup missing #${id}`);
   assert.ok(shell.includes(`id="${id}"`), `source shell missing #${id}`);
 }
-assert.ok(html.includes('id="verBadge">v4.52<'), "version badge not bumped");
+assert.ok(html.includes('id="verBadge">v4.53<'), "version badge not bumped");
 assert.ok(assistant.includes("ab_ai_history_v1") && assistant.includes("ab_ai_memory_v1") && assistant.includes("ab_ai_quote_draft_v1"),
   "device-local history/memory/quote keys missing");
 assert.ok(assistant.includes("function searchSessions(") && assistant.includes("Search chats…"), "chat history search missing");
@@ -33,7 +33,7 @@ assert.ok(css.includes(".ab-bot-resume") && css.includes(".ab-hist-item") && css
   "assistant history/memory CSS missing");
 assert.ok(workerSrc.includes("user-approved preferences") && workerSrc.includes("Never store or ask to remember passport"),
   "worker prompt does not cover approved preferences/privacy");
-assert.ok(workerSrc.includes('const WORKER_VER = "4.34"'), "worker version not bumped");
+assert.ok(workerSrc.includes('const WORKER_VER = "4.35"'), "worker version not bumped");
 assert.ok(!/abBotMemory[\s\S]{0,2000}localStorage\.setItem\([^)]*invNic|memSave[\s\S]{0,400}invNic1/.test(assistant),
   "NIC/passport must never be saved by memory");
 
@@ -85,7 +85,7 @@ function makeAssistant(initialStore, opts = {}) {
     navigator: { clipboard: null },
     confirm: msg => { calls.confirm.push(msg); return opts.confirm !== false; },
     today: () => "2027-02-01",
-    APP_VER: "4.52",
+    APP_VER: "4.53",
     S: { settings: {}, tickets: [], invoices: [], fileTickets: [], clients: [] },
     currentTab: "tickets",
     MEZ: { fares: [], info: null },

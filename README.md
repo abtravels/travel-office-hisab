@@ -1,5 +1,12 @@
 # Travel Office Hisab - AB Travels
 
+## Read tickets and payment documents (v4.53)
+- AB Assistant ke **Doc** button se passport photo, ticket PDF/photo ya payment screenshot choose kiya ja sakta hai. Pehle permission card aata hai; **Allow & read** dabane se pehle koi OCR ya external AI call nahi hoti. Original file save nahi hoti (memory mein process hoti hai).
+- Reading PDF text layer/OCR aur image OCR (OCR.space key ho to AI OCR, warna offline OCR) se hoti hai; AI extraction `/ai/extract` se fields (passenger, NIC/passport, PNR, ticket number, airline/flight, route, dates/times, payment amount/date/method/reference) nikalte hain; AI unavailable ho to local parser fallback chalta hai.
+- Draft editable hota hai: unclear/missing fields gold outline + **Review** flag se highlight hote hain aur edit karte hi clear ho jate hain. Invoice draft **Open Invoice form** se existing invoice form prefill karta hai (Generate Invoice dabane tak koi record save nahi hota). Payment draft matching pending sale dikhata hai, **Review & confirm payment** se exact `apply_payment` action card banta hai; Confirm dabane tak koi payment paid nahi hoti.
+- Tests: `tests/assistant_documents_checks.mjs` (Worker `/ai/extract`, local parsers, permission gate, unclear highlighting, invoice prefill, payment confirm-before-paid/privacy).
+- Worker: `pricebot-worker.js` v4.35 — redeploy Cloudflare Worker for `/ai/extract`. App version: `APP_VER`/`#verBadge` v4.53. Blood copy stays identical to Classic (`blood/index.html`).
+
 ## One-command quotes from Roman Urdu (v4.52)
 - AB Assistant now understands a Roman Urdu quote instruction, asks for any missing client/date/route/passenger/filter details, runs live Meezab `search_fares`, compares fares (airline, flight, times, stops, baggage, refundable) and queues a `prepare_quote` action.
 - The Worker resolves the selected fare only from that fresh search result (`fare_index`); the app calculates markup and selling price using its own fare calculation (`mezComm`/`mezSellAmount`, with an optional explicit markup override). Customer quotation and WhatsApp draft contain only the selling total — never internal cost, markup breakdown, taxes or supplier/platform names.

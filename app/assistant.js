@@ -28,6 +28,8 @@
   var flowEl = document.getElementById("abQuoteFlow");
   var histBtn = document.getElementById("abBotHistory");
   var memBtn = document.getElementById("abBotMemory");
+  var docBtn = document.getElementById("abDocBtn");
+  var docFileInput = document.getElementById("abDocFile");
   if(!botBtn || !panel || !msgsEl || !form || !input) return;
 
   var messages = [];
@@ -36,6 +38,8 @@
   var memory = { enabled:false, markup:0, clientAirlines:[], style:"" };
   var quoteDraft = null;
   var quoteFlow = null;
+  var docFile = null;
+  var docState = null;
   var paneMode = "chat";
   var histQuery = "";
   var memEditIdx = -1;
@@ -1214,10 +1218,11 @@
     paneEl.hidden = false;
     renderResumeBanner();
     if(paneMode === "history") renderHistoryPane();
-    else renderMemoryPane();
+    else if(paneMode === "memory") renderMemoryPane();
+    else renderDocPane();
   }
   function setPaneMode(mode){
-    mode = (mode === "history" || mode === "memory") ? mode : "chat";
+    mode = (mode === "history" || mode === "memory" || mode === "doc") ? mode : "chat";
     if(mode !== "chat" && busy) return;
     paneMode = mode;
     if(paneMode === "chat"){
@@ -1239,6 +1244,949 @@
     else setPaneMode(which);
   }
 
+  /* ---------- document reader: passport, ticket PDF/photo, payment screenshot ---------- */
+  function docCleanText(v, max){
+    return String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max || 200);
+  }
+  function docValidDate(y, m, d){
+    y = Number(y); m = Number(m); d = Number(d);
+    if(!(y >= 1900 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31)) return "";
+    var dt = new Date(Date.UTC(y, m - 1, d));
+    if(dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return "";
+    return String(y) + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+  }
+  function docMonthNum(s){
+    var k = String(s || "").toLowerCase().slice(0, 3);
+    return ({jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12})[k] || 0;
+  }
+  function docIsoDate(raw){
+    var s = String(raw || "").trim();
+    if(!s) return "";
+    var m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+    if(m) return docValidDate(+m[1], +m[2], +m[3]);
+    m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/);
+    if(m){ var y = +m[3]; if(y < 100) y += y >= 50 ? 1900 : 2000; return docValidDate(y, +m[2], +m[1]); }
+    m = s.match(/^(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})$/);
+    if(m) return docValidDate(+m[3], docMonthNum(m[2]), +m[1]);
+    m = s.match(/^([A-Za-z]{3,9})\s+(\d{1,2}),?\s+(\d{4})$/);
+    if(m) return docValidDate(+m[3], docMonthNum(m[1]), +m[2]);
+    return "";
+  }
+  function docAllDates(text){
+    var s = String(text || ""), out = [];
+    function add(iso, idx, raw){ if(iso) out.push({ iso:iso, idx:idx, raw:raw }); }
+    var re = /\b(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\b/g, m;
+    while((m = re.exec(s))) add(docValidDate(+m[1], +m[2], +m[3]), m.index, m[0]);
+    re = /\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})\b/g;
+    while((m = re.exec(s))){
+      var y = +m[3]; if(y < 100) y += y >= 50 ? 1900 : 2000;
+      add(docValidDate(y, +m[2], +m[1]), m.index, m[0]);
+    }
+    var months = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+    re = new RegExp("\\b(\\d{1,2})\\s+" + months + "\\s+(\\d{4})\\b", "gi");
+    while((m = re.exec(s))) add(docValidDate(+m[3], docMonthNum(m[2]), +m[1]), m.index, m[0]);
+    re = new RegExp("\\b" + months + "\\s+(\\d{1,2}),?\\s+(\\d{4})\\b", "gi");
+    while((m = re.exec(s))) add(docValidDate(+m[3], docMonthNum(m[1]), +m[2]), m.index, m[0]);
+    out.sort(function(a, b){ return a.idx - b.idx; });
+    return out;
+  }
+  function docIsoTime(raw){
+    var s = String(raw || "").trim().toUpperCase();
+    var m = s.match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/);
+    if(!m) return "";
+    var h = +m[1], mi = +m[2];
+    if(m[3]){
+      if(h < 1 || h > 12) return "";
+      if(m[3] === "PM" && h < 12) h += 12;
+      if(m[3] === "AM" && h === 12) h = 0;
+    }
+    if(h < 0 || h > 23 || mi < 0 || mi > 59) return "";
+    return String(h).padStart(2, "0") + ":" + String(mi).padStart(2, "0");
+  }
+  function docAllTimes(text){
+    var s = String(text || ""), out = [];
+    var re = /\b([01]?\d|2[0-3]):([0-5]\d)(?:\s*([AaPp][Mm]))?\b/g, m;
+    while((m = re.exec(s))){
+      var h = +m[1], mi = +m[2], ap = m[3] ? m[3].toUpperCase() : "";
+      if(ap){
+        if(h < 1 || h > 12) continue;
+        if(ap === "PM" && h < 12) h += 12;
+        if(ap === "AM" && h === 12) h = 0;
+      }
+      out.push({ time:String(h).padStart(2, "0") + ":" + m[2], idx:m.index });
+    }
+    return out;
+  }
+  function docFindDate(text, labelsRe){
+    var lines = String(text || "").split(/\n+/).map(function(s){ return s.trim(); }).filter(Boolean);
+    for(var i = 0; i < lines.length; i++){
+      if(labelsRe && labelsRe.test(lines[i])){
+        var d = docAllDates(lines[i]);
+        if(d.length) return { iso:d[0].iso, labeled:true };
+        if(lines[i + 1]){
+          var d2 = docAllDates(lines[i + 1]);
+          if(d2.length) return { iso:d2[0].iso, labeled:true };
+        }
+      }
+    }
+    var all = docAllDates(text);
+    return all.length ? { iso:all[0].iso, labeled:false } : null;
+  }
+  function docFindTimeLabels(text){
+    var lines = String(text || "").split(/\n+/).map(function(s){ return s.trim(); }).filter(Boolean);
+    var dep = "", depLab = false, arr = "", arrLab = false;
+    for(var i = 0; i < lines.length; i++){
+      var ln = lines[i];
+      if(!dep && /depart|take(?:\s|-)?off|flight\s*time|leaves/i.test(ln)){
+        var dl = docAllTimes(ln);
+        if(!dl.length && lines[i + 1]) dl = docAllTimes(lines[i + 1]);
+        if(dl.length){ dep = dl[0].time; depLab = true; }
+      }
+      if(!arr && /arriv|land/i.test(ln)){
+        var al = docAllTimes(ln);
+        if(!al.length && lines[i + 1]) al = docAllTimes(lines[i + 1]);
+        if(al.length){ arr = al[0].time; arrLab = true; }
+      }
+    }
+    var all = docAllTimes(text);
+    if(!dep && all.length) dep = all[0].time;
+    if(!arr && all.length > 1){
+      for(var j = 0; j < all.length; j++) if(all[j].time !== dep){ arr = all[j].time; break; }
+    }
+    return { departure:dep, arrival:arr, labeledDep:depLab, labeledArr:arrLab };
+  }
+  function docAmountNumber(raw){
+    var s = String(raw || "").replace(/[^0-9.]/g, "");
+    if(!s) return "";
+    var n = Number(s);
+    if(!isFinite(n) || n <= 0) return "";
+    return String(Math.round(n * 100) / 100);
+  }
+  function docNormalizeMethod(v){
+    var s = String(v || "").toLowerCase();
+    if(!s) return "";
+    if(/easy\s*paisa/.test(s)) return "Easypaisa";
+    if(/jazz\s*cash/.test(s)) return "JazzCash";
+    if(/raast|sadapay|1link|bank|transfer|iban/.test(s)) return "Bank Transfer";
+    if(/card|visa|master|debit|credit/.test(s)) return "Card";
+    if(/cash/.test(s)) return "Cash";
+    if(/online|wallet|upi/.test(s)) return "Online";
+    return "Other";
+  }
+  function docAirlineName(code){
+    try{
+      if(typeof INV_AIRLINES !== "undefined" && Array.isArray(INV_AIRLINES)){
+        for(var i = 0; i < INV_AIRLINES.length; i++) if(String(INV_AIRLINES[i].c || "").toUpperCase() === String(code || "").toUpperCase()) return INV_AIRLINES[i].n || "";
+      }
+    }catch(e){}
+    return "";
+  }
+  function docAirlineCodeFrom(fields){
+    var code = String((fields && fields.airlineCode) || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if(/^[A-Z0-9]{2}$/.test(code)) return code;
+    var name = String((fields && fields.airline) || "").toLowerCase();
+    if(name){
+      try{
+        if(typeof INV_AIRLINES !== "undefined" && Array.isArray(INV_AIRLINES)){
+          for(var i = 0; i < INV_AIRLINES.length; i++){
+            var n = String(INV_AIRLINES[i].n || "").toLowerCase();
+            if(n && (name.indexOf(n) >= 0 || n.indexOf(name) >= 0)) return String(INV_AIRLINES[i].c || "").toUpperCase();
+          }
+        }
+      }catch(e){}
+    }
+    var fl = String((fields && fields.flightNumber) || "").toUpperCase().match(/^([A-Z0-9]{2})/);
+    return fl ? fl[1] : "";
+  }
+  function docParseLocal(text, filename){
+    var raw = String(text || "");
+    var up = raw.toUpperCase();
+    var fname = String(filename || "").toLowerCase();
+    var fields = {}, unclear = [];
+    function mark(k){ if(unclear.indexOf(k) < 0) unclear.push(k); }
+    function set(k, v){ if(v != null && String(v).trim()) fields[k] = String(v).trim(); }
+    var passportHint = /passport|P<[A-Z]|republic of pakistan/i.test(raw) || /passport/.test(fname);
+    var low = raw.toLowerCase();
+    var paymentHits = 0, ticketHits = 0;
+    ["payment", "paid", "received", "transaction", "transfer", "easypaisa", "jazzcash", "raast", "sadapay", "credited", "debited", "successful"].forEach(function(w){ if(low.indexOf(w) >= 0) paymentHits++; });
+    ["pnr", "ticket", "itinerary", "booking", "flight", "airline", "boarding", "passenger", "departure", "e-ticket", "e-ticket"].forEach(function(w){ if(low.indexOf(w) >= 0) ticketHits++; });
+    var type = "unknown";
+    if(passportHint) type = "passport";
+    else if(paymentHits >= 2 && !/\bpnr\b|e-?ticket|itinerary|\bflight\b/i.test(raw)) type = "payment";
+    else if(ticketHits > 0) type = "ticket";
+    else if(paymentHits > 0) type = "payment";
+    else if(/payment|receipt|screenshot|easypaisa|jazzcash/.test(fname)) type = "payment";
+    else if(/ticket|pnr|itinerary/.test(fname)) type = "ticket";
+
+    if(type === "passport"){
+      var mrz = (typeof clParseMrzText === "function") ? clParseMrzText(raw) : null;
+      if(mrz){
+        if(mrz.name) set("name", String(mrz.name).toUpperCase());
+        if(mrz.passportNo) set("nic", String(mrz.passportNo).toUpperCase());
+        if(mrz.passExp) set("passportExpiry", mrz.passExp);
+      }
+      if(!fields.name || !fields.nic){
+        if(typeof clCnicDetails === "function"){
+          var cn = clCnicDetails(raw);
+          if(cn){
+            if(!fields.name && cn.name) set("name", String(cn.name).toUpperCase());
+            if(!fields.nic && cn.nic) set("nic", cn.nic);
+            if(!fields.passportExpiry && cn.passExp) set("passportExpiry", cn.passExp);
+          }
+        }
+      }
+      if(!fields.name){
+        var nm = raw.match(/(?:surname|given\s*names?|passenger\s*name|name)\s*[:#-]?\s*([A-Za-z][A-Za-z .'-]{2,60})/i);
+        if(nm) set("name", nm[1].trim().toUpperCase());
+      }
+      if(!fields.nic){
+        var pp = raw.match(/(?:passport(?:\s*(?:no|number))?|passport\s*#)\s*[:#-]?\s*([A-Z0-9]{6,12})/i);
+        if(pp) set("nic", pp[1].toUpperCase());
+      }
+      if(!fields.name) mark("name");
+      if(!fields.nic) mark("nic");
+      return { documentType:type, fields:fields, unclear:unclear };
+    }
+
+    if(type === "payment"){
+      var amt = raw.match(/(?:amount|total|paid|received|credited|debited|transfer(?:red)?|transaction\s*amount)\s*[:=-]?\s*(?:PKR|Rs\.?|₨)?\s*([0-9][0-9, ]*(?:\.[0-9]{1,2})?)/i);
+      var amtLabeled = !!amt;
+      if(!amt) amt = raw.match(/(?:PKR|Rs\.?|₨)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i);
+      if(!amt) amt = raw.match(/\b([0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]{1,2})?)\b/);
+      if(amt){
+        var av = docAmountNumber(amt[1]);
+        if(av){ set("amount", av); if(!amtLabeled) mark("amount"); }
+      }
+      if(!fields.amount) mark("amount");
+      var dInfo = docFindDate(raw, /(?:date|paid\s*on|payment\s*date|transaction\s*date|transfer\s*date|on)\b/i);
+      if(dInfo && dInfo.iso){ set("paymentDate", dInfo.iso); if(!dInfo.labeled) mark("paymentDate"); }
+      else mark("paymentDate");
+      var refM = raw.match(/(?:ref(?:erence)?|transaction\s*(?:id|no|number)?|txn\s*(?:id|no)?|trx\s*(?:id)?|utr|tid|invoice\s*(?:no|number)?)\s*[:#-]?\s*([A-Z0-9-]{4,32})/i);
+      if(refM) set("reference", refM[1].toUpperCase());
+      var methodM = raw.match(/(?:method|paid\s*(?:via|by|through)|via|through)\s*[:=-]?\s*([A-Za-z ]{2,30})/i);
+      if(methodM) set("method", docNormalizeMethod(methodM[1]));
+      else {
+        if(/easypaisa/i.test(raw)) set("method", "Easypaisa");
+        else if(/jazzcash/i.test(raw)) set("method", "JazzCash");
+        else if(/raast|sadapay|1link|iban|bank/i.test(raw)) set("method", "Bank Transfer");
+        else if(/card|visa|master/i.test(raw)) set("method", "Card");
+        else if(/cash/i.test(raw)) set("method", "Cash");
+        else if(/online|wallet|upi/i.test(raw)) set("method", "Online");
+      }
+      var nameM = raw.match(/(?:sender|from|paid\s*by|client|name|account\s*title|customer)\s*[:#-]?\s*([A-Za-z][A-Za-z .'-]{2,60})/i);
+      if(nameM){
+        var nmv = nameM[1].trim();
+        if(!/^(easypaisa|jazzcash|bank|payment|successful|transaction|transfer|details|account)$/i.test(nmv)) set("name", nmv);
+      }
+      if(!fields.name) mark("name");
+      return { documentType:type, fields:fields, unclear:unclear };
+    }
+
+    /* Ticket / itinerary (and unknown fallback): PNR, airline, flight, route, dates/times. */
+    var pnrM = raw.match(/\b(?:PNR|BOOKING\s*(?:REF(?:ERENCE)?|CODE|ID|NO)?)\s*[:#-]?\s*([A-Z0-9]{5,8})\b/i);
+    var pnrLabeled = !!pnrM;
+    if(!pnrM){
+      var toks = up.match(/\b[A-Z0-9]{6}\b/g) || [];
+      for(var ti = 0; ti < toks.length; ti++){
+        if(/^\d+$/.test(toks[ti])) continue;
+        if(/[A-Z]/.test(toks[ti]) && /\d/.test(toks[ti])){ pnrM = [toks[ti], toks[ti]]; break; }
+      }
+    }
+    if(pnrM){ set("pnr", String(pnrM[1]).toUpperCase()); if(!pnrLabeled) mark("pnr"); }
+    if(!fields.pnr) mark("pnr");
+
+    var badCodes = { RS:1, PR:1, NO:1, ID:1, AM:1, PM:1, TEL:1, PAGE:1, TIME:1, DT:1, ST:1, RD:1, FL:1, SEAT:1, GATE:1, TER:1, DEP:1, ARR:1, REF:1 };
+    var chosenFlight = null, fRe = /\b([A-Z]{2})\s?-?\s?(\d{2,4})\b/g, fm;
+    while((fm = fRe.exec(up))){
+      var code = fm[1], num = fm[2];
+      if(badCodes[code]) continue;
+      var known = !!docAirlineName(code);
+      var cand = { code:code, num:num, known:known };
+      if(!chosenFlight || (known && !chosenFlight.known)) chosenFlight = cand;
+      if(chosenFlight && chosenFlight.known) break;
+    }
+    if(chosenFlight){
+      set("airlineCode", chosenFlight.code);
+      var an = docAirlineName(chosenFlight.code);
+      if(an) set("airline", an);
+      var fn = chosenFlight.code + " " + chosenFlight.num;
+      if(!fields.flightNumber) set("flightNumber", fn);
+    }
+
+    function iataOk(c){
+      return /^[A-Z]{3}$/.test(c) && ["THE","AND","FOR","YOU","NOT","ARE","ALL","WITH","VIA","FROM","TO","TKT","PDF","PAY","AMT","TOTAL","FLIGHT","TICKET","DATE","TIME"].indexOf(c) < 0;
+    }
+    function routePair(s){
+      var pats = [
+        /\(([A-Z]{3})\)\s*(?:→|->|—|–|-|TO)\s*\(?([A-Z]{3})\)?/,
+        /\b([A-Z]{3})\s*(?:→|->|—|–)\s*([A-Z]{3})\b/,
+        /\b([A-Z]{3})\s+TO\s+([A-Z]{3})\b/,
+        /\bFROM\s*[:=-]?\s*\(?([A-Z]{3})\)?[\s\S]{0,80}?\bTO\s*[:=-]?\s*\(?([A-Z]{3})\)?/
+      ];
+      for(var pi = 0; pi < pats.length; pi++){
+        var rm = s.match(pats[pi]);
+        if(rm && iataOk(rm[1]) && iataOk(rm[2]) && rm[1] !== rm[2]) return { from:rm[1], to:rm[2] };
+      }
+      return null;
+    }
+    var route = routePair(up);
+    if(route){ set("from", route.from); set("to", route.to); }
+    if(!fields.from) mark("from");
+    if(!fields.to) mark("to");
+
+    var nameM2 = raw.match(/(?:passenger(?:\s*name)?|client(?:\s*name)?|name)\s*[:#-]?\s*([A-Za-z][A-Za-z .'-]{2,60})/i);
+    if(!nameM2) nameM2 = raw.match(/\b(?:MR|MRS|MS|MISS|MSTR|DR)\.?\s+([A-Za-z][A-Za-z .'-]{2,60})/i);
+    if(nameM2){
+      var nm2 = nameM2[1].trim().replace(/\b(?:ticket|itinerary|passport|airline|date|from|to)\b.*$/i, "").trim();
+      if(nm2) set("name", nm2.toUpperCase());
+    }
+    if(!fields.name) mark("name");
+
+    var ticketM = raw.match(/(?:ticket\s*(?:no|number|#)|e-?ticket\s*(?:no|number)?)\s*[:#-]?\s*([0-9]{10,16})/i) || raw.match(/\b(\d{13})\b/);
+    if(ticketM) set("ticketNumber", ticketM[1]);
+
+    var dateInfo = docFindDate(raw, /(?:depart(?:ure)?|travel\s*date|flight\s*date|date)\b/i);
+    if(dateInfo && dateInfo.iso){ set("date", dateInfo.iso); if(!dateInfo.labeled) mark("date"); }
+    else mark("date");
+    var times = docFindTimeLabels(raw);
+    if(times.departure){ set("time", times.departure); if(!times.labeledDep) mark("time"); }
+    else mark("time");
+    if(times.arrival) set("arrivalTime", times.arrival);
+
+    var retSeg = raw.match(/(?:return|inbound)[^\n]{0,160}/i);
+    if(retSeg){
+      var rs = retSeg[0].toUpperCase();
+      var rr = routePair(rs);
+      if(rr){ set("returnFrom", rr.from); set("returnTo", rr.to); }
+      var rdates = docAllDates(rs); if(rdates.length) set("returnDate", rdates[0].iso);
+      var rtimes = docAllTimes(rs); if(rtimes.length) set("returnTime", rtimes[0].time);
+      var rf = rs.match(/\b([A-Z]{2})\s?-?\s?(\d{2,4})\b/);
+      if(rf && !badCodes[rf[1]]) set("returnFlightNumber", rf[1] + " " + rf[2]);
+    }
+    var priceM = raw.match(/(?:fare|total|amount|price|paid)\s*[:=-]?\s*(?:PKR|Rs\.?|₨)?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i);
+    if(priceM){ var pv = docAmountNumber(priceM[1]); if(pv) set("price", pv); }
+    if(!fields.flightNumber) mark("flightNumber");
+    if(type !== "ticket"){
+      if(!fields.from) mark("from");
+      if(!fields.to) mark("to");
+      if(!fields.date) mark("date");
+    }
+    return { documentType:type, fields:fields, unclear:unclear };
+  }
+  function docMergeExtraction(localRes, aiRes){
+    var l = localRes || { documentType:"unknown", fields:{}, unclear:[] };
+    var a = (aiRes && typeof aiRes === "object") ? aiRes : null;
+    var type = l.documentType || "unknown";
+    if(a && a.documentType && a.documentType !== "unknown") type = a.documentType;
+    var fields = {}, unclear = {};
+    Object.keys(l.fields || {}).forEach(function(k){ if(l.fields[k]) fields[k] = l.fields[k]; });
+    (l.unclear || []).forEach(function(k){ unclear[k] = true; });
+    if(a && a.fields && typeof a.fields === "object"){
+      Object.keys(a.fields).forEach(function(k){ if(a.fields[k] != null && String(a.fields[k]).trim()) fields[k] = String(a.fields[k]).trim(); });
+    }
+    if(a && Array.isArray(a.unclear)) a.unclear.forEach(function(k){ if(k) unclear[k] = true; });
+    if(a && a.fields && typeof a.fields === "object"){
+      Object.keys(a.fields).forEach(function(k){
+        if(a.fields[k] != null && String(a.fields[k]).trim() && (!Array.isArray(a.unclear) || a.unclear.indexOf(k) < 0)) delete unclear[k];
+      });
+    }
+    return { documentType:type, fields:fields, unclear:Object.keys(unclear) };
+  }
+  function docNormalizeDraftFields(type, fields){
+    fields = fields || {};
+    var f = {}, unclear = {};
+    Object.keys(fields).forEach(function(k){ if(fields[k] != null && String(fields[k]).trim()) f[k] = String(fields[k]).trim(); });
+    function normDate(key){
+      if(!f[key]) return;
+      var raw = f[key], iso = docIsoDate(raw);
+      if(!iso){ var ds = docAllDates(raw); if(ds.length) iso = ds[0].iso; }
+      if(iso) f[key] = iso; else { delete f[key]; unclear[key] = true; }
+    }
+    function normTime(key){
+      if(!f[key]) return;
+      var raw = f[key], iso = docIsoTime(raw);
+      if(!iso){ var ts = docAllTimes(raw); if(ts.length) iso = ts[0].time; }
+      if(iso) f[key] = iso; else { delete f[key]; unclear[key] = true; }
+    }
+    ["date","returnDate","paymentDate","passportExpiry"].forEach(normDate);
+    ["time","arrivalTime","returnTime"].forEach(normTime);
+    ["pnr","nic","from","to","returnFrom","returnTo","airlineCode","ticketNumber"].forEach(function(k){ if(f[k]) f[k] = String(f[k]).toUpperCase().replace(/\s+/g, ""); });
+    ["flightNumber","returnFlightNumber"].forEach(function(k){ if(f[k]) f[k] = String(f[k]).toUpperCase().replace(/\s+/g, " "); });
+    if(f.amount){ var av = docAmountNumber(f.amount); if(av) f.amount = av; else { delete f.amount; unclear.amount = true; } }
+    if(f.price){ var pv = docAmountNumber(f.price); if(pv) f.price = pv; else delete f.price; }
+    if(type === "payment"){
+      if(!f.name && f.client) f.name = f.client;
+      if(!f.client && f.name) f.client = f.name;
+      if(!f.paymentDate && f.date) f.paymentDate = f.date;
+      if(!f.name && f.client) f.name = f.client;
+      if(!f.client && f.name) f.client = f.name;
+      if(f.method) f.method = docNormalizeMethod(f.method);
+      ["amount","paymentDate","name"].forEach(function(k){ if(!f[k]) unclear[k] = true; });
+      if(!f.method) unclear.method = true;
+    } else {
+      if(!f.name && f.client) f.name = f.client;
+      if(!f.airlineCode) f.airlineCode = docAirlineCodeFrom(f);
+      else {
+        var ac = docAirlineCodeFrom(f);
+        if(ac) f.airlineCode = ac;
+      }
+      var src = fields._sourceType || "";
+      var req = src === "passport" ? ["name","nic"] : ["name","pnr","from","to","date","time","flightNumber"];
+      req.forEach(function(k){ if(!f[k]) unclear[k] = true; });
+    }
+    return { fields:f, unclear:unclear };
+  }
+  function docAutoMatchSale(draft){
+    try{
+      var tickets = Array.isArray(S.tickets) ? S.tickets : [];
+      var pending = tickets.filter(function(t){ return t && typeof ticketRemaining === "function" && ticketRemaining(t) > 0; });
+      if(!pending.length) return "";
+      var name = String((draft.fields && draft.fields.name) || "").trim().toLowerCase();
+      var amt = Number((draft.fields && draft.fields.amount) || 0);
+      var best = null, bestScore = 0;
+      pending.forEach(function(t){
+        var score = 0;
+        var tc = String(t.client || "").trim().toLowerCase();
+        if(name && tc){
+          if(tc === name) score += 5;
+          else if(tc.indexOf(name) >= 0 || name.indexOf(tc) >= 0) score += 3;
+        }
+        var rem = ticketRemaining(t);
+        if(amt > 0){
+          if(Math.abs(rem - amt) < 1) score += 3;
+          else if(amt <= rem) score += 1;
+          else score -= 1;
+        }
+        if(score > bestScore){ bestScore = score; best = t; }
+      });
+      return best && bestScore >= 3 ? String(best.id) : "";
+    }catch(e){ return ""; }
+  }
+  function docBuildDraft(merged, fileName){
+    merged = merged || {};
+    var rawFields = Object.assign({}, merged.fields || {});
+    var type = merged.documentType || "unknown";
+    if(type !== "passport" && type !== "ticket" && type !== "payment") type = "unknown";
+    var draftKind = type === "payment" ? "payment" : "invoice";
+    rawFields._sourceType = type;
+    var norm = docNormalizeDraftFields(type, rawFields);
+    var fields = norm.fields, unclear = norm.unclear;
+    delete fields._sourceType;
+    (merged.unclear || []).forEach(function(k){ if(k) unclear[k] = true; });
+    if(draftKind === "payment"){
+      ["amount","paymentDate","name"].forEach(function(k){ if(!fields[k]) unclear[k] = true; });
+      if(!fields.method) unclear.method = true;
+    } else {
+      var req = type === "passport" ? ["name","nic"] : (type === "ticket" ? ["name","pnr","from","to","date","time","flightNumber"] : ["name","from","to","date"]);
+      req.forEach(function(k){ if(!fields[k]) unclear[k] = true; });
+    }
+    var draft = {
+      id:newId(), kind:draftKind, sourceType:type, fileName:docCleanText(fileName, 120),
+      fields:fields, unclear:unclear, saleId:"", autoMatched:false
+    };
+    if(draftKind === "payment"){
+      draft.saleId = docAutoMatchSale(draft);
+      draft.autoMatched = !!draft.saleId;
+      if(!draft.saleId) unclear.saleId = true;
+    }
+    return draft;
+  }
+  function docAiExtract(text){
+    return fetch(tgRelayUrl() + "/ai/extract", {
+      method:"POST", headers:{ "Content-Type":"application/json" },
+      body:JSON.stringify({ text:String(text || "").slice(0, 12000), filename:(docState && docState.fileName) || "" })
+    }).then(function(r){
+      return r.text().then(function(t){
+        var j = null; try{ j = JSON.parse(t); }catch(e){}
+        if(!r.ok || !j || j.ok === false) throw new Error((j && j.error) || ("Document reading failed (HTTP " + r.status + ")."));
+        return j;
+      });
+    });
+  }
+  async function docOcrCanvas(canvas, setStatus){
+    if(typeof ocrSpaceRecognize === "function" && typeof S !== "undefined" && S.settings && String(S.settings.ocrApiKey || "").trim()){
+      setStatus("Reading with AI OCR (OCR.space)…");
+      try{
+        var aiTxt = await ocrSpaceRecognize(canvas, "eng");
+        if(aiTxt && aiTxt.trim()) return aiTxt;
+      }catch(e){}
+    }
+    setStatus("Reading with offline OCR… (first time may take a moment)");
+    if(typeof loadTesseract !== "function") throw new Error("OCR engine available nahi hai.");
+    var T = await loadTesseract();
+    var worker = await T.createWorker("eng");
+    try{
+      var res = await worker.recognize(canvas);
+      return (res && res.data && res.data.text) || "";
+    } finally { try{ worker.terminate(); }catch(e){} }
+  }
+  async function docReadPdf(file, setStatus){
+    if(typeof loadPdfJs !== "function") throw new Error("PDF reader available nahi hai.");
+    var pdfjs = await loadPdfJs();
+    var buf = await file.arrayBuffer();
+    var pdf = await pdfjs.getDocument({ data:buf }).promise;
+    var texts = [];
+    var maxP = Math.min(Number(pdf.numPages) || 1, 5);
+    for(var p = 1; p <= maxP; p++){
+      setStatus("Reading PDF page " + p + "…");
+      var page = await pdf.getPage(p);
+      var tc = await page.getTextContent();
+      var txt = (tc.items || []).map(function(it){ return String(it.str || "") + (it.hasEOL ? "\n" : ""); }).join("").trim();
+      if(txt.replace(/\s+/g, "").length < 20){
+        setStatus("OCR PDF page " + p + "…");
+        var vp = page.getViewport({ scale:2 });
+        var cv = document.createElement("canvas");
+        cv.width = vp.width; cv.height = vp.height;
+        await page.render({ canvasContext:cv.getContext("2d"), viewport:vp }).promise;
+        txt = await docOcrCanvas(cv, setStatus);
+      }
+      if(txt) texts.push(txt);
+      try{ page.cleanup(); }catch(e){}
+      if(texts.join("").length > 14000) break;
+    }
+    try{ if(pdf.destroy) await pdf.destroy(); }catch(e){}
+    return texts.join("\n\n");
+  }
+  async function docReadImage(file, setStatus){
+    var url = URL.createObjectURL(file);
+    try{
+      var img = await new Promise(function(resolve, reject){
+        var im = new Image();
+        im.onload = function(){ resolve(im); };
+        im.onerror = function(){ reject(new Error("Image load nahi hui.")); };
+        im.src = url;
+      });
+      var base = (typeof clDownscale === "function") ? clDownscale(img, 1600) : null;
+      if(!base){
+        var w = img.naturalWidth || img.width || 1200, h = img.naturalHeight || img.height || 900;
+        var k = Math.min(1, 1600 / w);
+        base = document.createElement("canvas");
+        base.width = Math.round(w * k); base.height = Math.round(h * k);
+        base.getContext("2d").drawImage(img, 0, 0, base.width, base.height);
+      }
+      setStatus("Reading image…");
+      var txt = await docOcrCanvas(base, setStatus);
+      var looksPass = /passport/i.test(txt) || txt.indexOf("P<") >= 0 || /passport/.test(String(file.name || "").toLowerCase());
+      if(typeof clParseMrzText === "function" && typeof clCropBottom === "function" && looksPass){
+        var mrz0 = clParseMrzText(txt);
+        if(!mrz0 || !mrz0.passportNo){
+          setStatus("Reading passport MRZ lines…");
+          var cropTxt = "";
+          try{ cropTxt = await docOcrCanvas(clCropBottom(base), setStatus); }catch(e){}
+          if(cropTxt) txt = txt + "\n" + cropTxt;
+        }
+      }
+      return txt;
+    } finally { try{ URL.revokeObjectURL(url); }catch(e){} }
+  }
+  function docFileKind(file){
+    var t = String((file && file.type) || "").toLowerCase();
+    var n = String((file && file.name) || "").toLowerCase();
+    if(t === "application/pdf" || /\.pdf$/.test(n)) return "pdf";
+    if(/^image\//.test(t) || /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/.test(n)) return "image";
+    return "";
+  }
+  function docBeginConsent(file){
+    if(!file) return;
+    if(busy){ try{ if(typeof appToast === "function") appToast("Assistant busy hai — thora intezar karein.", true); }catch(e){} return; }
+    var kind = docFileKind(file);
+    if(!kind){
+      docState = { id:newId(), fileName:docCleanText(file.name || "document", 120), fileSize:Number(file.size) || 0, fileKind:"", phase:"error", status:"", error:"Sirf PDF ya image (passport/ticket/payment screenshot) supported hai.", draft:null };
+      docFile = null;
+      openPanel();
+      setPaneMode("doc");
+      return;
+    }
+    var prevPane = paneMode;
+    docFile = file;
+    docState = {
+      id:newId(), fileName:docCleanText(file.name || "document", 120), fileSize:Number(file.size) || 0,
+      fileType:String(file.type || ""), fileKind:kind, phase:"consent", status:"", error:"", draft:null, aiNote:"", message:""
+    };
+    if(panel.hidden) openPanel();
+    setPaneMode("doc");
+  }
+  async function docAllowRead(){
+    if(!docState || !docFile || docState.phase === "reading") return;
+    var file = docFile;
+    docState.phase = "reading";
+    docState.status = "Preparing…";
+    docState.error = "";
+    renderDocPane();
+    function setStatus(t){
+      if(!docState) return;
+      docState.status = String(t || "");
+      var el = document.getElementById("abDocStatus");
+      if(el) el.textContent = docState.status;
+    }
+    try{
+      var text = "";
+      if(docState.fileKind === "pdf") text = await docReadPdf(file, setStatus);
+      else text = await docReadImage(file, setStatus);
+      text = String(text || "").trim();
+      var localRes = docParseLocal(text, docState.fileName);
+      var localText = text.replace(/\s+/g, "");
+      if(localText.length < 3){
+        localRes = { documentType:localRes.documentType === "unknown" ? (docState.fileKind === "image" ? "unknown" : "unknown") : localRes.documentType, fields:{}, unclear:[] };
+        docState.aiNote = "No text found — highlighted fields manually fill karein.";
+      } else {
+        var aiRes = null, aiFailed = "";
+        try{ aiRes = await docAiExtract(text); }
+        catch(e){ aiFailed = String((e && e.message) || e); }
+        if(aiRes){
+          docState.aiNote = "AI reading used — highlighted fields review karein.";
+          var merged = docMergeExtraction(localRes, aiRes);
+          docState.draft = docBuildDraft(merged, docState.fileName);
+        } else {
+          docState.aiNote = "AI reading unavailable" + (aiFailed ? " (" + aiFailed.slice(0, 80) + ")" : "") + " — local reading used.";
+          docState.draft = docBuildDraft(localRes, docState.fileName);
+        }
+      }
+      if(!docState.draft) docState.draft = docBuildDraft(localRes, docState.fileName);
+      docState.phase = "draft";
+      docFile = null;
+      renderDocPane();
+    }catch(e){
+      if(!docState) return;
+      docState.phase = "error";
+      docState.error = String((e && e.message) || e || "Document read nahi ho saka.");
+      renderDocPane();
+    }
+  }
+  function docSetMessage(text, bad){
+    if(!docState) return;
+    docState.message = String(text || "");
+    docState.messageBad = !!bad;
+    var el = document.getElementById("abDocMsg");
+    if(el){
+      el.textContent = docState.message;
+      el.className = "ab-doc-msg" + (docState.messageBad ? " bad" : "");
+      el.hidden = !docState.message;
+    }
+  }
+  function docPickFile(){
+    if(!docFileInput) return;
+    try{ docFileInput.click(); }catch(e){}
+  }
+  function docCancelConsent(){
+    docFile = null;
+    docState = null;
+    showChatPane();
+    try{ if(typeof appToast === "function") appToast("Document reading cancelled — kuch process nahi hua."); }catch(e){}
+  }
+  function docDiscardDraft(){
+    if(!docState) return;
+    if(!confirm("Discard this document draft? Nothing was saved yet.")) return;
+    docFile = null;
+    docState = null;
+    showChatPane();
+  }
+  function docFieldValue(key){
+    if(!docState || !docState.draft) return "";
+    if(key === "saleId") return docState.draft.saleId || "";
+    return (docState.draft.fields && docState.draft.fields[key]) || "";
+  }
+  function docFieldChange(key, value, wrap, flag){
+    if(!docState || !docState.draft) return;
+    if(key === "saleId") docState.draft.saleId = String(value || "");
+    else docState.draft.fields[key] = String(value || "");
+    if(docState.draft.unclear && docState.draft.unclear[key]) delete docState.draft.unclear[key];
+    if(wrap) wrap.className = "ab-doc-field";
+    if(flag) flag.hidden = true;
+    if(docState.message){
+      docState.message = "";
+      var mel = document.getElementById("abDocMsg");
+      if(mel){ mel.hidden = true; mel.textContent = ""; }
+    }
+  }
+  function docFieldNode(key, labelText, type, options){
+    var unclear = !!(docState && docState.draft && docState.draft.unclear && docState.draft.unclear[key]);
+    var wrap = abEl("div", "ab-doc-field" + (unclear ? " unclear" : ""));
+    wrap.id = "abDocField_" + key;
+    var lab = document.createElement("label");
+    lab.setAttribute("for", "abDoc_" + key);
+    lab.textContent = labelText;
+    var flag = abEl("span", "ab-doc-flag", "Review");
+    if(!unclear) flag.hidden = true;
+    lab.appendChild(flag);
+    wrap.appendChild(lab);
+    var el;
+    if(type === "select"){
+      el = document.createElement("select");
+      (options || []).forEach(function(o){
+        var op = document.createElement("option");
+        op.value = String(o.v); op.textContent = String(o.t);
+        el.appendChild(op);
+      });
+      var val = String(docFieldValue(key) || "");
+      var has = false;
+      for(var oi = 0; oi < (options || []).length; oi++) if(String(options[oi].v) === val){ has = true; break; }
+      if(val && !has){
+        var op2 = document.createElement("option");
+        op2.value = val; op2.textContent = val;
+        el.appendChild(op2);
+      }
+      el.value = val;
+    } else {
+      el = document.createElement(type === "textarea" ? "textarea" : "input");
+      if(type !== "textarea") el.type = type || "text";
+      if(type === "textarea") el.rows = 3;
+      el.value = String(docFieldValue(key) || "");
+    }
+    el.id = "abDoc_" + key;
+    el.setAttribute("aria-label", labelText);
+    el.oninput = el.onchange = function(){ docFieldChange(key, el.value, wrap, flag); };
+    wrap.appendChild(el);
+    return wrap;
+  }
+  function docSaleOptions(selected){
+    var opts = [{ v:"", t:"— Select pending sale —" }];
+    var tickets = Array.isArray(S.tickets) ? S.tickets : [];
+    var pending = tickets.filter(function(t){ return t && typeof ticketRemaining === "function" && ticketRemaining(t) > 0; });
+    pending.slice().sort(function(a, b){ return String(b.date || "").localeCompare(String(a.date || "")); }).slice(0, 100).forEach(function(t){
+      var rem = typeof ticketRemaining === "function" ? ticketRemaining(t) : 0;
+      var label = (t.client || "Sale") + " · " + (t.date ? dmy(t.date) : "") + (t.detail ? " · " + t.detail : "") + " · remaining " + (typeof money === "function" ? money(rem) : rem);
+      opts.push({ v:String(t.id), t:label });
+    });
+    if(selected && !opts.some(function(o){ return o.v === String(selected); })) opts.push({ v:String(selected), t:"Selected sale" });
+    return opts;
+  }
+  function renderDocPane(){
+    if(!paneEl) return;
+    paneEl.innerHTML = "";
+    var head = abEl("div", "ab-pane-head");
+    head.appendChild(abBtn("← Chat", "ab-bot-hbtn", showChatPane));
+    head.appendChild(abEl("b", "", "Document reader"));
+    paneEl.appendChild(head);
+    if(!docState){
+      var empty = abEl("div", "ab-doc-card");
+      empty.appendChild(abEl("div", "ab-doc-note", "Passport, ticket PDF, photo ya payment screenshot choose karein. Pehle external processing ki permission li jayegi; original file save nahi hoti."));
+      var pick0 = abBtn("Choose document", "btn primary small", docPickFile);
+      pick0.id = "abDocPick";
+      empty.appendChild(pick0);
+      paneEl.appendChild(empty);
+      return;
+    }
+    var fileEl = abEl("div", "ab-doc-file", docState.fileName || "Document");
+    fileEl.appendChild(abEl("small", "", (docState.fileKind === "pdf" ? "PDF" : (docState.fileKind === "image" ? "Image" : "File")) + " · " + Math.max(1, Math.round((docState.fileSize || 0) / 1024)) + " KB"));
+    if(docState.phase === "consent"){
+      var card = abEl("div", "ab-doc-card");
+      card.appendChild(fileEl);
+      card.appendChild(abEl("div", "ab-doc-note",
+        "External processing permission: document ka text/image OCR (OCR.space ya offline OCR) aur AB Assistant (Cloudflare Worker AI) ko reading ke liye bheja jayega. Allow dabane se pehle kuch process ya upload nahi hoga. Original file save nahi hoti."));
+      var row = abEl("div", "ab-doc-actions");
+      var allowB = abBtn("Allow & read", "btn primary small", docAllowRead);
+      allowB.id = "abDocAllow";
+      row.appendChild(allowB);
+      var cancelB = abBtn("Cancel", "btn small", docCancelConsent);
+      cancelB.id = "abDocCancel";
+      row.appendChild(cancelB);
+      card.appendChild(row);
+      paneEl.appendChild(card);
+      return;
+    }
+    if(docState.phase === "reading"){
+      var rc = abEl("div", "ab-doc-card");
+      rc.appendChild(fileEl);
+      var st = abEl("div", "ab-mem-hint", docState.status || "Reading document…");
+      st.id = "abDocStatus";
+      st.setAttribute("role", "status");
+      rc.appendChild(st);
+      rc.appendChild(abEl("div", "ab-doc-note", "Document only process ho raha hai — original file save nahi hoti."));
+      paneEl.appendChild(rc);
+      return;
+    }
+    if(docState.phase === "error"){
+      var ec = abEl("div", "ab-doc-card");
+      ec.appendChild(fileEl);
+      ec.appendChild(abEl("div", "ab-doc-msg bad", docState.error || "Document read nahi ho saka."));
+      var erow = abEl("div", "ab-doc-actions");
+      if(docFile){
+        var retryB = abBtn("Retry", "btn primary small", docAllowRead);
+        retryB.id = "abDocRetry";
+        erow.appendChild(retryB);
+      }
+      var pickE = abBtn("Choose another", "btn small", docPickFile);
+      pickE.id = "abDocPick";
+      erow.appendChild(pickE);
+      var closeE = abBtn("Close", "btn small", function(){ docState = null; docFile = null; showChatPane(); });
+      closeE.id = "abDocClose";
+      erow.appendChild(closeE);
+      ec.appendChild(erow);
+      paneEl.appendChild(ec);
+      return;
+    }
+    /* Draft editor */
+    var draft = docState.draft;
+    if(!draft){ docState.phase = "error"; docState.error = "Draft tayyar nahi hua."; renderDocPane(); return; }
+    var dc = abEl("div", "ab-doc-card");
+    var titleMap = { passport:"Passport → Invoice draft", ticket:"Ticket → Invoice draft", payment:"Payment screenshot → Payment draft", unknown:"Document → Invoice draft" };
+    dc.appendChild(abEl("div", "ab-doc-file", titleMap[draft.sourceType] || "Document → Invoice draft"));
+    var sub = abEl("small", "", (draft.fileName || "Document") + " · " + (docState.aiNote || "Original file save nahi hoti."));
+    dc.appendChild(sub);
+    var unclearKeys = Object.keys(draft.unclear || {}).filter(function(k){ return draft.unclear[k]; });
+    if(unclearKeys.length) dc.appendChild(abEl("div", "ab-doc-note", "Gold-outlined fields unclear ya missing hain — inhein review/edit karein."));
+    var msg = abEl("div", "ab-doc-msg" + (docState.messageBad ? " bad" : ""), docState.message || "");
+    msg.id = "abDocMsg";
+    if(!docState.message) msg.hidden = true;
+    dc.appendChild(msg);
+    if(draft.kind === "payment"){
+      var hasPending = (Array.isArray(S.tickets) ? S.tickets : []).some(function(t){ return t && typeof ticketRemaining === "function" && ticketRemaining(t) > 0; });
+      var pgrid = abEl("div", "ab-doc-grid");
+      pgrid.appendChild(docFieldNode("name", "Client / sender name", "text"));
+      pgrid.appendChild(docFieldNode("amount", "Amount received (Rs)", "number"));
+      pgrid.appendChild(docFieldNode("paymentDate", "Payment date", "date"));
+      pgrid.appendChild(docFieldNode("method", "Method", "select", [
+        { v:"", t:"— Select method —" }, { v:"Cash", t:"Cash" }, { v:"Online", t:"Online" },
+        { v:"Bank Transfer", t:"Bank Transfer" }, { v:"Easypaisa", t:"Easypaisa" },
+        { v:"JazzCash", t:"JazzCash" }, { v:"Card", t:"Card" }, { v:"Other", t:"Other" }
+      ]));
+      pgrid.appendChild(docFieldNode("reference", "Transaction / reference", "text"));
+      pgrid.appendChild(docFieldNode("note", "Note (optional)", "text"));
+      pgrid.appendChild(docFieldNode("saleId", "Match to sale (review)", "select", docSaleOptions(draft.saleId)));
+      dc.appendChild(pgrid);
+      if(!hasPending) dc.appendChild(abEl("div", "ab-doc-note", "Koi pending sale nahi mili — payment record karne se pehle Pending sale add karein."));
+      else if(draft.autoMatched && draft.saleId) dc.appendChild(abEl("div", "ab-doc-note", "Sale auto-match hui hai — Confirm se pehle select field mein review karein."));
+      dc.appendChild(abEl("div", "ab-doc-note", "Draft only: Confirm dabane tak koi payment paid nahi hogi."));
+    } else {
+      var igrid = abEl("div", "ab-doc-grid");
+      igrid.appendChild(docFieldNode("name", "Passenger / client name", "text"));
+      igrid.appendChild(docFieldNode("nic", "NIC / Passport", "text"));
+      igrid.appendChild(docFieldNode("pnr", "PNR / Booking ref", "text"));
+      igrid.appendChild(docFieldNode("ticketNumber", "Ticket number", "text"));
+      igrid.appendChild(docFieldNode("airlineCode", "Airline code (e.g. PA, PK)", "text"));
+      igrid.appendChild(docFieldNode("from", "From (IATA)", "text"));
+      igrid.appendChild(docFieldNode("to", "To (IATA)", "text"));
+      igrid.appendChild(docFieldNode("flightNumber", "Flight number", "text"));
+      igrid.appendChild(docFieldNode("date", "Departure date", "date"));
+      igrid.appendChild(docFieldNode("time", "Departure time", "time"));
+      igrid.appendChild(docFieldNode("arrivalTime", "Arrival time (optional)", "time"));
+      var f = draft.fields || {};
+      if(f.returnFrom || f.returnTo || f.returnFlightNumber || f.returnDate || f.returnTime){
+        igrid.appendChild(docFieldNode("returnFrom", "Return from (IATA)", "text"));
+        igrid.appendChild(docFieldNode("returnTo", "Return to (IATA)", "text"));
+        igrid.appendChild(docFieldNode("returnFlightNumber", "Return flight number", "text"));
+        igrid.appendChild(docFieldNode("returnDate", "Return date", "date"));
+        igrid.appendChild(docFieldNode("returnTime", "Return departure time", "time"));
+      }
+      dc.appendChild(igrid);
+      dc.appendChild(abEl("div", "ab-doc-note", "Draft editable hai — Generate Invoice dabane tak koi invoice save nahi hota."));
+    }
+    var actions = abEl("div", "ab-doc-actions");
+    if(draft.kind === "payment"){
+      var applyB = abBtn("Review & confirm payment", "btn primary small", docQueuePaymentAction);
+      applyB.id = "abDocApplyPayment";
+      actions.appendChild(applyB);
+    } else {
+      var invB = abBtn("Open Invoice form", "btn primary small", docOpenInvoiceForm);
+      invB.id = "abDocOpenInvoice";
+      actions.appendChild(invB);
+    }
+    var pickD = abBtn("New document", "btn small", docPickFile);
+    pickD.id = "abDocPick";
+    actions.appendChild(pickD);
+    var discB = abBtn("Discard", "btn small", docDiscardDraft);
+    discB.id = "abDocDiscard";
+    actions.appendChild(discB);
+    dc.appendChild(actions);
+    paneEl.appendChild(dc);
+  }
+  async function docOpenInvoiceForm(){
+    if(!docState || !docState.draft || docState.draft.kind !== "invoice") return;
+    var f = docState.draft.fields || {};
+    if(!String(f.name || "").trim()){
+      docState.draft.unclear.name = true;
+      docSetMessage("Passenger name required hai — highlighted field fill karein.", true);
+      renderDocPane();
+      return;
+    }
+    try{
+      closePanel();
+      switchTab("invoice");
+      await delay(180);
+      setVal("invDoc", "ticket");
+      var hasRet = !!(f.returnFrom || f.returnTo || f.returnFlightNumber || f.returnDate || f.returnTime);
+      setVal("invTrip", hasRet ? "round" : "one");
+      if(f.name) setVal("invClient", String(f.name));
+      if(f.nic) setVal("invNic1", String(f.nic));
+      if(f.pnr) setVal("invPnr", String(f.pnr));
+      if(f.ticketNumber) setVal("invTk", String(f.ticketNumber));
+      var code = docAirlineCodeFrom(f);
+      if(code){
+        var airEl = document.getElementById("invAir");
+        if(airEl && airEl.tagName === "SELECT"){
+          var has = false;
+          for(var i = 0; i < airEl.options.length; i++) if(String(airEl.options[i].value) === code){ has = true; break; }
+          if(!has){
+            var op = document.createElement("option");
+            op.value = code; op.textContent = docAirlineName(code) ? (docAirlineName(code) + " (" + code + ")") : code;
+            airEl.appendChild(op);
+          }
+        }
+        setVal("invAir", code);
+      }
+      if(f.from) setVal("invFrom", String(f.from));
+      if(f.to) setVal("invTo", String(f.to));
+      if(f.flightNumber) setVal("invFlightNo", String(f.flightNumber));
+      if(f.date) setVal("invDate", String(f.date));
+      if(f.time) setVal("invTime", String(f.time));
+      if(f.arrivalTime) setVal("invArr", String(f.arrivalTime));
+      if(hasRet){
+        if(f.returnFrom) setVal("invRetFrom", String(f.returnFrom));
+        if(f.returnTo) setVal("invRetTo", String(f.returnTo));
+        if(f.returnFlightNumber) setVal("invRetFlightNo", String(f.returnFlightNumber));
+        if(f.returnDate) setVal("invRetDate", String(f.returnDate));
+        if(f.returnTime) setVal("invRetTime", String(f.returnTime));
+      }
+      try{
+        invDraftOff = false;
+        if(typeof refreshDateDisplays === "function") refreshDateDisplays(document.getElementById("app"));
+        if(typeof invDraftSave === "function") invDraftSave();
+      }catch(e){}
+      try{ if(typeof appToast === "function") appToast("Invoice form pre-filled from " + (docState.draft.fileName || "document") + " — review and press Generate Invoice."); }catch(e){}
+      docState = null;
+    }catch(e){
+      docSetMessage("Invoice form open nahi hua: " + ((e && e.message) || e), true);
+    }
+  }
+  function docQueuePaymentAction(){
+    if(!docState || !docState.draft || docState.draft.kind !== "payment") return;
+    var f = docState.draft.fields || {};
+    var amt = Number(f.amount);
+    if(!(amt > 0)){ docState.draft.unclear.amount = true; docSetMessage("Payment amount valid nahi — highlighted field edit karein.", true); renderDocPane(); return; }
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(String(f.paymentDate || ""))){ docState.draft.unclear.paymentDate = true; docSetMessage("Payment date required hai.", true); renderDocPane(); return; }
+    if(!docState.draft.saleId){ docState.draft.unclear.saleId = true; docSetMessage("Pending sale select karein.", true); renderDocPane(); return; }
+    var tickets = Array.isArray(S.tickets) ? S.tickets : [];
+    var sale = null;
+    for(var i = 0; i < tickets.length; i++) if(String(tickets[i].id) === String(docState.draft.saleId)){ sale = tickets[i]; break; }
+    if(!sale){ docSetMessage("Selected sale nahi mila — dobara select karein.", true); return; }
+    var rem = (typeof ticketRemaining === "function") ? ticketRemaining(sale) : 0;
+    if(rem <= 0){ docSetMessage("Selected sale already fully paid hai — doosri sale select karein.", true); return; }
+    if(amt > rem + 0.5){
+      docState.draft.unclear.amount = true;
+      docSetMessage("Amount sale ke baqi (" + (typeof money === "function" ? money(rem) : rem) + ") se zyada hai — edit karein.", true);
+      renderDocPane();
+      return;
+    }
+    var data = {
+      saleId:String(sale.id), amount:amt, date:String(f.paymentDate),
+      method:String(f.method || ""), reference:String(f.reference || ""), note:String(f.note || ""),
+      docId:docState.id, client:String(f.name || sale.client || ""),
+      saleLabel:(sale.client || "Sale") + " · " + (sale.date ? dmy(sale.date) : "") + (sale.detail ? " · " + sale.detail : "")
+    };
+    messages.push({
+      role:"assistant",
+      content:"Payment draft ready — neeche exact action review karein aur Confirm dabayein. Confirm se pehle koi payment paid nahi hogi.",
+      actions:[{ action:"apply_payment", data:data, state:"pending" }]
+    });
+    save();
+    paneMode = "chat";
+    render();
+    renderPane();
+    renderResumeBanner();
+    try{ msgsEl.scrollTop = msgsEl.scrollHeight; }catch(e){}
+  }
+
   /* ---------- action cards ---------- */
   function actionTitle(a){
     var d = a.data || {};
@@ -1250,6 +2198,7 @@
     if(a.action === "save_quote_to_files") return "Save note to Ticket Files";
     if(a.action === "whatsapp_draft") return "WhatsApp draft";
     if(a.action === "prepare_quote") return "Prepare quotation & WhatsApp draft";
+    if(a.action === "apply_payment") return "Apply payment to sale";
     return "Action";
   }
   function actionDetail(a){
@@ -1303,6 +2252,14 @@
       if(f.flight) bits.push(f.flight);
       if(d.markup != null && d.markup !== "") bits.push("markup Rs " + d.markup);
       bits.push("markup app calculate karega");
+    }
+    if(a.action === "apply_payment"){
+      if(d.client) bits.push(d.client);
+      if(d.saleLabel) bits.push(d.saleLabel);
+      if(d.amount) bits.push("PKR " + d.amount);
+      if(d.date) bits.push(d.date);
+      if(d.method) bits.push(d.method);
+      if(d.reference) bits.push("Ref " + d.reference);
     }
     return bits.filter(Boolean).join(" · ");
   }
@@ -1565,6 +2522,38 @@
         }
         out = (w ? "Opened WhatsApp with the draft" + (phone ? " for " + phone : "") : "Could not open WhatsApp automatically") + " — the message was also copied to the clipboard.";
         closePanel();
+      } else if(a.action === "apply_payment"){
+        var tickets = Array.isArray(S.tickets) ? S.tickets : [];
+        var sale = null;
+        for(var ti = 0; ti < tickets.length; ti++) if(String(tickets[ti].id) === String(d.saleId)){ sale = tickets[ti]; break; }
+        if(!sale) throw new Error("Sale nahi mili — page refresh karein.");
+        var payAmt = Number(d.amount);
+        if(!(payAmt > 0)) throw new Error("Payment amount valid nahi hai.");
+        var payDate = String(d.date || "");
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(payDate)) throw new Error("Payment date valid nahi hai.");
+        var remBefore = (typeof ticketRemaining === "function") ? ticketRemaining(sale) : 0;
+        if(remBefore <= 0) throw new Error("Ye sale already fully paid hai.");
+        if(payAmt > remBefore + 0.5) throw new Error("Payment amount sale ke baqi (" + (typeof money === "function" ? money(remBefore) : remBefore) + ") se zyada hai — draft edit karein.");
+        if(typeof takeAutoBackup === "function" && !takeAutoBackup("Sale payment", true)) throw new Error("Backup create nahi hua — payment record nahi kiya.");
+        if(!Array.isArray(sale.payments)) sale.payments = [];
+        var noteBits = [];
+        if(d.method) noteBits.push(String(d.method));
+        if(d.reference) noteBits.push("Ref " + String(d.reference));
+        if(d.note) noteBits.push(String(d.note));
+        sale.payments.push({ amount:payAmt, date:payDate, note:noteBits.join(" · ").slice(0, 200) });
+        var nowGot = (typeof ticketPaidAmt === "function") ? ticketPaidAmt(sale) : payAmt;
+        var netSale = (typeof ticketNet === "function") ? ticketNet(sale) : (Number(sale.sale) || 0);
+        var fully = nowGot >= netSale - 0.5;
+        if(fully) sale.paid = true;
+        try{
+          if(typeof githubSyncConfigured === "function" && githubSyncConfigured() && typeof saveNow === "function") saveNow(function(){});
+          else if(typeof window !== "undefined" && typeof window.save === "function") window.save();
+          else if(typeof saveNow === "function") saveNow(function(){});
+        }catch(e){ try{ if(typeof window !== "undefined" && typeof window.save === "function") window.save(); }catch(e2){} }
+        try{ if(typeof window !== "undefined" && typeof window.render === "function") window.render(); }catch(e){}
+        if(d.docId && docState && docState.id === d.docId){ docState = null; docFile = null; }
+        var leftPay = Math.max(0, netSale - nowGot);
+        out = "Payment " + (typeof money === "function" ? money(payAmt) : ("Rs " + payAmt)) + " recorded for " + (sale.client || "sale") + " — remaining " + (typeof money === "function" ? money(leftPay) : leftPay) + (fully ? " (paid in full)." : ".");
       } else {
         throw new Error("Unsupported action.");
       }
@@ -1641,6 +2630,18 @@
   if(closeBtn) closeBtn.onclick = closePanel;
   if(histBtn) histBtn.onclick = function(){ togglePane("history"); };
   if(memBtn) memBtn.onclick = function(){ togglePane("memory"); };
+  if(docBtn) docBtn.onclick = function(){
+    if(busy) return;
+    if(docState){
+      if(panel.hidden) openPanel();
+      setPaneMode("doc");
+    } else docPickFile();
+  };
+  if(docFileInput) docFileInput.onchange = function(){
+    var f = docFileInput.files && docFileInput.files[0];
+    try{ docFileInput.value = ""; }catch(e){}
+    if(f) docBeginConsent(f);
+  };
   if(clearBtn) clearBtn.onclick = function(){
     if(busy) return;
     messages = [{ role:"assistant", content:GREETING }];
@@ -1674,6 +2675,11 @@
     quoteBuild: abQuoteBuild,
     resumeFlow: resumeQuoteFlow,
     cancelFlow: cancelQuoteFlow,
+    docParse: docParseLocal,
+    docDraft: docBuildDraft,
+    docMerge: docMergeExtraction,
+    doc: function(){ return clonePlain(docState); },
+    docAllow: docAllowRead,
     switchSession: switchSession,
     newChat: startNewChat
   };
