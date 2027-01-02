@@ -1,5 +1,12 @@
 # Travel Office Hisab - AB Travels
 
+## One-command quotes from Roman Urdu (v4.52)
+- AB Assistant now understands a Roman Urdu quote instruction, asks for any missing client/date/route/passenger/filter details, runs live Meezab `search_fares`, compares fares (airline, flight, times, stops, baggage, refundable) and queues a `prepare_quote` action.
+- The Worker resolves the selected fare only from that fresh search result (`fare_index`); the app calculates markup and selling price using its own fare calculation (`mezComm`/`mezSellAmount`, with an optional explicit markup override). Customer quotation and WhatsApp draft contain only the selling total — never internal cost, markup breakdown, taxes or supplier/platform names.
+- Quote flow keeps steps visible with **Resume** and **Cancel quote**; cancelling a draft approval pauses the flow and Resume restores a pending approval. Opening WhatsApp/sending, saving/deleting records, issuing tickets or taking payments remains behind a separate explicit Confirm action.
+- Tests: `tests/assistant_quote_checks.mjs` (Worker search → compare → prepare_quote, fresh-search requirement, app markup, customer-safe text, approval gate, resume/cancel).
+- Worker: `pricebot-worker.js` v4.34 — redeploy Cloudflare Worker for quote orchestration. App version: `APP_VER`/`#verBadge` v4.52. Blood copy stays identical to Classic (`blood/index.html`).
+
 ## AB Assistant personal memory, history and quote resume (v4.51)
 - **Device-local chat history:** conversations are saved on this device (`ab_ai_history_v1`) and the previous single-chat history is migrated automatically. The Assistant header has **History** with search across titles/messages, open/resume, New chat and Delete. Chat history stays on the device and is not part of office sync.
 - **User-approved memory:** **Memory** starts OFF. The user must allow “Remember preferences on this device” before saving a default markup (Rs/person), client airline preferences, or a message style. Every saved item can be edited, forgotten individually, or cleared all at once. Passport, NIC and payment details are rejected by the privacy filter and never stored in preferences. When allowed, saved preferences are added to the AI snapshot so quotes/messages follow them.

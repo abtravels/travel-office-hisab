@@ -250,8 +250,11 @@ function mezPaxParty(pax){
   var n = (Number(pax.adults) || 0) + (Number(pax.children) || 0) + (Number(pax.infants) || 0);
   return n > 0 ? n : 1;
 }
-function mezCommTotal(pax){ return mezComm() * mezPaxParty(pax); }
-function mezSellAmount(amount, pax){ return (Number(amount) || 0) + mezCommTotal(pax); }
+function mezCommTotal(pax, markup){
+  var per = (markup !== undefined && markup !== null && isFinite(Number(markup)) && Number(markup) >= 0) ? Number(markup) : mezComm();
+  return per * mezPaxParty(pax);
+}
+function mezSellAmount(amount, pax, markup){ return (Number(amount) || 0) + mezCommTotal(pax, markup); }
 /* ---------- WhatsApp quote (v3.51) ----------
    Fare card se client ko bhejne wala message. Price wohi jo card par dikhta he
    (tax / munafa shamil). Supplier / platform ka naam aur asal cost kabhi nahi jati. */
@@ -301,7 +304,7 @@ function mezQuoteText(f){
   L.push(f.refundable ? "Refundable" : "Non-refundable");
   L.push("");
   var party = mezPaxParty(pax);
-  L.push((party > 1 ? "Total price: " : "Price: ") + faMoney(mezSellAmount(f.amount, pax), f.currency).trim()
+  L.push((party > 1 ? "Total price: " : "Price: ") + faMoney(mezSellAmount(f.amount, pax, f.markup), f.currency).trim()
     + " (" + (mezPaxText(pax) || "1 adult") + ")");
   L.push("", "This rate is current — it may change until the booking is confirmed.");
   var phones = [st.invPhone1, st.invPhone2].map(function(p){ return String(p || "").trim(); }).filter(Boolean).join(" / ");

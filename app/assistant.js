@@ -11,6 +11,7 @@
   var ACTIVE_KEY = "ab_ai_active_v1";
   var MEM_KEY = "ab_ai_memory_v1";
   var QUOTE_KEY = "ab_ai_quote_draft_v1";
+  var FLOW_KEY = "ab_ai_quote_flow_v1";
   var MAX_MSGS = 60, MAX_SESSIONS = 30, MAX_MEMS = 30;
   var GREETING = "Hi! I'm AB Assistant. Ask me about flights, fares, invoices, or say “make an invoice for Ali Khan, KHI-JED, 20 Jan, PKR 185,000” — I'll prepare the form for you to confirm.";
   var botBtn = document.getElementById("abBotBtn");
@@ -24,6 +25,7 @@
   var statusEl = document.getElementById("abBotStatus");
   var paneEl = document.getElementById("abBotPane");
   var resumeEl = document.getElementById("abBotResume");
+  var flowEl = document.getElementById("abQuoteFlow");
   var histBtn = document.getElementById("abBotHistory");
   var memBtn = document.getElementById("abBotMemory");
   if(!botBtn || !panel || !msgsEl || !form || !input) return;
@@ -33,6 +35,7 @@
   var activeId = "";
   var memory = { enabled:false, markup:0, clientAirlines:[], style:"" };
   var quoteDraft = null;
+  var quoteFlow = null;
   var paneMode = "chat";
   var histQuery = "";
   var memEditIdx = -1;
@@ -129,6 +132,7 @@
     loadHistory();
     loadMemory();
     quoteDraft = quoteLoad();
+    quoteFlow = quoteFlowLoad();
     if(quoteDraft && typeof IGN_STATE !== "undefined" && !IGN_STATE.form){
       try{ IGN_STATE.form = Object.assign({}, quoteDraft.form, { extra:clonePlain(quoteDraft.form.extra || []) }); }catch(e){}
     }
@@ -524,6 +528,252 @@
       wrapAfter("faShareCard", false);
     }catch(e){}
   }
+  /* ---------- one-command quote flow (app calculates markup, customer-safe text) ---------- */
+  function abNum(n){
+    var v = Math.round(Number(n) || 0);
+    return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+  function quoteAppMarkup(d){
+    if(d && d.markup !== undefined && d.markup !== null && String(d.markup).trim() !== ""){
+      var m = Number(d.markup);
+      if(isFinite(m) && m >= 0 && m <= 10000000) return Math.round(m);
+    }
+    return (typeof mezComm === "function") ? (Number(mezComm()) || 0) : 0;
+  }
+  function quoteAppCalc(amount, pax, markupPer){
+    var per = (markupPer !== undefined && markupPer !== null && isFinite(Number(markupPer)) && Number(markupPer) >= 0)
+      ? Number(markupPer) : ((typeof mezComm === "function") ? (Number(mezComm()) || 0) : 0);
+    var party = (typeof mezPaxParty === "function") ? mezPaxParty(pax) : (function(){
+      var p = pax || {};
+      var n = (Number(p.adults) || 1) + (Number(p.children) || 0) + (Number(p.infants) || 0);
+      return n > 0 ? n : 1;
+    })();
+    var base = Number(amount) || 0;
+    var total = (typeof mezSellAmount === "function") ? Number(mezSellAmount(base, pax, per)) : (base + per * party);
+    var markupTotal = (typeof mezCommTotal === "function") ? Number(mezCommTotal(pax, per)) : (per * party);
+    return { base: Math.round(base), markupPerPerson: per, party: party, markupTotal: markupTotal, total: total };
+  }
+  function quoteTextClean(v, max){
+    return String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max || 120);
+  }
+  function quoteRequestFromAction(d){
+    var r = d || {}, fare = r.fare || {};
+    var firstLeg = (Array.isArray(fare.legs) && fare.legs[0]) || {};
+    var from = String(r.from || firstLeg.from || "").toUpperCase().slice(0, 3);
+    var to = String(r.to || firstLeg.to || "").toUpperCase().slice(0, 3);
+    var date = String(r.date || firstLeg.departure || "").slice(0, 10);
+    var trip = r.trip === "round" ? "round" : (r.trip === "multi" ? "multi" : "one");
+    var ret = String(r.ret || "").slice(0, 10);
+    var adults = Math.max(1, Math.min(10, Math.floor(Number(r.adults) || 1)));
+    var children = Math.max(0, Math.min(10, Math.floor(Number(r.children) || 0)));
+    var lap = Math.max(0, Math.min(10, Math.floor(Number(r.lap) || 0)));
+    var seat = Math.max(0, Math.min(10, Math.floor(Number(r.seat) || 0)));
+    var client = quoteTextClean(r.client, 120);
+    if(!client) throw new Error("Client ka naam missing hai.");
+    if(!/^[A-Z]{3}$/.test(from) || !/^[A-Z]{3}$/.test(to)) throw new Error("Route airports missing hain.");
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("Departure date missing hai.");
+    if(trip === "round" && (!/^\d{4}-\d{2}-\d{2}$/.test(ret) || ret < date)) throw new Error("Round trip ki return date missing ya ghalat hai.");
+    return {
+      client:client, phone:String(r.phone || "").replace(/[^\d]/g, "").slice(0, 20),
+      from:from, to:to, date:date, ret:ret, trip:trip,
+      pax:{ adults:adults, children:children, infants:lap + seat, infants_on_lap:lap, infants_in_seat:seat },
+      cls:quoteTextClean(r.cls, 30), airline:String(r.airline || "").toUpperCase().slice(0, 4),
+      nonstop:!!r.nonstop, markup:quoteAppMarkup(r)
+    };
+  }
+  function abQuoteBuild(d){
+    var req = quoteRequestFromAction(d);
+    var src = d && d.fare;
+    if(!src || typeof src !== "object") throw new Error("Selected fare missing hai — pehle live fares search karein.");
+    var amount = Number(src.amount);
+    if(!isFinite(amount) || amount <= 0) throw new Error("Fare amount valid nahi hai.");
+    function cleanSeg(s){
+      if(!s || typeof s !== "object") return null;
+      return {
+        from:String(s.from || "").toUpperCase().slice(0, 3), to:String(s.to || "").toUpperCase().slice(0, 3),
+        from_city:quoteTextClean(s.from_city, 60), to_city:quoteTextClean(s.to_city, 60),
+        departure:String(s.departure || "").slice(0, 40), arrival:String(s.arrival || "").slice(0, 40),
+        flight:String(s.flight || "").slice(0, 40), carrier:String(s.carrier || "").slice(0, 12),
+        carrier_name:quoteTextClean(s.carrier_name, 80), minutes:Number(s.minutes) || 0,
+        layover_min:Number(s.layover_min) || 0
+      };
+    }
+    function cleanLeg(l){
+      if(!l || typeof l !== "object") return null;
+      var segs = (Array.isArray(l.segments) ? l.segments : []).slice(0, 6).map(cleanSeg).filter(Boolean);
+      return {
+        from:String(l.from || (segs[0] && segs[0].from) || "").toUpperCase().slice(0, 3),
+        to:String(l.to || (segs[segs.length - 1] && segs[segs.length - 1].to) || "").toUpperCase().slice(0, 3),
+        from_city:quoteTextClean(l.from_city || (segs[0] && segs[0].from_city) || "", 60),
+        to_city:quoteTextClean(l.to_city || (segs[segs.length - 1] && segs[segs.length - 1].to_city) || "", 60),
+        departure:String(l.departure || (segs[0] && segs[0].departure) || "").slice(0, 40),
+        arrival:String(l.arrival || (segs[segs.length - 1] && segs[segs.length - 1].arrival) || "").slice(0, 40),
+        duration_min:Number(l.duration_min) || 0,
+        stops:(l.stops === undefined || l.stops === null) ? Math.max(0, segs.length - 1) : Math.max(0, Number(l.stops) || 0),
+        stops_at:String(l.stops_at || "").slice(0, 80),
+        segments:segs
+      };
+    }
+    var legs = (Array.isArray(src.legs) ? src.legs : []).slice(0, 5).map(cleanLeg).filter(Boolean);
+    if(!legs.length && Array.isArray(src.segments)){
+      var fb = src.segments.slice(0, 6).map(cleanSeg).filter(Boolean);
+      if(fb.length){
+        var builtLeg = cleanLeg({
+          from:req.from, to:req.to,
+          departure:src.departure || fb[0].departure, arrival:src.arrival || fb[fb.length - 1].arrival,
+          duration_min:src.duration_min, stops:src.stops, stops_at:src.stops_at, segments:fb
+        });
+        if(builtLeg) legs = [builtLeg];
+      }
+    }
+    if(!legs.length) throw new Error("Fare itinerary missing hai.");
+    if(legs[0].from !== req.from || legs[0].to !== req.to) throw new Error("Selected fare route se match nahi karta.");
+    var fareObj = {
+      amount:amount, currency:String(src.currency || "PKR").slice(0, 6),
+      airline:String(src.airline || "").slice(0, 80), airline_code:String(src.airline_code || "").toUpperCase().slice(0, 4),
+      trip_type:src.trip_type || (req.trip === "round" ? "round" : (req.trip === "multi" ? "multi" : "oneway")),
+      refundable:!!src.refundable, changeable:!!src.changeable,
+      baggage:String(src.baggage || "").slice(0, 80), baggage_ret:String(src.baggage_ret || "").slice(0, 80),
+      departure:String(src.departure || legs[0].departure || "").slice(0, 40),
+      arrival:String(src.arrival || legs[legs.length - 1].arrival || "").slice(0, 40),
+      duration_min:Number(src.duration_min) || 0,
+      stops:(src.stops === undefined || src.stops === null) ? legs[0].stops : Math.max(0, Number(src.stops) || 0),
+      stops_at:String(src.stops_at || legs[0].stops_at || "").slice(0, 80),
+      pax:req.pax, markup:req.markup, legs:legs, segments:legs[0].segments.slice()
+    };
+    if(typeof mezQuoteText !== "function") throw new Error("Quote formatter available nahi hai.");
+    var quoteText = String(mezQuoteText(fareObj) || "").trim();
+    if(!quoteText) throw new Error("Quotation tayyar nahi ho saka.");
+    var title = (typeof mezQuoteTitle === "function") ? String(mezQuoteTitle(fareObj) || "Fare quote") : "Fare quote";
+    var calc = quoteAppCalc(amount, req.pax, req.markup);
+    return { request:req, fare:fareObj, quoteText:quoteText, title:title, whatsappText:quoteText, calc:calc };
+  }
+  function quoteFlowClean(raw){
+    if(!raw || typeof raw !== "object") return null;
+    var req = raw.request || {};
+    var client = quoteTextClean(raw.client || req.client || "", 120);
+    var quoteText = String(raw.quoteText || "").slice(0, 4000);
+    if(!client || !quoteText) return null;
+    var paxRaw = req.pax || {};
+    var pax = {
+      adults:Math.max(1, Math.min(10, Math.floor(Number(paxRaw.adults) || 1))),
+      children:Math.max(0, Math.min(10, Math.floor(Number(paxRaw.children) || 0))),
+      infants:Math.max(0, Math.min(20, Math.floor(Number(paxRaw.infants) || 0)))
+    };
+    var calcRaw = raw.calc && typeof raw.calc === "object" ? raw.calc : null;
+    var step = Number(raw.step) === 3 ? 3 : 2;
+    return {
+      id:String(raw.id || newId()), at:Number(raw.at) || Date.now(), updatedAt:Number(raw.updatedAt) || Date.now(),
+      client:client, phone:String(raw.phone || req.phone || "").replace(/[^\d]/g, "").slice(0, 20),
+      request:{
+        from:String(req.from || "").toUpperCase().slice(0, 3), to:String(req.to || "").toUpperCase().slice(0, 3),
+        date:String(req.date || "").slice(0, 10), ret:String(req.ret || "").slice(0, 10),
+        trip:req.trip === "round" ? "round" : (req.trip === "multi" ? "multi" : "one"),
+        pax:pax, cls:quoteTextClean(req.cls, 30), airline:String(req.airline || "").toUpperCase().slice(0, 4),
+        nonstop:!!req.nonstop
+      },
+      quoteText:quoteText, title:quoteTextClean(raw.title || "Fare quote", 200),
+      calc:calcRaw ? {
+        base:Math.round(Number(calcRaw.base) || 0), markupPerPerson:Number(calcRaw.markupPerPerson) || 0,
+        party:Math.max(1, Number(calcRaw.party) || 1), markupTotal:Number(calcRaw.markupTotal) || 0,
+        total:Number(calcRaw.total) || 0
+      } : null,
+      step:step, paused:!!raw.paused, done:!!raw.done || step === 3
+    };
+  }
+  function quoteFlowLoad(){
+    try{ return quoteFlowClean(JSON.parse(localStorage.getItem(FLOW_KEY) || "null")); }catch(e){ return null; }
+  }
+  function quoteFlowSave(){
+    try{
+      if(!quoteFlow) localStorage.removeItem(FLOW_KEY);
+      else localStorage.setItem(FLOW_KEY, JSON.stringify(Object.assign({ v:1 }, quoteFlow)));
+    }catch(e){}
+  }
+  function quoteFlowPaxText(pax){
+    if(typeof mezPaxText === "function"){ try{ return mezPaxText(pax); }catch(e){} }
+    var p = pax || {}, a = Number(p.adults) || 1, c = Number(p.children) || 0, i = Number(p.infants) || 0;
+    return a + " adult" + (a === 1 ? "" : "s") + (c ? " + " + c + " child" + (c === 1 ? "" : "ren") : "") + (i ? " + " + i + " infant" + (i === 1 ? "" : "s") : "");
+  }
+  function renderQuoteFlowBanner(){
+    if(!flowEl) return;
+    if(!quoteFlow || panel.hidden || paneMode !== "chat"){
+      flowEl.hidden = true;
+      flowEl.innerHTML = "";
+      return;
+    }
+    flowEl.innerHTML = "";
+    var r = quoteFlow.request || {};
+    var line1 = "Quote flow: " + [quoteFlow.client, (r.from || "?") + " → " + (r.to || "?"), r.date, quoteFlowPaxText(r.pax)].filter(Boolean).join(" · ");
+    flowEl.appendChild(abEl("span", "", line1));
+    var stepTxt = quoteFlow.done
+      ? "Step 3/3 · WhatsApp draft opened"
+      : ((quoteFlow.paused ? "Paused · " : "") + "Step 2/3 · Quotation ready — Step 3 approval pending");
+    flowEl.appendChild(abEl("span", "ab-flow-step", stepTxt));
+    if(quoteFlow.calc){
+      var c = quoteFlow.calc;
+      flowEl.appendChild(abEl("span", "ab-flow-calc",
+        "Internal only: fare Rs " + abNum(c.base) + " + markup Rs " + abNum(c.markupPerPerson) +
+        " × " + c.party + " = selling Rs " + abNum(c.total)));
+    }
+    var row = abEl("div", "ab-resume-row");
+    if(quoteFlow.done){
+      var db = abBtn("Dismiss", "btn small", function(){ quoteFlow = null; quoteFlowSave(); renderQuoteFlowBanner(); });
+      db.id = "abFlowDismiss";
+      row.appendChild(db);
+    } else {
+      var rb = abBtn("Resume", "btn primary small", resumeQuoteFlow);
+      rb.id = "abFlowResume";
+      row.appendChild(rb);
+      var cb = abBtn("Cancel quote", "btn small", cancelQuoteFlow);
+      cb.id = "abFlowCancel";
+      row.appendChild(cb);
+    }
+    flowEl.appendChild(row);
+    flowEl.hidden = false;
+  }
+  function resumeQuoteFlow(){
+    if(!quoteFlow) return;
+    if(panel.hidden) openPanel();
+    if(paneMode !== "chat") showChatPane();
+    if(quoteFlow.done){ renderQuoteFlowBanner(); return; }
+    var found = false;
+    messages.forEach(function(m){
+      if(!Array.isArray(m.actions)) return;
+      m.actions.forEach(function(a){
+        if(!found && a && a.action === "whatsapp_draft" && a.data && a.data.flowId === quoteFlow.id && (a.state === "pending" || a.state === "error")) found = true;
+      });
+    });
+    if(!found){
+      var act = { action:"whatsapp_draft", data:{ phone:quoteFlow.phone || "", text:quoteFlow.quoteText, flowId:quoteFlow.id }, state:"pending" };
+      messages.push({ role:"assistant", content:"Quote flow resumed for " + quoteFlow.client + " — WhatsApp draft confirm karein.", actions:[act] });
+    }
+    quoteFlow.paused = false; quoteFlow.updatedAt = Date.now();
+    quoteFlowSave();
+    save(); render(); renderQuoteFlowBanner();
+    try{ msgsEl.scrollTop = msgsEl.scrollHeight; }catch(e){}
+  }
+  function quoteFlowCancelNow(){
+    if(!quoteFlow) return false;
+    var id = quoteFlow.id;
+    messages.forEach(function(m){
+      if(!Array.isArray(m.actions)) return;
+      m.actions.forEach(function(a){
+        if(a && a.data && a.data.flowId === id && a.state !== "done") a.state = "cancelled";
+      });
+    });
+    quoteFlow = null;
+    quoteFlowSave();
+    return true;
+  }
+  function cancelQuoteFlow(){
+    if(!quoteFlow) return;
+    if(!confirm("Is quote flow ko cancel karna hai? Draft discard ho jayegi.")) return;
+    quoteFlowCancelNow();
+    messages.push({ role:"assistant", content:"Quote flow cancelled — koi message nahi bheja gaya aur koi record save nahi hua." });
+    save(); render(); renderQuoteFlowBanner();
+  }
+
   async function resumeQuoteDraft(){
     if(!quoteDraft || busy) return;
     var qf = quoteDraft.form, oldFare = quoteDraft.fare;
@@ -583,6 +833,17 @@
     try{
       var memTxt = memContext();
       if(memTxt) parts.push(memTxt);
+    }catch(e){}
+
+    /* Active quote flow (for resume/continue context). */
+    try{
+      if(quoteFlow && !quoteFlow.done){
+        var qfr = quoteFlow.request || {};
+        parts.push("Active quote flow (awaiting user approval): client " + quoteFlow.client +
+          "; " + (qfr.from || "?") + "->" + (qfr.to || "?") + " on " + (qfr.date || "?") +
+          "; " + quoteFlowPaxText(qfr.pax) + "; step " + (quoteFlow.step || 2) +
+          (quoteFlow.paused ? " (paused)" : "") + "; WhatsApp draft pending approval.");
+      }
     }catch(e){}
 
     /* Current Price Lookup form */
@@ -712,6 +973,7 @@
     return b;
   }
   function renderResumeBanner(){
+    renderQuoteFlowBanner();
     if(!resumeEl) return;
     if(!quoteDraft || paneMode !== "chat" || panel.hidden){
       resumeEl.hidden = true;
@@ -987,6 +1249,7 @@
     if(a.action === "prefill_fare_search") return "Fill Price Lookup form";
     if(a.action === "save_quote_to_files") return "Save note to Ticket Files";
     if(a.action === "whatsapp_draft") return "WhatsApp draft";
+    if(a.action === "prepare_quote") return "Prepare quotation & WhatsApp draft";
     return "Action";
   }
   function actionDetail(a){
@@ -1029,6 +1292,18 @@
       var t = String(d.text || "").replace(/\s+/g, " ");
       bits.push(t.length > 90 ? t.slice(0, 90) + "…" : t);
     }
+    if(a.action === "prepare_quote"){
+      if(d.client) bits.push(d.client);
+      if(d.from || d.to) bits.push((d.from || "?") + " → " + (d.to || "?"));
+      if(d.date) bits.push(d.date);
+      var pa = d.adults != null ? Number(d.adults) : 0, pc = d.children != null ? Number(d.children) : 0;
+      if(pa || pc) bits.push((pa || 1) + " adult" + ((pa || 1) > 1 ? "s" : "") + (pc ? " + " + pc + " child" + (pc > 1 ? "ren" : "") : ""));
+      var f = d.fare || {};
+      if(f.airline || f.airline_code) bits.push(String(f.airline || f.airline_code) + (f.airline && f.airline_code ? " (" + f.airline_code + ")" : ""));
+      if(f.flight) bits.push(f.flight);
+      if(d.markup != null && d.markup !== "") bits.push("markup Rs " + d.markup);
+      bits.push("markup app calculate karega");
+    }
     return bits.filter(Boolean).join(" · ");
   }
   function actionCard(msg, a){
@@ -1066,7 +1341,13 @@
       bCan.className = "btn small";
       bCan.textContent = "Cancel";
       bCan.disabled = busy || a.state === "running";
-      bCan.onclick = function(){ a.state = "cancelled"; save(); render(); };
+      bCan.onclick = function(){
+        a.state = "cancelled";
+        if(a.data && a.data.flowId && quoteFlow && quoteFlow.id === a.data.flowId && !quoteFlow.done){
+          quoteFlow.paused = true; quoteFlow.updatedAt = Date.now(); quoteFlowSave();
+        }
+        save(); render(); renderQuoteFlowBanner();
+      };
       row.appendChild(bConf); row.appendChild(bCan);
     }
     card.appendChild(row);
@@ -1171,6 +1452,7 @@
     if(typeof switchTab !== "function"){ a.state = "error"; render(); return; }
     a.state = "running"; render();
     var d = a.data || {};
+    var extraActions = null;
     try{
       var out = "";
       if(a.action === "open_tab"){
@@ -1244,6 +1526,29 @@
         try{ if(typeof tgSend === "function") tgSend("Ticket Files note saved", title); }catch(e){}
         try{ quoteClearDraft(); }catch(e){}
         out = "Saved “" + title + "” to Ticket Files." + (entry ? "" : " (It may sync when GitHub sync is on.)");
+      } else if(a.action === "prepare_quote"){
+        var built = abQuoteBuild(d);
+        var flow = quoteFlowClean({
+          id:newId(), at:Date.now(), updatedAt:Date.now(),
+          client:built.request.client, phone:built.request.phone,
+          request:{
+            from:built.request.from, to:built.request.to, date:built.request.date, ret:built.request.ret,
+            trip:built.request.trip, pax:built.request.pax, cls:built.request.cls,
+            airline:built.request.airline, nonstop:built.request.nonstop
+          },
+          quoteText:built.quoteText, title:built.title, calc:built.calc,
+          step:2, paused:false, done:false
+        });
+        if(!flow) throw new Error("Quote flow could not be created.");
+        quoteFlow = flow;
+        quoteFlowSave();
+        extraActions = [{
+          action:"whatsapp_draft",
+          data:{ phone:built.request.phone || "", text:built.whatsappText, flowId:flow.id },
+          state:"pending"
+        }];
+        out = "Quotation ready for " + built.request.client + ":\n\n" + built.quoteText;
+        renderQuoteFlowBanner();
       } else if(a.action === "whatsapp_draft"){
         var wtext = String(d.text || d.message || "");
         if(!wtext.trim()) throw new Error("Message text is empty.");
@@ -1251,14 +1556,23 @@
         try{ if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(wtext).catch(function(){}); }catch(e){}
         var url = "https://wa.me/" + phone + "?text=" + encodeURIComponent(wtext);
         var w = null; try{ w = window.open(url, "_blank"); }catch(e){}
+        var flowId = String(d.flowId || "");
+        if(flowId && quoteFlow && quoteFlow.id === flowId){
+          if(w){ quoteFlow.step = 3; quoteFlow.done = true; quoteFlow.paused = false; }
+          else { quoteFlow.paused = true; }
+          quoteFlow.updatedAt = Date.now();
+          quoteFlowSave();
+        }
         out = (w ? "Opened WhatsApp with the draft" + (phone ? " for " + phone : "") : "Could not open WhatsApp automatically") + " — the message was also copied to the clipboard.";
         closePanel();
       } else {
         throw new Error("Unsupported action.");
       }
       a.state = "done"; a.result = out;
-      messages.push({ role:"assistant", content: out });
-      save(); render();
+      var outMsg = { role:"assistant", content: out };
+      if(extraActions && extraActions.length) outMsg.actions = extraActions;
+      messages.push(outMsg);
+      save(); render(); renderResumeBanner();
     }catch(e){
       a.state = "error";
       try{ render(); }catch(e2){}
@@ -1270,6 +1584,14 @@
   function send(text){
     var msg = String(text || "").trim();
     if(!msg || busy) return;
+    if(quoteFlow && !quoteFlow.done && /^(cancel|radd|rad|stop|chhodo|band)(\s+(quote|quotation|karo|kar\s*do|kro))?[.!?]*$/i.test(msg)){
+      messages.push({ role:"user", content:msg.slice(0, 2000) });
+      if(quoteFlowCancelNow()){
+        messages.push({ role:"assistant", content:"Quote flow cancelled — koi message nahi bheja gaya aur koi record save nahi hua." });
+        save(); render(); renderQuoteFlowBanner();
+        return;
+      }
+    }
     messages.push({ role:"user", content:msg.slice(0, 2000) });
     save(); render(true); setBusy(true);
     var hist = messages.slice(-16).filter(function(m){ return m.role === "user" || m.role === "assistant"; }).map(function(m){ return { role:m.role, content:m.content }; });
@@ -1348,6 +1670,10 @@
     quote: function(){ return clonePlain(quoteDraft); },
     quoteSave: quoteSave,
     quoteClear: quoteClearDraft,
+    flow: function(){ return clonePlain(quoteFlow); },
+    quoteBuild: abQuoteBuild,
+    resumeFlow: resumeQuoteFlow,
+    cancelFlow: cancelQuoteFlow,
     switchSession: switchSession,
     newChat: startNewChat
   };

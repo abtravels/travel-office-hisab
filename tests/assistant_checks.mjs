@@ -27,6 +27,7 @@ for (const k of ["AI_API_KEY", "AI_GATEWAY_API_KEY", "VERCEL_API_KEY", "DEEPSEEK
   assert.ok(workerSrc.includes(k), k + " not supported by worker");
 }
 assert.ok(workerSrc.includes("function aiExecTool(") && workerSrc.includes('name: "search_fares"'), "live fare search tool missing");
+assert.ok(workerSrc.includes('"prepare_quote"') && workerSrc.includes("function aiCleanQuoteFare("), "one-command quote action missing");
 assert.ok(workerSrc.includes('if (!notifyOriginOk(env, request)) return jres({ error: "origin" }, 403, hdrs);'), "assistant endpoint is not origin-protected");
 assert.ok(workerSrc.includes("AI_RATE") && workerSrc.includes("Too many assistant messages this hour"), "assistant rate limit missing");
 assert.ok(workerSrc.includes("Never ask for or reveal secrets"), "system prompt does not protect secrets");
