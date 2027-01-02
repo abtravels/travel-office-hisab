@@ -1,0 +1,70 @@
+name: Assistant temp build
+
+on:
+  push:
+    paths:
+      - "app/assistant.js"
+      - "app/shell.html"
+      - "app/base.css"
+      - "app/state.js"
+      - "pricebot-worker.js"
+      - "tests/assistant_checks.mjs"
+      - "tests/assistant_memory_checks.mjs"
+      - "README.md"
+      - ".github/workflows/assistant-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Build and test
+        shell: bash
+        run: |
+          set +e
+          python tools/embed_worker.py > /tmp/embed.txt 2>&1
+          ec1=$?
+          if [ $ec1 -eq 0 ]; then cp index.html blood/index.html; fi
+          python tools/embed_worker.py --check > /tmp/check.txt 2>&1
+          ec2=$?
+          node --check app/assistant.js > /tmp/asyn.txt 2>&1
+          ec3=$?
+          node tests/assistant_checks.mjs > /tmp/ac.txt 2>&1
+          ec4=$?
+          node tests/assistant_memory_checks.mjs > /tmp/am.txt 2>&1
+          ec5=$?
+          {
+            echo "embed=$ec1 check=$ec2 syntax=$ec3 assistant=$ec4 memory=$ec5";
+            echo "--- embed ---"; cat /tmp/embed.txt;
+            echo "--- check ---"; cat /tmp/check.txt;
+            echo "--- syntax ---"; cat /tmp/asyn.txt;
+            echo "--- assistant_checks ---"; cat /tmp/ac.txt;
+            echo "--- assistant_memory_checks ---"; cat /tmp/am.txt;
+          } > assistant-ci-result.txt
+          exit 0
+      - name: Commit build and result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html blood/index.html assistant-ci-result.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: assistant build and test result"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi

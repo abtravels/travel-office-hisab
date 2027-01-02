@@ -405,6 +405,53 @@
   }
   body.ios-app #abBotBtn{bottom:96px;}
   body.ios-app #abBotPanel{bottom:154px;}
+  /* ---------- AB Assistant history, memory & quote resume (v4.51) ---------- */
+  .ab-bot-head{flex-wrap:wrap; border-bottom:0; padding-bottom:4px;}
+  .ab-bot-tools{display:flex; gap:6px; padding:0 12px 8px; border-bottom:1px solid var(--line-soft); background:var(--stat-a);}
+  .ab-bot-tools .ab-bot-hbtn{flex:1 1 auto; min-height:32px; padding:4px 8px; font-size:11.5px; white-space:nowrap;}
+  .ab-bot-tools .ab-bot-hbtn[aria-pressed="true"]{background:var(--btn-primary-bg); color:var(--btn-primary-ink); border-color:var(--btn-primary-bg);}
+  .ab-bot-tools .ab-bot-hbtn:disabled{opacity:.55; cursor:not-allowed;}
+  .ab-bot-resume{margin:8px 12px 0; padding:8px 10px; border:1px solid var(--gold); border-radius:10px; background:var(--stat-a); color:var(--ink); font-size:12px; line-height:1.4; display:flex; flex-direction:column; gap:6px;}
+  .ab-bot-resume[hidden]{display:none !important;}
+  .ab-resume-row{display:flex; gap:6px; flex-wrap:wrap;}
+  .ab-resume-row .btn{margin:0;}
+  .ab-bot-pane{flex:1; min-height:0; overflow-y:auto; padding:10px 12px; background:var(--bg); display:flex; flex-direction:column; gap:8px;}
+  .ab-bot-pane[hidden], .ab-bot-msgs[hidden], .ab-bot-form[hidden]{display:none !important;}
+  .ab-pane-head{display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
+  .ab-pane-head b{font-size:13px; margin-right:auto;}
+  .ab-pane-head .btn, .ab-pane-head .ab-bot-hbtn{margin:0; min-height:32px;}
+  .ab-hist-search{width:100%; box-sizing:border-box; height:38px; min-height:38px; padding:8px 10px; font-size:13px;}
+  .ab-hist-list{display:flex; flex-direction:column; gap:8px;}
+  .ab-hist-item{display:flex; align-items:stretch; gap:6px; border:1px solid var(--line-soft); border-radius:10px; padding:8px; background:var(--card);}
+  .ab-hist-open{flex:1; min-width:0; display:block; text-align:left; border:0; background:transparent; color:var(--ink); padding:0; cursor:pointer;}
+  .ab-hist-open:focus-visible{outline:2px solid var(--gold); outline-offset:2px; border-radius:6px;}
+  .ab-hist-title{font-size:13px; font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .ab-hist-snip{font-size:11.5px; color:var(--muted); margin-top:2px; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  .ab-hist-meta{font-size:10.5px; color:var(--muted); margin-top:4px;}
+  .ab-hist-del{flex:0 0 auto; align-self:flex-start; border:1px solid var(--line); background:transparent; color:var(--ink); border-radius:8px; padding:4px 7px; font-size:11px; font-weight:600; cursor:pointer; min-height:30px;}
+  .ab-hist-del:hover{background:var(--stat-b);}
+  .ab-mem-perm{display:flex; align-items:flex-start; gap:8px; font-size:12.5px; line-height:1.4; color:var(--ink); cursor:pointer;}
+  .ab-mem-perm input{width:auto; min-height:0; margin-top:2px; flex:0 0 auto;}
+  .ab-mem-hint{font-size:11.5px; color:var(--muted); line-height:1.45;}
+  .ab-mem-msg{font-size:12px; color:var(--green); line-height:1.4;}
+  .ab-mem-msg.bad{color:var(--red);}
+  .ab-mem-msg[hidden]{display:none !important;}
+  .ab-mem-card{display:flex; flex-direction:column; gap:6px; border:1px solid var(--line-soft); border-radius:10px; padding:10px; background:var(--card);}
+  .ab-mem-title{font-size:12.5px; font-weight:600; color:var(--ink);}
+  .ab-mem-row{display:flex; gap:6px; align-items:center; flex-wrap:wrap;}
+  .ab-mem-row input, .ab-mem-row textarea{flex:1 1 140px; min-width:0; min-height:36px; font-size:13px; padding:6px 8px; box-sizing:border-box;}
+  .ab-mem-row textarea{flex-basis:100%; resize:vertical; line-height:1.4;}
+  .ab-mem-row .btn{margin:0; flex:0 0 auto; min-height:34px;}
+  .ab-mem-item{display:flex; align-items:center; gap:6px; flex-wrap:wrap; border-top:1px solid var(--line-soft); padding-top:6px;}
+  .ab-mem-item-txt{flex:1 1 120px; min-width:0; font-size:12.5px; color:var(--ink); word-break:break-word;}
+  .ab-mem-item .btn{margin:0; min-height:32px;}
+  .ab-mem-client-form{margin-top:2px;}
+  .ab-mem-client-form input{flex:1 1 95px;}
+  #abBotPanel .btn:disabled, #abBotPanel .ab-bot-hbtn:disabled{opacity:.55; cursor:not-allowed;}
+  @media (max-width: 860px){
+    .ab-bot-pane{padding:8px 10px;}
+    .ab-bot-resume{margin:6px 10px 0;}
+  }
   .mez-flex-sec{margin-top:10px;}
   .mez-flex-h{font-size:12px; font-weight:600; color:var(--muted); margin-bottom:2px;}
   .mez-flex-wrap{display:flex; align-items:stretch; gap:8px; margin-top:4px;}

@@ -1,5 +1,12 @@
 # Travel Office Hisab - AB Travels
 
+## AB Assistant personal memory, history and quote resume (v4.51)
+- **Device-local chat history:** conversations are saved on this device (`ab_ai_history_v1`) and the previous single-chat history is migrated automatically. The Assistant header has **History** with search across titles/messages, open/resume, New chat and Delete. Chat history stays on the device and is not part of office sync.
+- **User-approved memory:** **Memory** starts OFF. The user must allow “Remember preferences on this device” before saving a default markup (Rs/person), client airline preferences, or a message style. Every saved item can be edited, forgotten individually, or cleared all at once. Passport, NIC and payment details are rejected by the privacy filter and never stored in preferences. When allowed, saved preferences are added to the AI snapshot so quotes/messages follow them.
+- **Unfinished quote resume:** fare form state (route, dates, passengers, class, filters) is saved locally as a draft. After reopening the app, the draft restores into Price Lookup and AB Assistant shows **Resume & re-check**; older fare details are shown only as stale and a fresh live Meezab search is run before prices are used again. Passport/payment fields are never included in the draft.
+- Tests: `tests/assistant_memory_checks.mjs` (history migration/search/resume, opt-in memory, privacy filter, quote draft resume + fresh re-check).
+- Worker: `pricebot-worker.js` v4.33 — redeploy Cloudflare Worker for the preference prompt update. App version: `APP_VER`/`#verBadge` v4.51. Blood copy stays identical to Classic (`blood/index.html`).
+
 ## UI audit fixes (v4.33)
 - **Placeholder contrast:** placeholder text now uses `--muted` at full opacity, so it reaches 4.5:1 on every dark theme (was #64748b at 3.8:1).
 - **Active states:** sidebar active item and selected country row use a full 1px gold ring and tint instead of a 3px inset side stripe. The slate theme FAB glow is a neutral shadow now.
