@@ -18,7 +18,7 @@ test_all_checks_ran (test_worker_behaviour.WorkerBehaviourChecks.test_all_checks
 test_no_failures (test_worker_behaviour.WorkerBehaviourChecks.test_no_failures) ... skipped "JavaScript checks skipped: name 'driver' is not defined"
 
 ----------------------------------------------------------------------
-Ran 32 tests in 0.261s
+Ran 32 tests in 0.188s
 
 OK (skipped=2)
 --- node tests ---
@@ -33,13 +33,13 @@ node:internal/modules/run_main:123
 AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
 + actual - expected
 
-+ 'error'
-- 'draft'
-    at file:///home/runner/work/travel-office-hisab/travel-office-hisab/tests/assistant_documents_checks.mjs:320:8 {
++ ''
+- 'AB1234567'
+    at file:///home/runner/work/travel-office-hisab/travel-office-hisab/tests/assistant_documents_checks.mjs:346:8 {
   generatedMessage: true,
   code: 'ERR_ASSERTION',
-  actual: 'error',
-  expected: 'draft',
+  actual: '',
+  expected: 'AB1234567',
   operator: 'strictEqual'
 }
 
