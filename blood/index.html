@@ -19178,9 +19178,11 @@ function agentOnHide(){
     var lines = ["MONTH COMPARISON (app calculation: monthCalc)"];
     lines.push("Date range: " + range.label + (range.start && range.end ? " [" + range.start + " to " + range.end + "]" : ""));
     var totIncome = 0, totExp = 0, totNet = 0;
+    var monthRows = {};
     keys.forEach(function(mid){
       var c = null;
       try{ c = (typeof monthCalc === "function") ? monthCalc(mid) : null; }catch(e){ c = null; }
+      monthRows[mid] = c;
       if(!c){ lines.push("- " + monthLabel(mid) + ": monthCalc unavailable"); return; }
       totIncome += Number(c.income) || 0; totExp += Number(c.expenses) || 0; totNet += Number(c.net) || 0;
       lines.push("- " + monthLabel(mid) + ": ticketProfit=" + acctMoney(c.ticketProfit) + ", otherIncome=" + acctMoney((Number(c.income) || 0) - (Number(c.ticketProfit) || 0)) +
@@ -19191,8 +19193,8 @@ function agentOnHide(){
     if(keys.length) lines.push("Shown months total: incomeTotal=" + acctMoney(totIncome) + ", expenses=" + acctMoney(totExp) + ", netProfit=" + acctMoney(totNet));
     if(keys.length >= 2){
       try{
-        var a = monthCalc(keys[0]), b = monthCalc(keys[keys.length - 1]);
-        lines.push("Net profit change " + monthLabel(keys[0]) + " → " + monthLabel(keys[keys.length - 1]) + ": " + acctMoney((Number(b.net) || 0) - (Number(a.net) || 0)));
+        var a = monthRows[keys[0]], b = monthRows[keys[keys.length - 1]];
+        if(a && b) lines.push("Net profit change " + monthLabel(keys[0]) + " → " + monthLabel(keys[keys.length - 1]) + ": " + acctMoney((Number(b.net) || 0) - (Number(a.net) || 0)));
       }catch(e){}
     }
     lines.push("Note: values are app monthCalc figures; reasons for a change are not guessed — missing entries are reported only where records say so.");

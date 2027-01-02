@@ -40,7 +40,7 @@ test_all_checks_ran (test_worker_behaviour.WorkerBehaviourChecks.test_all_checks
 test_no_failures (test_worker_behaviour.WorkerBehaviourChecks.test_no_failures) ... skipped "JavaScript checks skipped: name 'driver' is not defined"
 
 ----------------------------------------------------------------------
-Ran 32 tests in 0.233s
+Ran 32 tests in 0.258s
 
 OK (skipped=2)
 python_tests exit=0
@@ -52,51 +52,11 @@ exit=0
 PC Agent UI checks passed (nav tab, status, enqueue, poll results, history, save note, no agent key in app)
 exit=0
 --- tests/assistant_accounts_checks.mjs
-node:internal/modules/run_main:123
-    triggerUncaughtException(
-    ^
-
-AssertionError [ERR_ASSERTION]: monthCalc should be called for both months
-+ actual - expected
-
-  [
-+   '2027-02',
-+   '2027-03',
-    '2027-02',
-    '2027-03'
-  ]
-    at file:///home/runner/work/travel-office-hisab/travel-office-hisab/tests/assistant_accounts_checks.mjs:322:10
-    at ModuleJob.run (node:internal/modules/esm/module_job:325:25)
-    at async ModuleLoader.import (node:internal/modules/esm/loader:606:24)
-    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
-  generatedMessage: false,
-  code: 'ERR_ASSERTION',
-  actual: [ '2027-02', '2027-03', '2027-02', '2027-03' ],
-  expected: [ '2027-02', '2027-03' ],
-  operator: 'deepStrictEqual'
-}
-
-Node.js v20.20.2
-exit=1
+Assistant accounts checks passed (date ranges, route profit, pending aging, follow-ups, month compare, partner withdrawals)
+exit=0
 --- tests/assistant_checks.mjs
-node:internal/modules/run_main:123
-    triggerUncaughtException(
-    ^
-
-AssertionError [ERR_ASSERTION]: app snapshot context not sent
-    at file:///home/runner/work/travel-office-hisab/travel-office-hisab/tests/assistant_checks.mjs:38:8
-    at ModuleJob.run (node:internal/modules/esm/module_job:325:25)
-    at async ModuleLoader.import (node:internal/modules/esm/loader:606:24)
-    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
-  generatedMessage: false,
-  code: 'ERR_ASSERTION',
-  actual: false,
-  expected: true,
-  operator: '=='
-}
-
-Node.js v20.20.2
-exit=1
+AB Assistant checks passed (bubble/panel, Worker /ai/chat, provider keys, rate limit, live fare tool round-trip)
+exit=0
 --- tests/assistant_documents_checks.mjs
 Assistant document checks passed (Worker extract, local parsers, permission gate, unclear highlight, invoice draft, payment confirm-before-paid)
 exit=0
@@ -216,7 +176,7 @@ exit=0
 Ticket change checks passed (old 32,000 + new 13,500 = 45,500; profit 7,000; advance 26,000 of 66,000 -> 40,000 pending)
 exit=0
 --- tests/tracker_checks.mjs
-saved tracker: tmyec0fonus6o8d KHI UET
+saved tracker: tmyec3lflyupl0v KHI UET
 
 all tracker checks passed
 exit=0
@@ -231,4 +191,4 @@ Update check passed (numeric compare, auto check on open/focus/15min, Update now
 exit=0
 --- tests/workspace_checks.mjs
 exit=0
-node_tests_failed=1
+node_tests_failed=0
