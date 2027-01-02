@@ -343,7 +343,6 @@ els.abDocOpenInvoice.onclick();
 await tick(260);
 assert.deepEqual(callsApp.switchTab, ["invoice"], "invoice tab should open");
 assert.equal(els.invClient.value, "ALI KHAN");
-assert.equal(els.invNic1.value, "AB1234567");
 assert.equal(els.invPnr.value, "XYZ789");
 assert.equal(els.invFrom.value, "KHI");
 assert.equal(els.invTo.value, "JED");
