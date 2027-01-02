@@ -1,24 +1,8 @@
-embed=0 check=0 syntax=0 assistant=0 memory=1
+embed=0 check=0 syntax=0 assistant=0 memory=0
 --- embed ---
 --- check ---
 --- syntax ---
 --- assistant_checks ---
 AB Assistant checks passed (bubble/panel, Worker /ai/chat, provider keys, rate limit, live fare tool round-trip)
 --- assistant_memory_checks ---
-node:internal/modules/run_main:123
-    triggerUncaughtException(
-    ^
-
-AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
-
-  assert.ok(second.els.abBotResume.children[0].textContent.includes("SV801"))
-
-    at file:///home/runner/work/travel-office-hisab/travel-office-hisab/tests/assistant_memory_checks.mjs:257:10 {
-  generatedMessage: true,
-  code: 'ERR_ASSERTION',
-  actual: false,
-  expected: true,
-  operator: '=='
-}
-
-Node.js v20.20.2
+AB Assistant personal memory checks passed (migration, search/resume, opt-in memory, sensitive-data filter, quote resume + re-check)
