@@ -1,5 +1,9 @@
 # Travel Office Hisab - AB Travels
 
+## Faster startup on hard refresh (v4.55)
+- `cacheAirLogos()` (31 airline logos, invoice PDF ke liye) ab page ke `load` event ke baad ~1.2s idle par chalti he. Pehle ye startup par hi 31 images fetch karti thi, is liye hard refresh/update (empty cache) par tab ka loading spinner kaafi der ghoomta rehta tha. App content foran render hota he; logos background mein cache hote hain.
+- App version: `APP_VER`/`#verBadge` v4.55 (Worker same v4.36).
+
 ## Answer office accounts questions (v4.54)
 - AB Assistant ab Roman Urdu ya English mein office accounts ke sawal samajhta hai: route profit, pending balances/bakaya, follow-ups (booking expiry reminders, idle clients, pending payment follow-up), month comparison aur partner withdrawals (Umair/Sarmad/Father). Sawal app ke andar detect hota hai aur jawab ke figures app hi apne existing calculations (`ticketProfitReady`, `ticketProfit`, `ticketNet`, `ticketRemaining`, `pendingAging`, `monthCalc`, `partnerBalances`) se nikalta hai; AI sirf inhi figures ko date range aur breakdown ke saath samjhata hai.
 - Date range sawal se samjhi jati hai: exact tareekh/dates, mahine ka naam (saal ke saath ya bina), **is/pichle mahine**, **is/pichle saal**, **pichle N mahine**, ya all-time. Pending balances aur follow-ups app ke current snapshot hain (date range un par apply nahi hota, aur jawab mein ye saaf likha hota hai). Month comparison har mahine ka `monthCalc` breakdown, shown months total aur net profit change dikhata hai.

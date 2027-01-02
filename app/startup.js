@@ -16,7 +16,15 @@ render();
   switchTab("invoice");
   try{ appToast("📝 Unfinished invoice restored — continue where you left off."); }catch(e){}
 }());
-cacheAirLogos();
+/* Airline logo cache 31 images fetch karta he — page ke load event ke baad
+   (idle par) chalayein, warna hard refresh par tab ka loading spinner images
+   khatam hone tak ghoomta rehta he (v4.55). Invoice kholne se pehle bhi lazy
+   cache ho jata he. */
+(function(){
+  var run = function(){ setTimeout(function(){ try{ cacheAirLogos(); }catch(e){} }, 1200); };
+  if(document.readyState === "complete") run();
+  else window.addEventListener("load", run, { once:true });
+})();
 // Token setup link (?tkcfg=) khola gaya ho to pehle device connect karne ka prompt dikhayein
 var hasTokenSetupLink = !!ghGetTokenSetupParam();
 /* v3.49: sync on ho to mahine ki taqseem GitHub ka data aane ke BAAD chale (neeche pull ke
