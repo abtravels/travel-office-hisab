@@ -35,7 +35,7 @@ assert.ok(workerSrc.includes('name: "app_action"') && workerSrc.includes("aiSani
 assert.ok(assistant.includes("function runAction(") && assistant.includes('a.action === "prefill_invoice"') && assistant.includes('a.action === "prefill_sale"')
   && assistant.includes('a.action === "prefill_tracker"') && assistant.includes('a.action === "prefill_fare_search"')
   && assistant.includes('a.action === "save_quote_to_files"') && assistant.includes('a.action === "whatsapp_draft"'), "app action executor missing");
-assert.ok(assistant.includes("abAssistantContext()") && assistant.includes("context:abAssistantContext()"), "app snapshot context not sent");
+assert.ok(assistant.includes("function abAssistantContext(") && assistant.includes("abAssistantContext(msg, { accounts: acctCtx })") && assistant.includes("context:aiCtx"), "app snapshot context not sent");
 assert.ok(assistant.includes("Confirm") && assistant.includes("bConf.onclick = function(){ runAction(msg, a); }"), "actions are not gated behind a Confirm button");
 assert.ok(!assistant.includes("saveNow(") || assistant.includes("if(typeof githubSyncConfigured === \"function\" && githubSyncConfigured() && typeof saveNow === \"function\")"), "save only after confirm + sync guard");
 assert.ok(css.includes(".ab-bot-action") && css.includes(".ab-bot-action-head"), "action card styles missing");
