@@ -214,7 +214,7 @@ const sandbox = {
   loadPdfJs: async () => {
     callsApp.pdfLoads++;
     return {
-      getDocument: async () => ({
+      getDocument: () => ({
         promise: Promise.resolve({
           numPages: 1,
           getPage: async () => ({
@@ -317,7 +317,7 @@ els.abDocFile.onchange();
 els.abDocAllow.onclick();
 await tick(20);
 const docAfter = api.doc();
-assert.equal(docAfter.phase, "draft");
+assert.equal(docAfter.phase, "draft", docAfter.error || "document should be in draft phase");
 assert.equal(docAfter.draft.kind, "invoice");
 assert.equal(docAfter.draft.fields.name, "ALI KHAN");
 assert.equal(docAfter.draft.fields.pnr, "ABC123");
