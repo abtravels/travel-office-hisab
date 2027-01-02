@@ -18822,6 +18822,7 @@ function agentOnHide(){
     var mr = abEl("div", "ab-mem-row");
     var mi = document.createElement("input");
     mi.type = "number"; mi.id = "abMemMarkup"; mi.min = "0"; mi.step = "500"; mi.inputMode = "numeric";
+    mi.setAttribute("aria-label", "Default markup in rupees per person");
     mi.placeholder = "e.g. 5000"; mi.value = memory.markup > 0 ? String(memory.markup) : ""; mi.disabled = !memory.enabled;
     mr.appendChild(mi);
     var ms = abBtn(memory.markup > 0 ? "Update" : "Save", "btn primary small", function(){
@@ -18859,11 +18860,13 @@ function agentOnHide(){
     var cf = abEl("div", "ab-mem-row ab-mem-client-form");
     var ci = document.createElement("input");
     ci.type = "text"; ci.id = "abMemClient"; ci.placeholder = "Client name"; ci.maxLength = 80;
+    ci.setAttribute("aria-label", "Client name");
     ci.value = memClientDraft; ci.disabled = !memory.enabled;
     ci.oninput = function(){ memClientDraft = ci.value; };
     cf.appendChild(ci);
     var ai = document.createElement("input");
     ai.type = "text"; ai.id = "abMemAirline"; ai.placeholder = "Airline (e.g. PK / PIA)"; ai.maxLength = 40;
+    ai.setAttribute("aria-label", "Preferred airline for this client");
     ai.value = memAirlineDraft; ai.disabled = !memory.enabled;
     ai.oninput = function(){ memAirlineDraft = ai.value; };
     cf.appendChild(ai);
@@ -18886,6 +18889,7 @@ function agentOnHide(){
     var sr = abEl("div", "ab-mem-row");
     var si = document.createElement("textarea");
     si.id = "abMemStyle"; si.rows = 2; si.maxLength = 300; si.placeholder = "e.g. Short, polite Roman Urdu";
+    si.setAttribute("aria-label", "Message style for quotes and WhatsApp drafts");
     si.value = memory.style; si.disabled = !memory.enabled;
     sr.appendChild(si);
     var ss = abBtn(memory.style ? "Update" : "Save", "btn primary small", function(){
